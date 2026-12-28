@@ -178,19 +178,21 @@ private const val TAG = "KeliverHost"
 private const val SWAP_LIMIT_MILLIS = 10_000L
 /** One Zipline cache per key, and one rollback floor and last-good URL per key with it. */
 private fun cacheName(trust: ProductionTrust.Verified) = "keliver-production-${trust.publicKeyHex.lowercase().take(16)}"
-/** The last manifest URL that loaded from the network, per key: it says that key's cache holds a bundle. */
-private fun lastGoodKey(trust: ProductionTrust.Verified) = "keliver.lastGoodManifestUrl-${cacheName(trust)}"
-/** The sha256 of the manifest bytes that last good bundle loaded from: a PARALLEL start confirms its cache only at it (StartPolicy.kt). */
-private fun lastGoodShaKey(trust: ProductionTrust.Verified) = "keliver.lastGoodManifestSha256-${cacheName(trust)}"
-/** NF2: the engine of the host that loaded that last good bundle (absent: quickjs-2021, every host before NF2). */
-private fun lastGoodEngineKey(trust: ProductionTrust.Verified) = "keliver.lastGoodEngine-${cacheName(trust)}"
-/** NF5 H0: the signed sequence of that last good bundle, from its own load (absent: none recorded, or none signed). */
-private fun lastGoodSequenceKey(trust: ProductionTrust.Verified) = "keliver.lastGoodSequence-${cacheName(trust)}"
-/** That sequence (null: none recorded), read when the cache is judged: an app may start again after a newer one was recorded. */
-private fun recordedSequence(trust: ProductionTrust.Verified): Long? =
-  NSUserDefaults.standardUserDefaults.let { if (it.objectForKey(lastGoodSequenceKey(trust)) != null) it.integerForKey(lastGoodSequenceKey(trust)) else null }
-/** NF5 H0: the digest of that last good bundle's modules, from its own load (ReleaseIdentity.kt; absent: none recorded). */
-private fun lastGoodModuleDigestKey(trust: ProductionTrust.Verified) = "keliver.lastGoodModuleDigest-${cacheName(trust)}"
+/**
+ * The last good release, per key (LastGoodRecord.kt): it says that key's cache holds a bundle, and which. A PARALLEL start confirms
+ * its cache only at the recorded sha256 (StartPolicy.kt).
+ */
+private fun lastGoodRecords(trust: ProductionTrust.Verified) = LastGoodRecords(DefaultsCrashStore(), cacheName(trust))
+/** Its sequence (null: none recorded), read when the cache is judged: an app may start again after a newer one was recorded. */
+private fun recordedSequence(trust: ProductionTrust.Verified): Long? = lastGoodRecords(trust).read()?.sequence
+/**
+ * Records [release], loaded from [url] with the manifest bytes [sha256] names (null: none known, none kept), as the last good one.
+ * Written through before this returns, as the crash ledger is (docs/SHOW_BEFORE_COMPUTE.md 2.8).
+ */
+private fun recordLastGood(trust: ProductionTrust.Verified, url: String, sha256: String?, release: LoadedRelease) {
+  val written = lastGoodRecords(trust).write(LastGoodRecord(url, sha256, hostEngine, release.sequence, release.moduleDigest))
+  if (!written) log("the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
+}
 /** The highest signed sequence this host has run, per key (the rollback floor); [publicKeyHex]: any trusted key. */
 private fun floorKey(publicKeyHex: String) = "keliver.highestSequence-keliver-production-${publicKeyHex.lowercase().take(16)}"
 /** W8: the floor across every trusted key's own floor, so a rotation never lowers it. */
@@ -1636,10 +1638,11 @@ private suspend fun startHost(): HostState {
   // NF2: and only one this host's engine loaded (an app update to another engine keeps the old
   // cache, which it would refuse): otherwise nothing is cached, and the start is network-first.
   // Nor one this build is too new for (MIN_SEQUENCE is above everything this install ran).
+  val recorded = lastGoodRecords(trust).read()
   val lastGood = lastGoodForMinimum(
     lastGoodForEngine(
-      NSUserDefaults.standardUserDefaults.stringForKey(lastGoodKey(trust))?.takeIf { server.owns(it) },
-      NSUserDefaults.standardUserDefaults.stringForKey(lastGoodEngineKey(trust)),
+      recorded?.manifestUrl?.takeIf { server.owns(it) },
+      recorded?.engine,
       hostEngine,
     ) { log(it) },
     floorOf(trust),
@@ -1686,7 +1689,7 @@ private suspend fun startHost(): HostState {
     // the network, it is held to the sha256 recorded when it last loaded (null: not recorded, the
     // floor only). A PARALLEL start confirms the cache against that same sha256, so what it shows is
     // what it compared with the index; a cache-first start shows nothing other than the recorded bytes either.
-    val recordedSha256 = NSUserDefaults.standardUserDefaults.stringForKey(lastGoodShaKey(trust))
+    val recordedSha256 = recorded?.manifestSha256
     val parts = AppParts(trust, lastGood, recordedSha256, floor, crash, apiBase)
     // After a start from the cache, Zipline takes no further manifest into that app: an update (on
     // resume, live, checkForUpdate) loads in a new app, swapped in once it has loaded; when it
@@ -1924,7 +1927,8 @@ private class AppParts(
  */
 private fun serveRecorded(trust: ProductionTrust.Verified, pinning: ManifestPinningHttpClient, url: String, crash: CrashGuard) {
   pinning.serveStored(url) {
-    keptAsStored(keptForEngine(crash.kept(), hostEngine, hostAudience), recordedSequence(trust), NSUserDefaults.standardUserDefaults.stringForKey(lastGoodShaKey(trust)))
+    val recorded = lastGoodRecords(trust).read()
+    keptAsStored(keptForEngine(crash.kept(), hostEngine, hostAudience), recorded?.sequence, recorded?.manifestSha256)
       ?.also { log("Zipline's cache does not hand over sequence ${it.sequence}: it starts from its kept manifest") }
   }
 }
@@ -2115,26 +2119,9 @@ private fun createApp(
       },
       crash = crash,
       onLoaded = { url, release ->
-        val defaults = NSUserDefaults.standardUserDefaults
         // With the sha256 of the very manifest bytes Zipline verified and loaded (none served: none kept).
         val sha256 = pinning.servedSha256(url)
-        // The old sha256 goes first: a process killed between these writes leaves a URL with none
-        // (the floor only, as before one was recorded), never a URL with another release's.
-        // NF2: the engine likewise: a kill between writes leaves it absent (quickjs-2021), so a host on
-        // another engine counts nothing cached; never this URL named with another host's engine.
-        // NF5 H0: the release's identity as this load saw it (its sequence and module digest,
-        // ReleaseIdentity.kt) likewise: absent after a kill between writes, never another release's.
-        defaults.removeObjectForKey(lastGoodShaKey(trust))
-        defaults.removeObjectForKey(lastGoodEngineKey(trust))
-        defaults.removeObjectForKey(lastGoodSequenceKey(trust))
-        defaults.removeObjectForKey(lastGoodModuleDigestKey(trust))
-        defaults.setObject(url, forKey = lastGoodKey(trust))
-        if (sha256 != null) defaults.setObject(sha256, forKey = lastGoodShaKey(trust))
-        defaults.setObject(hostEngine, forKey = lastGoodEngineKey(trust))
-        release.sequence?.let { defaults.setInteger(it, forKey = lastGoodSequenceKey(trust)) }
-        defaults.setObject(release.moduleDigest, forKey = lastGoodModuleDigestKey(trust))
-        // Written through before this returns, as the crash ledger is (docs/SHOW_BEFORE_COMPUTE.md 2.8).
-        if (!defaults.synchronize()) log("the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
+        recordLastGood(trust, url, sha256, release)
       },
       onSequence = { sequence ->
         val current = floorOf(trust)

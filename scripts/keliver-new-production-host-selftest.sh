@@ -238,8 +238,9 @@ grep -q '^keliver.backupGuestDatabase=$' "$H/gradle.properties" \
   && ok "the guest's database is kept out of backups unless keliver.backupGuestDatabase says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
 # The guest's SQL stays in that database: checked before a statement runs, and a batch before its transaction.
-grep -A1 '^  override suspend fun execute(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    checkGuestSql(sql)$' \
-  && grep -A1 '^  override suspend fun executeBatch(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    statements.forEach { checkGuestSql(it.sql) }' \
+grep -A1 '^  override suspend fun execute(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    checkStatement(sql)$' \
+  && grep -A1 '^  override suspend fun executeBatch(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    statements.forEach { checkStatement(it.sql) }' \
+  && grep -A2 '^  private fun checkStatement(sql: String) {$' "${M%/*}/AndroidSqlHost.kt" | tr '\n' ' ' | grepq -q '    checkGuestSql(sql)     val word = when (DatabaseUtils.getSqlStatementType(' \
   && grep -q '^internal fun checkGuestSql(sql: String) {$' "${M%/*}/GuestSql.kt" && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestSqlTest.kt" ] \
   && ok "the guest's SQL is held to its own database, alone and in a batch; the check's tests are scaffolded" \
   || bad "the guest's SQL is not held to its own database"
@@ -521,7 +522,9 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
 # to a kept bundle for another engine. lastGood is recorded with the engine that loaded it.
 grep -A5 'val lastGood = lastGoodForMinimum(' "$M" | grepq -q 'prefs.stringOrNull(lastGoodEngineKey(cacheName))' \
   && [ "$(grep -c 'getString(lastGoodKey(cacheName)' "$M")" = 1 ] \
-  && grep -q 'putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)' "$M" \
+  && grep -q 'prefs.writeLastGood(cacheName, url, sha256, hostEngine, release)' "$M" \
+  && grep -q '.putString(lastGoodEngineKey(cacheName), engine)$' "${M%/*}/LastGoodStore.kt" \
+  && grep -A2 'val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)$' "$M" | grepq -q '^    prefs.dropForeignLastGoodParts(cacheName)$' \
   && [ "$(grep -c 'crash.rollbackTo(' "$M")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine, audience)' "$M")" ] \
   && ok "NF2: a last good or kept bundle for another engine is nothing cached (network-first), and lastGood records its engine" \
   || bad "NF2: the start still counts another engine's cache"
@@ -623,8 +626,9 @@ K="${M%/*}"
   && grep -q '    val spec = object : KeliverSpec<PortalPresenter>() {' "$M" && ! grep -q 'TreehouseApp.Spec<' "$M" \
   && grep -q '      backEnabled = !hidden,' "$K/KeliverScreen.kt" && ! grep -q 'composeui.TreehouseContent' "$K/KeliverScreen.kt" \
   && grep -q '    val release = loadedRelease(manifest)' "$M" && grep -q '      manifestUrl?.let { onLoaded(it, release) }' "$M" \
-  && grep -A1 '            .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)' "$M" | grepq -q '^            .commit()$' \
-  && grep -q 'putLong(lastGoodSequenceKey(cacheName), release.sequence)' "$M" \
+  && grep -A1 '^    .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)' "$K/LastGoodStore.kt" | grepq -q '^    .commit()$' \
+  && grep -q 'putLong(lastGoodSequenceKey(cacheName), release.sequence)' "$K/LastGoodStore.kt" \
+  && [ -f "$H/src/test/kotlin/com/example/demo/host/LastGoodStoreTest.kt" ] \
   && ok "NF5 H0: the 0.4 line's KeliverLine.kt and HostFeatures.kt (none declared, none handed over), with the host features' test; the swap's hidden app with backEnabled = false; the last good record with the release's sequence and module digest, committed" \
   || bad "NF5 H0: host features, the line's KeliverLine.kt, the hidden app's back or the last good record"
 refuses "a second run over an existing host-android" "already exists" --bundle-server "$SERVER" --public-key-file "$KEY"
@@ -709,7 +713,7 @@ grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"
 [ ! -e "$LK/HostApp.kt" ] && [ ! -e "$LK/MainActivity.kt" ] && ok "no app shell (HostApp, MainActivity) in the library" || bad "the library carries the app shell"
-same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt GuestSql.kt OkHttpHostHttp.kt GuestContract.kt; do
+same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt LastGoodStore.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt GuestSql.kt OkHttpHostHttp.kt GuestContract.kt; do
   cmp -s "$LK/$f" "$H/src/main/kotlin/com/example/demo/host/$f" || { same=0; bad "$f differs between the library and the standalone host"; }
 done
 [ "$same" = 1 ] && ok "the host Kotlin is byte-identical in the library and the standalone host (one set of sources)"
@@ -962,6 +966,13 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '      guestTurnLimitMillis = guestTurnLimitMillis,$' "$KH" && grep -q '      guestMemoryLimitBytes = guestMemoryLimitBytes,$' "$KH" \
     && ok "guest limits: the host of an app on $v ends a guest after 10 s in one task or at 256 MiB, and both are settings" \
     || bad "guest limits: the host of an app on $v"
+  # What the guest prints goes to the log of a debug build, and of a release build only by the setting.
+  [ "$(grep -c 'val guestLogInRelease: Boolean = false,$' "$KH")" = 1 ] && [ "$(grep -c 'guestLogInRelease: Boolean = false,$' "$KH")" = 2 ] \
+    && grep -q '      guestLogInRelease = guestLogInRelease,$' "$KH" \
+    && grep -q '^        guestPrints = showsDeveloperText || config.guestLogInRelease,$' "$KH" \
+    && grep -q '^    if (guestPrints) writeGuestLog(level, message, throwable)$' "$KH" && [ -f "$(dirname "$KH" | sed 's#/main/#/test/#')/GuestLogTest.kt" ] \
+    && ok "guest prints: the release host of an app on $v drops them unless guestLogInRelease is set, and has the test" \
+    || bad "guest prints: the host of an app on $v"
   # MS4-14b: the 0.5 line's Material 3 theme (system light/dark, dynamic colour a one-line opt-in, off) around the content, its
   # Android platform file, and the material3 dependency it compiles against.
   [ -n "$PHL" ] && grep -q '^internal fun KeliverTheme(content: @Composable () -> Unit) {$' "$KF" && grep -q 'isSystemInDarkTheme()' "$KF" \
@@ -1029,6 +1040,20 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'mayShowStoredEarly(' "$KH" && grep -q 'if (gateDatabase) GatedHostSqlDriver(sqlHost, fence.calls) else sqlHost' "$KH" \
     && ok "early start: an app on $v shows its stored release after 3 s, with the tests of it, and a release that has not shown reaches no database; the 0.4 line has neither" \
     || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt, their use or their tests, for an app on $v"
+  # What a start does with the stored releases: one that Zipline cannot use does not end the load, an older one than the named one is not
+  # confirmed as it, and crash rollback's kept one is what a named release that does not load leaves. The 0.4 line has none of it.
+  KR="${KF%/*}/CrashRollback.kt"; H4="$H/src/main/kotlin/com/example/demo/host"
+  [ -n "$PHL" ] && grep -A3 '^    if (!progress.endsTheLoad(manifestUrl)) {$' "$KH" | grepq -q '^      return$' \
+    && grep -q '^  fun endsTheLoad(manifestUrl: String?): Boolean = manifestUrl != null || modules >= 0$' "$KR" \
+    && [ -f "$KT/StoredCopyFailureTest.kt" ] && [ -f "$KT/StoredCopyListenerTest.kt" ] \
+    && grep -q '^      } else if (fellBackToKept(reason, step)) {$' "$KH" && grep -q 'keptForEngine(crash.fallBackTo(floor(), recorded), hostEngine, audience)' "$KH" \
+    && grep -q '^  fun fallBackTo(floor: Long, recorded: Long?): KeptBundle? =$' "$KR" && [ -f "$KT/CrashLateReleaseTest.kt" ] \
+    && grep -q 'storedIsTheNamed(answer.sequence, floor(), storedOutcome, handedOver)' "$KH" && grep -q '^          onHeldSequence = { handedOver = it },$' "$KH" \
+    && grep -q 'if (hold.active) onHeldSequence?.invoke(sequence)$' "$KH" \
+    && grep -q 'alreadyRuns(latest.manifestUrl == s.manifestUrls.value, s.fromCache, current, sequence)) {$' "$KH" \
+    && ! grep -rq 'endsTheLoad\|fallBackTo\|storedIsTheNamed\|alreadyRuns' "$H4" \
+    && ok "stored releases: an app on $v goes on after one that cannot be used, falls back to the kept one during crash rollback, and does not take an older one for the named one; the 0.4 line's files have none of it" \
+    || bad "stored releases: endsTheLoad, fallBackTo, storedIsTheNamed, alreadyRuns, their use or their tests, for an app on $v"
   # wipeGuestData(), for a sign-out: every call of a guest goes through its era, and the database can be deleted while the host runs.
   sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
     && [ -f "$KT/GuestWipeTest.kt" ] && grep -q '^  suspend fun wipeGuestData(): Boolean = ' "$KH" \

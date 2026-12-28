@@ -26,11 +26,20 @@ class EarlyStartTest {
     var sequences = mapOf("new" to 2L)
     var floor = 1L
 
+    /** What Zipline's cache hands over as the stored release (its sequence), once [stored] has completed. */
+    var handedOver: Long? = 1L
+    var stored: CompletableDeferred<Boolean>? = null
+
     private fun say(what: String) {
       said += "${scope.currentTime} $what"
     }
 
-    override fun storedIsRight(answer: String?) = answer == null || answer == "stored"
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun loaded(): Boolean? = stored?.takeIf { it.isCompleted }?.getCompleted()
+
+    override fun waitsForStored(answer: String) = answer == "stored" && (sequences[answer] ?: 0) > floor
+    override fun storedIsRight(answer: String?) =
+      answer == null || (answer == "stored" && storedIsTheNamed(sequences[answer], floor, loaded(), handedOver.takeIf { loaded() == true }))
     override fun showStored(answer: String?) = say("stored: ${answer ?: "lookup failed"}")
     override fun storedMayShowBefore(answer: String) = storedMayShowBefore(storedSequence, sequences[answer])
     override fun load(answer: String, outcome: CompletableDeferred<Boolean>): String {
@@ -96,6 +105,67 @@ class EarlyStartTest {
       listOf("200 load other", "3000 early, waiting for other", "20200 update other loaded"),
       afterALateLoad(stored = 2, named = 3).said,
     )
+  }
+
+  /**
+   * A start whose recorded release, 2, never ran here (the floor is 1) and is what the lookup names after 200 ms. Zipline's cache
+   * hands [handedOver] over, [storedAfter] ms after the start; the named release takes 900 ms from the network.
+   */
+  private fun namedIsRecorded(handedOver: Long?, storedAfter: Long, storedLoads: Boolean = true, floor: Long = 1): List<String> {
+    lateinit var host: Host
+    runTest {
+      host = Host(this, 900L to true)
+      host.sequences = mapOf("stored" to 2L)
+      host.storedSequence = 2
+      host.floor = floor
+      host.handedOver = handedOver
+      val stored = CompletableDeferred<Boolean>()
+      host.stored = stored
+      backgroundScope.launch {
+        delay(storedAfter)
+        stored.complete(storedLoads)
+      }
+      showStoredInTime(host, SHOW_STORED_AFTER_MILLIS, stored, MutableStateFlow(true)) {
+        delay(200)
+        "stored"
+      }
+    }
+    return host.said
+  }
+
+  @Test fun anOlderReleaseFromTheCacheIsNotConfirmedAsTheNamedOne() {
+    // The floor's release in place of the recorded one, before the answer and after it.
+    assertEquals(listOf("200 load stored", "1100 named: stored"), namedIsRecorded(handedOver = 1, storedAfter = 100))
+    assertEquals(listOf("400 load stored", "1300 named: stored"), namedIsRecorded(handedOver = 1, storedAfter = 400))
+    // The recorded one itself is confirmed once it has loaded.
+    assertEquals(listOf("200 stored: stored"), namedIsRecorded(handedOver = 2, storedAfter = 100))
+    assertEquals(listOf("400 stored: stored"), namedIsRecorded(handedOver = 2, storedAfter = 400))
+    // One that does not load is shown as failed, and loads from the network then, as ever.
+    assertEquals(listOf("400 stored: stored"), namedIsRecorded(handedOver = null, storedAfter = 400, storedLoads = false))
+    // One still loading after the time a start may wait: the named one loads too, and shows.
+    assertEquals(listOf("3200 load stored", "4100 named: stored"), namedIsRecorded(handedOver = 2, storedAfter = 9_000))
+    // It has run here: nothing older loads in its place, and the start waits for nothing.
+    assertEquals(listOf("200 stored: stored"), namedIsRecorded(handedOver = 2, storedAfter = 400, floor = 2))
+  }
+
+  @Test fun whatIsComparedBeforeAReleaseIsConfirmed() {
+    assertFalse(storedIsTheNamed(named = 2, floor = 1, loaded = true, sequence = 1))
+    assertFalse(storedIsTheNamed(named = 2, floor = 1, loaded = null, sequence = null))
+    assertTrue(storedIsTheNamed(named = 2, floor = 1, loaded = true, sequence = 2))
+    assertTrue(storedIsTheNamed(named = 2, floor = 1, loaded = false, sequence = null))
+    assertTrue(storedIsTheNamed(named = 2, floor = 2, loaded = null, sequence = null))
+    // Releases without a sequence have no floor, and nothing to compare.
+    assertTrue(storedIsTheNamed(named = null, floor = 0, loaded = true, sequence = null))
+    assertTrue(storedIsTheNamed(named = 2, floor = 1, loaded = true, sequence = null))
+  }
+
+  @Test fun anUpdateCheckIsNotToldThatAnOlderReleaseIsTheNamedOne() {
+    assertFalse(alreadyRuns(sameUrl = true, fromCache = true, running = 1, named = 2))
+    assertTrue(alreadyRuns(sameUrl = true, fromCache = true, running = 2, named = 2))
+    // Loaded from that URL, or on its way from there: Zipline has it.
+    assertTrue(alreadyRuns(sameUrl = true, fromCache = false, running = 1, named = 2))
+    assertTrue(alreadyRuns(sameUrl = true, fromCache = true, running = null, named = 2))
+    assertFalse(alreadyRuns(sameUrl = false, fromCache = true, running = 1, named = 2))
   }
 
   @Test fun nothingBelowTheFloorIsRecordedOrSwappedIn() {

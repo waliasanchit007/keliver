@@ -185,6 +185,56 @@ class IosSqlHostTest {
     assertFalse(files.fileExistsAtPath(copy))
   }
 
+  /**
+   * SQLite undoes the whole transaction itself for ON CONFLICT ROLLBACK and a trigger's RAISE(ROLLBACK), and keeps it open when its commit
+   * fails. The guest gets the error of its own statement, nothing of the batch stays, and the next statement and batch are kept: another
+   * connection reads them. Keliver's AndroidSqlHostTest has the Android host's twin of this and the next.
+   */
+  @Test
+  fun aBatchThatSqliteEndsItselfEndsRight() = runBlocking {
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.execute("PRAGMA foreign_keys=ON", emptyList())
+    host.execute("CREATE TABLE t(id INTEGER PRIMARY KEY ON CONFLICT ROLLBACK, v TEXT, other INTEGER REFERENCES t(id) DEFERRABLE INITIALLY DEFERRED)", emptyList())
+    host.execute("CREATE TRIGGER guard BEFORE INSERT ON t WHEN new.v = 'bad' BEGIN SELECT RAISE(ROLLBACK, 'the guard says no'); END", emptyList())
+    host.execute("INSERT INTO t VALUES (1, 'kept', NULL)", emptyList())
+    var id = 1
+    val kept = mutableListOf("kept")
+    for ((last, reason) in listOf(
+      "INSERT INTO t VALUES (9, 'bad', NULL)" to "the guard says no",
+      "INSERT INTO t VALUES (1, 'again', NULL)" to "UNIQUE constraint failed",
+      "INSERT OR ROLLBACK INTO t VALUES (1, 'again', NULL)" to "UNIQUE constraint failed",
+      "INSERT INTO t VALUES (9, 'points nowhere', 10)" to "FOREIGN KEY constraint failed",
+    )) {
+      val failed = assertFailsWith<IllegalStateException>(last) {
+        host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (8, 'undone', NULL)"), SqlStatement(last), SqlStatement("SELECT 1")))
+      }
+      assertTrue(reason in failed.message!!, "${failed.message} for: $last")
+      host.execute("INSERT INTO t VALUES (?, 'alone', NULL)", listOf("${++id}"))
+      host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (?, 'in a batch', NULL)", listOf("${++id}"))))
+      kept += listOf("alone", "in a batch")
+      assertEquals(kept, sql("$excluded/portal-app.db", "SELECT v FROM t ORDER BY id"), last)
+    }
+  }
+
+  /** Every later write would be in one that the guest left open, and be lost when the app ends. */
+  @Test
+  fun aTransactionOfTheGuestsOwnIsRefused() = runBlocking {
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.execute("CREATE TABLE t(v TEXT)", emptyList())
+    for (text in listOf("BEGIN", " ;/* */ begin immediate", "COMMIT", "END", "ROLLBACK", "SAVEPOINT s", "RELEASE s")) {
+      for (call in listOf<suspend () -> Unit>(
+        { host.execute(text, emptyList()) },
+        { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')"), SqlStatement(text))) },
+      )) {
+        val refused = assertFailsWith<IllegalArgumentException>(text) { call() }
+        assertTrue(refused.message!!.startsWith("HostSqlDriver refused: ") && "executeBatch" in refused.message!!, refused.message)
+      }
+    }
+    assertEquals(listOf("0"), sql("$excluded/portal-app.db", "SELECT count(*) FROM t"))
+    host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('next')")))
+    assertEquals(listOf("1"), sql("$excluded/portal-app.db", "SELECT count(*) FROM t"))
+  }
+
   private fun counting(most: Long) = "(WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n LIMIT $most) SELECT i FROM n)"
 
   /** Keliver's AndroidSqlHostTest has the Android host's twin of this and the next. */
@@ -193,8 +243,8 @@ class IosSqlHostTest {
     val host = IosSqlHost(directory = support, backUp = false)
     host.write("kept")
     val rows = "SELECT i FROM ${counting(2_000_000)}"
-    // One value is over it by itself: refused by its size, before it is copied.
-    val value = "SELECT hex(zeroblob(${10 * 1024 * 1024}))"
+    // One value is over it by itself, whatever its letters are: refused by its size, before it is copied.
+    val value = "SELECT hex(zeroblob(${13 * 1024 * 1024}))"
     for (text in listOf(rows, value)) {
       for (call in listOf<suspend () -> Unit>(
         { host.execute(text, emptyList()) },
@@ -207,6 +257,21 @@ class IosSqlHostTest {
     // The batch was undone, and the database goes on.
     assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
     assertEquals(20_000, runBlocking { host.execute("SELECT i FROM ${counting(20_000)}", emptyList()) }.rows.size)
+  }
+
+  /** The same numbers as AndroidSqlHostTest: UTF-16 units, and 16 more a value and a row. SQLite hands over three bytes for each letter here. */
+  @Test
+  fun lettersThatAreNotLatinCountAsOneCharacterEach() {
+    val host = IosSqlHost(directory = support, backUp = false)
+    fun first(text: String) = runBlocking { host.execute(text, emptyList()) }.rows.map { it.values.first() }
+    val letters = "replace(hex(zeroblob(200000)), '0', '\u0905')"
+    val rows = "SELECT substr($letters, 1, 20000) FROM ${counting(400)}"
+    assertEquals(List(400) { 20_000 }, first(rows).map { it!!.length })
+    // What is left for one more row, of which the last letter takes two units: 8 Mi - 400 * (20,000 + 32) - 32.
+    fun andOneMore(units: Int) = "$rows UNION ALL SELECT substr($letters, 1, ${units - 2}) || '\uD83D\uDE00'"
+    assertEquals(375_776, first(andOneMore(375_776)).last()!!.length)
+    val refused = assertFailsWith<IllegalArgumentException> { first(andOneMore(375_777)) }
+    assertTrue("LIMIT and OFFSET" in refused.message!!, refused.message)
   }
 
   /** What closing the app's session does to a call under way (Zipline cancels it), and a wipe on the 0.5 line. */
@@ -283,6 +348,13 @@ class IosSqlHostTest {
       Triple("~EXPLAIN $attach", null, null),
       Triple("EXPLAIN~$attach", null, null),
       Triple("EXPLAIN~QUERY~PLAN~VACUUM", null, null),
+      Triple("~BEGIN", null, "ROLLBACK"),
+      Triple("BEGIN~IMMEDIATE", null, "ROLLBACK"),
+      Triple("~SAVEPOINT s", null, "ROLLBACK"),
+      Triple("~COMMIT", "BEGIN", null),
+      Triple("END~TRANSACTION", "BEGIN", null),
+      Triple("~ROLLBACK", "BEGIN", null),
+      Triple("RELEASE~s", "SAVEPOINT s", null),
     )
     val opened = alloc<CPointerVar<sqlite3>>()
     check(sqlite3_open(":memory:", opened.ptr) == SQLITE_OK) { "could not open a database in memory" }
@@ -308,7 +380,7 @@ class IosSqlHostTest {
             if (guestSqlRefusal(text) == null) allowed += text
             if (after != null) check(runs(after))
           } else if (before != null) {
-            check(runs(detach))
+            check(runs(if (before == attach) detach else "ROLLBACK"))
           }
         }
         // At least each pair that begins with one of the five spaces and goes on with one of the seven.

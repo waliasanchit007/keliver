@@ -198,16 +198,6 @@ const val DEBUG_BUNDLE_SERVER_FILE = "keliver/bundle-server"
  * (the index, the channel, the constraints, the floor, the signature).
  */
 const val DEBUG_CHECK_FOR_UPDATE = "dev.keliver.debug.CHECK_FOR_UPDATE"
-/** The last manifest URL that loaded from the network, per key: it says that key's cache holds a bundle. */
-private fun lastGoodKey(cacheName: String) = "lastGoodManifestUrl-$cacheName"
-/** The sha256 of the manifest bytes that last good bundle loaded from: a PARALLEL start confirms its cache only at it (StartPolicy.kt). */
-private fun lastGoodShaKey(cacheName: String) = "lastGoodManifestSha256-$cacheName"
-/** NF2: the engine of the host that loaded that last good bundle (absent: quickjs-2021, every host before NF2). */
-private fun lastGoodEngineKey(cacheName: String) = "lastGoodEngine-$cacheName"
-/** NF5 H0: the signed sequence of that last good bundle, from its own load (absent: none recorded, or none signed). */
-private fun lastGoodSequenceKey(cacheName: String) = "lastGoodSequence-$cacheName"
-/** NF5 H0: the digest of that last good bundle's modules, from its own load (ReleaseIdentity.kt; absent: none recorded). */
-private fun lastGoodModuleDigestKey(cacheName: String) = "lastGoodModuleDigest-$cacheName"
 /** One Zipline cache per key, and one rollback floor and last-good URL with it. */
 private fun cacheNameFor(publicKeyHex: String) = "keliver-production-${publicKeyHex.lowercase().take(16)}"
 /** The highest signed sequence this host has run, per key (the rollback floor). */
@@ -1016,6 +1006,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     }
 
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    // Before anything reads the last good release's record: an older version of the app may have written since (LastGoodStore.kt).
+    prefs.dropForeignLastGoodParts(cacheName)
     // Set once a bundle has loaded from the network, so it says Zipline's cache
     // holds one. Only a saved URL on the CURRENT bundle server's origin counts;
     // after an update that moved the server, the old one is ignored.
@@ -1696,14 +1688,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
           // With the sha256 of the very manifest bytes Zipline verified and loaded (none served: none kept).
           val sha256 = ziplineHttp.servedSha256(url)
           // NF2: with the engine that loaded it; NF5 H0: with the release's identity as this load saw it
-          // (its sequence and module digest, ReleaseIdentity.kt). One edit, so written together, and
-          // committed before this returns, as the crash ledger is: a record lost to a kill would name
-          // the previous release (docs/SHOW_BEFORE_COMPUTE.md 2.8).
-          val written = prefs.edit().putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)
-            .apply { if (sha256 != null) putString(lastGoodShaKey(cacheName), sha256) else remove(lastGoodShaKey(cacheName)) }
-            .apply { if (release.sequence != null) putLong(lastGoodSequenceKey(cacheName), release.sequence) else remove(lastGoodSequenceKey(cacheName)) }
-            .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)
-            .commit()
+          // (its sequence and module digest, ReleaseIdentity.kt), in one committed edit (LastGoodStore.kt).
+          val written = prefs.writeLastGood(cacheName, url, sha256, hostEngine, release)
           if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
         },
         onSequence = { sequence ->

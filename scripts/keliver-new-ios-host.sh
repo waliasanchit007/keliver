@@ -385,6 +385,8 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_HOST_CONFIG=$'\n\n// The screen is edge to edge: the screens handle the window insets (docs/DEVICE_HOST.md, "Edge to edge").\n// true pads the whole screen to the safe area instead, for an app whose screens do not handle them.\ninternal const val PAD_ROOT: Boolean = false\n\n// The host\'s own screens (loading, unavailable) keep clear of the bars either way.\ninternal const val HOST_SCREENS_KEEP_CLEAR: Boolean = true'
   # What the guest may use before it is ended: the 0.5 line's Treehouse has the limits.
   LINE_HOST_CONFIG+=$'\n\n// What the guest\'s code may use before it is ended as a failure of its screen (docs/DEVICE_HOST.md, "A guest that does not\n// answer, or needs too much memory"): the milliseconds one task (a frame, an event, a timer) may keep the guest\'s thread, and\n// the bytes its engine may use. 0 is no limit.\ninternal const val GUEST_TURN_LIMIT_MILLIS: Long = 10_000L\ninternal const val GUEST_MEMORY_LIMIT_BYTES: Long = 268_435_456L'
+  # What the guest prints: the 0.5 line's Treehouse hands it to the host.
+  LINE_HOST_CONFIG+=$'\n\n// Whether a release build writes what the guest prints (println, console.log) to the device\'s log, where others may read it.\n// A debug build always does (docs/DEVICE_HOST.md, "What a guest prints").\ninternal const val GUEST_LOG_IN_RELEASE: Boolean = false'
   ROOT_SAFE_AREA="PAD_ROOT"
   HOST_SCREEN_ALWAYS=" || HOST_SCREENS_KEEP_CLEAR"
   MIN_SEQUENCE=1
@@ -533,11 +535,21 @@ done
 subst "$PH_SRC/main/kotlin/ReleaseIdentity.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/ReleaseIdentity.kt"
 # Pure Kotlin shared with the JVM target that runs its checks (K2: RequestPolicy), and the
 # simulator tests of HostHttp (B2: iosTest).
+# A line's edits apply to commonMain too: the 0.5 line's to CrashRollback.kt, which the Android host has. Not to the tests: the edits
+# to a test are to the Android host's copy of it.
+mkdir -p "$EDIT_TMP"
 for set in commonMain jvmTest iosTest; do
   for f in "$TEMPLATES"/src/$set/kotlin/*.kt; do
-    subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    src="$f"
+    if [ "$set" = commonMain ] && [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+      src="$EDIT_TMP/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
   done
 done
+rm -rf "$EDIT_TMP"
 # The line's own simulator tests (the 0.5 line's HostHttp and storage). The 0.4 line has no test-ios/.
 if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
   for f in "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin"/*.kt; do

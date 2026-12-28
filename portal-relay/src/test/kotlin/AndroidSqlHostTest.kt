@@ -81,12 +81,15 @@ class AndroidSqlHostTest {
       delay(300)
       assertTrue(call.isActive, sql)
       call.cancel()
-      assertTrue(withTimeoutOrNull(10_000) { call.join() } != null, "it still runs: $sql")
+      assertTrue(withTimeoutOrNull(60_000) { call.join() } != null, "it still runs: $sql")
       assertEquals(listOf<String?>("kept"), first("SELECT v FROM t"))
     }
   }
 
-  /** A batch gets the same few seconds as a write, then it is undone whole. */
+  /**
+   * A batch gets the same few seconds as a write, then it is undone whole. The few seconds are counted in short waits, which take far longer
+   * on a build machine that is short of processors: hence the long limit here.
+   */
   @Test fun aBatchUnderWayIsUndoneWhenItsCallIsCancelled(): Unit = runBlocking {
     host.execute("CREATE TABLE t(v TEXT)", emptyList())
     host.execute("INSERT INTO t VALUES (?)", listOf("kept"))
@@ -97,7 +100,7 @@ class AndroidSqlHostTest {
     delay(300)
     assertTrue(call.isActive)
     call.cancel()
-    assertTrue(withTimeoutOrNull(10_000) { call.join() } != null, "it still runs")
+    assertTrue(withTimeoutOrNull(60_000) { call.join() } != null, "it still runs")
     assertEquals(listOf<String?>("kept"), first("SELECT v FROM t"))
     host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (?)", listOf("next"))))
     assertEquals(listOf<String?>("kept", "next"), first("SELECT v FROM t"))
@@ -120,14 +123,12 @@ class AndroidSqlHostTest {
     // In a batch that is undone after it read the new columns itself.
     assertFailsWith<Exception> { host.executeBatch(batch("ALTER TABLE notes ADD COLUMN five INTEGER DEFAULT 5", all, "INSERT INTO nowhere VALUES (1)")) }
     assertEquals(listOf<String?>("1", "a", "3", "4"), row())
-    // In the guest's own transaction, undone by the guest, or by SQLite because a write in it fails.
-    run("CREATE TABLE one(id INTEGER PRIMARY KEY)")
-    run("INSERT INTO one VALUES (1)")
-    for (undo in listOf<suspend () -> Unit>({ run("ROLLBACK") }, { assertFailsWith<Exception> { run("INSERT OR ROLLBACK INTO one VALUES (1)") } })) {
-      run("BEGIN")
-      run("ALTER TABLE notes ADD COLUMN five INTEGER DEFAULT 5")
-      assertEquals(listOf<String?>("1", "a", "3", "4", "5"), row())
-      undo()
+    // In a batch that SQLite undoes itself, because a write in it fails, and in one whose commit fails.
+    run("PRAGMA foreign_keys=ON")
+    run("CREATE TABLE one(id INTEGER PRIMARY KEY, other INTEGER REFERENCES one(id) DEFERRABLE INITIALLY DEFERRED)")
+    run("INSERT INTO one VALUES (1, NULL)")
+    for (last in listOf("INSERT OR ROLLBACK INTO one VALUES (1, NULL)", "INSERT INTO one VALUES (2, 3)")) {
+      assertFailsWith<Exception> { host.executeBatch(batch("ALTER TABLE notes ADD COLUMN five INTEGER DEFAULT 5", all, last)) }
       assertEquals(listOf<String?>("1", "a", "3", "4"), row())
     }
     run("DROP TABLE notes")
@@ -137,6 +138,109 @@ class AndroidSqlHostTest {
     // SQLite keeps the text of a CREATE: it stays the guest's own.
     run("CREATE VIEW ids AS SELECT id FROM notes")
     assertEquals(listOf<String?>("CREATE VIEW ids AS SELECT id FROM notes"), first("SELECT sql FROM sqlite_master WHERE name = 'ids'"))
+  }
+
+  /**
+   * SQLite undoes the whole transaction itself for ON CONFLICT ROLLBACK and a trigger's RAISE(ROLLBACK), and keeps it open when its commit
+   * fails. The guest gets the error of its own statement, nothing of the batch stays, and the next statement and batch are kept: another
+   * connection reads them. The twin is in IosSqlHostTest.kt.
+   */
+  @Test fun aBatchThatSqliteEndsItselfEndsRight(): Unit = runBlocking {
+    host.execute("PRAGMA foreign_keys=ON", emptyList())
+    host.execute("CREATE TABLE t(id INTEGER PRIMARY KEY ON CONFLICT ROLLBACK, v TEXT, other INTEGER REFERENCES t(id) DEFERRABLE INITIALLY DEFERRED)", emptyList())
+    host.execute("CREATE TRIGGER guard BEFORE INSERT ON t WHEN new.v = 'bad' BEGIN SELECT RAISE(ROLLBACK, 'the guard says no'); END", emptyList())
+    host.execute("INSERT INTO t VALUES (1, 'kept', NULL)", emptyList())
+    var id = 1
+    val kept = mutableListOf<String?>("kept")
+    for ((last, reason) in listOf(
+      "INSERT INTO t VALUES (9, 'bad', NULL)" to "the guard says no",
+      "INSERT INTO t VALUES (1, 'again', NULL)" to "UNIQUE constraint failed",
+      "INSERT OR ROLLBACK INTO t VALUES (1, 'again', NULL)" to "UNIQUE constraint failed",
+      "INSERT INTO t VALUES (9, 'points nowhere', 10)" to "FOREIGN KEY constraint failed",
+    )) {
+      val failed = assertFailsWith<Exception>(last) {
+        host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (8, 'undone', NULL)", emptyList()), SqlStatement(last, emptyList()), SqlStatement("SELECT 1", emptyList())))
+      }
+      assertTrue(reason in failed.message!!, "${failed.message} for: $last")
+      host.execute("INSERT INTO t VALUES (?, 'alone', NULL)", listOf("${++id}"))
+      host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (?, 'in a batch', NULL)", listOf("${++id}"))))
+      kept += listOf("alone", "in a batch")
+      assertEquals(kept, first("SELECT v FROM t ORDER BY id"), last)
+      assertEquals("${kept.size}", countedByAnother("t"), last)
+    }
+  }
+
+  private fun countedByAnother(table: String): String =
+    DriverManager.getConnection("jdbc:sqlite:${root.walk().single { it.name == "portal-app.db" }}").use { database ->
+      database.createStatement().use { it.executeQuery("SELECT count(*) FROM $table").getString(1) }
+    }
+
+  /** Android ties a transaction to its thread: every later statement of every screen would wait for one that the guest left open. */
+  @Test fun aTransactionOfTheGuestsOwnIsRefused(): Unit = runBlocking {
+    host.execute("CREATE TABLE t(v TEXT)", emptyList())
+    for (sql in listOf("BEGIN", " ;/* */ begin immediate", "COMMIT", "END", "ROLLBACK", "SAVEPOINT s", "RELEASE s")) {
+      for (call in listOf<suspend () -> Unit>(
+        { host.execute(sql, emptyList()) },
+        { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')", emptyList()), SqlStatement(sql, emptyList()))) },
+      )) {
+        val refused = assertFailsWith<IllegalArgumentException>(sql) { call() }
+        assertTrue(refused.message!!.startsWith("HostSqlDriver refused: ") && "executeBatch" in refused.message!!, refused.message)
+      }
+    }
+    assertEquals("0", countedByAnother("t"))
+    host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('next')", emptyList())))
+    assertEquals("1", countedByAnother("t"))
+  }
+
+  /**
+   * Android finds a statement's first word by rules of its own, and runs what it takes for BEGIN, COMMIT or ROLLBACK itself: SQLite would
+   * refuse these texts, or read a SELECT.
+   */
+  @Test fun whatAndroidTakesForATransactionIsRefused(): Unit = runBlocking {
+    host.execute("CREATE TABLE t(v TEXT)", emptyList())
+    for (word in listOf("BEGIN", "COMMIT", "END", "ROLLBACK")) {
+      for (sql in listOf("/**/\u0001$word", " \u0001$word", "/***/ SELECT 1 /* */$word")) {
+        for (call in listOf<suspend () -> Unit>(
+          { host.execute(sql, emptyList()) },
+          { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')", emptyList()), SqlStatement(sql, emptyList()))) },
+        )) {
+          val refused = assertFailsWith<IllegalArgumentException>(sql) { call() }
+          assertTrue(refused.message!!.startsWith("HostSqlDriver refused: ") && "executeBatch" in refused.message!!, refused.message)
+          // Another statement to SQLite: only Android's reading refuses it, and the comment is why.
+          if ("SELECT" in sql) assertTrue("leave out the comment before it" in refused.message!!, refused.message)
+        }
+      }
+    }
+    assertEquals("0", countedByAnother("t"))
+    host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('next')", emptyList())))
+    assertEquals("1", countedByAnother("t"))
+  }
+
+  @Test fun aCommentOrAWordInsideAStatementIsNotATransaction(): Unit = runBlocking {
+    val statements = listOf(
+      "/* begin */ CREATE TABLE t(v TEXT)",
+      "/***/ CREATE TABLE log(v TEXT)",
+      "-- commit\nCREATE TRIGGER copy AFTER INSERT ON t BEGIN INSERT INTO log VALUES (new.v); END",
+      "/* a */ INSERT INTO t VALUES ('begin'), ('/* */BEGIN'), ('/***/ COMMIT')",
+      "/***/ INSERT INTO t VALUES ('rollback')",
+    )
+    statements.dropLast(1).forEach { host.execute(it, emptyList()) }
+    host.executeBatch(listOf(SqlStatement(statements.last(), emptyList())))
+    val all = listOf<String?>("begin", "/* */BEGIN", "/***/ COMMIT", "rollback")
+    assertEquals(all, first("SELECT v FROM log -- end"))
+    assertEquals(all, first("SELECT CASE WHEN 1 THEN v END /* begin */ FROM log"))
+  }
+
+  /** The same numbers as IosSqlHostTest.kt: UTF-16 units, and 16 more a value and a row, whatever the letters are. */
+  @Test fun lettersThatAreNotLatinCountAsOneCharacterEach(): Unit = runBlocking {
+    val letters = "replace(hex(zeroblob(200000)), '0', '\u0905')"
+    val rows = "SELECT substr($letters, 1, 20000) FROM ${counting(400)}"
+    assertEquals(List(400) { 20_000 }, first(rows).map { it!!.length })
+    // What is left for one more row, of which the last letter takes two units: 8 Mi - 400 * (20,000 + 32) - 32.
+    fun andOneMore(units: Int) = "$rows UNION ALL SELECT substr($letters, 1, ${units - 2}) || '\uD83D\uDE00'"
+    assertEquals(375_776, first(andOneMore(375_776)).last()!!.length)
+    val refused = assertFailsWith<IllegalArgumentException> { first(andOneMore(375_777)) }
+    assertTrue("LIMIT and OFFSET" in refused.message!!, refused.message)
   }
 
   @Test fun whatAWriteChangedIsCounted(): Unit = runBlocking {
@@ -188,6 +292,13 @@ class AndroidSqlHostTest {
       Triple("~EXPLAIN $attach", null, null),
       Triple("EXPLAIN~$attach", null, null),
       Triple("EXPLAIN~QUERY~PLAN~VACUUM", null, null),
+      Triple("~BEGIN", null, "ROLLBACK"),
+      Triple("BEGIN~IMMEDIATE", null, "ROLLBACK"),
+      Triple("~SAVEPOINT s", null, "ROLLBACK"),
+      Triple("~COMMIT", "BEGIN", null),
+      Triple("END~TRANSACTION", "BEGIN", null),
+      Triple("~ROLLBACK", "BEGIN", null),
+      Triple("RELEASE~s", "SAVEPOINT s", null),
     )
     DriverManager.getConnection("jdbc:sqlite::memory:").use { database ->
       fun runs(sql: String) = try {
@@ -208,7 +319,7 @@ class AndroidSqlHostTest {
             if (guestSqlRefusal(sql) == null) allowed += sql
             if (after != null) check(runs(after))
           } else if (before != null) {
-            check(runs(detach))
+            check(runs(if (before == attach) detach else "ROLLBACK"))
           }
         }
         // At least each pair that begins with one of the five spaces and goes on with one of the seven.
