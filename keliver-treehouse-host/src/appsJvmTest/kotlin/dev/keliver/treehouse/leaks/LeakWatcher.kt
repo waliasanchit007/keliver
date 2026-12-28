@@ -62,6 +62,13 @@ class LeakWatcher<T>(
       throw AssertionError("object is in a retain cycle: $shortestCycle")
     }
 
+    assertCollected()
+  }
+
+  /** [assertNotLeaked] for a Kotlin object that refers to itself by design, as every Zipline does through its endpoint. */
+  fun assertCollected() {
+    if (reference == null) return // Idempotent.
+
     val referenceQueue = ReferenceQueue<T>()
     val phantomReference = PhantomReference(reference!!, referenceQueue)
     reference = null

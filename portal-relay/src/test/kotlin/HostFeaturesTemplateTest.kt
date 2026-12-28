@@ -146,7 +146,7 @@ class HostFeaturesTemplateTest {
     val content = File("../keliver-treehouse-host-composeui/src")
     val android = File(content, "androidMain/kotlin/dev/keliver/treehouse/composeui/TreehouseContent.android.kt").readText()
     val ios = File(content, "iosMain/kotlin/dev/keliver/treehouse/composeui/BackGesture.kt").readText()
-    assertTrue("this@toAndroid.handleOnBackProgressed(" in android && "this@toAndroid.handleOnBackCancelled()" in android)
+    assertTrue("guest.handleOnBackProgressed(" in android && "guest.handleOnBackCancelled()" in android)
     assertTrue("callbacks.progressed(" in ios && "callbacks.cancelled()" in ios)
     assertTrue(KeliverHostFeatures.BACK_GESTURE_1 in declared.getValue("0.5"))
     assertFalse(KeliverHostFeatures.BACK_GESTURE_1 in declared.getValue("0.4"))

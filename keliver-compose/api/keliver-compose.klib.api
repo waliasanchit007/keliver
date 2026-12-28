@@ -89,9 +89,9 @@ final class dev.keliver.compose/HostSignalHub { // dev.keliver.compose/HostSigna
     final fun listen(dev.keliver.compose/HostSignalHub.Listener): kotlin/AutoCloseable // dev.keliver.compose/HostSignalHub.listen|listen(dev.keliver.compose.HostSignalHub.Listener){}[0]
 
     abstract interface Listener { // dev.keliver.compose/HostSignalHub.Listener|null[0]
-        abstract fun appInFront(kotlin/Boolean) // dev.keliver.compose/HostSignalHub.Listener.appInFront|appInFront(kotlin.Boolean){}[0]
-        abstract fun memoryPressure() // dev.keliver.compose/HostSignalHub.Listener.memoryPressure|memoryPressure(){}[0]
-        abstract fun userInputActive(kotlin/Boolean) // dev.keliver.compose/HostSignalHub.Listener.userInputActive|userInputActive(kotlin.Boolean){}[0]
+        open fun appInFront(kotlin/Boolean) // dev.keliver.compose/HostSignalHub.Listener.appInFront|appInFront(kotlin.Boolean){}[0]
+        open fun memoryPressure() // dev.keliver.compose/HostSignalHub.Listener.memoryPressure|memoryPressure(){}[0]
+        open fun userInputActive(kotlin/Boolean) // dev.keliver.compose/HostSignalHub.Listener.userInputActive|userInputActive(kotlin.Boolean){}[0]
     }
 }
 

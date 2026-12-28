@@ -71,6 +71,15 @@ internal class RealEventPublisher(
   override var guestBundle: GuestBundle? = null
     private set
 
+  /** What [EventListener.codeLoadStart] returned for this load, until [onCreateFailed] or [close]. Zipline dispatcher. */
+  private var loadStartValue: Any? = null
+
+  /** The code loaded, and the app's own [TreehouseApp.Spec.create] then failed with [exception]: the load failed. */
+  fun onCreateFailed(exception: Exception) {
+    listener?.codeLoadFailed(guard.failureToTell(exception) as? Exception ?: exception, loadStartValue)
+    loadStartValue = null
+  }
+
   override val ziplineEventListener: app.cash.zipline.EventListener = ZiplineEventListener()
 
   inner class ZiplineEventListener : app.cash.zipline.EventListener() {
@@ -80,7 +89,7 @@ internal class RealEventPublisher(
       applicationName: String,
       manifestUrl: String?,
     ): Any? {
-      return listener!!.codeLoadStart()
+      return listener!!.codeLoadStart().also { loadStartValue = it }
     }
 
     @OptIn(EngineApi::class)
@@ -311,6 +320,7 @@ internal class RealEventPublisher(
 
   override fun close() {
     platformLog.zipline = null
+    loadStartValue = null
     listener = null
   }
 }

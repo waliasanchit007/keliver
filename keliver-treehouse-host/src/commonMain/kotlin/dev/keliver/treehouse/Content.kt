@@ -75,7 +75,7 @@ public interface Content {
      */
     val deliveredChangeCount: Int,
 
-    /** The most recent exception that crashed this content. */
+    /** The most recent exception that crashed this content, or its app's code when this was preloaded or bound. */
     val uncaughtException: Throwable? = null,
   )
 }
