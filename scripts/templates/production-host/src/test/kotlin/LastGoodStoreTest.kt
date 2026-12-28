@@ -100,6 +100,17 @@ class LastGoodStoreTest {
     assertEquals(0, prefs.commits)
   }
 
+  /** A host built between the parts and the record's URL (none was released) wrote the parts alone: they are taken for another host's. */
+  @Test
+  fun partsWithoutTheUrlTheyWereRecordedForAreRemoved() {
+    olderHostLoads(newer)
+    prefs.edit().putString(lastGoodShaKey(name), sha).putString(lastGoodEngineKey(name), q2026).putLong(lastGoodSequenceKey(name), 9).apply()
+    assertNull(stored(q2026), "a start from the network")
+    assertEquals(listOf<Any?>(null, null, null, null), parts())
+    assertEquals(newer, stored(DEFAULT_ENGINE))
+    assertEquals(1, prefs.commits)
+  }
+
   @Test
   fun theNextReleaseFromTheNetworkIsRecordedWhole() {
     record()

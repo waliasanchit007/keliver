@@ -34,7 +34,9 @@ internal fun SharedPreferences.writeLastGood(cacheName: String, url: String, sha
 /**
  * An app that went back to a version with an older host has that host's URL beside what this host recorded of another release. Those
  * parts do not belong to it, so they are removed, in one edit: the release is then one of which only the URL is known, as after a first
- * update from such a host. Called at the beginning of a start, before anything reads a part: no other version of the app runs beside this one.
+ * update from such a host. No record URL at all counts as another one: a host built from this repository before the record wrote the parts
+ * without it, and its release then counts as one of [DEFAULT_ENGINE]; the signed manifest's own engine is still checked before it runs.
+ * Called at the beginning of a start, before anything reads a part: no other version of the app runs beside this one.
  */
 internal fun SharedPreferences.dropForeignLastGoodParts(cacheName: String) {
   fun url(key: String) = runCatching { getString(key, null) }.getOrNull() // of the wrong type (only tampering writes one): none
