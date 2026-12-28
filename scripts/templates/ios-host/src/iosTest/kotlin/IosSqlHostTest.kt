@@ -243,8 +243,8 @@ class IosSqlHostTest {
     val host = IosSqlHost(directory = support, backUp = false)
     host.write("kept")
     val rows = "SELECT i FROM ${counting(2_000_000)}"
-    // One value is over it by itself: refused by its size, before it is copied.
-    val value = "SELECT hex(zeroblob(${10 * 1024 * 1024}))"
+    // One value is over it by itself, whatever its letters are: refused by its size, before it is copied.
+    val value = "SELECT hex(zeroblob(${13 * 1024 * 1024}))"
     for (text in listOf(rows, value)) {
       for (call in listOf<suspend () -> Unit>(
         { host.execute(text, emptyList()) },
@@ -257,6 +257,21 @@ class IosSqlHostTest {
     // The batch was undone, and the database goes on.
     assertEquals(listOf(SqlRow(listOf("kept"))), host.read())
     assertEquals(20_000, runBlocking { host.execute("SELECT i FROM ${counting(20_000)}", emptyList()) }.rows.size)
+  }
+
+  /** The same numbers as AndroidSqlHostTest: UTF-16 units, and 16 more a value and a row. SQLite hands over three bytes for each letter here. */
+  @Test
+  fun lettersThatAreNotLatinCountAsOneCharacterEach() {
+    val host = IosSqlHost(directory = support, backUp = false)
+    fun first(text: String) = runBlocking { host.execute(text, emptyList()) }.rows.map { it.values.first() }
+    val letters = "replace(hex(zeroblob(200000)), '0', '\u0905')"
+    val rows = "SELECT substr($letters, 1, 20000) FROM ${counting(400)}"
+    assertEquals(List(400) { 20_000 }, first(rows).map { it!!.length })
+    // What is left for one more row, of which the last letter takes two units: 8 Mi - 400 * (20,000 + 32) - 32.
+    fun andOneMore(units: Int) = "$rows UNION ALL SELECT substr($letters, 1, ${units - 2}) || '\uD83D\uDE00'"
+    assertEquals(375_776, first(andOneMore(375_776)).last()!!.length)
+    val refused = assertFailsWith<IllegalArgumentException> { first(andOneMore(375_777)) }
+    assertTrue("LIMIT and OFFSET" in refused.message!!, refused.message)
   }
 
   /** What closing the app's session does to a call under way (Zipline cancels it), and a wipe on the 0.5 line. */

@@ -39,24 +39,36 @@ internal data class LastGoodRecord(
  * moment leaves the release that was recorded or the new one, whole. Never a URL with another release's sequence, and never none
  * where there was one (without its sequence the next start would go by the floor alone). The user defaults have no transaction over
  * several names, as Android's preferences have.
+ *
+ * The URL is also kept under the name that hosts before this record read and write, the only one that released ones know. An app that goes back
+ * to such a host starts from the same release. What that host then records is the newer, and shows by another URL there than the record's.
  */
 internal class LastGoodRecords(private val store: CrashStore, cacheName: String) {
   private val recordKey = "lastGoodRecord-$cacheName"
 
-  /** A name for each part, as hosts before this record wrote them: read until this host records a release of its own. */
+  /** A name for each part, as hosts before this record wrote them (released ones the URL only). */
   private val urlKey = "lastGoodManifestUrl-$cacheName"
   private val sha256Key = "lastGoodManifestSha256-$cacheName"
   private val engineKey = "lastGoodEngine-$cacheName"
   private val sequenceKey = "lastGoodSequence-$cacheName"
   private val moduleDigestKey = "lastGoodModuleDigest-$cacheName"
 
-  fun read(): LastGoodRecord? = LastGoodRecord.decode(store.read(recordKey)) ?: store.read(urlKey)?.let { url ->
-    LastGoodRecord(url, store.read(sha256Key), store.read(engineKey), store.read(sequenceKey)?.toLongOrNull(), store.read(moduleDigestKey))
+  fun read(): LastGoodRecord? = olderHosts() ?: LastGoodRecord.decode(store.read(recordKey))
+
+  /** What an older host recorded and this one has not: its URL is not the record's, or there is no record. */
+  private fun olderHosts(): LastGoodRecord? {
+    val url = store.read(urlKey) ?: return null
+    if (url == LastGoodRecord.decode(store.read(recordKey))?.manifestUrl) return null
+    return LastGoodRecord(url, store.read(sha256Key), store.read(engineKey), store.read(sequenceKey)?.toLongOrNull(), store.read(moduleDigestKey))
   }
 
-  /** The record first; only then the older names go. False: not written through. */
+  /**
+   * The URL's older name goes first and comes back last, so that it never stands beside the record of another release; what only the older
+   * names hold becomes the record before that. False: not written through.
+   */
   fun write(record: LastGoodRecord): Boolean {
-    val older = listOf(urlKey, sha256Key, engineKey, sequenceKey, moduleDigestKey).map { it to null }
-    return store.write(mapOf(recordKey to record.encode()) + older)
+    olderHosts()?.let { if (!store.write(mapOf(recordKey to it.encode()))) return false }
+    val older = listOf(sha256Key, engineKey, sequenceKey, moduleDigestKey).map { it to null }
+    return store.write(mapOf(urlKey to null, recordKey to record.encode()) + older) && store.write(mapOf(urlKey to record.manifestUrl))
   }
 }

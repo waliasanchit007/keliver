@@ -163,6 +163,13 @@ class GuestSqlTest {
       refused.message,
     )
     assertFailsWith<IllegalArgumentException> { ResultSize().addValue(MAX_RESULT_CHARS.toInt()) }
+    // By its UTF-8 bytes only what cannot fit is refused: 84 units may be 252 bytes. It adds nothing.
+    ResultSize(most = 100).run {
+      repeat(3) { checkFits(utf8Bytes = 252) }
+      assertFailsWith<IllegalArgumentException> { checkFits(utf8Bytes = 253) }
+      addValue(84)
+      assertFailsWith<IllegalArgumentException> { checkFits(utf8Bytes = 0) }
+    }
     // Empty rows count too.
     assertFailsWith<IllegalArgumentException> { ResultSize().run { while (true) addRow() } }
   }

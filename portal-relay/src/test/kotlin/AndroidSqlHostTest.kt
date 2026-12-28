@@ -189,6 +189,55 @@ class AndroidSqlHostTest {
     assertEquals("1", countedByAnother("t"))
   }
 
+  /**
+   * Android finds a statement's first word by rules of its own, and runs what it takes for BEGIN, COMMIT or ROLLBACK itself: SQLite would
+   * refuse these texts, or read a SELECT.
+   */
+  @Test fun whatAndroidTakesForATransactionIsRefused(): Unit = runBlocking {
+    host.execute("CREATE TABLE t(v TEXT)", emptyList())
+    for (word in listOf("BEGIN", "COMMIT", "END", "ROLLBACK")) {
+      for (sql in listOf("/**/\u0001$word", " \u0001$word", "/***/ SELECT 1 /* */$word")) {
+        for (call in listOf<suspend () -> Unit>(
+          { host.execute(sql, emptyList()) },
+          { host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('x')", emptyList()), SqlStatement(sql, emptyList()))) },
+        )) {
+          val refused = assertFailsWith<IllegalArgumentException>(sql) { call() }
+          assertTrue(refused.message!!.startsWith("HostSqlDriver refused: ") && "executeBatch" in refused.message!!, refused.message)
+        }
+      }
+    }
+    assertEquals("0", countedByAnother("t"))
+    host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES ('next')", emptyList())))
+    assertEquals("1", countedByAnother("t"))
+  }
+
+  @Test fun aCommentOrAWordInsideAStatementIsNotATransaction(): Unit = runBlocking {
+    val statements = listOf(
+      "/* begin */ CREATE TABLE t(v TEXT)",
+      "/***/ CREATE TABLE log(v TEXT)",
+      "-- commit\nCREATE TRIGGER copy AFTER INSERT ON t BEGIN INSERT INTO log VALUES (new.v); END",
+      "/* a */ INSERT INTO t VALUES ('begin'), ('/* */BEGIN'), ('/***/ COMMIT')",
+      "/***/ INSERT INTO t VALUES ('rollback')",
+    )
+    statements.dropLast(1).forEach { host.execute(it, emptyList()) }
+    host.executeBatch(listOf(SqlStatement(statements.last(), emptyList())))
+    val all = listOf<String?>("begin", "/* */BEGIN", "/***/ COMMIT", "rollback")
+    assertEquals(all, first("SELECT v FROM log -- end"))
+    assertEquals(all, first("SELECT CASE WHEN 1 THEN v END /* begin */ FROM log"))
+  }
+
+  /** The same numbers as IosSqlHostTest.kt: UTF-16 units, and 16 more a value and a row, whatever the letters are. */
+  @Test fun lettersThatAreNotLatinCountAsOneCharacterEach(): Unit = runBlocking {
+    val letters = "replace(hex(zeroblob(200000)), '0', '\u0905')"
+    val rows = "SELECT substr($letters, 1, 20000) FROM ${counting(400)}"
+    assertEquals(List(400) { 20_000 }, first(rows).map { it!!.length })
+    // What is left for one more row, of which the last letter takes two units: 8 Mi - 400 * (20,000 + 32) - 32.
+    fun andOneMore(units: Int) = "$rows UNION ALL SELECT substr($letters, 1, ${units - 2}) || '\uD83D\uDE00'"
+    assertEquals(375_776, first(andOneMore(375_776)).last()!!.length)
+    val refused = assertFailsWith<IllegalArgumentException> { first(andOneMore(375_777)) }
+    assertTrue("LIMIT and OFFSET" in refused.message!!, refused.message)
+  }
+
   @Test fun whatAWriteChangedIsCounted(): Unit = runBlocking {
     suspend fun affected(sql: String, vararg args: String?) = host.execute(sql, args.toList()).rowsAffected
     assertEquals(0L, affected("CREATE TABLE t(k TEXT PRIMARY KEY, v TEXT)"))

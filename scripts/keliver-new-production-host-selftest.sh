@@ -238,8 +238,9 @@ grep -q '^keliver.backupGuestDatabase=$' "$H/gradle.properties" \
   && ok "the guest's database is kept out of backups unless keliver.backupGuestDatabase says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
 # The guest's SQL stays in that database: checked before a statement runs, and a batch before its transaction.
-grep -A1 '^  override suspend fun execute(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    checkGuestSql(sql)$' \
-  && grep -A1 '^  override suspend fun executeBatch(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    statements.forEach { checkGuestSql(it.sql) }' \
+grep -A1 '^  override suspend fun execute(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    checkStatement(sql)$' \
+  && grep -A1 '^  override suspend fun executeBatch(' "${M%/*}/AndroidSqlHost.kt" | grepq -q '^    statements.forEach { checkStatement(it.sql) }' \
+  && grep -A2 '^  private fun checkStatement(sql: String) {$' "${M%/*}/AndroidSqlHost.kt" | tr '\n' ' ' | grepq -q '    checkGuestSql(sql)     val word = when (DatabaseUtils.getSqlStatementType(' \
   && grep -q '^internal fun checkGuestSql(sql: String) {$' "${M%/*}/GuestSql.kt" && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestSqlTest.kt" ] \
   && ok "the guest's SQL is held to its own database, alone and in a batch; the check's tests are scaffolded" \
   || bad "the guest's SQL is not held to its own database"
@@ -965,7 +966,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   # What the guest prints goes to the log of a debug build, and of a release build only by the setting.
   [ "$(grep -c 'val guestLogInRelease: Boolean = false,$' "$KH")" = 1 ] && [ "$(grep -c 'guestLogInRelease: Boolean = false,$' "$KH")" = 2 ] \
     && grep -q '      guestLogInRelease = guestLogInRelease,$' "$KH" \
-    && grep -q '^        guestPrints = BuildConfig.DEBUG || config.guestLogInRelease,$' "$KH" \
+    && grep -q '^        guestPrints = showsDeveloperText || config.guestLogInRelease,$' "$KH" \
     && grep -q '^    if (guestPrints) writeGuestLog(level, message, throwable)$' "$KH" && [ -f "$(dirname "$KH" | sed 's#/main/#/test/#')/GuestLogTest.kt" ] \
     && ok "guest prints: the release host of an app on $v drops them unless guestLogInRelease is set, and has the test" \
     || bad "guest prints: the host of an app on $v"

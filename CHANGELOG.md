@@ -1413,14 +1413,17 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   does not override it has it in the platform's log, as before.
 - **Scaffolded 0.5 hosts, for the next tools release:**
   - A stored release that Zipline cannot use no longer ends the load: the host logs it and goes on to the server's.
-  - A release build drops what a guest prints. `guestLogInRelease` (iOS: `GUEST_LOG_IN_RELEASE`) keeps it in the log.
+  - A build that is not a debug build drops what a guest prints. `guestLogInRelease` (iOS: `GUEST_LOG_IN_RELEASE`) keeps it in the log.
   - When the release that the lookup named does not load during crash rollback, the host falls back to the kept release.
   - An older release out of Zipline's cache is no longer taken for the newer one that the lookup named, so the update is offered.
   - An iOS host keeps the manifest of a release that has loaded, so a later start can go back to it. Only the Android host did.
 - **iOS hosts of both lines keep the record of the last good release when the app is stopped as they write it.** Before, its
-  sequence could be missing at the next start.
+  sequence could be missing at the next start. An app that goes back to a version with an older host still finds its last release.
 - **Hosts of both lines refuse a guest's own `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and `RELEASE`** and name
   `executeBatch` instead. A transaction that a guest left open stopped every later statement on Android; on iOS, writes were lost.
+  What Android itself takes for one of these is refused there too.
+- **The limit of one SQL result counts characters on iOS, as on Android.** iOS counted bytes, so text that is not Latin reached
+  the limit up to three times sooner there.
 - **On Android a batch that SQLite undoes itself fails with its statement's own error,** and one whose commit fails (a deferred
   foreign key) is undone. Before, its transaction stayed open, so later writes could be lost.
 

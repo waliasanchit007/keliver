@@ -231,3 +231,8 @@ Changes since:
   `RELEASE`, and names `executeBatch`: one left open held Android's only connection for its thread, and on iOS later writes were lost.
   `AndroidSqlHost.kt`: a batch that SQLite undoes itself fails with its statement's error, and one whose commit fails is undone. Tests:
   `GuestSqlTest.kt` (not in the Android library module) and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (review of the same change, and what a real iPhone showed). `AndroidSqlHost.kt` asks Android what it takes a statement for:
+  its rules are not SQLite's, and it ran its own transaction for some texts that `GuestSql.kt` lets through. `GuestSql.kt` and `IosSqlHost.kt`: iOS
+  counts a result in characters, as Android does, no longer in bytes. `LastGoodRecord.kt` (iOS) keeps the URL under the older name too, and
+  believes the older names when an older host wrote them later. Tests: `GuestSqlTest.kt` (not in the Android library module), `LastGoodRecordTest.kt`
+  and `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`. Rewritten with `--write-manifests`.

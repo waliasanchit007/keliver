@@ -428,7 +428,7 @@ if [ -n "$PH" ] && [ -f "$DT" ]; then
     && grep -q '      manifestUrl?.let { onLoaded(it, release) }' "$V" \
     && grep -q 'val written = lastGoodRecords(trust).write(LastGoodRecord(url, sha256, hostEngine, release.sequence, release.moduleDigest))' "$V" \
     && grep -q "if (!written) log(\"the last good bundle's record was not written" "$V" \
-    && grep -q 'return store.write(mapOf(recordKey to record.encode()) + older)' "$KC/LastGoodRecord.kt" \
+    && grep -q 'return store.write(mapOf(urlKey to null, recordKey to record.encode()) + older) && store.write(mapOf(urlKey to record.manifestUrl))$' "$KC/LastGoodRecord.kt" \
     && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/LastGoodRecordTest.kt" ] \
     && ok "NF5 H0: the 0.4 line's KeliverLine.kt and HostFeatures.kt (none declared), the host features' test and ReleaseIdentity.kt are the Android host's; the swap's hidden app with backEnabled = false; the last good record with the release's identity, written through" \
     || bad "NF5 H0: host features, ReleaseIdentity.kt, the line's KeliverLine.kt, the hidden app's back or the last good record"

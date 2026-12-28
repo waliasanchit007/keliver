@@ -150,7 +150,7 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
   val guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
   /**
    * Whether a release build writes what the guest prints (`println`, `console.log`) to the device's log, where others may read it.
-   * A debug build always does (docs/DEVICE_HOST.md, "What a guest prints").
+   * A debug build ([KeliverHost.showsDeveloperText]) always does (docs/DEVICE_HOST.md, "What a guest prints").
    */
   val guestLogInRelease: Boolean = false,
 @@@END
@@ -181,7 +181,7 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
       guestLogInRelease = guestLogInRelease,
 @@@END
 
-What the guest prints: in a debug build's log, dropped in a release build unless the setting keeps it. The listener's base function
+What the guest prints: in a debug build's log (showsDeveloperText's rule), dropped in any other unless the setting keeps it. The listener's base function
 writes to the platform's log in every build.
 
 @@@FIND
@@ -189,7 +189,7 @@ writes to the platform's log in every build.
         fence = fence,
 @@@WITH
         bridgeBinds = bridgeBinds,
-        guestPrints = BuildConfig.DEBUG || config.guestLogInRelease,
+        guestPrints = showsDeveloperText || config.guestLogInRelease,
         fence = fence,
 @@@END
 

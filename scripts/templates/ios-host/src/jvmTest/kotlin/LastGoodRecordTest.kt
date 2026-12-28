@@ -37,16 +37,16 @@ class LastGoodRecordTest {
     "lastGoodModuleDigest-$CACHE" to "digest5",
   )
 
-  /** Records [six] over [before], killed after each number of single writes; every start then finds [five] or [six], whole. */
-  private fun killedAnywhere(before: Map<String, String>) {
-    val found = (0..10).map { writes ->
+  /** Records [six] over [before], killed after each number of single writes; every start then finds [had] or [six], whole. */
+  private fun killedAnywhere(before: Map<String, String>, had: LastGoodRecord = five) {
+    val found = (0..20).map { writes ->
       val defaults = Defaults(before.toMutableMap(), writesLeft = writes)
       LastGoodRecords(defaults, CACHE).write(six)
       LastGoodRecords(Defaults(defaults.values), CACHE).read()
     }
-    assertEquals(five, found.first(), "killed before the first write")
+    assertEquals(had, found.first(), "killed before the first write")
     assertEquals(six, found.last(), "not killed")
-    assertTrue(found.all { it == five || it == six }, "$found")
+    assertTrue(found.all { it == had || it == six }, "$found")
   }
 
   @Test fun killedWhileItRecordsOverItsOwnRecord() {
@@ -62,7 +62,39 @@ class LastGoodRecordTest {
     assertEquals(five, LastGoodRecords(defaults, CACHE).read())
     assertTrue(LastGoodRecords(defaults, CACHE).write(six))
     assertEquals(six, LastGoodRecords(defaults, CACHE).read())
-    assertEquals(setOf("lastGoodRecord-$CACHE"), defaults.values.keys)
+    assertEquals(setOf("lastGoodRecord-$CACHE", "lastGoodManifestUrl-$CACHE"), defaults.values.keys)
+  }
+
+  /** The app goes back to a version with an older host, which knows the URL's name only, and then on to this one again. */
+  @Test fun anOlderHostAfterThisOneFindsTheReleaseAndItsOwnIsTheNewer() {
+    val defaults = Defaults()
+    LastGoodRecords(defaults, CACHE).write(six)
+    assertEquals(six.manifestUrl, defaults.values["lastGoodManifestUrl-$CACHE"])
+    // It loads nothing new, or the same release: the record stays, whole.
+    defaults.values["lastGoodManifestUrl-$CACHE"] = six.manifestUrl
+    assertEquals(six, LastGoodRecords(defaults, CACHE).read())
+    // It loads another one, here a lower sequence (the server took the newest back): newer than the record, and nothing of the record is in it.
+    defaults.values["lastGoodManifestUrl-$CACHE"] = five.manifestUrl
+    val older = LastGoodRecord(five.manifestUrl, null, null, null, null)
+    assertEquals(older, LastGoodRecords(defaults, CACHE).read())
+    killedAnywhere(defaults.values, older)
+  }
+
+  /** The same with a host that wrote all five names. */
+  @Test fun anOlderHostsPartsBesideARecordAreTheNewer() {
+    val defaults = Defaults()
+    LastGoodRecords(defaults, CACHE).write(release(7))
+    defaults.values += older()
+    assertEquals(five, LastGoodRecords(defaults, CACHE).read())
+    killedAnywhere(defaults.values)
+  }
+
+  @Test fun anInstallWithoutTheUrlsNameKeepsItsRecord() {
+    val defaults = Defaults()
+    LastGoodRecords(defaults, CACHE).write(five)
+    defaults.values.remove("lastGoodManifestUrl-$CACHE")
+    assertEquals(five, LastGoodRecords(defaults, CACHE).read())
+    killedAnywhere(defaults.values)
   }
 
   @Test fun partsThatWereNeverRecordedStayAbsent() {

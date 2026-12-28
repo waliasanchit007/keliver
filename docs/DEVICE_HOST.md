@@ -330,10 +330,10 @@ manifest it stored last, so when that is another release, which never ran here,
 it is refused, and the recorded one starts from its own manifest ("Start
 policy", "The release that starts from the phone"). Only when no
 bundle has loaded before for this key and server, or the cached one fails too,
-does it show (during crash rollback a 0.5 host first goes back to the kept
-bundle: "Crash rollback") "Bundle did not load". The host then looks up and loads again in
-the same process (both hosts; the first three from the release after tools
-0.3.18, the others from 0.3.16):
+does it show "Bundle did not load". During crash rollback a 0.5 host first goes
+back to the kept bundle ("Crash rollback"). The host then looks up and loads
+again in the same process (both hosts; the first three from the release after
+tools 0.3.18, the others from 0.3.16):
 - the default screen's **Try again** button, or the app's own call to `start()`;
 - a Keliver screen that opens later, or comes back to the front;
 - on iOS, also the app's return to the front;
@@ -580,6 +580,10 @@ What each start does, whatever the policy, and why none weakens a check:
   crash rollback counts nothing. Stored code that fails as it runs does end the load, and counts.
 - **The record of the last good release** (its URL, sha256, engine, sequence and module digest) is written in one step on both
   platforms, so a process that is killed meanwhile leaves the old record or the new one, whole.
+- **An app that goes back to a version with an older iOS host** starts from the last good release there too: beside the record, this host
+  leaves the release's URL under the name that older hosts read. What the older host then loads it writes under that name. After the next
+  update this host sees another URL there than in its record, takes that release for the last good one, and records it whole when it loads
+  one from the network. Until then it has no sequence for it, as after a first update, and the rollback floor alone decides.
 - **The index's sha256:** `parallel` confirms the cached release only when the lookup names its
   manifest URL **and** holds it to the sha256 of the manifest bytes that release last loaded from
   (recorded with the last good bundle). When the index holds that URL to another sha256 (the
@@ -1056,7 +1060,8 @@ release builds have the same defaults.
 
 **What a guest prints** (`println()`, `console.log()`) goes to the platform's log
 in a debug build. A release build of a 0.5 host drops it: others may read that
-log. To keep it there, set `guestLogInRelease = true` (`KeliverConfig`) or
+log. So does an Android build that is not debuggable but uses the host's debug
+variant (a staging build type, say). To keep it there, set `guestLogInRelease = true` (`KeliverConfig`) or
 `GUEST_LOG_IN_RELEASE = true` (`HostConfig.kt`). Your own code can also send it
 elsewhere: `EventListener.guestLog` gets it. The host's own lines are not
 affected. A host of the 0.4 line writes it to the log in release builds too.
@@ -2085,14 +2090,15 @@ The check is `GuestSql.kt`, the same file in both hosts.
 **Transactions.** Send the statements that belong together with `executeBatch`: it runs them in one transaction, all of them or none.
 `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and `RELEASE` are refused as statements, alone and in a batch, with a message that names
 `executeBatch`. A guest that left its own transaction open would stop every later statement of every screen on Android, and on iOS would lose what
-is written after it when the app ends. `ON CONFLICT ROLLBACK`, `INSERT OR ROLLBACK` and a trigger's `RAISE(ROLLBACK, …)` work: in a batch they undo the
+is written after it when the app ends. Android looks for a statement's first word in its own way, so there a statement that Android itself takes for one
+of the first four is refused too. A comment of stars only (`/***/`) at its beginning can make it so: leave that comment out. `ON CONFLICT ROLLBACK`, `INSERT OR ROLLBACK` and a trigger's `RAISE(ROLLBACK, …)` work: in a batch they undo the
 whole batch, and the call fails with that statement's error.
 
 **How much, and how long.** The same file holds two limits, which are the host's, not the guest's to change:
 
 | | Limit | Past it |
 |---|---|---|
-| One result (of a call, or of a statement in a batch) | 8 Mi (8,388,608) characters, all rows together; each row and each value counts 16 more. On iOS: bytes of UTF-8 | the statement is ended, the call fails, and a batch is undone |
+| One result (of a call, or of a statement in a batch) | 8 Mi (8,388,608) characters, all rows together; each row and each value counts 16 more. The same on both platforms and for every script: a letter is one character, most emoji are two (UTF-16 units) | the statement is ended, the call fails, and a batch is undone |
 | One read (`SELECT`, `VALUES`, `PRAGMA`, `EXPLAIN`) | 30 seconds | the same |
 | One write, or one batch | 2 minutes | the same |
 

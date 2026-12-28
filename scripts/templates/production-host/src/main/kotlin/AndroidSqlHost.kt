@@ -8,6 +8,7 @@
 package @@PACKAGE@@
 
 import android.content.Context
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteCursor
 import android.database.sqlite.SQLiteDatabase
 import android.os.CancellationSignal
@@ -48,13 +49,13 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
   private var schema = 0
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows = withContext(Dispatchers.IO) {
-    checkGuestSql(sql)
+    checkStatement(sql)
     val end = CancellationSignal()
     turn.withLock { endable.run(guestSqlReads(sql), end::cancel) { run(sql, args, end) } }
   }
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = withContext(Dispatchers.IO) {
-    statements.forEach { checkGuestSql(it.sql) } // All of them, before any of them runs.
+    statements.forEach { checkStatement(it.sql) } // All of them, before any of them runs.
     val end = CancellationSignal()
     turn.withLock {
       endable.run(reads = false, end::cancel) {
@@ -83,6 +84,22 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
         SqlRows(rowsAffected = affected)
       }
     }
+  }
+
+  /**
+   * [checkGuestSql], and what Android itself takes for BEGIN, COMMIT or ROLLBACK: it runs its own transaction then, and SQLite never sees the
+   * text. Android finds the first word by rules that are not SQLite's and differ between API levels, so it is asked, about the text as
+   * SQLiteProgram cuts it. The comment that [run] may add changes no answer: it follows only a text that begins with SELECT or PRAGMA.
+   */
+  private fun checkStatement(sql: String) {
+    checkGuestSql(sql)
+    val word = when (DatabaseUtils.getSqlStatementType(sql.trim { it <= ' ' })) {
+      DatabaseUtils.STATEMENT_BEGIN -> "BEGIN"
+      DatabaseUtils.STATEMENT_COMMIT -> "COMMIT"
+      DatabaseUtils.STATEMENT_ABORT -> "ROLLBACK"
+      else -> return
+    }
+    throw IllegalArgumentException("HostSqlDriver refused: Android takes this statement for $word, which is refused: $NO_TRANSACTION")
   }
 
   private fun run(sql: String, args: List<String?>, end: CancellationSignal): SqlRows {
