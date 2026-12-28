@@ -36,8 +36,9 @@ public class SuccessResult internal constructor(public val image: Image) {
 /** Coil's `ErrorResult`, as far as a guest sees it (docs/COMPOSE_GENERATOR_DESIGN.md §50). */
 public class ErrorResult internal constructor(message: String?) {
   /**
-   * Why the image failed: an exception of the guest's own with the host's message (`HTTP 404`). The host's class, its stack and its
-   * cause do not cross: `throwable.cause` is always null.
+   * Why the image failed: an exception of the guest's own whose message is, from a 0.5 host, one fixed text of the failure's kind:
+   * `refused`, `not found`, `too large`, `network` or `not an image` (docs/DEVICE_HOST.md, "Images"). Never the host's exception's
+   * message; its class, its stack and its cause do not cross either: `throwable.cause` is always null.
    */
   public val throwable: Throwable by lazy(LazyThreadSafetyMode.NONE) { ImageLoadException(message) }
 
