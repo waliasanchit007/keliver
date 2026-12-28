@@ -34,8 +34,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * Treehouse adds callbacks and changes their enabled state on its Zipline thread, while [open]
  * changes on the UI thread. Each change is followed by a [GatedCallback.sync] under one lock, so the
  * last sync sees every change before it and the platform's callback ends in agreement with both.
- * That holds only once the platform listens to the callback: a platform wrapper (Android's) reads
- * a callback's enabled state as it registers it and attaches its listener after, and a change in
+ * (Android's own dispatcher is for the main thread: its adapter, `asKeliver`, takes the changes there, in order.)
+ * That holds only once the platform listens to the callback: a platform wrapper may read
+ * a callback's enabled state as it registers it and attach its listener after, and a change in
  * between would be lost. So a callback is registered with [delegate] before anything can change it
  * (it starts disabled, and neither [open] nor its guest reaches it yet), and only then joined to
  * both and synced.
@@ -62,9 +63,9 @@ internal class BackGate(
 
   /**
    * Held while one callback's enabled state is decided and written to [delegate]'s callback. That
-   * write runs the platform's listener (on Android, androidx's enabled-callbacks update, which can
-   * make a binder call from API 33), so a thread that waits for it blocks rather than spins. Never
-   * held while calling into the guest.
+   * write runs the platform's listener (on Android and on its main thread, androidx's enabled-callbacks
+   * update, which can make a binder call from API 33), so a thread that waits for it blocks rather than
+   * spins. This class never calls into the guest with it held.
    */
   private val lock = BackGateLock()
 
@@ -167,16 +168,12 @@ internal class BackGate(
       }
     }
 
-    /**
-     * [guest] was told of a gesture that has not ended. UI thread, as the four calls below, but for one: androidx cancels a
-     * callback's gesture on the thread that removes the callback.
-     */
-    @Volatile
+    /** [guest] was told of a gesture that has not ended. UI thread, as the four calls below. */
     private var gesture = false
 
     override fun handleOnBackPressed() {
       // A press the platform routed here before the gate closed still never reaches the guest: a gesture it knew of is cancelled.
-      // Android's adapter has by then passed the press on to whoever is enabled now (toAndroid); iOS picks at the gesture's end.
+      // Android's adapter has by then passed the press on to whoever is enabled now (asKeliver); iOS picks at the gesture's end.
       if (!wanted()) return handleOnBackCancelled()
       gesture = false
       guest.handleOnBackPressed()

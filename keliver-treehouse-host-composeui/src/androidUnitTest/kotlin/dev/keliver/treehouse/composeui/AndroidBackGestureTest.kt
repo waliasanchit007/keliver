@@ -27,7 +27,8 @@ import kotlin.test.assertEquals
 class AndroidBackGestureTest {
   private val log = mutableListOf<String>()
   private val activity = OnBackPressedDispatcher { log += "activity" }
-  private val gate = BackGate(activity.asKeliver { 2f }, open = true)
+  private val changes = MainThreadChanges(isMainThread = { true }, post = { error("every change here is the main thread's") })
+  private val gate = BackGate(activity.asKeliver(changes) { 2f }, open = true)
 
   private inner class Guest(private val name: String, enabled: Boolean = true) : OnBackPressedCallback(enabled) {
     override fun handleOnBackPressed() {
@@ -131,7 +132,7 @@ class AndroidBackGestureTest {
 
   /** Content covered during the gesture (its gate closes): the content on top has the back. */
   @Test fun aBackWhoseGateClosedDuringTheGestureGoesToWhoeverIsOpen() {
-    val top = BackGate(activity.asKeliver { 2f }, open = false)
+    val top = BackGate(activity.asKeliver(changes) { 2f }, open = false)
     top.addCallback(Guest("top"))
     gate.addCallback(Guest("guest"))
     activity.dispatchOnBackStarted(event(0f))
