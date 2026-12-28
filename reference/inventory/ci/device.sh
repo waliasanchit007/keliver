@@ -158,7 +158,7 @@ launch(){  # $1 = dev|prod ; $2 = logcat file
   launch_once "$@"
   # A lookup or a download slower than 3 s shows the stored release for that start, and the newer one at the next
   # (docs/DEVICE_HOST.md, "Start policy"). On a slow emulator that is not what a step tests: one more start, noted.
-  if [ "$1" = prod ] && showed_early "$2"; then
+  if [ "$1" = prod ] && start_again "$2"; then
     echo "    $(basename "$2"): the server was slower than 3 s, so this start showed the stored release; starting once more" | tee -a "$EV/android.retries"
     mv "$2" "${2%.txt}.slow.txt"
     launch_once "$@"

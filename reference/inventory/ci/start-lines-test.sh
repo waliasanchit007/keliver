@@ -85,6 +85,15 @@ took_release "$T/late-same" "$U4" 4 && case_ok || case_bad "early: the late look
 showed_early "$T/late-same" && case_ok || case_bad "early: seen as an early start"
 showed_early "$T/par" && case_bad "early: a confirmed start is not one" || case_ok
 showed_early "$T/nf" && case_bad "early: a network-first start is not one" || case_ok
+# The launch helpers start the app once more after an early start, but not when the stored release crashed in it.
+start_again "$T/late-same" && case_ok || case_bad "start again: the server was slow, nothing failed"
+start_again "$T/par" && case_bad "start again: a confirmed start needs none" || case_ok
+{ cat "$T/late-same"; echo "KeliverHost: crash rollback: sequence 4 failed on this install (its code threw): 1 of 2; at 2 it is set aside"; } > "$T/late-crash"
+start_again "$T/late-crash" && case_bad "start again: it would count a second failure" || case_ok
+{ cat "$T/late-same"; echo "KeliverHost: crash rollback: sequence 4 SET ASIDE after 2 failures on this install (the last: its code threw)"; } > "$T/late-aside"
+start_again "$T/late-aside" && case_bad "start again: the set-aside start is the one to read" || case_ok
+{ cat "$T/late-same"; echo "KeliverHost: crash rollback: sequence 2 is set aside; starting from sequence 1, the newest that proved healthy"; } > "$T/late-skips"
+start_again "$T/late-skips" && case_ok || case_bad "start again: an earlier set-aside release counts nothing now"
 [ "$(lookups_in "$T/late-same")" = 1 ] && case_ok || case_bad "early: one lookup"
 { grep -v "confirms" "$T/par"; echo "$EARLY"; echo "KeliverHost: start policy: parallel: the lookup, late, found sequence 5; it loads now, for the next start or a check that applies it"
   echo "KeliverHost: loading $U5 (index sequence 5, channel stable (host: stable), host version 1, manifest sha256 0123456789ab…); rollback floor 4"

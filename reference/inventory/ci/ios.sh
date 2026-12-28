@@ -440,7 +440,7 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
   fi
   # A lookup or a download slower than 3 s shows the stored release for that start, and the newer one at the next
   # (docs/DEVICE_HOST.md, "Start policy"). On a busy Mac that is not what a step tests: one more start, noted.
-  if showed_early "$EV/$label.console.txt"; then
+  if start_again "$EV/$label.console.txt"; then
     echo "    $label: the server was slower than 3 s, so this start showed the stored release; starting once more" | tee -a "$EV/ios.retries"
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
     mv "$EV/$label.console.txt" "$EV/$label.slow.console.txt"

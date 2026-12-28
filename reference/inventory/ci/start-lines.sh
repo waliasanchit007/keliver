@@ -20,6 +20,9 @@ has(){
 
 # showed_early FILE: the server was slower than the 3 s a parallel start waits, so the stored release showed (EarlyStart.kt).
 showed_early(){ grep -qF "the stored release shows now" "$1"; }
+# start_again FILE: may the launch helpers start the app once more? Only after an early start that counted no failure: a stored
+# release that crashed as it showed is what the crash steps look for, and another start would count another failure.
+start_again(){ showed_early "$1" && ! grep -qE "crash rollback: sequence [0-9]+ (failed on this install|SET ASIDE|set aside after)" "$1"; }
 
 # took_release FILE URL N [EXTRA]: the lookup named URL, at index sequence N (then EXTRA, e.g.
 # ", channel stable"), and that release is what this start runs.
