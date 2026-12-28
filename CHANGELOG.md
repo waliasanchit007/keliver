@@ -1454,7 +1454,10 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   - **Android: no link opens this app**, by any route: the address that is opened in the end is checked, the fallback of an `intent:` link
     included. An `https` address the app takes itself opens in the device's browser. A link that cannot be opened is refused; one that was too long
     ended the app.
-  - A stored release that ends the app before the update lookup has answered no longer keeps its own fix out: the next start asks the server first.
+  - A stored release that ends the app before the update lookup has answered no longer keeps its own fix out: after two such starts
+    in a row the next one asks the server first and shows nothing before the answer. One costs nothing, and on Android 11 and later neither does a
+    force-stop, however often. An ordinary start loads its release at once.
+  - Every storage or SQL call that a host refuses says `HostStorage refused:` or `HostSqlDriver refused:` first; three SQL refusals did not.
   - An update that fails to load no longer restarts the crash count of the release that runs.
   - A rollback floor or a set-aside release that could not be written is written again at the next chance.
   - Android: a crash is counted after the phone's clock was set back, too.

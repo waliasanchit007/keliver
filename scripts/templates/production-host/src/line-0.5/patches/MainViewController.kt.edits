@@ -171,7 +171,7 @@ The request policy also gives the guests' images their default list, read when t
 @@@FIND
       if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
 @@@WITH
-      if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
+      if (processHttp.started) log("requestPolicy set after the host first started: for HostHttp it applies from the next process start")
       if (imageLoaderMade && imageLoader != null && imageOrigins !is ImageOrigins.AnyHttps && value != field) {
         log("requestPolicy set after the first screen was shown: the guests' image origins ($IMAGE_ORIGINS_SETTING) follow the policy that was set then, until the next process start")
       }
@@ -422,7 +422,7 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
     val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
-    setStartUnfinished(cacheName(trust), false)
+    startFinished(cacheName(trust))
     latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -611,7 +611,7 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
       lookupBundle(server, capabilities, facts, cacheName(trust))?.also { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     }
     // Only now: a stored release that ends the process while the one the lookup named still loads would keep it out as well.
-    setStartUnfinished(cacheName(trust), false)
+    startFinished(cacheName(trust))
     return HostState.Going
   }
 @@@END
@@ -1013,9 +1013,9 @@ import kotlinx.coroutines.channels.Channel
 @@@END
 
 @@@FIND
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 @@@WITH
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 @@@END

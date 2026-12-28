@@ -627,6 +627,8 @@ SP="$H/src/commonMain/kotlin/com/example/demo/host/StartPolicy.kt"
   && grep -q "configValue('START_POLICY_OVERRIDE')" "$H/build.gradle" \
   && grep -q 'overrideAllowed = parseStartPolicyOverride(START_POLICY_OVERRIDE) ?: true,' "$V" \
   && grep -q 'val rollbackWhy = crashRollbackReason(crash, startStep, floor())' "$V" \
+  && grep -q 'startWrite = writeUnfinishedStarts(cacheName(trust), earlier.oneMore())' "$V" \
+  && grep -A1 'if (progress.moduleLoadStart()) {' "$V" | grepq -q '      awaitStartWrite()' \
   && grep -q '  log(choice.logLine(policy))' "$V" \
   && grep -q 'recordStartOverride(cacheName, body.utf8())' "$V" \
   && grep -A4 'ParallelStep.SHOW_CACHED -> {' "$V" | grepq -q 'HostState.Running(app, then = h.show)' \

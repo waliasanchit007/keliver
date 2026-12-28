@@ -551,9 +551,13 @@ What each start does, whatever the policy, and why none weakens a check:
   sha256 recorded when it last loaded.
 - **A stored release that has not run here** (it loaded late, for this start, so its sequence is above the floor): `network-first`,
   also when a later check named an older release again. The server may have withdrawn it, so it is asked first.
-- **The last start ended before its lookup did**, while it ran a stored release: `network-first`, and nothing is shown before the lookup
-  has answered or failed. That release may have ended the app itself, and a start that ran it first again would never hear of the one that
-  mends it. A person who closed the app early, or a system short of memory, looks the same: that costs one start's wait.
+- **Two starts in a row ended before their lookup did**, while they ran a stored release: `network-first`, and nothing is shown before the
+  lookup has answered or failed. That release may have ended the app itself, and starts that ran it first every time would never hear of the
+  one that mends it. One such start changes nothing, and a lookup that ended, with an answer or without, starts the count again. On Android 11
+  and later a start that the user or the system ended (a force-stop, a swipe, a low-memory kill in the background) is not counted: only what
+  crash rollback counts as a crash is, a low-memory kill in the foreground included. iOS and older Android do not say how a process ended, so
+  there two early closes in a row cost one start's wait. The count is two whatever `crashThreshold` / `CRASH_THRESHOLD` says, 0 included.
+  It is written beside the load, not before it: only the release's first code waits for the write, when that is not done by then.
 - **No lookup recorded for this channel** (the first start after this host version, or after the
   channel changed): `cache-first` starts `network-first`, so it never shows another channel's
   cached code without a lookup. `parallel` needs no record: its lookup decides.

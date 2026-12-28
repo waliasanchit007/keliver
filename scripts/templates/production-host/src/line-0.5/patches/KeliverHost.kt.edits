@@ -331,7 +331,7 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
       )
       val latest = lookUp()
-      prefs.setStartUnfinished(cacheName, false)
+      prefs.startFinished(cacheName, scope)
       latest?.let { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
       // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -526,7 +526,7 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
         lookUp()?.also { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       }
       // Only now: a stored release that ends the process while the one the lookup named still loads would keep it out as well.
-      prefs.setStartUnfinished(cacheName, false)
+      prefs.startFinished(cacheName, scope)
       return
     }
 @@@END
@@ -984,9 +984,9 @@ import kotlinx.coroutines.awaitCancellation
 @@@END
 
 @@@FIND
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 @@@WITH
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 @@@END

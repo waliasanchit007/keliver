@@ -587,6 +587,9 @@ SP="${M%/*}/StartPolicy.kt"
   && grep -q 'startPolicy: KeliverStartPolicy? = KeliverStartPolicy.parse(BuildConfig.KELIVER_START_POLICY),' "$M" \
   && grep -q 'config.startPolicyOverrideAllowed)' "$M" \
   && grep -q 'val rollbackWhy = crashRollbackReason(crash, startStep, floor())' "$M" \
+  && grep -q 'prefs.unfinishedStarts(cacheName).atStart(::lastExitCrashed)' "$M" \
+  && grep -q 'startWrite = prefs.writeUnfinishedStarts(cacheName, earlier.oneMore(' "$M" \
+  && grep -A1 'if (progress.moduleLoadStart()) {' "$M" | grepq -q '      awaitStartWrite()' \
   && grep -q 'Log.i(TAG, choice.logLine(policy))' "$M" \
   && [ "$(grep -c 'recordStartOverride(.*, it)' "$M")" -ge 3 ] \
   && grep -q '          held.drop()' "$M" \

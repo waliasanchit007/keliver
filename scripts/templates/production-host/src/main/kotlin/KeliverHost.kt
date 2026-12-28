@@ -142,6 +142,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -230,14 +231,25 @@ private fun startOverrideKey(cacheName: String) = "startPolicyOverride-$cacheNam
 /** Start policy: the sequence the last recorded lookup named, and the channel it was for, per key. */
 private fun newestSeenKey(cacheName: String) = "newestSeenSequence-$cacheName"
 private fun checkedChannelKey(cacheName: String) = "checkedChannel-$cacheName"
-/** Start policy: set while a stored release may run before the lookup has ended, per key. Still set at a start: the last one never got its answer. */
+/** Start policy: the starts in a row that ran a stored release and ended before their lookup did ([UnfinishedStarts]), per key. */
 private fun startUnfinishedKey(cacheName: String) = "startUnfinished-$cacheName"
-private fun SharedPreferences.startUnfinished(cacheName: String): Boolean = runCatching { getBoolean(startUnfinishedKey(cacheName), false) }.getOrDefault(false)
-/** On the disk before this returns, with what the lookup recorded before it: the code that runs next may end the process. */
-private suspend fun SharedPreferences.setStartUnfinished(cacheName: String, unfinished: Boolean) {
-  if (unfinished == startUnfinished(cacheName)) return
-  val written = withContext(Dispatchers.IO) { edit().putBoolean(startUnfinishedKey(cacheName), unfinished).commit() }
-  if (!written) Log.w(TAG, "start policy: whether this start finished could not be written")
+private fun SharedPreferences.unfinishedStarts(cacheName: String) = UnfinishedStarts.decode(stringOrNull(startUnfinishedKey(cacheName)))
+/** In memory now, on the disk (after whatever was applied before it) when the job ends: no start waits for it but the first guest code ([awaitStartWrite]). */
+private fun SharedPreferences.writeUnfinishedStarts(cacheName: String, starts: UnfinishedStarts?, scope: CoroutineScope): Job {
+  edit().putString(startUnfinishedKey(cacheName), starts?.encode()).apply()
+  return scope.launch(Dispatchers.IO) {
+    if (!edit().commit()) Log.w(TAG, "start policy: whether this start finished could not be written")
+  }
+}
+/** The lookup has ended: no start in a row is unfinished. Nothing waits for the write; if the process ends first, this start counts as unfinished. */
+private fun SharedPreferences.startFinished(cacheName: String, scope: CoroutineScope) {
+  if (contains(startUnfinishedKey(cacheName))) writeUnfinishedStarts(cacheName, null, scope)
+}
+/** The write that counts this start as unfinished, until its lookup ends. */
+@Volatile private var startWrite: Job? = null
+/** On Zipline's thread, before a load's first guest code, which may end the process: practically always the write is long done. */
+private fun awaitStartWrite() {
+  startWrite?.takeUnless { it.isCompleted }?.let { runBlocking { it.join() } }
 }
 /** A stored value of the wrong type (only tampering writes one) reads as none. */
 private fun SharedPreferences.stringOrNull(key: String): String? = runCatching { getString(key, null) }.getOrNull()
@@ -1087,7 +1099,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     // Start policy (StartPolicy.kt): decided before the lookup, from what earlier lookups left.
     val policy = effectiveStartPolicy(config.startPolicy, prefs.stringOrNull(startOverrideKey(cacheName)), config.startPolicyOverrideAllowed)
     val rollbackWhy = crashRollbackReason(crash, startStep, floor())
-    val unfinished = prefs.startUnfinished(cacheName)
+    val earlier = prefs.unfinishedStarts(cacheName).atStart(::lastExitCrashed)
+    val unfinished = earlier.askFirst
     val choice = chooseStart(
       StartFacts(
         policy, cached = lastGood != null, crashRollback = rollbackWhy != null, channel = config.channel,
@@ -1099,7 +1112,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     Log.i(TAG, choice.logLine(policy))
     if (lastGood != null && choice.mode != KeliverStartPolicy.NETWORK_FIRST) {
       Log.d(TAG, "starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
-      prefs.setStartUnfinished(cacheName, true)
+      // Beside the load, which begins at once: only its first guest code waits for the write (awaitStartWrite).
+      startWrite = prefs.writeUnfinishedStarts(cacheName, earlier.oneMore(android.os.Process.myPid(), System.currentTimeMillis()), scope)
       // As the "lookup failed" start below: the cached bundle, held to the key, the floor and set-aside
       // sequences; and, when Zipline's cache misses or refuses it and Zipline fetches its manifest from
       // the network, to the sha256 recorded when it last loaded (null: not recorded, the floor only).
@@ -1138,7 +1152,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, loadInNewApp = loadInNewApp)
         // In the background: what it finds applies from the next start (or as an update, on resume or live).
         val latest = lookUp()
-        prefs.setStartUnfinished(cacheName, false)
+        prefs.startFinished(cacheName, scope)
         val newer = latest?.sequence?.takeIf { it > floor() }
         Log.i(TAG, "start policy: cache-first: the background lookup " + if (newer != null) "found sequence $newer; it loads at the next start" else "found nothing newer")
         return
@@ -1149,7 +1163,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
       )
       val latest = lookUp()
-      prefs.setStartUnfinished(cacheName, false)
+      prefs.startFinished(cacheName, scope)
       latest?.let { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
       // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -1176,7 +1190,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       return
     }
     val latest = lookUp()
-    prefs.setStartUnfinished(cacheName, false) // before any guest code runs
+    prefs.startFinished(cacheName, scope)
     when {
       latest != null -> {
         Log.d(TAG, "loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
@@ -1224,8 +1238,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   }
 
   /**
-   * WS6: whether the process [pid], which set the "not yet healthy" marker at [markedAt] (epoch
-   * ms), ended in a crash, from the system's record of exactly that process (Android 11+,
+   * WS6: whether the process [pid], which set the "not yet healthy" marker (or was counted as an
+   * unfinished start, [UnfinishedStarts]) at [markedAt] (epoch ms), ended in a crash, from the system's record of exactly that process (Android 11+,
    * ApplicationExitInfo, matched by pid and, unless the clock was set back, not older than the
    * marker: [exitOfTheMarked]): a Java or native crash,
    * an ANR or a failed start count, and so does a low-memory kill while it was in the foreground
@@ -2303,6 +2317,7 @@ private class LoggingEventListener(
   // (LoadFence.codeStarts: the running app keeps its trial).
   override fun moduleLoadStart(moduleId: String): Any? {
     if (progress.moduleLoadStart()) {
+      awaitStartWrite()
       val s = sequence
       fence.codeStarts(mark = { onReady(s) }, unmark = { crash.loadFailed(s, theBundles = false) })
     }
