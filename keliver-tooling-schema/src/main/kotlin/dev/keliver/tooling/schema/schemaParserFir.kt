@@ -606,6 +606,7 @@ private fun FirContext.parseWidget(
     internalComposable = annotation.internalComposable,
     replayable = replayable,
     atOrigin = firClass.annotations.hasAtOrigin(firSession),
+    drawingLayers = firClass.annotations.drawingLayers(firSession, "@Widget $memberType"),
   )
 }
 
@@ -720,6 +721,7 @@ private fun FirContext.parseModifier(
     properties = properties,
     replayable = replayable,
     atOrigin = firClass.annotations.hasAtOrigin(firSession),
+    drawingLayers = firClass.annotations.drawingLayers(firSession, "@Modifier $memberType"),
     hostReport = firClass.annotations.hasHostReport(firSession).also { report ->
       if (report) {
         require(properties.count { it.type.toString() == "kotlin.Int" } == 1) {

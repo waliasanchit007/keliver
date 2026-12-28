@@ -15,6 +15,10 @@ public abstract interface annotation class dev/keliver/schema/ComposeGroup : jav
 	public abstract fun group ()Ljava/lang/String;
 }
 
+public abstract interface annotation class dev/keliver/schema/DrawingLayers : java/lang/annotation/Annotation {
+	public abstract fun count ()I
+}
+
 public abstract interface annotation class dev/keliver/schema/HostReport : java/lang/annotation/Annotation {
 }
 

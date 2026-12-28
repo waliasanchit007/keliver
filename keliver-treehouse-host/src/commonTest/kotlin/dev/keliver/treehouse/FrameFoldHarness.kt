@@ -115,6 +115,8 @@ fun testRecordingRules(
   textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
   reportEvents: Map<Int, Set<Int>> = emptyMap(),
   reportModifierHandles: Map<Int, Set<String>> = emptyMap(),
+  widgetLayers: Map<Int, Int> = emptyMap(),
+  modifierLayers: Map<Int, Int> = emptyMap(),
   notReplayableWidgetNames: Map<Int, String> = emptyMap(),
   notReplayableModifierNames: Map<Int, String> = emptyMap(),
 ): RecordingRules = RecordingRules(
@@ -123,7 +125,7 @@ fun testRecordingRules(
   neverCachedWidgetProperties, neverCachedModifierProperties, urlWidgetProperties, urlModifierProperties,
   positionKeyWidgetProperties, positionKeyModifierProperties, knownWidgetProperties, knownModifierProperties,
   textPathWidgetProperties, textPathModifierProperties, reportEvents, reportModifierHandles,
-  notReplayableWidgetNames, notReplayableModifierNames,
+  widgetLayers, modifierLayers, notReplayableWidgetNames, notReplayableModifierNames,
 )
 
 /**
@@ -151,6 +153,8 @@ fun productRecordingRules(): RecordingRules = RecordingRules(
   textPathModifierProperties = ProductFrameRules.textPathModifierProperties,
   reportEvents = ProductFrameRules.reportEvents,
   reportModifierHandles = ProductFrameRules.reportModifierHandles,
+  widgetLayers = ProductFrameRules.widgetLayers,
+  modifierLayers = ProductFrameRules.modifierLayers,
   notReplayableWidgetNames = ProductFrameRules.notReplayableWidgetNames,
   notReplayableModifierNames = ProductFrameRules.notReplayableModifierNames,
 )

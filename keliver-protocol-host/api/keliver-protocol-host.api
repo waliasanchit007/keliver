@@ -30,11 +30,14 @@ public final class dev/keliver/protocol/host/ProtocolMismatchHandler$Companion {
 public final class dev/keliver/protocol/host/TreeWeights {
 	public static final field ELEMENT_WEIGHT I
 	public static final field INSTANCE Ldev/keliver/protocol/host/TreeWeights;
+	public static final field LAYER_WEIGHT I
 	public static final field MAX_CHILDREN I
 	public static final field MAX_NODES I
 	public static final field MAX_TREE_WEIGHT I
 	public static final field WIDGET_WEIGHT I
+	public final fun elementWeight (I)I
 	public final fun forStackBytes (Ljava/lang/Long;)I
+	public final fun widgetWeight (I)I
 }
 
 public abstract interface class dev/keliver/protocol/host/UiChange {

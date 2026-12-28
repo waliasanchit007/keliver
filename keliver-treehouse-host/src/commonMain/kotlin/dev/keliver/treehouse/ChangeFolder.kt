@@ -138,7 +138,10 @@ public class ChangeFolder internal constructor(
     when (change) {
       is Create -> {
         if (nodes.containsKey(change.id.value) || nodes.size > TreeWeights.MAX_NODES) return false
-        nodes[change.id.value] = Node(change.id, change.tag, attached = false)
+        nodes[change.id.value] = Node(change.id, change.tag, attached = false).also {
+          it.weight = widgetWeight(change.tag.value)
+          it.height = it.weight
+        }
       }
 
       is PropertyChange -> {
@@ -150,12 +153,17 @@ public class ChangeFolder internal constructor(
       is ModifierChange -> {
         val node = nodes[change.id.value] ?: return false
         if (node === root) return false
-        // The host adapter's weight rule (its refuseOrWeigh): a path's nodes and modifier elements. Reserved tags never reach
-        // it; every other element is counted, so the fold is never more lenient than the adapter.
-        var elements = 0
-        for (element in change.elements) if (!FrameCacheTags.isReserved(element.tag.value)) elements++
-        if (elements.toLong() * FOLD_ELEMENT_WEIGHT > maxTreeWeight) return false
-        val weight = FOLD_NODE_WEIGHT + elements * FOLD_ELEMENT_WEIGHT
+        // The host adapter's weight rule (its refuseOrWeigh, with UiChange.fromProtocol's element weights): a path's nodes and
+        // modifier elements, each by its drawing layers. Reserved tags never reach it; every other element is counted, an unknown
+        // one too, as there.
+        var elementsWeight = 0L
+        for (element in change.elements) {
+          if (!FrameCacheTags.isReserved(element.tag.value)) {
+            elementsWeight += TreeWeights.elementWeight(rules.modifierLayers[element.tag.value] ?: 0)
+          }
+        }
+        if (elementsWeight > maxTreeWeight) return false
+        val weight = widgetWeight(node.widgetTag.value) + elementsWeight.toInt()
         var above = 0
         var at = node.parent
         while (at != null) {
@@ -227,6 +235,9 @@ public class ChangeFolder internal constructor(
     }
     return true
   }
+
+  /** What a widget of [tag] weighs by its drawing layers, as the host adapter weighs it (`TreeWeights.widgetWeight`). */
+  private fun widgetWeight(tag: Int): Int = TreeWeights.widgetWeight(rules.widgetLayers[tag] ?: 0)
 
   /** The same moves `HostProtocolAdapter` makes (its `MutableList.move`), including the swap. */
   private fun move(list: MutableList<Node>, from: Int, to: Int, count: Int, dest: Int) {
@@ -523,7 +534,7 @@ public class ChangeFolder internal constructor(
     /** The node this one is a child of; null for the root and a node no Add has placed. */
     var parent: Node? = null
 
-    /** What this node weighs on a path: [FOLD_NODE_WEIGHT] and its modifier elements (the host adapter's rule). */
+    /** What this node weighs on a path: its widget's weight and its modifier elements' (the host adapter's rule). */
     var weight: Int = FOLD_NODE_WEIGHT
 
     /** The weight of the heaviest path from this one down, itself included. */

@@ -44,6 +44,21 @@ package dev.keliver.protocol.host
  * [MAX_TREE_WEIGHT]. The other half is for what the tree's frames do not count: the platform's and Compose's own frames below the
  * root, a text's layout at the deepest widget, a lazy list's prefetch (which starts from the frame loop, not inside the list). A
  * debug build's frames are about three times larger: there 559 units take about 1.5 MB, more than an iPhone's default stack.
+ *
+ * **Android's drawing thread.** A second stack ends a deep tree on Android, whatever the UI thread's: libhwui's RenderThread draws
+ * the layers (RenderNodes) of a frame inside each other, one recursion per nested layer, on a stack of about 1 MB of its own.
+ * Measured on Android 15 emulators (arm64), release and debug alike (it is native system code): 214 nested layers draw, 235 end the
+ * process (a stack overflow in `RenderNodeDrawable::drawContent`), the same for `clip`, `graphicsLayer(rotationZ)`, Card and Surface
+ * (one layer each); `verticalScroll` and AnimatedVisibility make two a level. 280 clip elements on one path weighed 1,064 units
+ * at 3 each, under the old limit of 1,134, and ended the app. iOS replays layers on a drawing queue whose 536,576 bytes held at
+ * least 804 of them (NestedLayersIosTest): no limit comes from there.
+ *
+ * So a member that makes layers weighs by them, in the same one limit: a layer weighs [LAYER_WEIGHT], 11, which lets a path of
+ * [MAX_TREE_WEIGHT] hold 103 layers, half of the 214 that drew. The other half is for the layers no member declares: the window's
+ * own and the platform's above the root, and a layer found later in a member that is weighed as plain (a weight is never raised
+ * after 0.5.0, docs/COMPATIBILITY_RULES.md). The schema declares the layers (`@DrawingLayers`, keliver-schema) and its generated
+ * host protocol answers them ([GeneratedHostProtocol.widgetLayers], [GeneratedHostProtocol.modifierLayers]); a schema that declares
+ * none (an app's own widgets) weighs [WIDGET_WEIGHT] and [ELEMENT_WEIGHT] as before. The weights are the same on every platform.
  */
 public object TreeWeights {
   /** What a widget weighs: the heaviest kind measured, Scaffold's 12,743 bytes, in units of 922 bytes. */
@@ -51,6 +66,21 @@ public object TreeWeights {
 
   /** What a modifier element weighs: verticalScroll's three elements took 6,536 bytes past their box. */
   public const val ELEMENT_WEIGHT: Int = 3
+
+  /** What one drawing layer weighs: [MAX_TREE_WEIGHT] / 11 is 103 layers, half of the 214 Android's drawing thread held. */
+  public const val LAYER_WEIGHT: Int = 11
+
+  /**
+   * What a widget whose host code nests [layers] drawing layers around its content weighs: the larger of [WIDGET_WEIGHT] and
+   * [LAYER_WEIGHT] per layer (a Card's one layer: 14; AnimatedVisibility's two: 22). [layers] is taken in 0..16.
+   */
+  public fun widgetWeight(layers: Int): Int = maxOf(WIDGET_WEIGHT, layers.coerceIn(0, MAX_LAYERS) * LAYER_WEIGHT)
+
+  /**
+   * What a modifier element that nests [layers] drawing layers weighs: [LAYER_WEIGHT] per layer (a clip: 11), [ELEMENT_WEIGHT] when
+   * it makes none. [layers] is taken in 0..16.
+   */
+  public fun elementWeight(layers: Int): Int = if (layers <= 0) ELEMENT_WEIGHT else layers.coerceAtMost(MAX_LAYERS) * LAYER_WEIGHT
 
   /**
    * The highest limit [forStackBytes] gives, from a stack of 2,091,096 bytes up: 81 widgets without modifiers. In a release build it
@@ -74,6 +104,9 @@ public object TreeWeights {
    */
   public fun forStackBytes(stackBytes: Long?): Int =
     ((stackBytes ?: UNKNOWN_STACK_BYTES) / STACK_BYTES_PER_UNIT).coerceIn(1L, MAX_TREE_WEIGHT.toLong()).toInt()
+
+  /** The most layers one member declares (the schema parser refuses more). */
+  private const val MAX_LAYERS = 16
 
   /** Twice the bytes of one unit in a release build: the tree takes at most half of the stack. */
   private const val STACK_BYTES_PER_UNIT: Long = 1_844

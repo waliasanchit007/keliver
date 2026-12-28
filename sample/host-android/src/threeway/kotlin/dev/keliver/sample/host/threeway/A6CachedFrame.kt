@@ -750,6 +750,8 @@ internal class A6CachedFrame(
       textPathModifierProperties = Rules.textPathModifierProperties,
       reportEvents = Rules.reportEvents,
       reportModifierHandles = Rules.reportModifierHandles,
+      widgetLayers = Rules.widgetLayers,
+      modifierLayers = Rules.modifierLayers,
     )
 
     /** As the store's own (androidFrameStore): the version code with the package's `lastUpdateTime`. */

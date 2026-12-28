@@ -20,6 +20,7 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.protocol.ChildrenTag
 import dev.keliver.protocol.Id
 import dev.keliver.protocol.ModifierElement
+import dev.keliver.protocol.ModifierTag
 import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.widget.WidgetSystem
@@ -70,6 +71,15 @@ public interface GeneratedHostProtocol : HostProtocol {
    * or result in the unit [`Modifier`][Modifier.Companion] being returned.
    */
   public fun createModifier(element: ModifierElement): Modifier
+
+  /**
+   * The drawing layers the widget of [tag] nests around its content (its schema's `@DrawingLayers`), 0 when it declares none or
+   * the tag is unknown. [HostProtocolAdapter] weighs a node by it ([TreeWeights.widgetWeight]).
+   */
+  public fun widgetLayers(tag: WidgetTag): Int = 0
+
+  /** The drawing layers one modifier element of [tag] nests (`@DrawingLayers`), 0 when it declares none ([TreeWeights.elementWeight]). */
+  public fun modifierLayers(tag: ModifierTag): Int = 0
 }
 
 /**

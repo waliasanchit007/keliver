@@ -148,6 +148,9 @@ public class HostProtocolAdapter<W : Any>(
             "Insert attempted to hold more than ${TreeWeights.MAX_NODES} widgets (widget ${change.id.value})"
           }
           val node = widgetProtocol.createNode(id, widgetSystem)
+          // A node weighs its own layers from the start (a pooled node is reused for the same tag, with the same weight).
+          node.weight = TreeWeights.widgetWeight(protocol.widgetLayers(change.tag))
+          node.height = node.weight
           val old = nodes.put(change.id.value, node)
           require(old == null) {
             "Insert attempted to replace existing widget with ID ${change.id.value}"
@@ -202,7 +205,7 @@ public class HostProtocolAdapter<W : Any>(
 
         is UiModifierChange -> {
           val node = node(id)
-          refuseOrWeigh(node, change.modifier)
+          refuseOrWeigh(node, change)
           node.reuse = change.reuse
 
           val widgetSystem = this.widgetSystem ?: return
@@ -273,17 +276,19 @@ public class HostProtocolAdapter<W : Any>(
 
   /**
    * Refuses a modifier change that would make a path through [node] heavier than [maxTreeWeight], before any element reaches a
-   * widget; otherwise [node] weighs its new elements. The count walks the chain in a loop (`Modifier` walks it so), once: linear.
+   * widget; otherwise [node] weighs its new elements: each by its drawing layers ([UiModifierChange.elementsWeight]), above the
+   * widget's own weight ([TreeWeights.widgetWeight]). The count walks the chain in a loop (`Modifier` walks it so), once: linear.
    */
-  private fun refuseOrWeigh(node: ProtocolNode<W>, modifier: Modifier) {
+  private fun refuseOrWeigh(node: ProtocolNode<W>, change: UiModifierChange) {
     var elements = 0
-    modifier.forEach { elements++ }
-    // Against the root, which holds no modifier, an element count that no sum below could reach: so the sums cannot overflow.
-    require(elements.toLong() * ELEMENT_WEIGHT <= maxTreeWeight) {
+    change.modifier.forEach { elements++ }
+    val elementsWeight = if (change.elementsWeight >= 0) change.elementsWeight.toLong() else elements.toLong() * ELEMENT_WEIGHT
+    // Against the root, which holds no modifier, an element weight that no sum below could reach: so the sums cannot overflow.
+    require(elementsWeight <= maxTreeWeight) {
       "Modifier change attempted to give widget ${node.id.value} $elements modifier elements, weighing " +
-        "${elements.toLong() * ELEMENT_WEIGHT}, past this host's limit of $maxTreeWeight alone ($LIMIT_SETTING)"
+        "$elementsWeight, past this host's limit of $maxTreeWeight alone ($LIMIT_SETTING)"
     }
-    val weight = NODE_WEIGHT + elements * ELEMENT_WEIGHT
+    val weight = TreeWeights.widgetWeight(protocol.widgetLayers(node.widgetTag)) + elementsWeight.toInt()
     var above = 0
     var at = node.parent
     while (at != null) {

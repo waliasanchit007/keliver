@@ -544,6 +544,8 @@ internal fun lineRecordingRules(): RecordingRules = RecordingRules(
   textPathModifierProperties = Rules.textPathModifierProperties,
   reportEvents = Rules.reportEvents,
   reportModifierHandles = Rules.reportModifierHandles,
+  widgetLayers = Rules.widgetLayers,
+  modifierLayers = Rules.modifierLayers,
   // The app's own components are not in the root's rules (their tags are the app's: key 100): `appComponentNames()`, which
   // keliver-app-components.py fills from the app's lock files, names them in a debug skip line. Words only; nothing decides on them.
   notReplayableWidgetNames = Rules.notReplayableWidgetNames + appComponentNames(),

@@ -73,6 +73,13 @@ public class FrameFoldRules(
    */
   public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> = emptyMap(),
   public val textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
+  /**
+   * Per widget and per modifier tag, the drawing layers it nests (`@DrawingLayers`; a tag not in it makes none): the fold weighs a
+   * path by them as the host adapter does (`TreeWeights.widgetWeight`, `elementWeight`), with the same generated table as the
+   * schema's host protocol.
+   */
+  public val widgetLayers: Map<Int, Int> = emptyMap(),
+  public val modifierLayers: Map<Int, Int> = emptyMap(),
 )
 
 /** A node of the tree the fold has built from the raw batches, as the entry policy sees it. */

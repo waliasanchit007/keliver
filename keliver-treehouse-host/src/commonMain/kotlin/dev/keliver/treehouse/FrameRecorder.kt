@@ -157,6 +157,14 @@ public class RecordingRules(
    */
   public val reportModifierHandles: Map<Int, Set<String>>,
   /**
+   * Per widget tag, the drawing layers its host code nests (the generated `widgetLayers`, from the schema's `@DrawingLayers`; the
+   * schema's host protocol answers from the same table): the fold weighs a path as the host adapter does. Empty weighs every widget
+   * as plain, which is right only for a schema that declares no layers.
+   */
+  public val widgetLayers: Map<Int, Int>,
+  /** The same per modifier tag (the generated `modifierLayers`). */
+  public val modifierLayers: Map<Int, Int>,
+  /**
    * Per widget the recorder refuses (the generated `notReplayableWidgetNames`), the name its author knows it by: words for a debug
    * log ([describeSkip]); nothing decides on them. Empty: a skip line carries the tag only.
    */
@@ -197,6 +205,8 @@ public class RecordingRules(
     knownModifierProperties = knownModifierProperties,
     textPathWidgetProperties = textPathWidgetProperties,
     textPathModifierProperties = textPathModifierProperties,
+    widgetLayers = widgetLayers,
+    modifierLayers = modifierLayers,
   )
 }
 

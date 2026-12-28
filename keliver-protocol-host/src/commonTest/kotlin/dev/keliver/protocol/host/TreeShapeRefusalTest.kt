@@ -407,10 +407,92 @@ class TreeShapeRefusalTest {
     host.close()
   }
 
+  /** Wire changes through [UiChange.fromProtocol], as a guest's batch reaches the adapter: the elements are weighed by their tags. */
+  private fun HostProtocolAdapter<String>.sendWire(changes: List<Change>) =
+    sendChanges(changes.map { UiChange.fromProtocol(LayeredBoxProtocol, it)!! })
+
+  private fun layeredHost() = HostProtocolAdapter(
+    guestVersion = RedwoodVersion("0.5.0"),
+    container = MutableListChildren(),
+    protocol = LayeredBoxProtocol,
+    widgetSystem = object : WidgetSystem<String> {
+      override fun apply(value: String, element: Modifier.UnscopedElement) = Unit
+    },
+    eventSink = UiEventSink { },
+    leakDetector = LeakDetector.none(),
+  )
+
+  private fun wireCreate(id: Int, tag: Int) = dev.keliver.protocol.Create(Id(id), WidgetTag(tag))
+
+  private fun wireAdd(parent: Int, child: Int) = if (parent == 0) Add(Id.Root, ChildrenTag.Root, Id(child), 0) else Add(Id(parent), ChildrenTag(1), Id(child), 0)
+
+  private fun wireModifiers(id: Int, tag: Int, count: Int) =
+    dev.keliver.protocol.ModifierChange(Id(id), List(count) { ModifierElement(dev.keliver.protocol.ModifierTag(tag), kotlinx.serialization.json.JsonNull) })
+
+  @Test fun aWidgetThatNestsTwoLayersWeighsTwoLayers() {
+    // Tag 2 nests two drawing layers: 22 units each, so a chain of them holds MAX_PATH_WEIGHT / 22 less the root's share.
+    assertThat(TreeWeights.widgetWeight(2)).isEqualTo(2 * TreeWeights.LAYER_WEIGHT)
+    val fits = (MAX_PATH_WEIGHT - NODE_WEIGHT) / TreeWeights.widgetWeight(2)
+    val changes = mutableListOf<Change>()
+    for (id in 1..fits) {
+      changes += wireCreate(id, LAYERED_BOX)
+      changes += wireAdd(id - 1, id)
+    }
+    val host = layeredHost()
+    host.sendWire(changes)
+    host.sendWire(listOf(wireCreate(fits + 1, LAYERED_BOX)))
+    assertFailure { host.sendWire(listOf(wireAdd(fits, fits + 1))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("limit of $MAX_PATH_WEIGHT")
+    // A plain widget still fits where the layered one did not, when the room left is at least a plain widget's.
+    if (MAX_PATH_WEIGHT - NODE_WEIGHT - fits * TreeWeights.widgetWeight(2) >= NODE_WEIGHT) {
+      host.sendWire(listOf(wireCreate(fits + 2, 1), wireAdd(fits, fits + 2)))
+    }
+    host.close()
+  }
+
+  @Test fun aLayerElementWeighsALayerAndAPlainOneThree() {
+    // Root and one plain widget; tag-7 elements (one layer each, 11) take the rest; a plain element (tag 8, 3) then fits only
+    // where at least 3 units are left.
+    val room = MAX_PATH_WEIGHT - 2 * NODE_WEIGHT
+    val layers = room / TreeWeights.LAYER_WEIGHT
+    val host = layeredHost()
+    host.sendWire(listOf(wireCreate(1, 1), wireAdd(0, 1), wireModifiers(1, LAYER_ELEMENT, layers)))
+    assertFailure { host.sendWire(listOf(wireModifiers(1, LAYER_ELEMENT, layers + 1))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("limit of $MAX_PATH_WEIGHT")
+    // An element the protocol does not know weighs as a plain one, as the fold weighs it.
+    val plainLeft = (room - layers * TreeWeights.LAYER_WEIGHT) / ELEMENT_WEIGHT
+    val mixed = wireModifiers(1, LAYER_ELEMENT, layers).let { m ->
+      dev.keliver.protocol.ModifierChange(m.id, m.elements + List(plainLeft) { ModifierElement(dev.keliver.protocol.ModifierTag(UNKNOWN_ELEMENT), kotlinx.serialization.json.JsonNull) })
+    }
+    host.sendWire(listOf(mixed))
+    val tooMany = dev.keliver.protocol.ModifierChange(mixed.id, mixed.elements + ModifierElement(dev.keliver.protocol.ModifierTag(UNKNOWN_ELEMENT), kotlinx.serialization.json.JsonNull))
+    assertFailure { host.sendWire(listOf(tooMany)) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("limit of $MAX_PATH_WEIGHT")
+    host.close()
+  }
+
   private fun Assert<String?>.containing(text: String) = transform { it!! }.contains(text)
 }
 
 private object Padding : Modifier.UnscopedElement
+
+private const val LAYERED_BOX = 2
+private const val LAYER_ELEMENT = 7
+private const val UNKNOWN_ELEMENT = 8
+
+/** [BoxProtocol] with a second box, tag 2, that nests two drawing layers, and a modifier, tag 7, that makes one. */
+private object LayeredBoxProtocol : GeneratedHostProtocol {
+  override val mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing
+  override val json: Json = Json.Default
+
+  override fun widget(tag: WidgetTag): WidgetHostProtocol? = if (tag.value == 1 || tag.value == LAYERED_BOX) BoxWidgetProtocol else null
+
+  override fun createModifier(element: ModifierElement): Modifier = Modifier
+
+  override fun widgetLayers(tag: WidgetTag): Int = if (tag.value == LAYERED_BOX) 2 else 0
+
+  override fun modifierLayers(tag: dev.keliver.protocol.ModifierTag): Int = if (tag.value == LAYER_ELEMENT) 1 else 0
+}
 
 /** One widget, tag 1: a box whose children are tag 1. */
 private object BoxProtocol : GeneratedHostProtocol {

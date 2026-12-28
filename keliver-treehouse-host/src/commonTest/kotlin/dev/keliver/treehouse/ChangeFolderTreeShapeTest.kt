@@ -28,6 +28,7 @@ import dev.keliver.protocol.Id
 import dev.keliver.protocol.ModifierChange
 import dev.keliver.protocol.ModifierElement
 import dev.keliver.protocol.ModifierTag
+import dev.keliver.protocol.host.TreeWeights
 import kotlin.test.Test
 import kotlinx.serialization.json.JsonNull
 
@@ -114,6 +115,39 @@ class ChangeFolderTreeShapeTest {
     assertThat(folder.isInconsistent).isFalse()
     folder.apply(listOf(add(1, 1, 2, 0)))
     assertThat(folder.isInconsistent).isTrue()
+  }
+
+  @Test fun layersWeighAsTheAdapterWeighsThem() {
+    // TEXT nests two drawing layers (22 units), modifier 7 makes one (11), as a schema's @DrawingLayers says; BOX stays 14.
+    val layered = testFolder(
+      FrameFoldRules(
+        replayableWidgets = TestSchema.rules.replayableWidgets,
+        replayableModifiers = TestSchema.rules.replayableModifiers,
+        widgetLayers = mapOf(TestSchema.TEXT to 2),
+        modifierLayers = mapOf(7 to 1),
+      ),
+    )
+    val perNode = TreeWeights.widgetWeight(2)
+    assertThat(perNode).isEqualTo(2 * TreeWeights.LAYER_WEIGHT)
+    val fits = (MAX_FOLD_PATH_WEIGHT - FOLD_NODE_WEIGHT) / perNode
+    val changes = mutableListOf<Change>(create(1, TestSchema.TEXT), addRoot(1))
+    for (id in 2..fits) {
+      changes += create(id, TestSchema.TEXT)
+      changes += add(id - 1, 1, id, 0)
+    }
+    layered.apply(changes)
+    assertThat(layered.isInconsistent).isFalse()
+    layered.apply(listOf(create(fits + 1, TestSchema.TEXT), add(fits, 1, fits + 1, 0)))
+    assertThat(layered.isInconsistent).isTrue()
+
+    // Elements: the root and one plain widget, layer elements take the rest; one more is too many.
+    val elements = testFolder(FrameFoldRules(replayableWidgets = emptySet(), replayableModifiers = emptySet(), modifierLayers = mapOf(7 to 1)))
+    val room = (MAX_FOLD_PATH_WEIGHT - 2 * FOLD_NODE_WEIGHT) / TreeWeights.LAYER_WEIGHT
+    fun layerElements(count: Int) = ModifierChange(Id(1), List(count) { ModifierElement(ModifierTag(7), JsonNull) })
+    elements.apply(listOf(create(1, TestSchema.BOX), addRoot(1), layerElements(room)))
+    assertThat(elements.isInconsistent).isFalse()
+    elements.apply(listOf(layerElements(room + 1)))
+    assertThat(elements.isInconsistent).isTrue()
   }
 
   @Test fun aModifierOnTopOfAHeavyPathIsCountedWithIt() {

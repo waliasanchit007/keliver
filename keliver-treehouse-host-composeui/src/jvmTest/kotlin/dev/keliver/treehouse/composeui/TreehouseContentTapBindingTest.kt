@@ -168,6 +168,8 @@ class TreehouseContentTapBindingTest {
         textPathModifierProperties = emptyMap(),
         reportEvents = emptyMap(),
         reportModifierHandles = emptyMap(),
+        widgetLayers = emptyMap(),
+        modifierLayers = emptyMap(),
       ),
       store = store,
       cacheName = "binding",

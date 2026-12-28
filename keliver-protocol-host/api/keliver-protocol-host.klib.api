@@ -64,6 +64,8 @@ final class <#A: kotlin/Any> dev.keliver.protocol.host/HostProtocolAdapter : dev
 final object dev.keliver.protocol.host/TreeWeights { // dev.keliver.protocol.host/TreeWeights|null[0]
     final const val ELEMENT_WEIGHT // dev.keliver.protocol.host/TreeWeights.ELEMENT_WEIGHT|{}ELEMENT_WEIGHT[0]
         final fun <get-ELEMENT_WEIGHT>(): kotlin/Int // dev.keliver.protocol.host/TreeWeights.ELEMENT_WEIGHT.<get-ELEMENT_WEIGHT>|<get-ELEMENT_WEIGHT>(){}[0]
+    final const val LAYER_WEIGHT // dev.keliver.protocol.host/TreeWeights.LAYER_WEIGHT|{}LAYER_WEIGHT[0]
+        final fun <get-LAYER_WEIGHT>(): kotlin/Int // dev.keliver.protocol.host/TreeWeights.LAYER_WEIGHT.<get-LAYER_WEIGHT>|<get-LAYER_WEIGHT>(){}[0]
     final const val MAX_CHILDREN // dev.keliver.protocol.host/TreeWeights.MAX_CHILDREN|{}MAX_CHILDREN[0]
         final fun <get-MAX_CHILDREN>(): kotlin/Int // dev.keliver.protocol.host/TreeWeights.MAX_CHILDREN.<get-MAX_CHILDREN>|<get-MAX_CHILDREN>(){}[0]
     final const val MAX_NODES // dev.keliver.protocol.host/TreeWeights.MAX_NODES|{}MAX_NODES[0]
@@ -73,7 +75,9 @@ final object dev.keliver.protocol.host/TreeWeights { // dev.keliver.protocol.hos
     final const val WIDGET_WEIGHT // dev.keliver.protocol.host/TreeWeights.WIDGET_WEIGHT|{}WIDGET_WEIGHT[0]
         final fun <get-WIDGET_WEIGHT>(): kotlin/Int // dev.keliver.protocol.host/TreeWeights.WIDGET_WEIGHT.<get-WIDGET_WEIGHT>|<get-WIDGET_WEIGHT>(){}[0]
 
+    final fun elementWeight(kotlin/Int): kotlin/Int // dev.keliver.protocol.host/TreeWeights.elementWeight|elementWeight(kotlin.Int){}[0]
     final fun forStackBytes(kotlin/Long?): kotlin/Int // dev.keliver.protocol.host/TreeWeights.forStackBytes|forStackBytes(kotlin.Long?){}[0]
+    final fun widgetWeight(kotlin/Int): kotlin/Int // dev.keliver.protocol.host/TreeWeights.widgetWeight|widgetWeight(kotlin.Int){}[0]
 }
 
 final val dev.keliver.protocol.host/hostRedwoodVersion // dev.keliver.protocol.host/hostRedwoodVersion|{}hostRedwoodVersion[0]
