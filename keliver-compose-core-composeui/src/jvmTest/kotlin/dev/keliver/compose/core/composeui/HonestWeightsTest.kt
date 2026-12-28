@@ -39,6 +39,9 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
+/** The limit on an iPhone's default main-thread stack, and for a stack the host cannot read. */
+private val SMALL_LIMIT = TreeWeights.forStackBytes(null)
+
 /**
  * The heaviest path the honest screens of this repository send, in the weight the protocol host limits ([TreeWeights]: each node
  * weighs `WIDGET_WEIGHT` and `ELEMENT_WEIGHT` more per modifier element): the generated corpus, Google's samples and the reference
@@ -62,9 +65,31 @@ class HonestWeightsTest {
     )
     weights.sortedByDescending { it.weight }.take(5).forEach { println("honest weights:   ${it.id}: ${it.nodes} nodes, ${it.elements} elements, ${it.weight}") }
     assertTrue(
-      heaviest.weight * 3 <= TreeWeights.SMALL_STACK_LIMIT,
-      "the heaviest honest path (${heaviest.id}, ${heaviest.weight}) is within a third of the small stack's limit",
+      heaviest.weight * 3 <= SMALL_LIMIT,
+      "the heaviest honest path (${heaviest.id}, ${heaviest.weight}) is within a third of the small stack's limit ($SMALL_LIMIT)",
     )
+  }
+
+  /**
+   * The corpus is shallow; these are the depths real apps reach (RealisticDepthScreens.kt): sections nested in sections, navigation
+   * around a scaffold around a pager around a list of cards, and a dialog over it.
+   *
+   * Measured 2026-12-29: the pager screen weighs 238 and the dialog over it 255, with room under an iPhone's default stack (559).
+   * The deep sections (25 widgets on the path, 67 modifier elements) weigh 551: they fit, with 8 units to spare, and only an app
+   * linked with an 8 MB main thread (1,134) has room for them. That is recorded, not hidden: the check below says so when it changes.
+   */
+  @Test fun realisticScreensFitTheSmallStack() {
+    val sections = weigh("deep sections", @Composable { DeepSectionsScreen() })
+    val pager = weigh("navigation, scaffold, pager, list of cards", @Composable { NavigatedPagerScreen() })
+    val dialog = weigh("a dialog over it", @Composable { DialogOverPagerScreen() })
+    for (it in listOf(sections, pager, dialog)) {
+      println("realistic weights: ${it.id}: ${it.nodes} nodes, ${it.elements} elements, weight ${it.weight} of $SMALL_LIMIT (and of ${TreeWeights.MAX_TREE_WEIGHT})")
+    }
+    for (it in listOf(pager, dialog)) {
+      assertTrue(it.weight * 4 <= SMALL_LIMIT * 3, "${it.id} weighs ${it.weight}: less than a quarter of $SMALL_LIMIT is left")
+    }
+    assertTrue(sections.weight <= SMALL_LIMIT, "${sections.id} weighs ${sections.weight}, past $SMALL_LIMIT")
+    assertTrue(sections.weight * 2 <= TreeWeights.MAX_TREE_WEIGHT, "${sections.id} weighs ${sections.weight}: past half of ${TreeWeights.MAX_TREE_WEIGHT}")
   }
 
   /** The heaviest path in the tree [content]'s guest sends: (nodes, their elements, weight) of the heaviest node chain. */

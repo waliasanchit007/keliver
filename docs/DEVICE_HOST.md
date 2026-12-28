@@ -1084,12 +1084,14 @@ refusal ends the guest's session as the time and memory limits do
 
 | What | Limit |
 |---|---|
-| A path's weight: 14 per widget (the root too), 3 per modifier element of each widget on it | UI thread with 4 MB of stack or more (the main thread of iOS and Android: 8 MB): 1,134, 81 widgets without modifiers. Smaller or unknown (the JVM): 378, 27 widgets |
+| A path's weight: 14 per widget (the root too), 3 per modifier element of each widget on it | Half of the UI thread's stack in a release build: its bytes / 1,844, at most 1,134. Android's main thread and an iPhone app linked with an 8 MB main thread: 1,134, 81 widgets without modifiers. An iPhone's default main thread (1,032,192 bytes), a stack the host cannot read (the JVM, a UI thread that is not the main thread) and the editor's canvas in a browser: 559, 39 widgets |
 | Widgets one session holds | 100,000 |
 | Children of one widget under one tag | 10,000 |
 | JSON nested in a value the host decodes further (remote objects and their commands, animation specs, recorded drawing, shapes, brushes, paths, styled text, icons, insets) | 100 levels (icons: 32) |
 | JSON nested anywhere in what the guest sends (the wire's reader) | 400 levels |
-| Sticky headers of a lazy list | 10,000 (checked before any run is expanded) |
+| Sticky headers of a lazy list | 10,000: past it the first 10,000 stick and the rest scroll (reported once; checked before any run is expanded) |
+| Keyboard default actions run in one frame | 8 (reported once) |
+| An icon | 1,000 paths and groups, 100,000 characters of path text, 1,000 gradient colours |
 | Pinned positions | 1,000,000 |
 | Annotations of one text | 10,000 |
 | Draw commands of one recording | 10,000 |
@@ -1098,13 +1100,36 @@ refusal ends the guest's session as the time and memory limits do
 | An animated size | what a layout holds (a width up to 262,142 px), each frame |
 | A number from the wire | finite, else the decoder's fallback (reported once) or a refusal of the value |
 
-The host reads the stack of the UI thread (`pthread_get_stacksize_np` on iOS's
-main thread; Android's main thread is taken as 8 MB, its documented size). An
-app sets its own limit with `TreehouseApp.Spec.maxTreeWeight` (the protocol
-host's `maxTreeWeight`; a cached-frame wiring's `maxTreeWeight`); the frame
-recorder uses the same value. Every refusal names the path's weight, the limit
-and that setting, for example "its heaviest path would weigh 1148, past this
-host's limit of 1134". An app near the limit sees exactly that: the screen
+**What an iPhone gives.** Measured on an iPhone 13: the main thread's stack is
+1,032,192 bytes by default (`pthread_get_stacksize_np`); an app linked with
+`-Wl,-stack_size,0x800000` gets 8,388,608, and recursion really used 8,095 KB
+of it. `getrlimit(RLIMIT_STACK)` says 1,032,192 in both, so it cannot tell. The
+simulator gives 8,372,224 without the flag: a limit tried only there is wrong
+on a phone. An app scaffolded by Keliver's iOS templates asks for 8 MB. **An
+app with an embedded host** adds `-Wl,-stack_size,0x800000` to its app
+target's Other Linker Flags (Build Settings) to get the same depth; without it
+the limit is 559, about 39 widgets without modifiers. A debug build needs the
+flag more: its frames are about three times larger, so 559 units take about
+1.5 MB, more than the default stack, and such a build can end before the host
+refuses anything.
+
+**One limit per process.** The host reads the stack once, on the UI thread
+(`pthread_get_stacksize_np` on iOS's main thread, whichever thread created the
+`TreehouseApp`; Android's main thread is taken as 8 MB, its documented size;
+any other thread, or a stack that cannot be read, counts as 1,032,192 bytes).
+Every part that draws or keeps a tree in the process uses that one value: a
+live screen's adapter, a preloaded tree, a cached frame (`CachedFrameContent`,
+`ChangeListRenderer`), the frame recorder's fold and the cached-frame wiring. A
+frame is therefore never recorded under one limit and replayed under another.
+An app may name its own limit with `TreehouseApp.Spec.maxTreeWeight` (the
+protocol host's `maxTreeWeight`). It applies to the whole process; it must be
+positive (0 or less is refused when the app is created), every app of the
+process must name the same value, and it must be set before any screen or
+cached frame is drawn, or creating the app throws with both values. A value far
+above what the stack holds switches the protection off: a guest's deep tree
+then ends the process instead of its screen. Every refusal names the path's
+weight, the limit and that setting, for example "its heaviest path would weigh
+573, past this host's limit of 559". An app near the limit sees exactly that: the screen
 whose change crossed it ends (`screen-failed`, with that message in the log and
 `onUnavailable`), and the screens before it are unchanged; the limit does not
 cut a tree short or draw part of it.
@@ -1125,14 +1150,28 @@ what one padding element took (922 bytes):
 
 The host sees tag numbers, not kinds, so every widget weighs as the heaviest
 kind (Scaffold: 14 units, 12,908 bytes) and every element as the heaviest per
-element (3). A guest at the small limit uses at most 348,516 bytes, a third of a
-1 MB stack; at the large limit 1,045,548, a quarter of 4 MB. A debug build's
-frames are about three times larger (about 3.2 MB at the large limit, under half
-of 8 MB). Nested lazy lists and pagers end differently: 33 levels did not
-overflow, but the frame took longer than a minute. The heaviest path of the
-repository's sample and reference screens weighs 104 (7 widgets), under a third
-of the small limit. Pointer input is not measured: the guest API has none.
-The 0.4 line's hosts have no such limit.
+element (3). A guest at the limit uses at most half of the stack in a release
+build: 515,398 bytes of an iPhone's default 1,032,192 at 559, 1,045,548 of 8 MB
+at 1,134. The other half is for what the weights do not count: the platform's
+and Compose's frames below the root, a text's layout at a leaf. A dialog's or a
+popup's content is laid out in a window of its own, from the bottom of the
+stack, and a lazy list's prefetch runs from the frame loop, so neither adds to
+the path above it; the guest counts a dialog's content on its path anyway. A
+debug build's frames are about three times larger (about 3.1 MB at 1,134, under
+half of 8 MB; see above for 559). Nested lazy lists and pagers end differently:
+33 levels did not overflow, but the frame took longer than a minute. Android's
+bytes per level have not been measured yet (`StackLevelsAndroidTest`, an
+instrumented test in keliver-compose-core-composeui, measures them on an
+emulator or a device).
+
+The heaviest path of the repository's 812 sample and reference screens weighs
+104 (7 widgets). Three deeper screens of the shapes real apps have
+(`HonestWeightsTest`): navigation around a scaffold around a pager around a
+list of cards with nested rows and columns weighs 238, and with a dialog over
+it 255; 25 widgets nested in sections, each with two or three modifiers (67
+elements), weigh 551, which fits 559 with 8 units to spare. An app with such
+screens links its iPhone app with the 8 MB flag. Pointer input is not measured:
+the guest API has none. The 0.4 line's hosts have no such limit.
 
 Keliver never lowers these limits in a later version. If you set your own, do
 not lower it or take it out in a later release of the app: screens already

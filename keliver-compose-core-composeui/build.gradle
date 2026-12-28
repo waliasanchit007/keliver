@@ -232,6 +232,7 @@ def syncAndroidGoldenSources = tasks.register('syncAndroidGoldenSources', Sync) 
     include 'dev/keliver/compose/core/composeui/TestRoot.kt'
     include 'dev/keliver/compose/core/composeui/SemanticsOracle.kt'
     include 'dev/keliver/compose/core/composeui/GoldenChecks.kt'
+    include 'dev/keliver/compose/core/composeui/NestedLevels.kt' // StackLevelsAndroidTest: what a level costs Android's main thread
     include 'dev/keliver/compose/core/composeui/samples/*/GeneratedCorpus*.kt'
     include 'dev/keliver/compose/core/composeui/samples/*/GeneratedIconCorpus.kt'
   }
