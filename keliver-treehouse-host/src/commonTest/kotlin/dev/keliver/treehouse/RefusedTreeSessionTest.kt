@@ -21,6 +21,7 @@ import app.cash.zipline.EventListener as ZiplineEventListener
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.leaks.LeakDetector
+import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.ChildrenTag
 import dev.keliver.protocol.Create
@@ -76,6 +77,9 @@ class RefusedTreeSessionTest {
     ChildrenChange.Add(Id(1), ChildrenTag(1), Id(1), 0),
   )
 
+  /** What the guest sends when it starts. */
+  private var guestBatch: List<Change> = cycle
+
   @Test
   fun aRefusedBatchWithAViewBoundEndsTheSession() = runTest {
     val host = Host(this)
@@ -98,9 +102,70 @@ class RefusedTreeSessionTest {
     host.close()
   }
 
-  private fun assertRefusalTold() {
+  // The root refuses a children tag it does not have, as the other nodes' refusals are made: an IllegalArgumentException.
+  private val underTheRootsUnknownSlot = listOf(
+    Create(Id(1), WidgetTag(1)),
+    ChildrenChange.Add(Id.Root, ChildrenTag(5), Id(1), 0),
+  )
+
+  // A widget that fails with an Error, not an Exception, when the adapter asks for its children.
+  private val intoABrokenWidget = listOf(
+    Create(Id(1), WidgetTag(1)),
+    Create(Id(2), WidgetTag(2)),
+    ChildrenChange.Add(Id(2), ChildrenTag(1), Id(1), 0),
+  )
+
+  @Test
+  fun theRootsRefusalWithAViewBoundEndsTheSession() = runTest {
+    guestBatch = underTheRootsUnknownSlot
+    val host = Host(this)
+    host.content.bind(View())
+    host.load()
+    assertRefusalTold<IllegalArgumentException>("children tag 5")
+    host.close()
+  }
+
+  @Test
+  fun theRootsRefusalThatWaitedForThePreloadedViewEndsTheSessionNotBind() = runTest {
+    guestBatch = underTheRootsUnknownSlot
+    val host = Host(this)
+    val view = View()
+    host.content.preload(view.onBackPressedDispatcher, view.uiConfiguration)
+    host.load()
+    host.content.bind(view)
+    runCurrent()
+    assertRefusalTold<IllegalArgumentException>("children tag 5")
+    host.close()
+  }
+
+  @Test
+  fun anErrorThatWaitedForThePreloadedViewEndsTheSessionNotBind() = runTest {
+    guestBatch = intoABrokenWidget
+    val host = Host(this)
+    val view = View()
+    host.content.preload(view.onBackPressedDispatcher, view.uiConfiguration)
+    host.load()
+    host.content.bind(view)
+    runCurrent()
+    assertRefusalTold<NotImplementedError>("broken")
+    host.close()
+  }
+
+  @Test
+  fun anErrorWithAViewBoundEndsTheSession() = runTest {
+    guestBatch = intoABrokenWidget
+    val host = Host(this)
+    host.content.bind(View())
+    host.load()
+    assertRefusalTold<NotImplementedError>("broken")
+    host.close()
+  }
+
+  private fun assertRefusalTold() = assertRefusalTold<IllegalArgumentException>("its own descendant")
+
+  private inline fun <reified T : Throwable> assertRefusalTold(text: String) {
     val refusal = told.single()
-    assertTrue(refusal is IllegalArgumentException && "its own descendant" in refusal.message.orEmpty(), "$refusal")
+    assertTrue(refusal is T && text in refusal.message.orEmpty(), "$refusal")
   }
 
   private inner class Host(private val scope: TestScope) {
@@ -137,7 +202,7 @@ class RefusedTreeSessionTest {
 
     val ui = object : ZiplineTreehouseUi {
       override fun start(host: ZiplineTreehouseUi.Host) {
-        host.sendChanges(cycle)
+        host.sendChanges(guestBatch)
       }
 
       override fun sendEvent(event: Event) = Unit
@@ -194,12 +259,16 @@ class RefusedTreeSessionTest {
   }
 }
 
-/** One widget, tag 1: a box whose children are tag 1. */
+/** Two widgets: tag 1, a box whose children are tag 1, and tag 2, one that fails with an Error when asked for its children. */
 private object BoxProtocol : GeneratedHostProtocol {
   override val mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing
   override val json: Json = Json.Default
 
-  override fun widget(tag: WidgetTag): WidgetHostProtocol? = if (tag.value == 1) BoxWidgetProtocol else null
+  override fun widget(tag: WidgetTag): WidgetHostProtocol? = when (tag.value) {
+    1 -> BoxWidgetProtocol
+    2 -> BrokenWidgetProtocol
+    else -> null
+  }
 
   override fun createModifier(element: ModifierElement): Modifier = Modifier
 }
@@ -213,6 +282,31 @@ private object BoxWidgetProtocol : WidgetHostProtocol {
   override fun propertyDeserializer(tag: PropertyTag): DeserializationStrategy<Any?>? = null
 
   override val childrenTags: IntArray = intArrayOf(1)
+}
+
+private object BrokenWidgetProtocol : WidgetHostProtocol {
+  override fun <W : Any> createNode(id: Id, widgetSystem: WidgetSystem<W>): ProtocolNode<W> {
+    @Suppress("UNCHECKED_CAST")
+    return BrokenNode(id) as ProtocolNode<W>
+  }
+
+  override fun propertyDeserializer(tag: PropertyTag): DeserializationStrategy<Any?>? = null
+
+  override val childrenTags: IntArray = intArrayOf(1)
+}
+
+private class BrokenNode(id: Id) :
+  ProtocolNode<String>(id),
+  Widget<String> {
+  override val widgetTag get() = WidgetTag(2)
+  override val widgetName get() = "Broken"
+  override val widget: Widget<String> get() = this
+  override val value: String get() = "broken"
+  override var modifier: Modifier = Modifier
+  override fun apply(change: UiPropertyChange, eventSink: UiEventSink) = Unit
+  override fun children(tag: ChildrenTag): ProtocolChildren<String>? = throw NotImplementedError("broken widget")
+  override fun visitIds(visitor: IdVisitor) = visitor.visit(id)
+  override fun detach() = Unit
 }
 
 private class BoxNode(id: Id) :

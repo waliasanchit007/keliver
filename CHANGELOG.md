@@ -1428,15 +1428,19 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   animates as in Compose; at a fraction where Compose cannot evaluate such a curve (it throws there), the fraction is used, and
   reported once.
 - `TopAppBarState.heightOffsetLimit` above zero is kept at zero (Compose throws on the next scroll otherwise).
-- A generated widget given a remote state of another class reports it once and draws nothing, instead of throwing while it
-  composes (new codegen API `reportStateOfAnotherClass`).
-- The legacy material renderers clamp guest sizes, paddings, corners, borders, font and line sizes, divider thickness, grid cells,
-  line counts, durations and selections, to core's limits (sizes up to 50,000 dp, the axis beside a very large one limited to
-  what a layout holds).
+- A generated widget given a remote state of another class, or never given the state it cannot do without, reports it once
+  and draws nothing, instead of throwing while it composes (new codegen API `reportStateOfAnotherClass`).
+- The legacy material renderers clamp guest sizes, paddings, corners, borders, font and line sizes, letter spacing, aspect
+  ratios, divider thickness, grid cells, line counts, durations and selections, to core's limits (sizes up to 50,000 dp, the
+  axis beside a very large one limited to what a layout holds).
 - The host refuses a change that would make a cycle in the widget tree (a node under itself, its descendant, the root, or
   two parents) or a tree deeper than 512 levels, also through a reused widget's subtree, in time linear in the change; the
-  refusal ends the guest's session. A refusal while a preloaded tree is bound goes to the session's exception handler, not to
-  the caller of `bind()`. The frame tap's fold marks such a tree inconsistent and never recurses deeply.
+  refusal ends the guest's session. The root refuses a property, a modifier or a children tag it does not have with an
+  `IllegalArgumentException`, as the other nodes do (it threw `AssertionError`). A refusal of any kind while a preloaded tree is
+  bound goes to the session's exception handler, not to the caller of `bind()`; only a cancellation and a runtime out of memory
+  or stack go on up. The frame tap's fold marks such a tree inconsistent and never recurses deeply.
+- A widget added twice in one batch (moved within it) makes the reused subtrees it is part of ineligible for the pool, so the
+  batch runs as sent.
 - A keyboard action replays at most 8 default actions per frame, however large the count the guest sends.
 - An unknown widget tag is logged once per tag, not on every change.
 - A text field's id assignment no longer takes time quadratic in the text's length.

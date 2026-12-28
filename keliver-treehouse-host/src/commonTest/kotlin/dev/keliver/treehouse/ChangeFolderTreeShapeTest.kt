@@ -56,6 +56,28 @@ class ChangeFolderTreeShapeTest {
     folder.marks()
   }
 
+  @Test fun removingATreeAtTheLimitForgetsEveryNodeOfIt() {
+    // A chain as deep as the fold follows, each link with a leaf beside it: 1,021 nodes, all forgotten by one removal.
+    val deepest = 511
+    val leaf = 100_000
+    val changes = mutableListOf<Change>(create(1, TestSchema.BOX), addRoot(1))
+    for (id in 2..deepest) {
+      changes += create(id, TestSchema.BOX)
+      changes += add(id - 1, 1, id, 0)
+      changes += create(leaf + id, TestSchema.BOX)
+      changes += add(id - 1, 1, leaf + id, 1)
+    }
+    folder.apply(changes)
+    folder.apply(listOf(ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false)))
+    assertThat(folder.isInconsistent).isFalse()
+    // Each id is free again: a Create of an id the fold still knows would make it inconsistent.
+    val again = mutableListOf<Change>()
+    for (id in 1..deepest) again += create(id, TestSchema.BOX)
+    for (id in 2..deepest) again += create(leaf + id, TestSchema.BOX)
+    folder.apply(again)
+    assertThat(folder.isInconsistent).isFalse()
+  }
+
   @Test fun aTreeAtTheLimitIsFollowedAndARemovalMakesRoomAgain() {
     // The root is one of the limit's 512 nodes.
     val deepest = 511

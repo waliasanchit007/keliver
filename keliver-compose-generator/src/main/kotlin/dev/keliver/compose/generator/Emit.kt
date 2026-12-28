@@ -2016,9 +2016,10 @@ class Emitter(
       if (t.nullable) {
         return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} }"
       }
-      // A wire of another state class (only a faulty guest sends one) gives null: reported once, and nothing drawn, instead of a
-      // cast that throws in composition and ends the app.
-      return "val $n = ($factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as? ${t.fq})" +
+      // A wire of another state class, or none at all (a parameter with a Compose default starts as null, so a guest that never
+      // sends it leaves null here), gives null: reported once, and nothing drawn, instead of a cast that throws in composition
+      // and ends the app. Only a faulty guest sends either.
+      return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} }" +
         " ?: run { reportStateOfAnotherClass(\"${d.pkg}.${d.name}\", \"$n\"); $DRAW_NOTHING }"
     }
     // MS4-17d (§30): Compose's handlers, made for the actions the guest handles; each sends its action back. Not sent

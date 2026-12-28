@@ -61,6 +61,6 @@ class WrongStateClassTest {
       recompose.intValue++
       waitForIdle()
     }
-    assertEquals(1, reports.count { "of another class; nothing drawn" in it }, reports.toString())
+    assertEquals(1, reports.count { "was not sent or is of another class; nothing drawn" in it }, reports.toString())
   }
 }

@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.ImageLoader
 import coil3.compose.AsyncImage as CoilAsyncImage
 import dev.keliver.Modifier as RedwoodModifier
@@ -109,7 +108,7 @@ internal class ComposeUiStyledText : StyledText<@Composable (Modifier) -> Unit> 
       fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
       textDecoration = decoration,
       lineHeight = if (lineHeightSp > 0) lineHeightSp.guestFontSize else TextUnit.Unspecified,
-      letterSpacing = if (letterSpacingX100 != 0) (letterSpacingX100 / 100f).sp else TextUnit.Unspecified,
+      letterSpacing = if (letterSpacingX100 != 0) letterSpacingX100.guestLetterSpacing else TextUnit.Unspecified,
       color = when {
         colorRole > 0 -> colorForRole(colorRole)
         colorArgb == 0 -> Color.Unspecified

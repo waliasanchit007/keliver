@@ -17,6 +17,7 @@ package dev.keliver.protocol.host
 
 import androidx.collection.MutableIntList
 import androidx.collection.MutableIntObjectMap
+import androidx.collection.MutableIntSet
 import androidx.collection.mutableIntObjectMapOf
 import androidx.collection.mutableIntSetOf
 import androidx.collection.mutableScatterSetOf
@@ -430,9 +431,12 @@ public class HostProtocolAdapter<W : Any>(
     uiChanges: List<UiChange>,
   ) {
     val addsByParent = mutableIntObjectMapOf<MutableIntList>()
+    val added = MutableIntSet()
+    val addedTwice = MutableIntSet()
     for ((index, uiChange) in uiChanges.withIndex()) {
       val change = (uiChange as? UiChildrenChange)?.change as? Add ?: continue
       addsByParent.getOrPut(change.id.value) { MutableIntList() }.add(index)
+      if (!added.add(change.childId.value)) addedTwice += change.childId.value
     }
 
     val stack = ArrayDeque<ReuseNode<W>>()
@@ -442,6 +446,11 @@ public class HostProtocolAdapter<W : Any>(
       val adds = addsByParent[parent.widgetId.value] ?: continue // No children in this batch.
       adds.forEach { index ->
         val change = (uiChanges[index] as UiChildrenChange).change as Add
+        // A child added more than once in one batch (moved: added, detached, added elsewhere) belongs to no one shape: which
+        // parent the walk credits it to depends on the order of the walk, and a pool match on the wrong one drops the Create the
+        // other Add needs. Every parent that adds it is ineligible, and with it its reuse root (shapesEqual refuses a tree with
+        // an ineligible node), so the batch runs as sent.
+        if (change.childId.value in addedTwice) parent.eligibleForReuse = false
         if (change.childId.value in idToNode) return@forEach // Child already collected.
         require(parent.depth < MAX_TREE_DEPTH) {
           "Add attempted to nest widgets deeper than $MAX_TREE_DEPTH (widget ${change.childId.value} into ${change.id.value})"
@@ -551,8 +560,10 @@ private class RootProtocolNode<W : Any>(
 
   private val children = ProtocolChildren(children)
 
+  // A guest reaches every refusal below by naming the root (id 0) in a change. Each is an IllegalArgumentException, as the
+  // adapter's own refusals are, so the session ends through its handler the same way whichever node refused.
   override fun apply(change: UiPropertyChange, eventSink: UiEventSink) {
-    throw AssertionError("unexpected: $change")
+    throw IllegalArgumentException("The root takes no property (got property ${change.tag.value})")
   }
 
   override fun children(tag: ChildrenTag) = when (tag) {
@@ -562,7 +573,7 @@ private class RootProtocolNode<W : Any>(
     // TODO Remove support for this once 0.18.0 (or newer) is the oldest Redwood supported.
     ChildrenTag(1) -> children
 
-    else -> throw AssertionError("unexpected: $tag")
+    else -> throw IllegalArgumentException("The root has no children tag ${tag.value}")
   }
 
   override fun visitIds(visitor: IdVisitor) {
@@ -571,12 +582,12 @@ private class RootProtocolNode<W : Any>(
 
   override val widget: Widget<W> get() = this
 
-  override val value: W get() = throw AssertionError()
+  override val value: W get() = throw IllegalArgumentException("The root is no widget")
 
   override var modifier: Modifier
-    get() = throw AssertionError()
+    get() = throw IllegalArgumentException("The root has no modifier")
     set(_) {
-      throw AssertionError()
+      throw IllegalArgumentException("The root takes no modifier")
     }
 
   override fun detach() {

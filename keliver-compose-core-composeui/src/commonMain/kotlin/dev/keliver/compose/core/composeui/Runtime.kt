@@ -94,12 +94,13 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
 }
 
 /**
- * A widget whose required remote state ([parameter]) came as a wire of another state class: the host has no state of the class
- * the widget takes, so nothing is drawn; reported once. Only a faulty guest sends it (its API gives each widget its own class).
+ * A widget whose remote state ([parameter]) came as a wire of another state class, or never came: the host has no state of the
+ * class the widget takes, so nothing is drawn; reported once. Only a faulty guest does either (its API gives each widget its own
+ * class, and always sends it).
  */
 @RedwoodCodegenApi
 public fun reportStateOfAnotherClass(widget: String, parameter: String) {
-  reportMismatchOnce("$widget: the state given for '$parameter' is of another class; nothing drawn")
+  reportMismatchOnce("$widget: the state for '$parameter' was not sent or is of another class; nothing drawn")
 }
 
 @RedwoodCodegenApi

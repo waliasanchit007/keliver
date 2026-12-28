@@ -46,7 +46,7 @@ internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> 
   override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset) {
-      val state = (GeneratedRemoteObjects.hostTimePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as? androidx.compose.material3.TimePickerState) ?: run { reportStateOfAnotherClass("androidx.compose.material3.TimeInput", "state"); return@value }
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostTimePickerState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TimePickerState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.TimeInput", "state"); return@value }
       val colors = (p_colors as dev.keliver.compose.material3.TimePickerColors?)?.toCompose() ?: TimePickerDefaults.colors()
       h_state = state
       androidx.compose.material3.TimeInput(
@@ -81,7 +81,7 @@ internal class ComposeUiGenTimePicker1 : GenTimePicker1<@Composable (Modifier) -
   override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset) {
-      val state = (GeneratedRemoteObjects.hostTimePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as? androidx.compose.material3.TimePickerState) ?: run { reportStateOfAnotherClass("androidx.compose.material3.TimePicker", "state"); return@value }
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostTimePickerState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TimePickerState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.TimePicker", "state"); return@value }
       val colors = (p_colors as dev.keliver.compose.material3.TimePickerColors?)?.toCompose() ?: TimePickerDefaults.colors()
       val layoutType = (p_layoutType as dev.keliver.compose.material3.TimePickerLayoutType?)?.toCompose() ?: TimePickerDefaults.layoutType()
       h_state = state
@@ -126,7 +126,7 @@ internal class ComposeUiGenDatePicker1 : GenDatePicker1<@Composable (Modifier) -
   override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset) {
-      val state = (GeneratedRemoteObjects.hostDatePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as? androidx.compose.material3.DatePickerState) ?: run { reportStateOfAnotherClass("androidx.compose.material3.DatePicker", "state"); return@value }
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostDatePickerState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.DatePickerState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.DatePicker", "state"); return@value }
       val dateFormatter = (p_dateFormatter as dev.keliver.compose.material3.DatePickerFormatter?)?.toCompose() ?: remember { DatePickerDefaults.dateFormatter() }
       val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
       val showModeToggle = (p_showModeToggle as kotlin.Boolean?) ?: true
@@ -204,7 +204,7 @@ internal class ComposeUiGenDateRangePicker1 : GenDateRangePicker1<@Composable (M
   override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset) {
-      val state = (GeneratedRemoteObjects.hostDateRangePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as? androidx.compose.material3.DateRangePickerState) ?: run { reportStateOfAnotherClass("androidx.compose.material3.DateRangePicker", "state"); return@value }
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostDateRangePickerState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.DateRangePickerState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.DateRangePicker", "state"); return@value }
       val dateFormatter = (p_dateFormatter as dev.keliver.compose.material3.DatePickerFormatter?)?.toCompose() ?: remember { DatePickerDefaults.dateFormatter() }
       val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
       val showModeToggle = (p_showModeToggle as kotlin.Boolean?) ?: true

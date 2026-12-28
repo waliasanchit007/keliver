@@ -23,6 +23,7 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isLessThan
+import assertk.assertions.isNotSameInstanceAs
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.message
 import dev.keliver.Modifier
@@ -175,6 +176,48 @@ class TreeShapeRefusalTest {
     )
     assertThat(container.widgets.single()).isSameInstanceAs(pooled)
     host.close()
+  }
+
+  @Test fun theRootRefusesWhatItCannotTakeAsTheOtherNodesDo() {
+    // A property, a modifier, or a children tag the root does not have: each an IllegalArgumentException (an Exception, which the
+    // session's handler takes), not an AssertionError.
+    assertFailure { host.sendChanges(listOf(UiPropertyChange(Id.Root, PropertyTag(1), "x"))) }.isInstanceOf<IllegalArgumentException>()
+    assertFailure { host.sendChanges(listOf(UiModifierChange(Id.Root, reuse = false, Modifier))) }.isInstanceOf<IllegalArgumentException>()
+    host.sendChanges(listOf(create(1)))
+    assertFailure { host.sendChanges(listOf(UiChildrenChange(Add(Id.Root, ChildrenTag(5), Id(1), 0)))) }
+      .isInstanceOf<IllegalArgumentException>()
+  }
+
+  @Test fun aChildAddedTwiceInOneBatchMakesItsReuseRootsIneligible() {
+    // Both orders of the two reuse roots: which one the walk visits first depends on a map's order.
+    for ((first, second) in listOf(10 to 20, 20 to 10)) {
+      val container = MutableListChildren<String>()
+      val host = newHost(container)
+      host.sendChanges(
+        listOf(create(1), UiModifierChange(Id(1), reuse = true, Modifier), create(2), add(1, 2), addToRoot(1)),
+      )
+      val pooled = container.widgets.single()
+      host.sendChanges(listOf(UiChildrenChange(Remove(Id.Root, ChildrenTag.Root, 0, detach = false))))
+
+      // Widget 12 is added under the first root, detached and added under the second, which then has the pooled shape. Run as
+      // sent, the batch is valid; had the walk credited 12 to the second root and the pool taken it, the first Add would be
+      // refused as adding a widget that already has a parent.
+      host.sendChanges(
+        listOf(
+          create(first),
+          UiModifierChange(Id(first), reuse = true, Modifier),
+          create(second),
+          UiModifierChange(Id(second), reuse = true, Modifier),
+          create(12),
+          add(first, 12),
+          UiChildrenChange(Remove(Id(first), ChildrenTag(1), 0, detach = true)),
+          add(second, 12),
+          addToRoot(second),
+        ),
+      )
+      assertThat(container.widgets.single()).isNotSameInstanceAs(pooled)
+      host.close()
+    }
   }
 
   @Test fun aTreeAtTheLimitIsAcceptedAndARemovalMakesRoomAgain() {

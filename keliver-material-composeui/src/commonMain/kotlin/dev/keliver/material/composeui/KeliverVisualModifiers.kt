@@ -18,7 +18,6 @@ package dev.keliver.material.composeui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -108,7 +107,7 @@ public fun Modifier.applyKeliverVisuals(keliver: RedwoodModifier): Modifier {
       is FillMaxHeight -> m.fillMaxHeight()
       is FillMaxSize -> m.fillMaxSize()
       // Compose refuses a ratio that is not above 0; such a ratio is left out.
-      is AspectRatio -> if (element.ratio > 0f && element.ratio.isFinite()) m.aspectRatio(element.ratio) else m
+      is AspectRatio -> if (element.ratio > 0f && element.ratio.isFinite()) m.guestAspectRatio(element.ratio) else m
       is Offset -> m.offset(element.xDp.dp, element.yDp.dp)
       is Rotate -> m.rotate(element.degrees.toFloat())
       is Scale -> m.scale(element.percent / 100f)

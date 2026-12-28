@@ -55,16 +55,19 @@ class GuestCapsTest {
 
   private var measured = 0f to 0f
 
+  // A padding that two sides of do not overflow an Int (Int.MAX_VALUE's do, to a negative sum Compose takes), and that no layout holds.
+  private val hugePadding = 100_000_000
+
   @Test fun aHugePaddingIsHeldToCoresLength() {
     val box = ComposeUiStyledBox()
-    box.paddingDp(Int.MAX_VALUE)
+    box.paddingDp(hugePadding)
     unbounded { box.value(it) }
     assertTrue(measured.first <= 2 * MAX_GUEST_DISTANCE_DP, "padded box is ${measured.first} dp wide")
   }
 
   @Test fun aHugeBottomSheetPaddingIsHeldToCoresLength() = runComposeUiTest {
     val sheet = ComposeUiBottomSheet()
-    sheet.contentPaddingDp(Int.MAX_VALUE)
+    sheet.contentPaddingDp(hugePadding)
     sheet.children.insert(0, Sized("inside"))
     sheet.visible(true)
     setContent { sheet.value(Modifier) }
@@ -78,6 +81,25 @@ class GuestCapsTest {
     text.lineHeightSp(Int.MAX_VALUE)
     unbounded { text.value(it) }
     assertTrue(measured.second <= 2 * MAX_GUEST_FONT_SP, "text is ${measured.second} dp tall")
+  }
+
+  @Test fun aHugeLetterSpacingIsHeldToCoresSpacing() {
+    val text = ComposeUiStyledText()
+    text.text("AAAAAAAAAA")
+    text.letterSpacingX100(Int.MAX_VALUE)
+    unbounded { text.value(it) }
+    assertTrue(measured.first <= 11 * MAX_GUEST_FONT_SP, "text is ${measured.first} dp wide")
+  }
+
+  @Test fun aTinyAspectRatioInAScrollingColumnIsLimitedNotThrown() {
+    // 300 dp wide at 0.0001 asks for 3,000,000 dp of height: no `Constraints` holds it.
+    unbounded { Box(it.width(300.dp).guestAspectRatio(0.0001f)) }
+    assertTrue(measured.second in 1f..32_000f, "box is $measured dp")
+  }
+
+  @Test fun anOrdinaryAspectRatioIsComposes() {
+    unbounded { Box(it.width(300.dp).guestAspectRatio(2f)) }
+    assertEquals(300f to 150f, measured)
   }
 
   @Test fun aHugeDividerIsHeldToItsThickness() {

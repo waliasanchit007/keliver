@@ -35,6 +35,7 @@ import dev.keliver.widget.EventBatch
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -465,9 +466,11 @@ private class ViewContentCodeBinding<A : AppService>(
       hasChanges = true
       try {
         receiveChangesOnUiDispatcher(batch)
-      } catch (e: Exception) {
+      } catch (e: Throwable) {
         // A batch the adapter refuses (a faulty guest's tree) ends this guest's session, as it does when it arrives with a
-        // view bound: through the session's handler, never out of bind() into the app.
+        // view bound: through the session's handler, never out of bind() into the app, whatever the refusal is made of. A
+        // cancellation and a broken runtime (out of memory or stack) are no refusal: they go on up.
+        if (e is CancellationException || isVirtualMachineError(e)) throw e
         changesAwaitingInitView.clear()
         val context = bindingScope.coroutineContext
         context[CoroutineExceptionHandler]?.handleException(context, e) ?: throw e
