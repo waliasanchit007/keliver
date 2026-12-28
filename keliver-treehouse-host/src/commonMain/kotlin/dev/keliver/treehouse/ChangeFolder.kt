@@ -123,6 +123,24 @@ public class ChangeFolder(
       is ModifierChange -> {
         val node = nodes[change.id.value] ?: return false
         if (node === root) return false
+        // The host adapter's weight rule (its refuseOrWeigh): a path's nodes and modifier elements. Reserved tags never reach
+        // it; every other element is counted, so the fold is never more lenient than the adapter.
+        var elements = 0
+        for (element in change.elements) if (!FrameCacheTags.isReserved(element.tag.value)) elements++
+        if (elements > MAX_FOLD_PATH_WEIGHT) return false
+        val weight = FOLD_NODE_WEIGHT + elements
+        val heaviestBelow = node.height - node.weight
+        var above = 0
+        var at = node.parent
+        while (at != null) {
+          above += at.weight
+          at = at.parent
+        }
+        if (above + weight + heaviestBelow > MAX_FOLD_PATH_WEIGHT) return false
+        val wasHeight = node.height
+        node.weight = weight
+        node.height = weight + heaviestBelow
+        if (node.height > wasHeight) node.parent?.let { raiseHeights(it, node.height) }
         node.modifier = change.elements
       }
 
@@ -130,28 +148,22 @@ public class ChangeFolder(
         val parent = nodes[change.id.value] ?: return false
         val child = nodes[change.childId.value] ?: return false
         if (child === root || child.attached) return false
-        // A cycle, or a tree deeper than the host draws, is refused by the host's adapter too; here it makes the fold
+        // A cycle, or a path heavier than the host draws, is refused by the host's adapter too; here it makes the fold
         // inconsistent before the walks below (which recurse) can meet it.
-        var depth = 0
+        var above = 0
         var at: Node? = parent
         while (at != null) {
           if (at === child) return false
-          depth++
+          above += at.weight
           at = at.parent
         }
-        if (depth + child.height > MAX_FOLD_TREE_DEPTH) return false
+        if (above + child.height > MAX_FOLD_PATH_WEIGHT) return false
         val list = parent.children.getOrPut(change.tag.value) { mutableListOf() }
         if (change.index !in 0..list.size) return false
         list.add(change.index, child)
         child.attached = true
         child.parent = parent
-        var raise: Node? = parent
-        var below = child.height
-        while (raise != null && raise.height < below + 1) {
-          raise.height = below + 1
-          below = raise.height
-          raise = raise.parent
-        }
+        raiseHeights(parent, child.height)
       }
 
       is ChildrenChange.Move -> {
@@ -215,14 +227,25 @@ public class ChangeFolder(
     }
   }
 
+  /** After a child of [height] went into [from]: [from] and its ancestors weigh at least their own and what they hold. */
+  private fun raiseHeights(from: Node, height: Int) {
+    var at: Node? = from
+    var below = height
+    while (at != null && at.height < below + at.weight) {
+      at.height = below + at.weight
+      below = at.height
+      at = at.parent
+    }
+  }
+
   /** After children left [from]: its height and its ancestors' again, from the children each holds now. */
   private fun lowerHeights(from: Node) {
     var at: Node? = from
     while (at != null) {
       var tallest = 0
       for (list in at.children.values) for (child in list) if (child.height > tallest) tallest = child.height
-      if (tallest + 1 == at.height) return
-      at.height = tallest + 1
+      if (tallest + at.weight == at.height) return
+      at.height = tallest + at.weight
       at = at.parent
     }
   }
@@ -364,6 +387,7 @@ public class ChangeFolder(
             placeholder(string, textShapes.lineLengths(node.id, propertyTag, stringIndex++, string))
           }
           val paths = textPaths[propertyTag]
+          if (isNestedTooDeep(value)) throw BlockedException("tooDeep:widget:$tag:$propertyTag")
           value = if (paths == null) replaceStrings(value, replace) else replaceStringsAt(value, paths, replace)
         }
         out += PropertyChange(node.id, node.widgetTag, PropertyTag(propertyTag), value)
@@ -421,6 +445,7 @@ public class ChangeFolder(
             name in keys -> positionKey(v, position) ?: throw BlockedException("unsupportedKey:modifier:$tag:$name")
             shell && !cached && name in urls -> JsonNull
             shell && !cached && name in text -> {
+              if (isNestedTooDeep(v)) throw BlockedException("tooDeep:modifier:$tag:$name")
               val paths = textPaths[name]
               if (paths == null) {
                 replaceStrings(v) { string -> placeholder(string, null) }
@@ -445,8 +470,11 @@ public class ChangeFolder(
     /** The node this one is a child of; null for the root and a node no Add has placed. */
     var parent: Node? = null
 
-    /** The most nodes on a path from this one down, itself included. */
-    var height: Int = 1
+    /** What this node weighs on a path: [FOLD_NODE_WEIGHT] and its modifier elements (the host adapter's rule). */
+    var weight: Int = FOLD_NODE_WEIGHT
+
+    /** The weight of the heaviest path from this one down, itself included. */
+    var height: Int = FOLD_NODE_WEIGHT
     val properties = mutableMapOf<Int, JsonElement>()
     var modifier: List<ModifierElement> = emptyList()
     val children = mutableMapOf<Int, MutableList<Node>>()
@@ -462,10 +490,12 @@ public class ChangeFolder(
 }
 
 /**
- * The deepest tree the fold follows, the root included: the host adapter's `MAX_TREE_DEPTH` (keliver-protocol-host, internal
- * there). Deeper, the adapter refuses the batch and ends the guest's session; the fold marks itself inconsistent.
+ * The heaviest path the fold follows, the root included, and what one node weighs on it: the host adapter's `MAX_PATH_WEIGHT` and
+ * `NODE_WEIGHT` (keliver-protocol-host, internal there). Heavier, the adapter refuses the batch and ends the guest's session; the
+ * fold marks itself inconsistent.
  */
-private const val MAX_FOLD_TREE_DEPTH = 512
+internal const val MAX_FOLD_PATH_WEIGHT = 378
+internal const val FOLD_NODE_WEIGHT = 7
 
 /** The host adapter's widget-reuse modifier; a recycling hint, not part of the drawn tree. */
 private const val REUSE_MODIFIER_TAG = -4_543_827
@@ -514,6 +544,27 @@ private fun replaceInJsonText(value: JsonElement, paths: Set<String>, replace: (
  * bound (`WireDepth.MAX` of keliver-compose-values, which this module does not depend on): what is deeper is not drawn either.
  */
 private const val MAX_JSON_TEXT_DEPTH = 100
+
+/**
+ * Whether [value] has more than [MAX_JSON_TEXT_DEPTH] arrays and objects inside each other. The decoder let it through (its own
+ * limit is 400 levels), but the replacing walks take a call or more for each level: a deeper value blocks the fold before them.
+ * An explicit stack, so this check takes none.
+ */
+private fun isNestedTooDeep(value: JsonElement): Boolean {
+  val stack = ArrayDeque<Pair<JsonElement, Int>>()
+  stack.addLast(value to 0)
+  while (stack.isNotEmpty()) {
+    val (at, depth) = stack.removeLast()
+    val children = when (at) {
+      is JsonArray -> at
+      is JsonObject -> at.values
+      else -> continue
+    }
+    if (depth + 1 > MAX_JSON_TEXT_DEPTH) return true
+    for (child in children) stack.addLast(child to depth + 1)
+  }
+  return false
+}
 
 /** Whether the JSON [text] has more than [MAX_JSON_TEXT_DEPTH] arrays and objects inside each other; a bracket in a string is none. */
 private fun isNestedTooDeep(text: String): Boolean {

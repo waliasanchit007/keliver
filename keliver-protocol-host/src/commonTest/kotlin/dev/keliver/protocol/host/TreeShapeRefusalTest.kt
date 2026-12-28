@@ -21,6 +21,7 @@ import assertk.Assert
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isLessThan
 import assertk.assertions.isNotSameInstanceAs
@@ -47,8 +48,9 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 
 /**
- * A guest's `Add` that would make the widget tree a cycle, or deeper than [MAX_TREE_DEPTH], is refused as the adapter's other
- * refusals are (an ordinary exception, which ends that guest's session), before any recursion over the tree can overflow the stack.
+ * A guest's `Add` that would make the widget tree a cycle, or an `Add` or modifier change that would make a path heavier than
+ * [MAX_PATH_WEIGHT] (its nodes and their modifier elements), is refused as the adapter's other refusals are (an ordinary exception,
+ * which ends that guest's session), before any recursion over the tree, or over a modifier chain, can overflow the stack.
  */
 class TreeShapeRefusalTest {
   private val host = newHost()
@@ -113,7 +115,7 @@ class TreeShapeRefusalTest {
       changes += add(id - 1, id)
     }
     assertFailure { host.sendChanges(changes) }
-      .isInstanceOf<IllegalArgumentException>().message().containing("deeper than $MAX_TREE_DEPTH")
+      .isInstanceOf<IllegalArgumentException>().message().containing("heavier than $MAX_PATH_WEIGHT")
     host.close()
   }
 
@@ -125,7 +127,7 @@ class TreeShapeRefusalTest {
     }
     changes += addToRoot(1)
     assertFailure { host.sendChanges(changes) }
-      .isInstanceOf<IllegalArgumentException>().message().containing("deeper than $MAX_TREE_DEPTH")
+      .isInstanceOf<IllegalArgumentException>().message().containing("heavier than $MAX_PATH_WEIGHT")
     host.close()
   }
 
@@ -150,7 +152,7 @@ class TreeShapeRefusalTest {
     val baselineHost = newHost()
     val baselineMark = TimeSource.Monotonic.markNow()
     assertFailure { baselineHost.sendChanges(changes) }
-      .isInstanceOf<IllegalArgumentException>().message().containing("deeper than $MAX_TREE_DEPTH")
+      .isInstanceOf<IllegalArgumentException>().message().containing("heavier than $MAX_PATH_WEIGHT")
     val baseline = baselineMark.elapsedNow()
     baselineHost.close()
 
@@ -221,7 +223,7 @@ class TreeShapeRefusalTest {
   }
 
   @Test fun aTreeAtTheLimitIsAcceptedAndARemovalMakesRoomAgain() {
-    // The root is one of the limit's nodes: widgets 1 to MAX_TREE_DEPTH - 1 under it.
+    // Widgets without modifiers each weigh NODE_WEIGHT, and the root is one of them: widgets 1 to MAX_TREE_DEPTH - 1 under it.
     val deepest = MAX_TREE_DEPTH - 1
     val changes = mutableListOf<UiChange>(create(1), addToRoot(1))
     for (id in 2..deepest) {
@@ -239,8 +241,94 @@ class TreeShapeRefusalTest {
     host.sendChanges(listOf(add(deepest - 1, 10_000)))
   }
 
+  private var applied = 0
+
+  private val countingHost = HostProtocolAdapter(
+    guestVersion = RedwoodVersion("0.5.0"),
+    container = MutableListChildren(),
+    protocol = BoxProtocol,
+    widgetSystem = object : WidgetSystem<String> {
+      override fun apply(value: String, element: Modifier.UnscopedElement) {
+        applied++
+      }
+    },
+    eventSink = UiEventSink { },
+    leakDetector = LeakDetector.none(),
+  )
+
+  private fun modifiers(id: Int, count: Int): UiChange {
+    var modifier: Modifier = Modifier
+    repeat(count) { modifier = modifier then Padding }
+    return UiModifierChange(Id(id), reuse = false, modifier)
+  }
+
+  @Test fun oneModifierChangeWithVeryManyElementsIsRefusedBeforeAnyReachesTheWidget() {
+    countingHost.sendChanges(listOf(create(1), addToRoot(1), create(2)))
+    // On a widget in the tree, and on one in no tree yet: the element count alone is too heavy.
+    for (id in listOf(1, 2)) {
+      assertFailure { countingHost.sendChanges(listOf(modifiers(id, 100_000))) }
+        .isInstanceOf<IllegalArgumentException>().message().containing("heavier than $MAX_PATH_WEIGHT")
+    }
+    assertThat(applied).isEqualTo(0)
+    countingHost.sendChanges(listOf(modifiers(1, 3)))
+    assertThat(applied).isEqualTo(3)
+    countingHost.close()
+  }
+
+  @Test fun modifiersAddUpAlongAPathSentBeforeTheAdds() {
+    // Each widget is light alone; their sum down one path is not. Sent as a guest sends a new subtree: Create, modifier, Add.
+    val perNode = 50
+    val changes = mutableListOf<UiChange>()
+    var parent = 0
+    for (id in 1..MAX_PATH_WEIGHT / (NODE_WEIGHT + perNode) + 1) {
+      changes += create(id)
+      changes += modifiers(id, perNode)
+      changes += if (parent == 0) addToRoot(id) else add(parent, id)
+      parent = id
+    }
+    assertFailure { host.sendChanges(changes) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("heavier than $MAX_PATH_WEIGHT")
+    host.close()
+  }
+
+  @Test fun modifiersAddUpAlongAPathSentAfterTheAdds() {
+    val nodes = 4
+    val changes = mutableListOf<UiChange>(create(1), addToRoot(1))
+    for (id in 2..nodes) {
+      changes += create(id)
+      changes += add(id - 1, id)
+    }
+    host.sendChanges(changes)
+    // What is left for modifiers on this path: the limit, less the root and the nodes.
+    val room = MAX_PATH_WEIGHT - (nodes + 1) * NODE_WEIGHT
+    host.sendChanges(listOf(modifiers(nodes, room / 2), modifiers(1, room - room / 2)))
+    // A middle node's modifier counts with the heaviest path below it, and the top's with what is above it.
+    assertFailure { host.sendChanges(listOf(modifiers(2, 1))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("heavier than $MAX_PATH_WEIGHT")
+    // A lighter modifier makes room below it: the deepest node gives up one node's weight, and a new leaf takes it.
+    host.sendChanges(listOf(modifiers(nodes, room / 2 - NODE_WEIGHT), create(100), add(nodes, 100)))
+    host.sendChanges(listOf(create(101)))
+    assertFailure { host.sendChanges(listOf(add(100, 101))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("heavier than $MAX_PATH_WEIGHT")
+    // And above it: the top gives up as much, and the next leaf fits.
+    host.sendChanges(listOf(modifiers(1, room - room / 2 - NODE_WEIGHT), add(100, 101)))
+    host.close()
+  }
+
+  @Test fun aHeavierModifierOnASubtreeIsCountedWhenTheSubtreeIsAdded() {
+    // The subtree is built detached; its weight goes with it into the tree.
+    host.sendChanges(listOf(create(1), addToRoot(1), create(2), create(3), add(2, 3)))
+    host.sendChanges(listOf(modifiers(3, MAX_PATH_WEIGHT - 3 * NODE_WEIGHT)))
+    assertFailure { host.sendChanges(listOf(add(1, 2))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("heavier than $MAX_PATH_WEIGHT")
+    host.sendChanges(listOf(addToRoot(2)))
+    host.close()
+  }
+
   private fun Assert<String?>.containing(text: String) = transform { it!! }.contains(text)
 }
+
+private object Padding : Modifier.UnscopedElement
 
 /** One widget, tag 1: a box whose children are tag 1. */
 private object BoxProtocol : GeneratedHostProtocol {

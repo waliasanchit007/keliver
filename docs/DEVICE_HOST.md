@@ -1052,6 +1052,30 @@ its screen in the same way on this line. Hosts of the 0.4 line have neither
 limit (their published libraries have no place for them): a guest there that
 does not answer keeps its thread, but does not prove healthy.
 
+**A tree or a value too deep for the UI thread** (the 0.5 line's hosts). Compose
+recurses once per widget and once per layout modifier when it measures, places
+and draws, on the UI thread, whose stack is the smallest the app has (we count
+1 MB, iOS's documented main thread). The host refuses, before any of it
+reaches a widget, a change that would make a path from the root too heavy, and
+the refusal ends the guest's session as the time and memory limits do
+(`screen-failed`); what the guest sent before draws.
+
+| What | Limit |
+|---|---|
+| A path's weight: 7 per widget, 1 per modifier element of each widget on it | 378 (54 widgets without modifiers) |
+| JSON nested in a value the host decodes further (remote objects and their commands, animation specs, recorded drawing, shapes, brushes, paths, styled text, icons, insets) | 100 levels (icons: 32) |
+| JSON nested anywhere in what the guest sends (the wire's reader) | 400 levels |
+
+The weights are measured: a release build on the iOS simulator's main thread
+held at least 9,082 of these units in its 8 MB in every shape tried (one widget
+with many paddings, paths with 0, 16 and 64 per widget), so a guest at the
+limit uses a third of a 1 MB stack. The heaviest path of the repository's sample
+and reference screens weighs 51 (7 widgets), a seventh of the limit. A debug build's
+frames are about three times larger: there a guest at the limit could need a
+little more than a 1 MB stack (an 8 MB main thread, as the simulator's, holds it
+about seven times).
+The 0.4 line's hosts have no such limit.
+
 **How it keeps the floor.** The floor is unchanged: it still rises as soon as a
 load succeeded, and nothing below it runs, with **one** exception. The newest
 bundle that proved healthy on this install may run below the floor, and only:

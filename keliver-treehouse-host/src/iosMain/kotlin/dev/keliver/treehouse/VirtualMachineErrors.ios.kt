@@ -16,4 +16,4 @@
 package dev.keliver.treehouse
 
 // Kotlin/Native ends the process when it runs out of memory or stack; no such error reaches a catch.
-internal actual fun isVirtualMachineError(t: Throwable): Boolean = false
+internal actual fun isBrokenRuntime(t: Throwable): Boolean = false

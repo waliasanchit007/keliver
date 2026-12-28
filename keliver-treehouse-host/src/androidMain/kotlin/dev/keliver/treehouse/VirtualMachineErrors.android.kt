@@ -15,4 +15,4 @@
  */
 package dev.keliver.treehouse
 
-internal actual fun isVirtualMachineError(t: Throwable): Boolean = t is VirtualMachineError
+internal actual fun isBrokenRuntime(t: Throwable): Boolean = t is VirtualMachineError && t !is StackOverflowError

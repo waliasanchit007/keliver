@@ -16,7 +16,8 @@
 package dev.keliver.treehouse
 
 /**
- * Whether [t] says the runtime itself is broken (out of memory, out of stack): such an error is never taken as a guest's fault
- * and handled, it goes on up.
+ * Whether [t] says the runtime itself is broken (out of memory, an internal error of the virtual machine): such an error is never
+ * taken as a guest's fault and handled, it goes on up. A stack overflow is not one: by the time it is caught the stack has unwound,
+ * and what used it up is what a guest sent, so it ends that guest's session as the batches after the first do.
  */
-internal expect fun isVirtualMachineError(t: Throwable): Boolean
+internal expect fun isBrokenRuntime(t: Throwable): Boolean

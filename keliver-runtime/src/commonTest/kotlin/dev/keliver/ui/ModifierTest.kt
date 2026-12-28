@@ -107,6 +107,29 @@ class ModifierTest {
     assertThat((a then b) then c).isEqualTo(a then (b then c))
     assertThat(a then (b then c)).isEqualTo((a then b) then c)
   }
+
+  /** A chain's length is a guest's choice on a host: walking it takes no stack frame per element. */
+  @Test fun aLongChainIsWalkedWithoutRecursion() {
+    val count = 1_000_000
+    val element = NamedModifier("A")
+    var chain: Modifier = Modifier
+    repeat(count) { chain = chain then element }
+    var seen = 0
+    chain.forEach { seen++ }
+    chain.forEachScoped { seen++ }
+    chain.forEachUnscoped { seen++ }
+    assertThat(seen).isEqualTo(2 * count)
+    var other: Modifier = Modifier
+    repeat(count) { other = other then element }
+    assertThat(chain == other).isEqualTo(true)
+    assertThat(chain.hashCode()).isEqualTo(other.hashCode())
+    assertThat(chain.toString().length).isEqualTo(3 * count - 2 + 2)
+    var joined: Modifier = Modifier
+    repeat(2) { joined = joined then chain }
+    seen = 0
+    joined.forEach { seen++ }
+    assertThat(seen).isEqualTo(2 * count)
+  }
 }
 
 private class NamedModifier(private val name: String) : Modifier.ScopedElement {

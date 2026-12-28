@@ -1436,11 +1436,20 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   ratios, divider thickness, grid cells, line counts, durations and selections, to core's limits (sizes up to 50,000 dp, the
   axis beside a very large one limited to what a layout holds).
 - The host refuses a change that would make a cycle in the widget tree (a node under itself, its descendant, the root, or
-  two parents) or a tree deeper than 512 levels, also through a reused widget's subtree, in time linear in the change; the
-  refusal ends the guest's session. The root refuses a property, a modifier or a children tag it does not have with an
-  `IllegalArgumentException`, as the other nodes do (it threw `AssertionError`). A refusal of any kind while a preloaded tree is
-  bound goes to the session's exception handler, not to the caller of `bind()`; only a cancellation and a runtime out of memory
-  or stack go on up. The frame tap's fold marks such a tree inconsistent and never recurses deeply.
+  two parents) or a path from the root heavier than 378 (7 per widget, 1 per modifier element of each widget on it: 54 widgets
+  without modifiers, fewer with modifiers), counted when widgets are added and when a widget's modifiers change, also through a
+  reused widget's subtree, in time linear in the change; one modifier change with very many elements is refused before any
+  reaches the widget. The weights are measured on the iOS simulator's main thread (release build) so that a guest at the
+  limit uses a third of a 1 MB UI thread's stack; the limits are in `docs/DEVICE_HOST.md`. The refusal ends the guest's
+  session. The root refuses a property, a modifier or a children tag it does not have with an `IllegalArgumentException`, as
+  the other nodes do (it threw `AssertionError`). A refusal of any kind while a preloaded tree is bound goes to the session's
+  exception handler, not to the caller of `bind()`, a stack overflow included; only a cancellation and the JVM's other
+  `VirtualMachineError`s (out of memory, an internal error) go on up. The frame tap's fold follows the same weights, marks a
+  heavier tree inconsistent and never recurses deeply.
+- A modifier chain is walked, compared, hashed and printed without recursion, however long.
+- A remote object's arguments, a remote command's, and an animation spec sent in a remote command are refused when nested
+  deeper than 100 levels, before the host compares or decodes them; the frame tap stops folding a text value nested deeper than
+  100 levels.
 - A widget added twice in one batch (moved within it) makes the reused subtrees it is part of ineligible for the pool, so the
   batch runs as sent.
 - A keyboard action replays at most 8 default actions per frame, however large the count the guest sends.

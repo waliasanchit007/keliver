@@ -468,9 +468,10 @@ private class ViewContentCodeBinding<A : AppService>(
         receiveChangesOnUiDispatcher(batch)
       } catch (e: Throwable) {
         // A batch the adapter refuses (a faulty guest's tree) ends this guest's session, as it does when it arrives with a
-        // view bound: through the session's handler, never out of bind() into the app, whatever the refusal is made of. A
-        // cancellation and a broken runtime (out of memory or stack) are no refusal: they go on up.
-        if (e is CancellationException || isVirtualMachineError(e)) throw e
+        // view bound: through the session's handler, never out of bind() into the app, whatever the refusal is made of (a stack
+        // overflow too: the stack has unwound, and the guest's tree used it up). A cancellation and a broken runtime (out of
+        // memory) are no refusal: they go on up.
+        if (e is CancellationException || isBrokenRuntime(e)) throw e
         changesAwaitingInitView.clear()
         val context = bindingScope.coroutineContext
         context[CoroutineExceptionHandler]?.handleException(context, e) ?: throw e

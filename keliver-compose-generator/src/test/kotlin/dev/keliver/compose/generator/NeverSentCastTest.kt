@@ -24,24 +24,40 @@ import kotlin.test.assertTrue
  * A renderer's field that has a Compose default starts as null: a guest that never sends the parameter leaves it null. A cast
  * of such a field to a type that is not nullable throws in composition and ends the app, so every generated renderer casts
  * those fields with `as?` or to a nullable type. A required field starts as `Unset` and is read only after the renderer checked
- * it was sent; its setter takes the wire type, so its cast holds. Read from the checked-in generated files of every host group.
+ * it was sent; its setter takes the wire type, so its cast holds. Read from the checked-in generated files: every `Generated*.kt`
+ * of a `composeui` source tree in the repository that holds a renderer's field, so a new group or app schema is read without being
+ * listed.
  */
 class NeverSentCastTest {
-  private val renderers = listOf(
-    "../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt",
-    "../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/GeneratedWindow.kt",
-    "../keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt",
-    "../keliver-compose-material3-pickers-composeui/src/commonMain/kotlin/dev/keliver/compose/material3pickers/composeui/Generated.kt",
-    "../keliver-compose-coil-composeui/src/commonMain/kotlin/dev/keliver/compose/coil/composeui/Generated.kt",
-    "../keliver-compose-icons-core-composeui/src/commonMain/kotlin/dev/keliver/compose/icons/core/composeui/Generated.kt",
-    "../app-components-fixture/composeui/src/commonMain/kotlin/example/app/schema/composeui/Generated.kt",
-  )
+  private val skipped = setOf("build", ".git", ".gradle", ".kotlin", ".idea", "node_modules")
+
+  private fun renderers(): List<File> {
+    val out = mutableListOf<File>()
+    val stack = ArrayDeque(listOf(File("..")))
+    while (stack.isNotEmpty()) {
+      val dir = stack.removeLast()
+      for (f in dir.listFiles().orEmpty()) {
+        if (f.isDirectory) {
+          if (f.name !in skipped) stack += f
+        } else if (f.name.startsWith("Generated") && f.name.endsWith(".kt") && "/src/commonMain/" in f.path && "composeui" in f.path &&
+          "private var p_" in f.readText()
+        ) {
+          out += f
+        }
+      }
+    }
+    return out.sortedBy { it.path }
+  }
 
   @Test fun noRendererCastsAFieldThatWasNeverSentToATypeThatIsNotNullable() {
     var casts = 0
     val unsafe = mutableListOf<String>()
-    for (path in renderers) {
-      val file = File(path)
+    val renderers = renderers()
+    val names = renderers.map { it.path.removePrefix("../") }
+    for (expected in listOf("keliver-compose-core-composeui/", "keliver-compose-material3-overlays-composeui/", "keliver-compose-coil-composeui/")) {
+      assertTrue(names.any { it.startsWith(expected) }, "the scan finds the renderers of $expected: $names")
+    }
+    for (file in renderers) {
       // One class at a time: the same field name starts as null in one renderer and as Unset in another.
       for (klass in file.readText().split(Regex("""\n(?=(?:public |internal |private )?class )"""))) {
         val startsNull = Regex("""private var (p_\w+): Any\? = null""").findAll(klass).map { it.groupValues[1] }.toSet()

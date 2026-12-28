@@ -26,6 +26,7 @@ import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.SaidOnce
+import dev.keliver.compose.wire.WireDepth
 import dev.keliver.compose.wire.toCompact
 import dev.keliver.compose.wire.unknownForm
 import kotlin.math.abs
@@ -521,7 +522,15 @@ private fun decodeSpec(json: JsonElement): DecodedSpec {
   return decodeBasic(o)
 }
 
-public fun AnimationSpecWire.decode(): DecodedSpec = decodeSpec(json)
+/**
+ * The spec, decoded. A spec nested deeper than [WireDepth.MAX] (`repeat` inside `repeat`, which only a faulty guest sends; a spec
+ * can arrive in a remote command's arguments, which no codec checks) throws before the decoding, which calls itself per level, and
+ * so does what the host builds from it: the host's fallback takes it as any spec it cannot read.
+ */
+public fun AnimationSpecWire.decode(): DecodedSpec {
+  require(WireDepth.isWithin(json)) { "an animation spec nested deeper than ${WireDepth.MAX} levels" }
+  return decodeSpec(json)
+}
 
 private fun decodeBasic(o: JsonObject): DecodedSpec {
   o["tween"]?.jsonArray?.let { a ->

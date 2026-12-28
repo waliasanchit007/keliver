@@ -105,29 +105,79 @@ public interface Modifier {
   }
 }
 
+/**
+ * [then] keeps a chain left-nested: `outer` may be another [CombinedModifier], `inner` never is. Every walk below follows a
+ * spine longer than [SHORT_SPINE] in a loop, not by recursion: a chain's length is chosen by whoever built it (on a host, a guest's
+ * modifier change), and one stack frame per element would let a long chain overflow the stack.
+ */
 private class CombinedModifier(
   private val outer: Modifier,
   private val inner: Modifier,
 ) : Modifier {
+  /** The parts of this chain in order: the innermost `outer`, then every `inner` from the inside out. */
+  private fun parts(): List<Modifier> {
+    val parts = ArrayList<Modifier>()
+    var at: Modifier = this
+    while (at is CombinedModifier) {
+      parts += at.inner
+      at = at.outer
+    }
+    parts += at
+    parts.reverse()
+    return parts
+  }
+
+  /** Whether the spine is short enough to walk by recursion, which allocates nothing (walks run on every frame). */
+  private fun isShort(): Boolean {
+    var length = 0
+    var at: Modifier = this
+    while (at is CombinedModifier) {
+      if (++length > SHORT_SPINE) return false
+      at = at.outer
+    }
+    return true
+  }
+
   override fun forEach(block: (Modifier.Element) -> Unit) {
-    outer.forEach(block)
-    inner.forEach(block)
+    if (isShort()) shortForEach(block) else for (part in parts()) part.forEach(block)
   }
 
   override fun forEachScoped(block: (Modifier.ScopedElement) -> Unit) {
-    outer.forEachScoped(block)
-    inner.forEachScoped(block)
+    if (isShort()) shortForEachScoped(block) else for (part in parts()) part.forEachScoped(block)
   }
 
   override fun forEachUnscoped(block: (Modifier.UnscopedElement) -> Unit) {
-    outer.forEachUnscoped(block)
+    if (isShort()) shortForEachUnscoped(block) else for (part in parts()) part.forEachUnscoped(block)
+  }
+
+  private fun shortForEach(block: (Modifier.Element) -> Unit) {
+    val outer = outer
+    if (outer is CombinedModifier) outer.shortForEach(block) else outer.forEach(block)
+    inner.forEach(block)
+  }
+
+  private fun shortForEachScoped(block: (Modifier.ScopedElement) -> Unit) {
+    val outer = outer
+    if (outer is CombinedModifier) outer.shortForEachScoped(block) else outer.forEachScoped(block)
+    inner.forEachScoped(block)
+  }
+
+  private fun shortForEachUnscoped(block: (Modifier.UnscopedElement) -> Unit) {
+    val outer = outer
+    if (outer is CombinedModifier) outer.shortForEachUnscoped(block) else outer.forEachUnscoped(block)
     inner.forEachUnscoped(block)
   }
 
   override fun equals(other: Any?): Boolean =
-    other is CombinedModifier && outer == other.outer && inner == other.inner
+    other is CombinedModifier && parts() == other.parts()
 
-  override fun hashCode(): Int = outer.hashCode() + 31 * inner.hashCode()
+  // The same value as `outer.hashCode() + 31 * inner.hashCode()` taken down the spine.
+  override fun hashCode(): Int {
+    val parts = parts()
+    var hash = parts[0].hashCode()
+    for (i in 1 until parts.size) hash += 31 * parts[i].hashCode()
+    return hash
+  }
 
   override fun toString(): String = buildString {
     append('[')
@@ -138,9 +188,11 @@ private class CombinedModifier(
       first = false
       append(element)
     }
-    outer.forEach(appendElement)
-    inner.forEach(appendElement)
+    forEach(appendElement)
 
     append(']')
   }
 }
+
+/** The longest spine [CombinedModifier] walks by recursion: a few stack frames each, a bounded few KB. */
+private const val SHORT_SPINE = 32

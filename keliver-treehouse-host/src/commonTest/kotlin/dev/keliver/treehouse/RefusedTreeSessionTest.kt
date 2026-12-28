@@ -80,6 +80,10 @@ class RefusedTreeSessionTest {
   /** What the guest sends when it starts. */
   private var guestBatch: List<Change> = cycle
 
+  init {
+    brokenWidgetError = { NotImplementedError("broken widget") }
+  }
+
   @Test
   fun aRefusedBatchWithAViewBoundEndsTheSession() = runTest {
     val host = Host(this)
@@ -158,6 +162,39 @@ class RefusedTreeSessionTest {
     host.content.bind(View())
     host.load()
     assertRefusalTold<NotImplementedError>("broken")
+    host.close()
+  }
+
+  // A stack overflow while the host takes a guest's tree is that guest's: the stack has unwound when it is caught. The error is made,
+  // not provoked, so no stack is used up here; Kotlin/Native has none to make (it ends the process instead).
+  @Test
+  fun aStackOverflowThatWaitedForThePreloadedViewEndsTheSessionNotBind() = runTest {
+    val overflow = madeStackOverflow() ?: return@runTest
+    guestBatch = intoABrokenWidget
+    brokenWidgetError = { overflow }
+    val host = Host(this)
+    val view = View()
+    host.content.preload(view.onBackPressedDispatcher, view.uiConfiguration)
+    host.load()
+    host.content.bind(view)
+    runCurrent()
+    assertTrue(told.single() === overflow, "$told")
+    host.close()
+  }
+
+  // Any other error of a broken runtime is no guest's fault: it goes on up, out of bind().
+  @Test
+  fun aBrokenRuntimeThatWaitedForThePreloadedViewIsThrownOutOfBind() = runTest {
+    val broken = madeBrokenRuntimeError() ?: return@runTest
+    guestBatch = intoABrokenWidget
+    brokenWidgetError = { broken }
+    val host = Host(this)
+    val view = View()
+    host.content.preload(view.onBackPressedDispatcher, view.uiConfiguration)
+    host.load()
+    val thrown = runCatching { host.content.bind(view) }.exceptionOrNull()
+    assertTrue(thrown === broken, "$thrown")
+    assertEquals(emptyList(), told)
     host.close()
   }
 
@@ -259,6 +296,9 @@ class RefusedTreeSessionTest {
   }
 }
 
+/** What the broken widget (tag 2) throws when it is asked for its children; each RefusedTreeSessionTest sets it. */
+private var brokenWidgetError: () -> Throwable = { NotImplementedError("broken widget") }
+
 /** Two widgets: tag 1, a box whose children are tag 1, and tag 2, one that fails with an Error when asked for its children. */
 private object BoxProtocol : GeneratedHostProtocol {
   override val mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing
@@ -304,7 +344,7 @@ private class BrokenNode(id: Id) :
   override val value: String get() = "broken"
   override var modifier: Modifier = Modifier
   override fun apply(change: UiPropertyChange, eventSink: UiEventSink) = Unit
-  override fun children(tag: ChildrenTag): ProtocolChildren<String>? = throw NotImplementedError("broken widget")
+  override fun children(tag: ChildrenTag): ProtocolChildren<String>? = throw brokenWidgetError()
   override fun visitIds(visitor: IdVisitor) = visitor.visit(id)
   override fun detach() = Unit
 }

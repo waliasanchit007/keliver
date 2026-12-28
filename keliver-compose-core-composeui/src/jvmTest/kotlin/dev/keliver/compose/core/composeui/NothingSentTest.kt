@@ -24,6 +24,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
 import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
 import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
+import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.widget.Widget
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -58,11 +59,19 @@ class NothingSentTest {
       ComposeUiKeliverComposeMaterial3PickersWidgetFactory(),
       ComposeUiKeliverComposeCoilWidgetFactory(),
     )
+    // The groups are the generated root's: each group its widget system takes, and that has widgets, needs its renderers' factory
+    // above, so a new group fails here until it is listed. The widgets are each group's own factory interface's, `Extra*` included.
+    val groups = KeliverComposeWidgetSystem::class.java.constructors.flatMap { it.parameterTypes.toList() }.distinct()
+      .filter { it.isInterface && widgetMakers(it).isNotEmpty() }
+    assertTrue(groups.size >= 4, "the root's groups: $groups")
+    for (group in groups) assertTrue(factories.any { group.isInstance(it) }, "no renderers' factory listed for ${group.simpleName}")
     val failures = mutableListOf<String>()
     var composed = 0
+    var extras = 0
     for (factory in factories) {
-      val makers = factory.javaClass.methods.filter { it.name.startsWith("Gen") && it.parameterCount == 0 }.sortedBy { it.name }
-      assertTrue(makers.isNotEmpty(), factory.javaClass.simpleName)
+      val group = groups.single { it.isInstance(factory) }
+      val makers = widgetMakers(group)
+      extras += makers.count { it.name.startsWith("Extra") }
       for (maker in makers) {
         @Suppress("UNCHECKED_CAST")
         val widget = maker.invoke(factory) as Widget<@Composable (Modifier) -> Unit>
@@ -80,7 +89,12 @@ class NothingSentTest {
     }
     assertEquals(emptyList(), failures)
     assertTrue(composed > 150, "composed $composed widgets")
+    assertTrue(extras >= 14, "composed $extras Extra widgets")
     // A state the widget cannot do without, never sent: reported, as a state of another class is.
     assertTrue(reports.any { "androidx.compose.material3.WideNavigationRail: the state for 'state' was not sent" in it }, reports.toString())
   }
+
+  /** A group factory interface's widget makers: its methods that take nothing and make a widget, by name. */
+  private fun widgetMakers(group: Class<*>) =
+    group.methods.filter { it.parameterCount == 0 && Widget::class.java.isAssignableFrom(it.returnType) }.sortedBy { it.name }
 }

@@ -171,6 +171,7 @@ public class HostProtocolAdapter<W : Any>(
 
         is UiModifierChange -> {
           val node = node(id)
+          refuseOrWeigh(node, change.modifier)
           node.reuse = change.reuse
 
           val widgetSystem = this.widgetSystem ?: return
@@ -208,34 +209,65 @@ public class HostProtocolAdapter<W : Any>(
 
   /**
    * Refuses an `Add` of [child] under [parent] that would make the tree a cycle (the root, a node already in some children, or
-   * one of [parent]'s ancestors, [parent] itself included) or deeper than [MAX_TREE_DEPTH]. Composition, `visitIds` and `detach`
-   * recurse down the tree: a cycle or a very deep one would overflow the UI thread's stack and end the process. Only a faulty
-   * guest sends such a change; the refusal throws as the adapter's other refusals do, which ends that guest's session.
+   * one of [parent]'s ancestors, [parent] itself included) or a path heavier than [MAX_PATH_WEIGHT]. Composition, measuring,
+   * drawing, `visitIds` and `detach` recurse down the tree, and Compose recurses once more per modifier element: a cycle, or a
+   * path of very many nodes and modifiers, would overflow the UI thread's stack and end the process. Only a faulty guest sends
+   * such a change; the refusal throws as the adapter's other refusals do, which ends that guest's session.
    */
   private fun refuseCycleOrDepth(parent: ProtocolNode<W>, child: ProtocolNode<W>) {
     require(child !is RootProtocolNode<*>) { "Add attempted to insert the root (into ${parent.id.value})" }
     require(child.parent == null) {
       "Add attempted to insert widget ${child.id.value} into ${parent.id.value}, but it is already a child of ${child.parent?.id?.value}"
     }
-    // The depth of [parent]: the nodes from it up to the top of its tree. Bounded: every tree already is.
-    var depth = 0
+    var above = 0
     var at: ProtocolNode<W>? = parent
     while (at != null) {
       require(at !== child) { "Add attempted to insert widget ${child.id.value} into its own descendant ${parent.id.value}" }
-      depth++
+      above += at.weight
       at = at.parent
     }
-    require(depth + child.height <= MAX_TREE_DEPTH) {
-      "Add attempted to nest widgets deeper than $MAX_TREE_DEPTH (widget ${child.id.value} into ${parent.id.value})"
+    require(above + child.height <= MAX_PATH_WEIGHT) {
+      "Add attempted to nest widgets and modifiers heavier than $MAX_PATH_WEIGHT (widget ${child.id.value} into ${parent.id.value})"
     }
   }
 
-  /** After a child of [height] nodes went into [from]: [from] and its ancestors are at least one taller than what they hold. */
+  /**
+   * Refuses a modifier change that would make a path through [node] heavier than [MAX_PATH_WEIGHT], before any element reaches a
+   * widget; otherwise [node] weighs its new elements. The count walks the chain in a loop (`Modifier` walks it so), once: linear.
+   */
+  private fun refuseOrWeigh(node: ProtocolNode<W>, modifier: Modifier) {
+    var elements = 0
+    modifier.forEach { elements++ }
+    // Against the root, which holds no modifier, an element count that no sum below could reach: so the sums cannot overflow.
+    require(elements <= MAX_PATH_WEIGHT) {
+      "Modifier change attempted to give widget ${node.id.value} $elements modifier elements, heavier than $MAX_PATH_WEIGHT alone"
+    }
+    val weight = NODE_WEIGHT + elements
+    val heaviestBelow = node.height - node.weight
+    var above = 0
+    var at = node.parent
+    while (at != null) {
+      above += at.weight
+      at = at.parent
+    }
+    require(above + weight + heaviestBelow <= MAX_PATH_WEIGHT) {
+      "Modifier change attempted to nest widgets and modifiers heavier than $MAX_PATH_WEIGHT (widget ${node.id.value}, " +
+        "$elements elements)"
+    }
+    val wasHeight = node.height
+    node.weight = weight
+    node.height = weight + heaviestBelow
+    // Taller: the ancestors are raised. Shorter: they keep their heights, never less than the truth, as after a Remove's last
+    // step; a scan of each ancestor's children here would make a batch of such changes quadratic.
+    if (node.height > wasHeight) node.parent?.let { raiseHeights(it, node.height) }
+  }
+
+  /** After a child of [height] went into [from]: [from] and its ancestors weigh at least their own and what they hold. */
   private fun raiseHeights(from: ProtocolNode<W>, height: Int) {
     var at: ProtocolNode<W>? = from
     var below = height
-    while (at != null && at.height < below + 1) {
-      at.height = below + 1
+    while (at != null && at.height < below + at.weight) {
+      at.height = below + at.weight
       below = at.height
       at = at.parent
     }
@@ -253,8 +285,8 @@ public class HostProtocolAdapter<W : Any>(
       for (tag in tags) {
         at.children(ChildrenTag(tag))?.nodes?.forEach { if (it.height > tallest) tallest = it.height }
       }
-      if (tallest + 1 == at.height) return
-      at.height = tallest + 1
+      if (tallest + at.weight == at.height) return
+      at.height = tallest + at.weight
       at = at.parent
     }
   }
@@ -611,9 +643,22 @@ public class HostedWidget<W : Any>(
 internal const val POOL_SIZE = 16
 
 /**
- * The deepest widget tree a guest may build, in nodes from the root. Real screens nest a few dozen widgets (a lazy list's item
- * inside a scaffold inside a navigation host stays under 60); Compose spends several stack frames on each level it composes,
- * measures and draws, so a limit tens of times that still leaves the UI thread's stack room (iOS gives its main thread 1 MB;
- * the simulator test of a 5,000-deep guest draws the refused tree's first 511 levels).
+ * What one widget weighs on a path, in the stack one layout modifier element costs Compose to measure, place and draw. Measured
+ * on the iOS simulator's main thread in a release build: one widget held 9,082 paddings, a path held 1,378 widgets without
+ * modifiers, 566 with 16 paddings each and 150 with 64 each. Weighed as 7 per widget and 1 per element, every one of these
+ * shapes held at least 9,082 units in 8 MB.
  */
-internal const val MAX_TREE_DEPTH = 512
+internal const val NODE_WEIGHT = 7
+
+/**
+ * The heaviest path from the root a guest may build: the sum of its widgets' [NODE_WEIGHT] and their modifier elements. A
+ * third of what the measured shapes held, scaled to a 1 MB stack (9,082 / 8 / 3): a guest at the limit uses a third of a 1 MB
+ * UI thread's stack. The heaviest path of the repository's sample and reference screens weighs 51 (7 widgets), a seventh of it.
+ */
+internal const val MAX_PATH_WEIGHT = 378
+
+/**
+ * The deepest widget tree a guest may build, in nodes from the root: as many widgets without modifiers as [MAX_PATH_WEIGHT]
+ * holds. The reuse pass, which walks subtrees before their weights are known, counts nodes against it.
+ */
+internal const val MAX_TREE_DEPTH = MAX_PATH_WEIGHT / NODE_WEIGHT

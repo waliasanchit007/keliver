@@ -17,8 +17,11 @@
 
 package dev.keliver.compose.wire
 
+import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.foundation.pager.PageSize
 import dev.keliver.compose.foundation.pager.PageSizeCodec
+import dev.keliver.compose.remote.RemoteObjectWire
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -77,6 +80,30 @@ class WireDepthTest {
     for (levels in listOf(401, 100_000)) {
       assertFailsWith<SerializationException> { Json.decodeFromString(PageSizeCodec, arrays(levels)) }
     }
+  }
+
+  /**
+   * A remote object and its commands are plain @Serializable classes, read by no codec: their JSON is checked when they are made,
+   * so the decoding of a deeper one throws (the batch is refused, as the protocol host refuses any batch it cannot take).
+   */
+  @Test fun aRemoteObjectOrCommandTooDeepIsRefusedWhenDecoded() {
+    fun obj(init: String, args: String) =
+      """{"id":"a","type":1,"init":{"x":$init},"observed":[],"commands":[{"seq":1,"member":2,"args":{"spec":$args}}]}"""
+    val within = arrays(WireDepth.MAX - 2)
+    Json.decodeFromString(RemoteObjectWire.serializer(), obj(within, within))
+    for (deep in listOf(arrays(WireDepth.MAX), arrays(300))) {
+      assertFailsWith<IllegalArgumentException> { Json.decodeFromString(RemoteObjectWire.serializer(), obj(deep, "1")) }
+      assertFailsWith<IllegalArgumentException> { Json.decodeFromString(RemoteObjectWire.serializer(), obj("1", deep)) }
+    }
+  }
+
+  /** `repeat` inside `repeat`, which only a faulty guest sends: the decoding throws before it recurses, and a host falls back. */
+  @Test fun anAnimationSpecTooDeepIsNotDecoded() {
+    fun repeats(levels: Int): JsonElement = (1..levels).fold(Json.parseToJsonElement("""{"tween":[300,0,null]}""")) { inner, _ ->
+      Json.parseToJsonElement("""{"repeat":[2,$inner,0,0,0]}""")
+    }
+    assertFailsWith<IllegalArgumentException> { AnimationSpecWire(repeats(150)).decode() }
+    assertFailsWith<IllegalArgumentException> { AnimationSpecWire(repeats(WireDepth.MAX)).decode() }
   }
 
   /** From text, as a value arrives: deeper than a value may be, and within what Json reads. */

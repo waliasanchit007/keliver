@@ -25,7 +25,11 @@ import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.ChildrenTag
 import dev.keliver.protocol.Id
+import dev.keliver.protocol.ModifierChange
+import dev.keliver.protocol.ModifierElement
+import dev.keliver.protocol.ModifierTag
 import kotlin.test.Test
+import kotlinx.serialization.json.JsonNull
 
 /**
  * The fold sees a batch before the host's adapter does (the frame tap), and walks its own tree recursively. A faulty guest's
@@ -57,8 +61,8 @@ class ChangeFolderTreeShapeTest {
   }
 
   @Test fun removingATreeAtTheLimitForgetsEveryNodeOfIt() {
-    // A chain as deep as the fold follows, each link with a leaf beside it: 1,021 nodes, all forgotten by one removal.
-    val deepest = 511
+    // A chain as deep as the fold follows, each link with a leaf beside it, all forgotten by one removal.
+    val deepest = MAX_FOLD_PATH_WEIGHT / FOLD_NODE_WEIGHT - 1
     val leaf = 100_000
     val changes = mutableListOf<Change>(create(1, TestSchema.BOX), addRoot(1))
     for (id in 2..deepest) {
@@ -79,8 +83,8 @@ class ChangeFolderTreeShapeTest {
   }
 
   @Test fun aTreeAtTheLimitIsFollowedAndARemovalMakesRoomAgain() {
-    // The root is one of the limit's 512 nodes.
-    val deepest = 511
+    // Widgets without modifiers, the root one of them.
+    val deepest = MAX_FOLD_PATH_WEIGHT / FOLD_NODE_WEIGHT - 1
     val changes = mutableListOf<Change>(create(1, TestSchema.BOX), addRoot(1))
     for (id in 2..deepest) {
       changes += create(id, TestSchema.BOX)
@@ -92,6 +96,37 @@ class ChangeFolderTreeShapeTest {
     folder.apply(listOf(create(10_000, TestSchema.BOX), add(deepest - 1, 1, 10_000, 0)))
     assertThat(folder.isInconsistent).isFalse()
     folder.apply(listOf(create(10_001, TestSchema.BOX), add(10_000, 1, 10_001, 0)))
+    assertThat(folder.isInconsistent).isTrue()
+  }
+
+  private fun modifiers(id: Int, count: Int) = ModifierChange(Id(id), List(count) { ModifierElement(ModifierTag(1), JsonNull) })
+
+  @Test fun oneModifierChangeWithVeryManyElementsIsNotFollowed() {
+    folder.apply(listOf(create(1, TestSchema.BOX), addRoot(1), modifiers(1, 100_000)))
+    assertThat(folder.isInconsistent).isTrue()
+  }
+
+  @Test fun modifiersAddUpAlongAPathAsTheAdaptersRuleCountsThem() {
+    // The adapter's limit, to the element: the root and one widget, whose modifiers take the rest; then one more is too many.
+    folder.apply(listOf(create(1, TestSchema.BOX), addRoot(1), modifiers(1, MAX_FOLD_PATH_WEIGHT - 2 * FOLD_NODE_WEIGHT)))
+    assertThat(folder.isInconsistent).isFalse()
+    folder.apply(listOf(create(2, TestSchema.BOX)))
+    assertThat(folder.isInconsistent).isFalse()
+    folder.apply(listOf(add(1, 1, 2, 0)))
+    assertThat(folder.isInconsistent).isTrue()
+  }
+
+  @Test fun aModifierOnTopOfAHeavyPathIsCountedWithIt() {
+    val nodes = 4
+    val changes = mutableListOf<Change>(create(1, TestSchema.BOX), addRoot(1))
+    for (id in 2..nodes) {
+      changes += create(id, TestSchema.BOX)
+      changes += add(id - 1, 1, id, 0)
+    }
+    changes += modifiers(nodes, MAX_FOLD_PATH_WEIGHT - (nodes + 1) * FOLD_NODE_WEIGHT)
+    folder.apply(changes)
+    assertThat(folder.isInconsistent).isFalse()
+    folder.apply(listOf(modifiers(2, 1)))
     assertThat(folder.isInconsistent).isTrue()
   }
 }
