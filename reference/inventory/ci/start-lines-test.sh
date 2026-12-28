@@ -103,6 +103,24 @@ took_release "$T/late-new" "$U5" 5 && case_bad "early: v5 loaded for the next st
 { grep -v "confirms" "$T/par"; echo "$EARLY"; echo "KeliverHost: start policy: parallel: the lookup, late, failed"; } > "$T/late-fail"
 cache_start_after_failed_lookup "$T/late-fail" && case_ok || case_bad "early: the lookup failed late"
 took_release "$T/late-fail" "$U4" 4 && case_bad "early: no lookup named v4" || case_ok
+{ cat "$T/late-same"; echo "KeliverHost: uncaughtException java.lang.IllegalStateException: boom"; } > "$T/late-throws"
+start_again "$T/late-throws" && case_bad "start again: a healthy release that threw is in this log" || case_ok
+[ "$(slow_log /e/P4.console.txt) $(slow_log /e/logcat-v2.txt)" = "/e/P4.slow.console.txt /e/logcat-v2.slow.txt" ] && case_ok || case_bad "slow_log's names"
+# A release new to this install: from the network in this start, or stored by the slow start just before it.
+loaded_new "$T/nf" "$U4" 4 && case_ok || case_bad "new: v4 came from the network"
+loaded_new "$T/par" "$U4" 4 && case_bad "new: v4 was stored before, by no slow start" || case_ok
+sed "s,$U4,$U5,; s/sequence 4,/sequence 5,/; s/sequence=4/sequence=5/" "$T/par" > "$T/new.txt"
+{ cat "$T/late-new"; } > "$T/new.slow.txt"
+echo "KeliverHost: rollback floor raised: 4 -> 5" >> "$T/new.txt"
+loaded_new "$T/new.txt" "$U5" 5 && case_ok || case_bad "new: v5, stored by the slow start, runs"
+loaded_new "$T/new.txt" "$U4" 4 && case_bad "new: v4 is not what runs" || case_ok
+loaded_new "$T/new.slow.txt" "$U5" 5 && case_bad "new: the slow start itself did not run v5" || case_ok
+floor_raised "$T/new.txt" 4 5 && case_ok || case_bad "new: the floor went from 4 to 5"
+floor_raised "$T/new.txt" 3 4 && case_bad "new: no raise from 3 to 4" || case_ok
+grep -v "source=network" "$T/late-new" > "$T/new.slow.txt"
+loaded_new "$T/new.txt" "$U5" 5 && case_bad "new: the slow start had not loaded v5 either" || case_ok
+rm -f "$T/new.slow.txt"
+loaded_new "$T/new.txt" "$U5" 5 && case_bad "new: no slow start, so v5 was stored before" || case_ok
 # A network-first start (a newer release was seen before) whose lookup names the stored release after all.
 sed 's/start policy: parallel: the lookup/start policy: network-first: the lookup/' "$T/par" > "$T/nf-confirms"
 took_release "$T/nf-confirms" "$U4" 4 && case_ok || case_bad "network-first: the stored release confirmed"

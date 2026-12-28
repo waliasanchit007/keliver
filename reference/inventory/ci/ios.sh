@@ -361,7 +361,8 @@ echo "    $(wc -l < "$EV/host-keliver-artifacts.txt" | tr -d ' ') dev.keliver ar
 # route builds the only one in CI: they run here.
 if [ "$LIBRARIES" = local-maven ]; then
   ( cd "$APP/host-ios" && gradle_retry ../gradlew --console=plain iosSimulatorArm64Test ) > "$EV/host-ios-tests.log" 2>&1 \
-    && ok "local-maven: the scaffolded host's simulator tests pass (iosSimulatorArm64Test, $(ls "$APP/host-ios/build/test-results/iosSimulatorArm64Test" | grep -c '^TEST-.*\.xml$') suites)" \
+    && suites="$(find "$APP/host-ios/build/test-results/iosSimulatorArm64Test" -name 'TEST-*.xml' | grep -c .)" && [ "$suites" -gt 0 ] \
+    && ok "local-maven: the scaffolded host's simulator tests pass (iosSimulatorArm64Test, $suites suites)" \
     || { bad "local-maven: the scaffolded host's simulator tests failed"; grep -E 'FAILED|What went wrong' -A3 "$EV/host-ios-tests.log" | head -30; }
 fi
 
@@ -443,7 +444,7 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
   if start_again "$EV/$label.console.txt"; then
     echo "    $label: the server was slower than 3 s, so this start showed the stored release; starting once more" | tee -a "$EV/ios.retries"
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
-    mv "$EV/$label.console.txt" "$EV/$label.slow.console.txt"
+    mv "$EV/$label.console.txt" "$(slow_log "$EV/$label.console.txt")"
     xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
     xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
     pid=$!
@@ -581,7 +582,8 @@ curl -s -m 900 -X POST http://localhost:$RELAY_PORT/publish > "$EV/publish-v2.lo
 grep -q 'publish OK: bundle v2' "$EV/publish-v2.log" && ok "P4: publish v2" || bad "P4: publish v2 failed"
 cp "$STORE/bundles/v2/manifest.zipline.json" "$EV/manifest-v2.zipline.json" 2>/dev/null
 launch P4-v2
-grep -q "loading http://localhost:$RELAY_PORT/bundles/v2/manifest.zipline.json" "$EV/P4-v2.console.txt" && grep -q "codeLoadSuccess" "$EV/P4-v2.console.txt" \
+{ { grep -q "loading http://localhost:$RELAY_PORT/bundles/v2/manifest.zipline.json" "$EV/P4-v2.console.txt" && grep -q "codeLoadSuccess" "$EV/P4-v2.console.txt"; } \
+  || loaded_new "$EV/P4-v2.console.txt" "http://localhost:$RELAY_PORT/bundles/v2/manifest.zipline.json" 2; } \
   && ok "P4: the host loaded v2" || bad "P4: v2 did not load"
 reads P4-v2 Stockroom && ok "P4: the screen reads 'Stockroom'" || bad "P4: 'Stockroom' is not on the screen"
 # V2 (W6): this host reports to the relay. A relay that collects reports

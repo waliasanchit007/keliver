@@ -345,7 +345,8 @@ echo "    $(wc -l < "$EV/host-keliver-artifacts.txt" | tr -d ' ') dev.keliver ar
 # scaffolded 0.5 host, and this route builds the only one in CI: its JVM tests run here.
 if [ "$LIBRARIES" = local-maven ]; then
   ( cd "$APP" && gradle_retry ./gradlew --console=plain -p host-android testDebugUnitTest ) > "$EV/host-unit-tests.log" 2>&1 \
-    && ok "local-maven: the scaffolded host's JVM tests pass (testDebugUnitTest, $(ls "$APP/host-android/build/test-results/testDebugUnitTest" | grep -c '^TEST-.*\.xml$') suites)" \
+    && suites="$(find "$APP/host-android/build/test-results/testDebugUnitTest" -name 'TEST-*.xml' | grep -c .)" && [ "$suites" -gt 0 ] \
+    && ok "local-maven: the scaffolded host's JVM tests pass (testDebugUnitTest, $suites suites)" \
     || { bad "local-maven: the scaffolded host's JVM tests failed"; grep -E 'FAILED|What went wrong' -A3 "$EV/host-unit-tests.log" | head -30; }
 fi
 APK="$(find "$APP/host-android/build/outputs/apk/debug" -name '*.apk' | head -1)"
