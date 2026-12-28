@@ -573,6 +573,11 @@ if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
 fi
 # NF5 H0: the line's host features (pure Kotlin) and their test (checked above).
 subst "$LINE_SRC/HostFeatures.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/HostFeatures.kt"
+# The origins guests' images may come from (pure Kotlin, so its test runs on the JVM too). The 0.4 line has none.
+if [ -f "$LINE_SRC/GuestImageOrigins.kt" ]; then
+  subst "$LINE_SRC/GuestImageOrigins.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/GuestImageOrigins.kt"
+  subst "$PH_SRC/line-$KELIVER_LINE/test/kotlin/GuestImageOriginsTest.kt" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/GuestImageOriginsTest.kt"
+fi
 # MS4-32 slice 2: a line with its own HostFeaturesTest (the 0.5 line's: it accepts a generated level's name) uses it.
 HOST_FEATURES_TEST="$PH_SRC/test/kotlin/HostFeaturesTest.kt"
 [ -f "$PH_SRC/line-$KELIVER_LINE/test/kotlin/HostFeaturesTest.kt" ] && HOST_FEATURES_TEST="$PH_SRC/line-$KELIVER_LINE/test/kotlin/HostFeaturesTest.kt"

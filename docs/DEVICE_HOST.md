@@ -905,10 +905,9 @@ controls the bundle server (or the route to it, for an `http://` server) can:
 - serve yesterday's index, so hosts are offered no newer release than it named (a host never
   goes below its floor, so it stays where it is).
 
-The index names no image address: a guest's images come from the signed guest and the data it reads.
-But a guest can load an image from any `https` address, and `RequestPolicy` (below) covers HostHttp
-only, not images. So a guest can send what it has read to any https host inside an image address,
-whatever the policy says, until the hosts check image addresses against an allow-list (not wired yet).
+The index names no image address: a guest's images come from the signed guest and the data it reads,
+and a 0.5 host with a `RequestPolicy` loads them only from the origins it allows ("Guest images and the
+request policy", below).
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest
@@ -2647,9 +2646,9 @@ for byte):
   - a state-changing method (anything but GET, HEAD, OPTIONS) also needs
     `allowStateChanging`, a per-build switch.
 
-  **It does not cover images.** A guest's image may come from any `https` address, so a guest can
-  still send what it has read to any https host inside an image address, whatever the policy says,
-  until the hosts check image addresses against an allow-list (not wired yet).
+  **Images follow it** (the 0.5 line): with a policy, a guest's images come only from the policy's
+  origin and the bundle server's, unless `KeliverConfig.imageOrigins` says otherwise ("Guest images and
+  the request policy", below). The policy itself checks HostHttp; the image loader checks the image origins.
 
   A refused request fails in the guest with "HostHttp refused: …" and is
   logged (the path only in a debug build); nothing reaches the network.
@@ -2837,14 +2836,25 @@ process to itself and makes its loader the singleton too.
 - **Memory and disk beside your app's loader.** The two loaders share nothing, so an embedded host's is kept smaller than Coil's default: a memory cache of
   10% of what Coil counts with instead of 20% on Android (of the app's heap) and 15% on iOS (51 MB instead of 77 MB, of the 512 MB Coil counts with there),
   and at most 64 MiB on disk, in a directory of its own (`keliver_image_cache`). A standalone host's has Coil's defaults.
-- **Images are outside `RequestPolicy`, unless you set a list of origins.** The policy covers HostHttp only. Without a list, a guest's image may come
-  from any `http(s)` address, and the HTTP library follows its redirects: a guest can put what it read through HostHttp into an image's address
-  (`https://any-host/?d=…`) and send it to any server, without a tap. A host with a `RequestPolicy` should therefore set
-  `KeliverImage.guestImageLoader(context, …, allowedImageOrigins = setOf("https://api.example.com", "https://images.example.com"))`: each entry is a
-  scheme, a host and an optional port, nothing more. An address outside the list is refused before any connection, and the loader then follows
-  redirects itself (at most 5), checking each address before it asks it, so a redirect out of the list is refused too. The limits and the disk cache
-  are the same with the list; an image already in the disk cache is shown without a request; `data:` images and the app's assets need no network and
-  are not affected. The host templates do not set the list yet: a host made from them passes it where it makes the loader.
+- **Guest images and the request policy.** Without a list of origins a guest's image may come from any `http(s)` address, so a guest could put what
+  it read through HostHttp into an image's address (`https://any-host/?d=…`) and send it to any server, without a tap. A 0.5 host therefore sets the
+  image loader's `allowedImageOrigins` from a setting beside the policy: `KeliverConfig.imageOrigins` on Android (`KeliverConfig.fromBuild(this,
+  requestPolicy, imageOrigins = …)`), `Keliver.shared.imageOrigins` on iOS, set before the first screen.
+  - Left unset (null), it follows the policy. **With a `RequestPolicy`**, images come only from the policy's origin and the bundle server's (as the
+    host uses it: in a debug build, the local server it was pointed at, `http` included, so a debug build against a local server still shows that
+    server's images). **Without a policy**, any address, as before.
+  - `ImageOrigins.Also(setOf("https://images.example.com"))` names more origins beside those two (each a scheme, a host and an optional port,
+    nothing more; an entry that is not one fails when the host makes its loader, at the first screen, naming it). `ImageOrigins.AnyHttps` says
+    "any address" with a policy too (on iOS `ImageOrigins.AnyHttps.shared`).
+  - An address outside the list is refused before any connection, and the loader follows redirects itself (at most 5), checking each address
+    before it asks it, so a redirect out of the list is refused too. The guest gets the fixed `refused` text (below). The first such refusal in a
+    process is logged once, naming `imageOrigins`; a debug build's line adds the host the image's address names, and a release line holds no
+    address, host, path or query. Later refusals are not logged.
+  - The limits and the disk cache are the same with the list; an image already in the disk cache is shown without a request; `data:` images and
+    the app's assets need no network and are not affected. An origin the image library cannot list (an IPv6 address, a host with an `_`) is left
+    out of the defaults, and the host logs it.
+  - The list is the host's own loader's, whether it is the process's only one (standalone) or one beside your app's (`--embed`). An app that shares
+    its own loader instead (below) gets no list: see there.
 - **What the guest learns of a failed image** is one fixed text of its kind (`ImageStateWire.message`): `refused` (an address the host would not load),
   `not found` (HTTP 404 or 410), `too large` (the limits above), `network` (any other HTTP answer, or a failure of the network), or `not an image`.
   Never the exception's message, which can name an address or a port. Your app's own code (Coil's listeners) still gets the exception.
@@ -2852,7 +2862,10 @@ process to itself and makes its loader the singleton too.
   local address): only the list of origins does.
 - **To share your app's loader instead**: `KeliverConfig.fromBuild(this, shareAppImageLoader = true)` on Android,
   `Keliver.shared.shareAppImageLoader = true` before the first screen on iOS (where it is the same loader only when your app uses Coil from the same
-  framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits and list of origins do not hold. Your loader must be able to fetch
+  framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits and the image origins (`imageOrigins`)
+  do not hold: a guest can load an image from any address your loader reaches, and so send what it read to any server inside an image address.
+  The host says so once in the log when a list would otherwise apply. What still holds: the `RequestPolicy` on HostHttp, the fixed text the guest
+  gets for a failed image, and everything else the host checks; to keep the list, leave sharing off. Your loader must be able to fetch
   `https://` addresses (Coil finds the fetcher that comes with the host by itself; one built with `serviceLoaderEnabled(false)` must add one) and to decode
   what your screens show, and an interceptor that adds login headers must look at the request's host first: the addresses come from the guest's data.
   A standalone host ignores the setting.
@@ -2906,8 +2919,9 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   before the host starts. The origin must be `API_BASE_URL`'s (otherwise every
   request is refused) and `https` unless `allowCleartext` (pass your DEBUG flag, never `true`); paths
   are exact pairs relative to the API base; a state-changing method also needs
-  `allowStateChanging`. It does not cover images, as on Android: a guest can still
-  send what it has read to any https host inside an image address. A refused request fails in the guest ("HostHttp
+  `allowStateChanging`. Images follow it, as on Android (the 0.5 line): with a policy, a guest's images
+  come only from its origin and the bundle server's unless `Keliver.shared.imageOrigins` says otherwise
+  ("Guest images and the request policy"). A refused request fails in the guest ("HostHttp
   refused: …") and nothing is sent; the method-override headers are always
   dropped, and from tools 0.3.16 the path-override ones
   (`X-Original-URL` and kin) too. Not restricted: the query string and other

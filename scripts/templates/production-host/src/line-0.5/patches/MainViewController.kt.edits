@@ -116,7 +116,8 @@ A screen opened without a route can close itself too; one that iOS cannot close 
     return shown != null
 @@@END
 
-The guest's images: a loader of the host's own with Keliver's limits, or the app's (KeliverLine.kt, lineImageLoader).
+The guest's images: a loader of the host's own with Keliver's limits and the image origins (GuestImageOrigins.kt), or the app's
+(KeliverLine.kt, lineImageLoader). The image origins are set beside the request policy: Keliver.shared.imageOrigins.
 
 @@@FIND
 import coil3.PlatformContext
@@ -130,12 +131,29 @@ import coil3.PlatformContext
    * B2: YOUR app's credentials for guests' HostHttp requests, in Swift:
 @@@WITH
   /**
+   * Where guests' images may come from (GuestImageOrigins.kt): set it before the first screen. Null
+   * follows [requestPolicy]: with a policy, only its origin and the bundle server's; without one, any
+   * https address, as before. `ImageOrigins.Also(origins: ["https://images.example.com"])` names more
+   * origins, `ImageOrigins.AnyHttps.shared` allows any address with a policy too. Without a list a
+   * guest can put what it read into an image's address and send it to any server. It does not hold
+   * with [shareAppImageLoader]: the app's loader serves the images then.
+   */
+  public var imageOrigins: ImageOrigins? = null
+    set(value) {
+      if (imageLoaderMade) log("$IMAGE_ORIGINS_SETTING set after the first screen was shown: it applies only when set before it")
+      field = value
+    }
+
+  /**
    * An `--embed` host only: true loads the guests' images through the app's own Coil loader (its
    * `SingletonImageLoader`, in an app that uses Coil from this framework), with its cache,
-   * interceptors and cookies. Keliver's limits on an image's download and size do not hold there, and
-   * an interceptor that adds login headers must look at the request's host first: the addresses come
-   * from the guest's data. False, the default: a loader of the host's own, which sends nothing of the
-   * app's. Set it before the first screen. A standalone host has only its own.
+   * interceptors and cookies. Keliver's limits on an image's download and size, and the image origins
+   * ([imageOrigins]), do not hold there: a guest can then load an image from any address the app's
+   * loader reaches. An interceptor that adds login headers must look at the request's host first: the
+   * addresses come from the guest's data. What still holds: the request policy on HostHttp, and
+   * everything else the host checks. False, the default: a loader of the host's own, which sends
+   * nothing of the app's and keeps the list. Set it before the first screen. A standalone host has
+   * only its own.
    */
   public var shareAppImageLoader: Boolean = false
     set(value) {
@@ -157,7 +175,10 @@ import coil3.PlatformContext
 @@@WITH
   internal val imageLoader: ImageLoader? by lazy {
     imageLoaderMade = true
-    lineImageLoader(shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(PlatformContext.INSTANCE, besideAppLoader = beside) }
+    val origins = guestImageOriginList(imageOrigins, requestPolicy?.origin, bundleServerSetting().first) {
+      log("$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
+    }
+    lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }
   }
 @@@END
 

@@ -1691,10 +1691,13 @@ grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" &&
   || bad "M1: the Coil singleton ownership of the embedded / standalone 0.5 host"
 # The guest's images: a loader of the host's own with Keliver's limits; the app's own is shared only when KeliverConfig says so.
 KH="$(find "$EXF/keliver-host/src/main" -name KeliverHost.kt)"
-grep -q 'lineImageLoader(config.shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(this.context, besideAppLoader = beside) }$' "$KH" \
+grep -q '^    lineGuestImageLoader(this.context, config.shareAppImageLoader, origins, BuildConfig.DEBUG) { Log.w(TAG, it) }$' "$KH" \
+  && grep -q '^    val origins = guestImageOriginList(config.imageOrigins, config.requestPolicy?.origin?.toString(), config.bundleServer) {$' "$KH" \
+  && [ "$(grep -c '^ *\(val \)\{0,1\}imageOrigins: ImageOrigins? = null,$' "$KH")" = 2 ] && grep -q '^      imageOrigins = imageOrigins,$' "$KH" \
+  && [ -f "${KH%/*}/GuestImageOrigins.kt" ] && grep -q '^  return lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(context, beside, origins, debug, log) }$' "$KF" \
   && [ "$(grep -c '^ *\(val \)\{0,1\}shareAppImageLoader: Boolean = false,$' "$KH")" = 2 ] && grep -q '^      shareAppImageLoader = shareAppImageLoader,$' "$KH" \
   && ! grep -q 'ImageLoader.Builder' "$KH" && grep -q '^    coil = ComposeUiKeliverComposeCoilWidgetFactory(imageLoader),$' "$KF" && grep -q '^  shareAppImageLoader -> null$' "$KF" \
-  && ok "0.5 line: the guest's images load through the host's own limited loader, or the app's when KeliverConfig.shareAppImageLoader is set" \
+  && ok "0.5 line: the guest's images load through the host's own limited loader with the image origins (KeliverConfig.imageOrigins, following requestPolicy), or the app's when KeliverConfig.shareAppImageLoader is set" \
   || bad "0.5 line: the image loader of the host: $(grep -n 'mageLoader' "$KH" | tr '\n' '|')"
 # MS4-14b: nor does an embedded host touch the adopter's activity window (the system bars follow the theme only in the standalone host).
 grep -rq 'OWNS_WINDOW: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep -rq 'OWNS_WINDOW: Boolean = true' "$EXF/keliver-host/src/main" \

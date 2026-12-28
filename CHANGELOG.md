@@ -1409,7 +1409,15 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   then follows redirects itself, at most 5, and checks each address first). Without the list nothing changes. Images are outside
   `RequestPolicy`: without the list a guest can put what it read into an image's address and send it to any server, so a host
   that sets a `RequestPolicy` should set the list too (docs/DEVICE_HOST.md, "Images"). The limits and the guest's disk cache
-  are the same either way. The host templates do not set it yet.
+  are the same either way. The 0.5 host templates set it (next entry).
+- **Behaviour change: with a `RequestPolicy`, a 0.5 host loads a guest's images only from the policy's origin and the
+  bundle server's (#671).** The setting sits beside the policy: `KeliverConfig.imageOrigins` on Android,
+  `Keliver.shared.imageOrigins` on iOS. Left unset it follows the policy (no policy: any address, as before);
+  `ImageOrigins.Also(setOf(…))` names more origins, `ImageOrigins.AnyHttps` allows any address with a policy too. A refused
+  image gets the guest the fixed `refused` text, and the first refusal in a process is logged once, naming the setting (the
+  host name only in a debug build). A host that shares the app's own image loader (`shareAppImageLoader`) gets no list. A
+  host that loads images from another service and sets a policy must name that service, or its images stop showing
+  (docs/DEVICE_HOST.md, "Images").
 - **Behaviour change: a guest learns only the kind of a failed image.** The message of `onError`/`onState`'s error state
   (`ImageStateWire.message`) is now one of `refused`, `not found`, `too large`, `network` or `not an image`. Before, it was the
   exception's own message, which names addresses and ports. A screen that read that text gets the kind instead; the host app's own

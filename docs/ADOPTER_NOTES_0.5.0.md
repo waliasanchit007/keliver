@@ -124,7 +124,13 @@ Real users need hosts of your own, with your application id and a production key
    runs any older bundle your key signed with a sequence. At 0 a release build fails
    ([`DEVICE_HOST.md`](DEVICE_HOST.md), "The build's minimum"). So does a release build that trusts the development key,
    unless it says it is never released ("A release build refuses the development key").
-6. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
+6. **Set a `RequestPolicy`, and name your image services.** With a policy, a guest's images come only from the policy's
+   origin and the bundle server's, so a guest cannot send what it read to another server inside an image address. Images
+   from anywhere else stop showing until you name their origins: `imageOrigins = ImageOrigins.Also(setOf("https://images.example.com"))`
+   in `KeliverConfig.fromBuild` (Android), `Keliver.shared.imageOrigins` before the first screen (iOS). The log says once
+   when an image is refused. Sharing your app's own image loader (`shareAppImageLoader`) turns the list off
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), "Images").
+7. **In an app you already have:** `--embed --into DIR` writes the host as a module of your app
    ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 4). Your app must build with the versions of section 1; `--embed` warns
    when it reads an Android Gradle Plugin older than 9.1.1, the lowest that Android supports for compileSdk 37.
 

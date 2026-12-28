@@ -46,7 +46,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.ImageLoader
+import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -218,6 +221,51 @@ internal fun lineImageLoader(shareAppImageLoader: Boolean, own: (besideAppLoader
   OWNS_COIL_SINGLETON -> own(false)
   shareAppImageLoader -> null
   else -> own(true)
+}
+
+/**
+ * The host's loader of the guest's images ([lineImageLoader]), which keeps the image origins [origins]
+ * (GuestImageOrigins.kt; null: any address) whether it is the process's only loader or one beside an
+ * app's. An `--embed` app that shares its own loader ([shareAppImageLoader]) gets no list: the guest's
+ * images then go through the app's loader, its interceptors and its cache, and the host says so once in
+ * [log]. The host's HostHttp keeps its request policy either way.
+ */
+internal fun lineGuestImageLoader(
+  context: PlatformContext,
+  shareAppImageLoader: Boolean,
+  origins: Set<String>?,
+  debug: Boolean,
+  log: (String) -> Unit,
+): ImageLoader? {
+  if (!OWNS_COIL_SINGLETON && shareAppImageLoader && origins != null) {
+    log(
+      "shareAppImageLoader is on: the guest's images go through the app's own image loader, so the guest image origins " +
+        "($IMAGE_ORIGINS_SETTING) do not hold for them; the request policy still holds for HostHttp",
+    )
+  }
+  return lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(context, beside, origins, debug, log) }
+}
+
+/**
+ * Keliver's guest image loader with [origins] as its `allowedImageOrigins`, which writes the host's
+ * line ([ImageOriginRefusals]) the first time an image is refused for its origin. [additional] is for tests.
+ */
+internal fun guestImageLoaderFor(
+  context: PlatformContext,
+  besideAppLoader: Boolean,
+  origins: Set<String>?,
+  debug: Boolean,
+  log: (String) -> Unit,
+  additional: ImageLoader.Builder.() -> Unit = {},
+): ImageLoader = dev.keliver.image.KeliverImage.guestImageLoader(context, besideAppLoader = besideAppLoader, allowedImageOrigins = origins) {
+  eventListener(
+    object : coil3.EventListener() {
+      override fun onError(request: ImageRequest, result: ErrorResult) {
+        if (isOutsideImageOrigins(result.throwable.message)) ImageOriginRefusals.line(request.data.toString(), debug)?.let(log)
+      }
+    },
+  )
+  additional()
 }
 
 /** The protocol the host speaks to the guest's widgets: the generated root's, every group's. */
