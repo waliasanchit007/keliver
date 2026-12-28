@@ -438,6 +438,17 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
     pid=$!
     wait_settled "$label" "$EV/$label.console.txt"
   fi
+  # A lookup or a download slower than 3 s shows the stored release for that start, and the newer one at the next
+  # (docs/DEVICE_HOST.md, "Start policy"). On a busy Mac that is not what a step tests: one more start, noted.
+  if showed_early "$EV/$label.console.txt"; then
+    echo "    $label: the server was slower than 3 s, so this start showed the stored release; starting once more" | tee -a "$EV/ios.retries"
+    kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    mv "$EV/$label.console.txt" "$EV/$label.slow.console.txt"
+    xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
+    xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
+    pid=$!
+    wait_settled "$label" "$EV/$label.console.txt"
+  fi
   xcrun simctl io "$UDID" screenshot "$EV/$label.png" > /dev/null 2>&1
   if banner "$EV/$label.png"; then
     echo "    $label: a system notification covers the top of the screen; looking again in 10 s" | tee -a "$EV/ios.retries"
@@ -664,7 +675,7 @@ if [ "$LIBRARIES" = local-maven ]; then
   echo "  SKIP  W2, W5's rows, WS6 and W8: not on the local-maven route; the repo-scaffold job runs them"
   phase "the screenshots"
   shots
-  [ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) printed nothing and were relaunched (ios.retries):" && cat "$EV/ios.retries"
+  [ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) were repeated or looked at again (ios.retries):" && cat "$EV/ios.retries"
   echo "ios: passed $pass, failed $fail"
   [ "$fail" -eq 0 ]; exit $?
 fi
@@ -691,6 +702,6 @@ phase "W8: key rotation"
 phase "the screenshots"
 shots
 # A relaunch can hide a first launch that printed nothing: say how many there were.
-[ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) printed nothing and were relaunched (ios.retries):" && cat "$EV/ios.retries"
+[ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) were repeated or looked at again (ios.retries):" && cat "$EV/ios.retries"
 echo "ios: passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

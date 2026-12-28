@@ -155,6 +155,16 @@ portal_up(){  # $1 app, $2 log
 }
 portal_down(){ ( cd "$1" && "$PORTAL" stop . >/dev/null 2>&1 ); sleep 3; }
 launch(){  # $1 = dev|prod ; $2 = logcat file
+  launch_once "$@"
+  # A lookup or a download slower than 3 s shows the stored release for that start, and the newer one at the next
+  # (docs/DEVICE_HOST.md, "Start policy"). On a slow emulator that is not what a step tests: one more start, noted.
+  if [ "$1" = prod ] && showed_early "$2"; then
+    echo "    $(basename "$2"): the server was slower than 3 s, so this start showed the stored release; starting once more" | tee -a "$EV/android.retries"
+    mv "$2" "${2%.txt}.slow.txt"
+    launch_once "$@"
+  fi
+}
+launch_once(){
   adb -s "$SERIAL" logcat -c || true
   adb -s "$SERIAL" shell am force-stop "$PKGID"
   adb -s "$SERIAL" shell am force-stop "$PROD_ID"
@@ -382,13 +392,6 @@ grep -q 'publish OK: bundle v2' "$EV/publish-v2.log" && ok "P4: $(grep 'publish 
 sha256 "$STORE/bundles/v2/manifest.zipline.json" | tee "$EV/manifest-v2.sha256"
 cp "$STORE/bundles/v2/manifest.zipline.json" "$EV/manifest-v2.zipline.json"
 launch prod "$EV/logcat-prod-v2.txt"
-# A download slower than 3 s shows the stored v1 for that start, and v2 at the next one (docs/DEVICE_HOST.md, "Start policy").
-# A slow emulator gets that next start, once; v2 must show then.
-if grep -qF "has not loaded after 3000 ms: the stored release shows now" "$EV/logcat-prod-v2.txt"; then
-  echo "  NOTE  P4: v2 took longer than 3 s to load, so this start showed the stored v1; starting once more (logcat-prod-v2-slow.txt)"
-  mv "$EV/logcat-prod-v2.txt" "$EV/logcat-prod-v2-slow.txt"
-  launch prod "$EV/logcat-prod-v2.txt"
-fi
 grep -q "$HOST_TAG: codeLoadSuccess" "$EV/logcat-prod-v2.txt" && ok "P4: the signed v2 loaded" || bad "P4: v2 did not load"
 drive title Stockroom P4; fold "P4: the second signed version shows Stockroom" $?
 shot P4-stockroom-production

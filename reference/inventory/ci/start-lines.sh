@@ -18,13 +18,16 @@ has(){
   awk -v s="$2" '{ l = $0; while ((i = index(l, s)) > 0) { if (substr(l, i + length(s), 1) !~ /[0-9]/) { found = 1; exit } l = substr(l, i + 1) } } END { exit !found }' "$1"
 }
 
+# showed_early FILE: the server was slower than the 3 s a parallel start waits, so the stored release showed (EarlyStart.kt).
+showed_early(){ grep -qF "the stored release shows now" "$1"; }
+
 # took_release FILE URL N [EXTRA]: the lookup named URL, at index sequence N (then EXTRA, e.g.
 # ", channel stable"), and that release is what this start runs.
 took_release(){
   local f="$1" url="$2" n="$3" extra="${4:-}"
   if has "$f" "loading $url (index sequence $n$extra"; then
     # Not when the stored release showed first, the server being slow: what the lookup named is then an update (EarlyStart.kt).
-    ! grep -qF "the stored release shows now" "$f" || return 1
+    ! showed_early "$f" || return 1
     # From the network: a cached load (a start's dropped one, or the W5 fall-back) is not it.
     grep -qE "codeLoadSuccess modules=[0-9]+ sequence=$n source=network" "$f"
   elif has "$f" "start policy: parallel: the lookup confirms the cached release: $url (index sequence $n$extra" \

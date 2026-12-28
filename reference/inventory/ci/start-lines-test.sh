@@ -82,6 +82,9 @@ took_release "$T/par-none" "$U4" 4 && case_bad "parallel: nothing confirmed" || 
 EARLY="KeliverHost: start policy: parallel: the lookup has not answered after 3000 ms: the stored release shows now, and what is newer is an update"
 { grep -v "confirms" "$T/par"; echo "$EARLY"; echo "KeliverHost: start policy: parallel: the lookup, late, found nothing newer: $U4 $SRC4"; } > "$T/late-same"
 took_release "$T/late-same" "$U4" 4 && case_ok || case_bad "early: the late lookup named v4"
+showed_early "$T/late-same" && case_ok || case_bad "early: seen as an early start"
+showed_early "$T/par" && case_bad "early: a confirmed start is not one" || case_ok
+showed_early "$T/nf" && case_bad "early: a network-first start is not one" || case_ok
 [ "$(lookups_in "$T/late-same")" = 1 ] && case_ok || case_bad "early: one lookup"
 { grep -v "confirms" "$T/par"; echo "$EARLY"; echo "KeliverHost: start policy: parallel: the lookup, late, found sequence 5; it loads now, for the next start or a check that applies it"
   echo "KeliverHost: loading $U5 (index sequence 5, channel stable (host: stable), host version 1, manifest sha256 0123456789ab…); rollback floor 4"
