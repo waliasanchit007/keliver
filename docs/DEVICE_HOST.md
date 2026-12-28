@@ -892,8 +892,19 @@ cannot see that), write `keliver.allowAnySequence=true` (Android, beside
 `keliver.minSequence`) or `ALLOW_ANY_SEQUENCE = true` (iOS, `HostConfig.kt`); the
 build then only warns. A host for Keliver 0.4 starts at 0, no minimum, and warns.
 
+**The index's sequence.** The host keeps the sequence the index names for a release with that
+release's sha256, and a manifest signed for another sequence is refused, as a sha256 mismatch
+(`sha256-mismatch`). So an index entry cannot lend a newer sequence's place to an older manifest.
+
 **Not protected:** at 1, a new install runs any bundle your key signed with a sequence;
-with no minimum, any bundle your key signed.
+with no minimum, any bundle your key signed. The index itself is not signed, so whoever
+controls the bundle server (or the route to it, for an `http://` server) can:
+- serve the entry of a release you took out of the index, and serve an entry without the
+  limits the index gave it (its rollout, the host versions it needs): the manifest's signature,
+  the floor, the channel and the app still hold;
+- serve yesterday's index, so hosts are offered no newer release than it named (a host never
+  goes below its floor, so it stays where it is);
+- point guests' images anywhere: no host holds an image URL to an allow-list yet.
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest
@@ -938,6 +949,21 @@ keeps the signing key off developers' machines:
   A debug build that uses it trusts that key INSTEAD of the app's (so it refuses
   production bundles), with a cache and rollback floor of its own, and logs one line
   saying so. Release builds are unchanged.
+
+**A release build refuses the development key** (hosts scaffolded for Keliver 0.5, standalone and
+`--embed`). The scaffolders record the development store's PUBLIC key in
+`keliver-development-key.pub` beside the host's build file. Each Android variant that is not `debug`
+has a task, `checkKeliver<Variant>`, that runs before it builds and fails when the variant trusts that key
+(or the debug key above), when its own minimum sequence is below `keliver.minSequence`, or when it has the
+debug key. A build type made with `initWith debug` (a staging type, say) has the debug type's minimum 0 and
+key, so it fails until it starts from `release` or sets its own values. On iOS the release-only check of
+`HostConfig.kt` does the same. For a build that is never released (a measurement, a test), write
+`keliver.releaseTrustsDevelopmentKey=true` (Android, beside `keliver.minSequence`) or
+`RELEASE_TRUSTS_DEVELOPMENT_KEY = true` (iOS, `HostConfig.kt`); the scaffolders write it with
+`--release-trusts-development-key`. The build then only warns. An embedded Android module whose `debug`
+variant is used by an app build type that is not debuggable reads the release values at run time
+(`BuildConfig.KELIVER_RELEASE_*`), never the debug type's minimum and key. An app build type that is
+debuggable keeps them: never ship one (the stores refuse a debuggable app).
 
 **Rolling back** is therefore publishing again, never serving an older index:
 `keliver-publish --republish <v> --expect-sequence <n>` (`<n>`: the sequence v`<v>`
@@ -1725,8 +1751,8 @@ The guest's own memory may still hold the old user's data, so no screen of it is
 The same user again, and a first call before `start()`, change nothing. A frame on screen at the change goes at once. So after an in-app
 sign-out or account switch the next cold start has no saved frame for the new user; one later start records it. Clearing the old user's data
 from the guest's own state stays your app's job, as before: the rule keeps frames, not live screens, apart.
-**What the rule does not cover: two hosts in one process** (with different bundle keys). The switched-off flag is one per process, so the
-second host's `start()` switches saved frames back on under the first host's guest. Use one host per process (enforced only per key).
+The switched-off flag is one per process, which is right because a process has one host: a second one is refused, whatever its key
+("One host, one key", below).
 
 **What the start does with it** (the 0.5 line's edits to the shared host files, `src/line-0.5/patches/*.edits`, which the scaffolders apply
 before substituting placeholders, so the 0.4 line's output stays byte for byte):
@@ -2165,6 +2191,35 @@ The mark is written last, so a copy that was interrupted goes on at the next sta
 the old service in the app for as long as people may update from a version that wrote to it, and take the copy out of the guest before you
 remove it from the app.
 
+### The guest's files on the phone
+
+**One host, one key.** The guest's database and storage are one file per app, whatever the key. So an Android process refuses a
+second `KeliverHost`, for the same key (as before) and now for another key too: two hosts with two keys would hand one guest's data to
+the other's bundles. Not a file per key, because a key changes (a rotation, a move from the development key to a production one) and
+each change would leave the person's data in a file no guest reads. An app that needs two keys has one host, with both (`KeliverConfig`'s
+next key, `KEY_ROTATION.md`). The iOS host is one object, `Keliver.shared`, so it has one key set already.
+
+**iOS: file protection** (hosts scaffolded from these templates). The guest's database with its journals, Zipline's bundle cache and
+the saved first pictures are given the class `NSFileProtectionCompleteUntilFirstUserAuthentication` at each start, the files already
+there too, and a folder's new files take its class. They cannot be read after a restart until the person unlocks the phone once. A
+stronger class is never lowered. An app that must not let anything read them while the phone is locked chooses
+`NSFileProtectionComplete`: `FILE_PROTECTION_COMPLETE = true` in `HostConfig.kt` (the 0.5 line), or the entitlement
+`com.apple.developer.default-data-protection` = `NSFileProtectionComplete` for all the app's files. The cost: while the phone is locked,
+nothing that runs then (a background task, a push that wakes the app) can start the guest or load a bundle; the app does that when it is
+next opened. Whether a simulator reports the class is not checked: look at the attribute on a phone.
+
+**iOS: privacy manifest.** The standalone host's app has `iosApp/PrivacyInfo.xcprivacy`, with the reasons for the required-reason APIs
+the host uses: `UserDefaults` (`CA92.1`, the floor and the host's records), file timestamps (`C617.1`, the cache) and the system boot time
+(`35F9.1`, time limits). An embedded host is in your app: add the same entries to your app's manifest (`EMBED.md`). The host sends a random
+install id to your bundle server; count it in the data your app declares.
+
+**Android: the network.** The standalone 0.5 host has a network security configuration (`res/xml/keliver_network_false.xml`, and
+`keliver_network_true.xml` for a debug build whose server is `http://`) that trusts only the certificate authorities that come with Android,
+so not one that a person or a device policy installed, in a debug build either. Plain http stays where it was allowed before: a debug build
+whose configured server is `http://`. Android 6 (API 23) does not read the file: there an installed authority is trusted. An app that
+must not allow that raises `minSdk` to 24, or pins the server's key (`bundleHttp`'s `publicKeyPins`, above). An embedded host leaves the
+configuration to your app: give it the same.
+
 ### Sign-out: wiping the guest's data
 
 The 0.5 line's hosts, standalone and embedded. `wipeGuestData()` leaves nothing of the person who signs out in the guest or in its files, and
@@ -2206,8 +2261,7 @@ let gone = try await Keliver.shared.wipeGuestData()
 
   Only when that load fails does the newer one start, as at any start whose lookup fails: at once when offline, after up to a minute on a
   slow server.
-- With more than one `KeliverHost` in a process (Android), call it on each, one after the other: they share one database, and each ends
-  only its own guest.
+- A process has one `KeliverHost` (Android) and one `Keliver.shared` (iOS), so there is one guest to end ("One host, one key", above).
 - `session(id)` says who the person is; it deletes only the saved pictures and prefetched responses of others. Call both.
 
 ## 3. Your own production iOS host

@@ -202,6 +202,8 @@ private fun floorOf(trust: ProductionTrust.Verified): Long =
 private fun raiseFloor(trust: ProductionTrust.Verified, sequence: Long) {
   val defaults = NSUserDefaults.standardUserDefaults
   trust.publicKeysHex.filter { defaults.integerForKey(floorKey(it)) < sequence }.forEach { defaults.setInteger(sequence, forKey = floorKey(it)) }
+  // Written through, as the last good record is: a process that dies next must not keep the lower floor.
+  defaults.synchronize()
 }
 /** Start policy (StartPolicy.kt): the index's override for this host's channel, kept from the last index read, per key. */
 private fun startOverrideKey(cacheName: String) = "keliver.startPolicyOverride-$cacheName"
@@ -1015,6 +1017,8 @@ public object Keliver {
     }
     val sequence = latest.sequence
       ?: return KeliverUpdateCheck("failed", -1, false, "the bundle server serves no bundles/index.json; updates need one")
+    // The index's sequence for this release, held with its sha256: a manifest signed for another is refused.
+    s.pinning.indexNamed(latest.manifestUrl, latest.manifestSha256, sequence)
     // The URL Zipline already has (the running bundle, or the one it is on): it
     // would not see it again, a StateFlow does not repeat a value.
     if ((running.sequence >= 0 && sequence <= running.sequence) || latest.manifestUrl == s.manifestUrls.value) {
@@ -1219,6 +1223,8 @@ public object Keliver {
       return KeliverUpdateCheck("failed", -1, false, "the bundle that did not load (${s.failedReason}) is still the newest")
     }
     s.notLoaded = false
+    // The index's sequence for this release, held with its sha256: a manifest signed for another is refused.
+    s.pinning.indexNamed(latest.manifestUrl, latest.manifestSha256, latest.sequence)
     log("update check: the first bundle did not load; loading ${latest.manifestUrl} (${latest.source})")
     setState(KeliverHostState.Running(s.app))
     s.reload(latest.manifestUrl, latest.manifestSha256)
@@ -1729,6 +1735,7 @@ private suspend fun startHost(): HostState {
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
     val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
+    latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
     // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
@@ -1761,7 +1768,7 @@ private suspend fun startHost(): HostState {
       log("loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
       Keliver.reportSetAside(startStep, CRASH_TO_NEWER)
       // A failed load falls back to the cached last good bundle, if there is one (W5).
-      HostState.Running(createApp(trust, latest.manifestUrl, latest.manifestSha256, lookup, DefaultFreshnessCheckerNotFresh, apiBase, fallback = lastGood))
+      HostState.Running(createApp(trust, latest.manifestUrl, latest.manifestSha256, lookup, DefaultFreshnessCheckerNotFresh, apiBase, fallback = lastGood, indexSequence = latest.sequence))
     }
     back != null -> {
       log("crash rollback: sequence ${crash.setAside()} is set aside; starting from sequence ${back.sequence}, the newest that proved healthy on this install (its kept manifest)")
@@ -1889,12 +1896,16 @@ private class AppParts(
   floor: () -> Long,
   crash: CrashGuard,
   apiBase: String?,
+  indexSequence: Long? = null,
 ) {
+  // Before the factory's first load writes to its cache.
+  init { protectZiplineCache(cacheName(trust)) }
+
   // B5: the bridges as the host started.
   val served = Keliver.served
-  // The manifest held to the index's sha256 (when there is one), to the rollback floor, and not
-  // set aside (WS6).
-  val pinning = ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience) { served }
+  // The manifest held to the index's sha256 and sequence (when there is one), to the rollback
+  // floor, and not set aside (WS6).
+  val pinning = ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience, indexSequence = indexSequence) { served }
   val factory = TreehouseAppFactory(
     httpClient = pinning,
     // Each key under its own name, and the first under portal-ed25519 too (W8,
@@ -1957,11 +1968,13 @@ private fun createApp(
   onKept: ((loaded: Boolean) -> Unit)? = null,
   /** Start policy PARALLEL or CACHE_FIRST: how an update after a start from the cache loads ([Session.loadInNewApp]). */
   loadInNewApp: ((String, String?) -> Unit)? = null,
+  /** The index's sequence for [manifestUrl], held with [manifestSha256]: a manifest signed for another is refused. */
+  indexSequence: Long? = null,
 ): TreehouseApp<PortalPresenter> {
   val floor = lookup.floor
   // WS6: crash rollback's ledger (startHost set it before creating this app).
   val crash = checkNotNull(Keliver.crash)
-  val shared = parts?.also { it.pinning.pin(manifestUrl, manifestSha256) } ?: AppParts(trust, manifestUrl, manifestSha256, floor, crash, apiBase)
+  val shared = parts?.also { it.pinning.pin(manifestUrl, manifestSha256, indexSequence) } ?: AppParts(trust, manifestUrl, manifestSha256, floor, crash, apiBase, indexSequence)
   val served = shared.served
   val pinning = shared.pinning
   // WS6: a start that goes back to the bundle that proved healthy here serves its kept manifest.

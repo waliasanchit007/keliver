@@ -183,8 +183,8 @@ grep -A2 '^    if (!held) makeTheHosts()$' "$M" | grepq -q '^    app.start()$' \
   && ok "M3: the code load starts when the host starts, not when the first screen asks" \
   || bad "M3: the host does not start the code load at host start"
 grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code == 404' "$M" \
-  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine, audience = audience)' "$M" \
-  && ok "the lookup reads bundles/index.json, pins the manifest's sha256, and falls back only on a 404" \
+  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine, indexSequence = latest.sequence, audience = audience)' "$M" \
+  && ok "the lookup reads bundles/index.json, pins the manifest's sha256 with its sequence, and falls back only on a 404" \
   || bad "the host does not look up through bundles/index.json"
 # What the bundle server may send: every Zipline download goes through the bounded client (bytes after gzip), and the
 # shared pinning client holds each to its time and a manifest to less.
@@ -218,7 +218,9 @@ grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(f
 B="${M%/*}/BundleIndex.kt"
 grep -q '^keliver.minSequence=$' "$H/gradle.properties" && grep -q "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', " "$H/build.gradle" \
   && [ "$(grep -c "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', '0L'" "$H/build.gradle")" = 1 ] \
-  && grep -q 'minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,' "$M" \
+  && grep -q 'minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),' "$M" \
+  && grep -q "buildConfigField 'long', 'KELIVER_RELEASE_MIN_SEQUENCE', " "$H/build.gradle" \
+  && grep -q 'publicKeyHex = buildValue(context, BuildConfig.KELIVER_PUBLIC_KEY_HEX, BuildConfig.KELIVER_RELEASE_PUBLIC_KEY_HEX)' "$M" \
   && grep -q 'private val audience = BundleAudience(config.channel, config.minSequence)' "$M" \
   && [ "$(grep -c 'audienceProblem(manifestMetadata(' "$B")" = 3 ] && grep -q '  ?: audienceProblem(metadata, audience)' "$B" \
   && grep -q '"channel refused:" in reason || "requires refused:" in reason' "$M" \
@@ -508,7 +510,7 @@ grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$B" \
 B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"
 grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -c 'engine = hostEngine)' "$M")" ] \
-  && [ "$(grep -c 'ManifestPinningHttpClient(Bounded' "$M")" = "$(grep -c 'crash, hostEngine, audience = audience) { servedBridges }' "$M")" ] \
+  && [ "$(grep -c 'ManifestPinningHttpClient(Bounded' "$M")" = "$(grep -cE 'crash, hostEngine, (indexSequence = latest.sequence, )?audience = audience\) \{ servedBridges \}' "$M")" ] \
   && ! grep -q 'AcceptCachedBundle(floor, crash, servedBridges)' "$M" \
   && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -cE 'AcceptCachedBundle\(floor, crash, servedBridges, hostEngine, audience, expected = (prefs\.recordedSequence\(cacheName\)|\{ [a-z]+\.sequence \})\)' "$M")" ] \
   && grep -A20 '^private class AcceptCachedBundle' "$M" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience, expected = expected())' \
@@ -688,7 +690,8 @@ cmp -s <(tr -d '[:space:]' < "$KEY") <(tr -d '[:space:]' < "$L/src/main/assets/k
   && ok "the key is the module's src/main/assets/keliver/portal_ed25519.pub" || bad "the embedded module's key"
 grep -q "KELIVER_PUBLIC_KEY_HEX'.*portalKeyLines\[0\]" "$L/build.gradle" && grep -q "KELIVER_PUBLIC_KEY_HEX'.*portalKeyLines\[0\]" "$H/build.gradle" \
   && grep -q "KELIVER_NEXT_PUBLIC_KEY_HEX'.*portalKeyLines\[1\]" "$L/build.gradle" && grep -q "KELIVER_NEXT_PUBLIC_KEY_HEX'.*portalKeyLines\[1\]" "$H/build.gradle" \
-  && grep -q 'publicKeyHex = BuildConfig.KELIVER_PUBLIC_KEY_HEX' "$LK/KeliverHost.kt" && grep -q 'nextPublicKeyHex = BuildConfig.KELIVER_NEXT_PUBLIC_KEY_HEX' "$LK/KeliverHost.kt" \
+  && grep -q 'publicKeyHex = buildValue(context, BuildConfig.KELIVER_PUBLIC_KEY_HEX, BuildConfig.KELIVER_RELEASE_PUBLIC_KEY_HEX)' "$LK/KeliverHost.kt" \
+  && grep -q 'nextPublicKeyHex = buildValue(context, BuildConfig.KELIVER_NEXT_PUBLIC_KEY_HEX, BuildConfig.KELIVER_RELEASE_NEXT_PUBLIC_KEY_HEX)' "$LK/KeliverHost.kt" \
   && ! grep -q 'assets.open' "$LK/KeliverHost.kt" \
   && ok "the host trusts the checked key compiled into BuildConfig, never the merged assets (another asset of that name cannot replace it)" \
   || bad "the host still reads its key from the merged assets"
@@ -1160,6 +1163,26 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && ! grep -rq 'allowAnySequence' "$APP/host-android/build.gradle" "$APP/host-android/gradle.properties" \
     && ok "lowest sequence: the host of an app on $v starts at 1 and its release build refuses 0 without keliver.allowAnySequence" \
     || bad "lowest sequence: the generated host of an app on $v"
+  # The development key: recorded, and a variant that is not debug checks its own minimum and key; the 0.4 host has neither.
+  grep -qx "$(tr -d '[:space:]' < "$KEY")" "$APPF/host-android/keliver-development-key.pub" \
+    && grep -qx 'keliver.releaseTrustsDevelopmentKey=' "$APPF/host-android/gradle.properties" \
+    && grep -q "^def releaseTrustsDevelopmentKey = providers.gradleProperty('keliver.releaseTrustsDevelopmentKey').getOrElse('').trim()$" "$APPF/host-android/build.gradle" \
+    && grep -q '^      def checkVariant = tasks.register("checkKeliver${variantName.capitalize()}") {$' "$APPF/host-android/build.gradle" \
+    && grep -q 'write keliver.releaseTrustsDevelopmentKey=true in gradle.properties' "$APPF/host-android/build.gradle" \
+    && ! grep -q '@@' "$APPF/host-android/build.gradle" \
+    && [ ! -e "$APP/host-android/keliver-development-key.pub" ] && ! grep -rq 'releaseTrustsDevelopmentKey\|checkKeliver' "$APP/host-android/build.gradle" "$APP/host-android/gradle.properties" \
+    && ok "development key: the host of an app on $v records it, and each variant that is not debug checks its key and minimum; the 0.4 host is as it was" \
+    || bad "development key: the generated host of an app on $v"
+  if [ "$v" = 0.5.0 ]; then
+    AT="$DISP/fork-trusts"; mkdir -p "$AT/src/jsMain/kotlin/screens"
+    cp "$APPF/keliver.portal.json" "$APPF/settings.gradle" "$AT/"; cp "$APPF/src/jsMain/kotlin/screens/home.kt" "$AT/src/jsMain/kotlin/screens/"
+    keliver_require_isolated_store "$DISP" "$AT" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+    ( cd "$AT" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" --release-trusts-development-key > /dev/null 2>&1 ) \
+      && grep -qx 'keliver.releaseTrustsDevelopmentKey=true' "$AT/host-android/gradle.properties" \
+      && ok "development key: --release-trusts-development-key writes keliver.releaseTrustsDevelopmentKey=true" \
+      || bad "development key: --release-trusts-development-key"
+    rm -rf "$AT"
+  fi
   # The app's own name (keliver.app): rootProject.name here, as keliver.portal.json sets no appName; the 0.4 host carries none.
   PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APPF/settings.gradle")"
   [ -n "$PROJECT" ] && grep -qx "keliver.appName=$PROJECT" "$APPF/host-android/gradle.properties" \
@@ -1196,6 +1219,25 @@ for path, want in ((sys.argv[2], [prefs] + db), (sys.argv[3], [prefs])):
     for section in root:
         got = [(e.get('domain'), e.get('path')) for e in section if e.tag == 'exclude']
         assert got == want and len(section) == len(want), (path, section.tag, got)
+PY
+  # The network: the manifest picks keliver_network_<usesCleartextTraffic>.xml; both trust Android's own certificate authorities only,
+  # and only the debug one (true) allows http. The 0.4 host has no network security config.
+  python3 -I - "$APPF/host-android/src/main/AndroidManifest.xml" "$X/keliver_network_false.xml" "$X/keliver_network_true.xml" > "$DISP/network.log" 2>&1 <<'PY' \
+    && ! grep -q 'networkSecurityConfig' "$APP/host-android/src/main/AndroidManifest.xml" \
+    && ok "network: the host of an app on $v trusts Android's certificate authorities only, and allows http only where usesCleartextTraffic does; the 0.4 host is as it was" \
+    || bad "network: the host of an app on $v: $(tail -1 "$DISP/network.log")"
+import sys, xml.etree.ElementTree as E
+a = '{http://schemas.android.com/apk/res/android}'
+app = E.parse(sys.argv[1]).getroot().find('application')
+assert app.get(a + 'networkSecurityConfig') == '@xml/keliver_network_${usesCleartextTraffic}', app.attrib
+assert app.get(a + 'usesCleartextTraffic') == '${usesCleartextTraffic}', app.attrib
+for path, cleartext in ((sys.argv[2], 'false'), (sys.argv[3], 'true')):
+    root = E.parse(path).getroot()
+    assert [e.tag for e in root] == ['base-config'], path
+    base = root[0]
+    assert base.get('cleartextTrafficPermitted') == cleartext, (path, base.attrib)
+    anchors = [[(c.tag, c.attrib) for c in t] for t in base]
+    assert anchors == [[('certificates', {'src': 'system'})]], (path, anchors)
 PY
 done
 # An appName in keliver.portal.json wins, standalone and --embed; a malformed one is refused with nothing written.
@@ -1601,6 +1643,12 @@ grep -qx 'keliver.minSequence=1' "$EXF/keliver-host/keliver.properties" && grep 
   && grep -q 'keliver-host/keliver.properties = your newest published sequence (bundles/index.json); it is 1 now' <<< "$out" \
   && ok "lowest sequence: an --embed host on 0.5.0 starts at 1 and its release build refuses 0 without keliver.allowAnySequence" \
   || bad "lowest sequence: the --embed host on 0.5.0"
+grep -qx 'keliver.releaseTrustsDevelopmentKey=' "$EXF/keliver-host/keliver.properties" \
+  && grep -q "^def releaseTrustsDevelopmentKey = setting('keliver.releaseTrustsDevelopmentKey', '')$" "$LF" \
+  && grep -q 'checkKeliver' "$LF" && ! grep -q '@@' "$LF" \
+  && grep -qx "$(tr -d '[:space:]' < "$KEY")" "$EXF/keliver-host/keliver-development-key.pub" \
+  && ok "development key: an --embed host on 0.5.0 records it, and each variant that is not debug checks its key and minimum" \
+  || bad "development key: the --embed host on 0.5.0"
 # review-340: an existing app that pins the fork's plugin at another version than the library gets is warned, and left as it is.
 EXS="$DISP/existing-stale-pin"; mkdir -p "$EXS/app"
 printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'\n" > "$EXS/settings.gradle"
@@ -1725,20 +1773,22 @@ prod_app() { # <dir> <keliver version>
   cp "$APP/settings.gradle" "$1/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$1/src/jsMain/kotlin/screens/"
   keliver_require_isolated_store "$DISP" "$1" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 }
-prod_keys() { # <module>: the release key is the production one, and the store's is in the debug-only file alone
+prod_keys() { # <module> <version>: the release key is the production one, and the store's is in the debug-only file alone,
+  # and (0.5) in keliver-development-key.pub, the record of what a release build refuses
   cmp -s "$1/src/main/assets/keliver/portal_ed25519.pub" "$OTHER" && cmp -s "$1/src/debug/keliver/portal_ed25519.pub" "$KEY" \
-    && [ "$(grep -rlF "$(tr -d '[:space:]' < "$KEY")" "$1" | wc -l | tr -d ' ')" = 1 ]
+    && [ "$(grep -rlF --exclude=keliver-development-key.pub "$(tr -d '[:space:]' < "$KEY")" "$1" | wc -l | tr -d ' ')" = 1 ] \
+    && if [ "$2" = 0.4.1 ]; then [ ! -e "$1/keliver-development-key.pub" ]; else grep -qxF "$(tr -d '[:space:]' < "$KEY")" "$1/keliver-development-key.pub"; fi
 }
 EXP="$DISP/prodkey-existing"; mkdir -p "$EXP"; printf "rootProject.name = 'existing'\n" > "$EXP/settings.gradle"
 for v in 0.4.1 0.5.0; do
   AP="$DISP/prodkey-$v"; prod_app "$AP" "$v"
   out="$( cd "$AP" && "$SCAFFOLD" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?
-  [ "$rc" = 0 ] && prod_keys "$AP/host-android" && ok "$v: --production-key: the release build has the production key, the debug build the store's" \
+  [ "$rc" = 0 ] && prod_keys "$AP/host-android" "$v" && ok "$v: --production-key: the release build has the production key, the debug build the store's" \
     || bad "$v: --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
   grep -q "the RELEASE build does not run the bundles your development portal signs" <<< "$out" && ! grep -q "trusts this app's DEVELOPMENT key" <<< "$out" \
     && ok "$v: --production-key says which bundles the release build does not run, and warns of no development key" || bad "$v: --production-key's summary"
   out="$( cd "$AP" && "$SCAFFOLD" --embed --into "$EXP" --module "host${v//./}" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?
-  [ "$rc" = 0 ] && prod_keys "$EXP/host${v//./}" && ok "$v: --embed --production-key: the same two keys" \
+  [ "$rc" = 0 ] && prod_keys "$EXP/host${v//./}" "$v" && ok "$v: --embed --production-key: the same two keys" \
     || bad "$v: --embed --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 done
 

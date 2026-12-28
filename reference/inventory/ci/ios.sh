@@ -309,7 +309,12 @@ case "${KELIVER_SCAFFOLD_FROM:-zip}" in
   repo) IOS_SCAFFOLD="$REPO/scripts/keliver-new-ios-host.sh"; WHICH="this repository's scripts/ (W3, unreleased)" ;;
   *) bad "KELIVER_SCAFFOLD_FROM must be zip or repo, not ${KELIVER_SCAFFOLD_FROM}"; exit 1 ;;
 esac
-( cd "$APP" && "$IOS_SCAFFOLD" --bundle-server http://localhost:$RELAY_PORT --bundle-id "$BID" ) \
+# These hosts are never released, and their Release and Benchmark builds trust this app's development key: a scaffolder
+# of the 0.5 line that checks it is told so (RELEASE_TRUSTS_DEVELOPMENT_KEY); an older one has no such flag.
+TRUST_DEV_KEY=""
+if "$IOS_SCAFFOLD" --help 2>/dev/null | grep -q -- '--release-trusts-development-key'; then TRUST_DEV_KEY=--release-trusts-development-key; fi
+# shellcheck disable=SC2086 # empty, or one word
+( cd "$APP" && "$IOS_SCAFFOLD" --bundle-server http://localhost:$RELAY_PORT --bundle-id "$BID" $TRUST_DEV_KEY ) \
   > "$EV/ios-host-scaffold.log" 2>&1 && ok "P1: keliver-new-ios-host.sh ($WHICH) scaffolded host-ios/" \
   || { bad "P1: the iOS host was not scaffolded"; cat "$EV/ios-host-scaffold.log"; exit 1; }
 if [ "$LIBRARIES" = local-maven ]; then

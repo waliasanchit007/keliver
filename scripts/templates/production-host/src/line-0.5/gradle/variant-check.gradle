@@ -1,0 +1,31 @@
+
+      // Each such variant checks its own values, which the checks above (on the settings) do not see: a build type that
+      // starts from debug (initWith debug) has the debug type's minimum sequence 0 and its key.
+      def fields = variant.buildConfigFields
+      def variantName = variant.name
+      def lowestRelease = (minSequence ?: '0').toLong()
+      def checkVariant = tasks.register("checkKeliver${variantName.capitalize()}") {
+        doLast {
+          def value = { String n -> (fields.get()[n]?.value?.toString() ?: '').replace('"', '').trim().toLowerCase() }
+          def sequence = value('KELIVER_MIN_SEQUENCE').replaceAll('l$', '')
+          if (!(sequence ==~ /[0-9]{1,18}/) || sequence.toLong() < lowestRelease) {
+            throw new GradleException("keliver: the $variantName variant runs bundles from sequence $sequence, below keliver.minSequence ($lowestRelease). " +
+              'A build type that starts from debug (initWith debug) has the debug type\'s minimum 0: start it from release, or set its own KELIVER_MIN_SEQUENCE.')
+          }
+          if (value('KELIVER_DEBUG_KEY') == 'true') {
+            throw new GradleException("keliver: the $variantName variant trusts the debug type's key (src/debug/keliver/portal_ed25519.pub), as a build type " +
+              'that starts from debug (initWith debug) does: start it from release.')
+          }
+          def trusted = [value('KELIVER_PUBLIC_KEY_HEX'), value('KELIVER_NEXT_PUBLIC_KEY_HEX')].findAll { it && it in developmentKeys }
+          if (trusted && releaseTrustsDevelopmentKey != 'true') {
+            throw new GradleException("keliver: the $variantName variant trusts the development store's key (${trusted[0].take(8)}...), " +
+              'which signs whatever the development portal publishes. A host you release trusts a production key of its own: ' +
+              'keliver-publish --new-signing-key makes one, and keliver-new-production-host.sh --production-key writes it (docs/KEY_ROTATION.md). ' +
+              'For a build that is never released (a measurement, a test), write keliver.releaseTrustsDevelopmentKey=true in @@SETTINGS_FILE@@.')
+          }
+          if (trusted) {
+            logger.warn("keliver: warning: the $variantName variant trusts the development store's key (keliver.releaseTrustsDevelopmentKey=true): never release it.")
+          }
+        }
+      }
+      tasks.configureEach { t -> if (t.name == pre) t.dependsOn checkVariant }

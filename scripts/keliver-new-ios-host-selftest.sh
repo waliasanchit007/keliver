@@ -176,8 +176,8 @@ PY
 # W3: the lookup reads bundles/index.json, holds the manifest to its sha256,
 # and falls back to the relay's bundles/latest only on a 404.
 grep -q '/bundles/index.json"' "$K/MainViewController.kt" && grep -q 'status == 404' "$K/MainViewController.kt" \
-  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience)' "$K/MainViewController.kt" \
-  && ok "the lookup reads bundles/index.json, pins the manifest's sha256, and falls back only on a 404" \
+  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience, indexSequence = indexSequence)' "$K/MainViewController.kt" \
+  && ok "the lookup reads bundles/index.json, pins the manifest's sha256 with its sequence, and falls back only on a 404" \
   || bad "the host does not look up through bundles/index.json"
 # What the bundle server may send: every Zipline download is counted as it arrives (bytes after gzip), and the shared
 # pinning client holds each to its time and a manifest to less.
@@ -551,7 +551,7 @@ grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$K/BundleIndex.k
 # NF2: as on Android, the host's engine gates every lookup and every load.
 grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewController.kt" \
   && [ "$(grep -c 'HostFacts(' "$K/MainViewController.kt")" = "$(grep -c 'engine = hostEngine)' "$K/MainViewController.kt")" ] \
-  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience)' "$K/MainViewController.kt" \
+  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience, indexSequence = indexSequence)' "$K/MainViewController.kt" \
   && ! grep -q 'AcceptCachedBundle(floor, crash, [A-Za-z.]*served)' "$K/MainViewController.kt" \
   && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, expected = expected())' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$K/BundleIndex.kt" \
@@ -1105,9 +1105,12 @@ if [ "$BUILD" = 1 ]; then
   # By Gradle: the host's own check block, in a build with nothing else in it.
   SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
   { echo "def hostConfig = file('HostConfig.kt')"; echo "def checkHostConfig = tasks.register('checkHostConfig')"
+    sed -n "/^def configValue = /,/^}/p" "$HF"
     sed -n "/^def sayMinSequence = /,/^}/p" "$HF"; } > "$SEQ/build.gradle"
-  say_sequence() { # <minimum> <any>
-    sed -e "s/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = $1L/" -e "s/ ALLOW_ANY_SEQUENCE: Boolean = false/ ALLOW_ANY_SEQUENCE: Boolean = $2/" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+  cp "$APPF/host-ios/keliver-development-key.pub" "$SEQ/" 2>/dev/null
+  say_sequence() { # <minimum> <any>; this app trusts its development key, allowed here (checked below)
+    sed -e "s/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = $1L/" -e "s/ ALLOW_ANY_SEQUENCE: Boolean = false/ ALLOW_ANY_SEQUENCE: Boolean = $2/" \
+      -e "s/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true/" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
     ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
   }
   say_sequence 1 false; one=$?; grep -q 'warning: MIN_SEQUENCE is still 1' "$DISP/say-sequence.log" || one=warning
@@ -1118,7 +1121,8 @@ if [ "$BUILD" = 1 ]; then
     && ok "lowest sequence, run: 1 builds and warns, 42 builds, 0 fails, 0 with ALLOW_ANY_SEQUENCE builds and warns" \
     || bad "lowest sequence, run: 1: $one, 42: $more, 0: $none, opt-out: $any"
   say_policy() { # <API base>
-    sed -e 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 42L/' -e "s|\\(const val API_BASE_URL: String = \\)\"[^\"]*\"|\\1\"$1\"|" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+    sed -e 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 42L/' -e "s/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true/" \
+      -e "s|\\(const val API_BASE_URL: String = \\)\"[^\"]*\"|\\1\"$1\"|" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
     ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
   }
   say_policy https://api.example.com/v1; api=$?
@@ -1126,7 +1130,74 @@ if [ "$BUILD" = 1 ]; then
   say_policy ''; noapi=$?; ! grep -q 'requestPolicy' "$DISP/say-sequence.log" || noapi=note
   [ "$api $noapi" = "0 0" ] && ok "request policy, run: a release build with an API base says what a guest may call without one; with none it says nothing" \
     || bad "request policy, run: with an API base: $api, without: $noapi"
+  # A line that is commented out is not read: the real one says false, or 0.
+  commented_run() { # <commented line> <sed expression>
+    { printf '%s\n' "$1"; sed -e "$2" -e "s/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true/" "$IH/HostConfig.kt"; } > "$SEQ/HostConfig.kt"
+    ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
+  }
+  commented_run '// const val ALLOW_ANY_SEQUENCE: Boolean = true' 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 0L/'; any=$?
+  commented_run '// internal const val MIN_SEQUENCE: Long = 42L' 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 0L/'; min=$?
+  [ "$any $min" = "1 1" ] && ok "commented-out settings, run: a release build with MIN_SEQUENCE 0 fails beside a commented-out opt-out or minimum" \
+    || bad "commented-out settings, run: opt-out: $any, minimum: $min"
+  # The development key: the store's key is what this app's host trusts.
+  say_key() { # <sed expression>...
+    local e=(-e 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 42L/') x; for x; do e+=(-e "$x"); done
+    sed "${e[@]}" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+    ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
+  }
+  DEV="$(tr -d '[:space:]' < "$KEY")"; PROD="$(tr -d '[:space:]' < "$OTHER")"; UPPER="$(tr a-f A-F <<< "$DEV")"
+  own="s/\\( PORTAL_PUBLIC_KEY_HEX: String = \\)\"[^\"]*\"/\\1\"$PROD\"/"
+  say_key; trusted=$?; grep -q 'RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true' "$DISP/say-sequence.log" && grep -q -- '--production-key' "$DISP/say-sequence.log" || trusted=message
+  say_key 's/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true/'; allowed=$?
+  say_key "$own"; own_key=$?
+  say_key "$own" "s/\\( PORTAL_NEXT_PUBLIC_KEY_HEX: String = \\)\"[^\"]*\"/\\1\"$UPPER\"/"; next=$?
+  say_key "$own" "s/\\( PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \\)\"[^\"]*\"/\\1\"$PROD\"/"; debug=$?
+  say_key 's|^internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false|// internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true\
+&|'; commented=$?
+  [ "$trusted $allowed $own_key $next $debug $commented" = "1 0 0 1 1 1" ] \
+    && ok "development key, run: a release build that trusts it fails (as first or next key), unless the setting is true" \
+    || bad "development key, run: trusted: $trusted, allowed: $allowed, own key: $own_key, as next: $next, as debug key: $debug, commented: $commented"
 fi
+# Every read of HostConfig.kt is anchored to the start of a line, so a commented-out one is not read.
+for f in "$HF" "$H/build.gradle"; do
+  [ "$(grep -c 'hostConfig\.text =~' "$f")" -gt 0 ] && ! grep 'hostConfig\.text =~' "$f" | grepq -qv '(?m)^' \
+    && ok "build checks: every pattern over HostConfig.kt starts at a line's start (${f#"$DISP"/})" \
+    || bad "build checks: a pattern over HostConfig.kt that reads commented-out lines (${f#"$DISP"/})"
+done
+for f in "$MV" "$K/MainViewController.kt"; do
+  grep -A4 '^private fun raiseFloor' "$f" | grepq -q '^  defaults.synchronize()$' \
+    && ok "rollback floor: written through (${f#"$DISP"/})" || bad "rollback floor: raiseFloor does not synchronize (${f#"$DISP"/})"
+done
+grep -qx 'internal const val FILE_PROTECTION_COMPLETE: Boolean = false' "$IH/HostConfig.kt" \
+  && grep -q 'if (FILE_PROTECTION_COMPLETE) NSFileProtectionComplete' "$IH/IosSqlHost.kt" \
+  && ! grep -rq 'FILE_PROTECTION_COMPLETE' "$APP/host-ios/src" \
+  && ok "file protection: an app on 0.5.0 chooses the class in HostConfig.kt" || bad "file protection: the 0.5 iOS host's setting"
+[ "$(cat "$APPF/host-ios/keliver-development-key.pub" 2>/dev/null)" = "$(tr -d '[:space:]' < "$KEY")" ] \
+  && grep -qx 'internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false' "$IH/HostConfig.kt" \
+  && [ ! -e "$APP/host-ios/keliver-development-key.pub" ] && ! grep -rq 'RELEASE_TRUSTS_DEVELOPMENT_KEY' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
+  && ok "development key: the 0.5 host records it and does not allow it in a release build; the 0.4 host has neither" \
+  || bad "development key: what the 0.5 and 0.4 iOS hosts record"
+PI="$H/iosApp/PrivacyInfo.xcprivacy"
+grep -q 'NSPrivacyAccessedAPICategoryUserDefaults' "$PI" 2>/dev/null && grep -q 'CA92.1' "$PI" && cmp -s "$PI" "$APPF/host-ios/iosApp/PrivacyInfo.xcprivacy" \
+  && { ! command -v plutil >/dev/null || plutil -lint "$PI" >/dev/null; } \
+  && ok "privacy manifest: the iOS host app has one, a valid property list" || bad "privacy manifest: iosApp/PrivacyInfo.xcprivacy"
+APPR="$DISP/release-dev-key"; mkdir -p "$APPR/src/jsMain/kotlin/screens" "$APPR/ios/MyApp.xcodeproj"
+printf 'PRODUCT_NAME = "MyApp";\n' > "$APPR/ios/MyApp.xcodeproj/project.pbxproj"
+cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPR/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPR/src/jsMain/kotlin/screens/"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPR"
+keliver_require_isolated_store "$DISP" "$APPR" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPR" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q "release build fails" <<< "$out" \
+  && ok "development key: the scaffolder's warning says the release build fails" || bad "development key: the warning (rc=$rc)"
+rm -rf "$APPR/host-ios"
+out="$( cd "$APPR" && "$SCAFFOLD" --release-trusts-development-key --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+out2="$( cd "$APPR" && "$SCAFFOLD" --embed --into "$APPR/ios" --release-trusts-development-key --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc2=$?
+allows() { grep -qx 'internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true' "$1/src/iosMain/kotlin/com/example/demo/host/HostConfig.kt" && [ -f "$1/keliver-development-key.pub" ]; }
+[ "$rc $rc2" = "0 0" ] && allows "$APPR/host-ios" && allows "$APPR/ios/keliver-host-ios" && ! grep -q "release build fails" <<< "$out" \
+  && ok "--release-trusts-development-key: the standalone and --embed hosts have the setting true" \
+  || bad "--release-trusts-development-key (rc=$rc, $rc2): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+grep -q 'PrivacyInfo.xcprivacy' "$APPR/ios/keliver-host-ios/EMBED.md" 2>/dev/null \
+  && ok "privacy manifest: EMBED.md says what an app adds to its own" || bad "privacy manifest: EMBED.md says nothing of it"
 grep -q 'note: without a requestPolicy (Keliver.shared)' "$HF" && ! grep -q 'without a requestPolicy' "$H/build.gradle" \
   && ok "request policy: the 0.5 iOS host says it in a release build; the 0.4 host is as it was" || bad "request policy: the iOS hosts' release builds"
 grep -q 'session: NSURLSession = bundleSession' "$IH/IosHttp.kt" && ! grep -q 'NSURLSession.sharedSession' "$IH/IosHttp.kt" \
@@ -1360,7 +1431,7 @@ prod_keys() { # <host>: the release key is the production one, and the store's i
   local c="$1/src/iosMain/kotlin/com/example/demo/host/HostConfig.kt"
   grep -qx "internal const val PORTAL_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$OTHER")\"" "$c" \
     && grep -qx "internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$KEY")\"" "$c" \
-    && [ "$(grep -rhF "$(tr -d '[:space:]' < "$KEY")" "$1" | wc -l | tr -d ' ')" = 1 ]
+    && [ "$(grep -rhF --exclude=keliver-development-key.pub "$(tr -d '[:space:]' < "$KEY")" "$1" | wc -l | tr -d ' ')" = 1 ]
 }
 EXP="$DISP/prodkey-existing"; mkdir -p "$EXP/MyApp.xcodeproj"; printf 'PRODUCT_NAME = "MyApp";\n' > "$EXP/MyApp.xcodeproj/project.pbxproj"
 for v in 0.4.1 0.5.0; do
@@ -1373,6 +1444,10 @@ for v in 0.4.1 0.5.0; do
   out="$( cd "$AP" && "$SCAFFOLD" --embed --into "$EXP" --module "host${v//./}" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?
   [ "$rc" = 0 ] && prod_keys "$EXP/host${v//./}" && ok "$v: --embed --production-key: the same two keys" \
     || bad "$v: --embed --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+  if [ "$v" = 0.5.0 ]; then
+    cmp -s <(tr -d '[:space:]' < "$KEY") <(tr -d '[:space:]' < "$AP/host-ios/keliver-development-key.pub" 2>/dev/null) \
+      && ok "$v: --production-key records the development key too" || bad "$v: --production-key: no keliver-development-key.pub"
+  fi
 done
 AP="$DISP/prodkey-nostore"; prod_app "$AP" 0.4.1
 out="$( unset PORTAL_STORE; cd "$AP" && "$SCAFFOLD" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?

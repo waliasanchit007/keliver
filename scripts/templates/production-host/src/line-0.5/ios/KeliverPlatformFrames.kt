@@ -14,9 +14,12 @@ import dev.keliver.treehouse.iosFrameStore
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.Foundation.NSBundle
+import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTimeZone
+import platform.Foundation.NSUserDomainMask
 import platform.Foundation.currentLocale
 import platform.Foundation.localTimeZone
 import platform.Foundation.localeIdentifier
@@ -36,7 +39,13 @@ import platform.UIKit.UIWindow
 internal fun platformLoadingLabel(): String = NSBundle.mainBundle.localizedStringForKey("keliver_loading", "Loading…", null)
 
 /** The frame store for this app (`Library/Caches/keliver-frames`, excluded from backup); null when it cannot be made. */
-internal fun platformFrameStore(): FrameStore? = runCatching { iosFrameStore() }.getOrNull()
+internal fun platformFrameStore(): FrameStore? = runCatching { iosFrameStore().also { protectFrames() } }.getOrNull()
+
+/** The class of [protectFiles] for the saved frames, the ones already there too. */
+private fun protectFrames() {
+  val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
+  protectFiles("$caches/keliver-frames")
+}
 
 /**
  * The device's configuration as the key's one string (5.1): the screen in points, its scale, the text size, layout direction, locale and

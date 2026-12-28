@@ -104,6 +104,20 @@ class RequestPolicyTest {
     assertEquals(0, server.requestCount)
   }
 
+  @Test fun dotSegmentsWithAParameterAreRefusedWithoutAPolicy() {
+    // A server that drops what follows a ';' would read these as ".." and ".".
+    for (path in listOf("..;/admin", "x/..;y/admin", ".;/admin", "x/.;y/orders")) {
+      try {
+        runBlocking { http(null).execute(HttpRequest("GET", path)) }
+        fail("$path: not refused")
+      } catch (e: Exception) {
+        // IllegalArgumentException from this file's check, or the 0.5 line's HostHttpFailed from the shared one before it.
+        assertTrue("$path: ${e.message}", "not a plain relative path" in e.message.orEmpty())
+      }
+    }
+    assertEquals(0, server.requestCount)
+  }
+
   @Test fun theMethodIsComparedInAnyCaseAndHeadIsReadOnly() = runBlocking {
     server.enqueue(MockResponse.Builder().code(200).build())
     server.enqueue(MockResponse.Builder().code(200).build())

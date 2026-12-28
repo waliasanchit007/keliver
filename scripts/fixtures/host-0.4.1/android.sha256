@@ -1,5 +1,5 @@
 4c46a057182a57f90d71ce5916ea8901670b40b3e828dde33bb30cd1ca085a49  ./.gitignore
-2faad75ca696520c04c24d02df952756f48f273a6f7f7cefda54225af1f31f26  ./build.gradle
+58b8d4145c2356c90684781308a7bfaf42dcc8ddd9cfdea5a1e8aec6e3666900  ./build.gradle
 aba6e738cf4d58bd4d1f9bb87445208be70a9ebf0642f8ce4b39b3a6b3557550  ./gradle.properties
 3a6d1162e765c69fc819b43f4290321f8971a25c7c3fd0d444f6a3dadc08d83c  ./proguard-rules.pro
 233bdb785617ace67ec2f506e3d7ffd03e4baf9cbd7df53ed10874e33e98010e  ./settings.gradle
@@ -11,7 +11,7 @@ cb9e986b7d3f5504b0b87daa2068395e8541b658bd23fa6344b6dae7f9872682  ./src/debug/ko
 6fae6ff06c54a7906da12ab665b118ecdd423c8ce7f0d404f8e9cdd90154d84c  ./src/main/kotlin/com/example/demo/host/AndroidSqlHost.kt
 b0d02f05ff7f3551095decf7cc419a00b824e0c1e152ffa979d16ec74f5f85be  ./src/main/kotlin/com/example/demo/host/Bridges.kt
 3300fc9d0ce45586ee51c33aa4a5c9d32cfcfe58c533a8142f4db5418101e53b  ./src/main/kotlin/com/example/demo/host/BundleDownloads.kt
-a0f2c7a238d458d850449bf1fb709ba219f4ca7df460c51251eeb52842d0fbe6  ./src/main/kotlin/com/example/demo/host/BundleIndex.kt
+40ca7efe9e835e75d93811abf07d8a2991f68913c00fbe5065b84ef42bbfcf4c  ./src/main/kotlin/com/example/demo/host/BundleIndex.kt
 4e4e5496150e443a057a211ec1107787cb3bf453e521dc690abe2d1dcc0e7029  ./src/main/kotlin/com/example/demo/host/CallGates.kt
 96b5d3d55a172a4158275480f2f07438d62419ad2c9cc1b6b87570a17c88968a  ./src/main/kotlin/com/example/demo/host/CrashRollback.kt
 9db52f9245b4a656dc140c28e101314016dc86c66c8ef64cf69a7dc0480f8bfd  ./src/main/kotlin/com/example/demo/host/ExternalLinkPolicy.kt
@@ -21,14 +21,14 @@ f3596f52736618aabd9524df15c0fffd18b50f8ed47a12f6b73d2d7ee9960533  ./src/main/kot
 6aa7ae8774b679f8e643f995b591e329fdc78ae42d074373fc4d358c7eeb8df7  ./src/main/kotlin/com/example/demo/host/HostApp.kt
 745f873cd6cc48663365d4391a6290ef6ec674bc23f57c6405bab3242349ef6f  ./src/main/kotlin/com/example/demo/host/HostFeatures.kt
 d49af96bd55252eac27c3f9e730d15f237ef8773682a280e775118e9531a1147  ./src/main/kotlin/com/example/demo/host/HostPrefetch.kt
-02dd353543690684d73155dda7e75f6cea8a94036920ed790aa472d44f4909d7  ./src/main/kotlin/com/example/demo/host/KeliverHost.kt
+ecfb6d48465c4c6c6c32e3282410e9af29357f1eee6778793d67159c1fc743ff  ./src/main/kotlin/com/example/demo/host/KeliverHost.kt
 fe6338a6a84972a9aac5e25d4a7a46a1003f1c9b15d00a6dd37c375cdde1256d  ./src/main/kotlin/com/example/demo/host/KeliverLine.kt
 7daed59b1fc99c2a1bfd9d28ccb0d8ff72ed35b73387529b3801fac8ed451920  ./src/main/kotlin/com/example/demo/host/KeliverRoute.kt
 51fc2b41a7a29f784038f14b70928e0c33f9caf40f2908a59969135ba8c09cd7  ./src/main/kotlin/com/example/demo/host/KeliverScreen.kt
 6a0dec49e48417739172f71e390dd018dea6fba0b1a86f2fa3276b5ec0109942  ./src/main/kotlin/com/example/demo/host/KeliverScreenHost.kt
 f7522a938356054ad799dfb0469557199da81f3a7f8f7083ebe27f93ebcaead1  ./src/main/kotlin/com/example/demo/host/LastGoodStore.kt
 dba5b984e6817255ad1c4132e55f339325a76f7839f34c0bc7404d0d0014bae7  ./src/main/kotlin/com/example/demo/host/MainActivity.kt
-1f2d1f0072b55aab907ee0f1baa5e762b0564bd3a8d69c9624839388ffc33b7b  ./src/main/kotlin/com/example/demo/host/OkHttpHostHttp.kt
+8b62a754df01ca87a71a2781d8333bcad15436c517de1dc010b9d268c27acf8e  ./src/main/kotlin/com/example/demo/host/OkHttpHostHttp.kt
 d7fec0296700677e1d5c1f44f024e8f4c7f48915d2be7d091e645660a3592bdc  ./src/main/kotlin/com/example/demo/host/ProductionTrust.kt
 ece8cc69f913789b15dd5e214dc7abb321ee4f5c473effb9640e6077f0268aed  ./src/main/kotlin/com/example/demo/host/ReleaseIdentity.kt
 d7c2641e3b739458774749e07bb8f4e08d3b9eba98f498c9f7dc047b2555877d  ./src/main/kotlin/com/example/demo/host/RequestPolicy.kt
@@ -43,6 +43,7 @@ f0573b1f0d7e7113ec2848c58972569c718069713e2eb281b4955ba33535cb1e  ./src/test/kot
 5fae6ec4cd25c4e97a526bc31c11184454178c5ea6602957522bbc697f8dda37  ./src/test/kotlin/com/example/demo/host/ExternalLinkPolicyTest.kt
 75b693bf52063cc08d5e72bfe2767e3c263c771c6849f63e0d6d00e2375e295f  ./src/test/kotlin/com/example/demo/host/GuestDatabaseTest.kt
 93e774cd15b2ca959f251fc55a78c0ec800ee509b35b3898fefbadb50f52365b  ./src/test/kotlin/com/example/demo/host/GuestSqlTest.kt
+e6473066a92b114fd6ee0c11cc93ff99de3a981a3d2980c815b8bf7c062e1ad0  ./src/test/kotlin/com/example/demo/host/HostClaimTest.kt
 f2a60c78a9c0d282ccb3c091579dffeba6de061a66bacd7b4b912238e0e4a2df  ./src/test/kotlin/com/example/demo/host/HostFeaturesTest.kt
 033982937dc0b2c828de85a6f8501835682da0102da4d4de5ecaf72825136fb0  ./src/test/kotlin/com/example/demo/host/HostPrefetchRaceTest.kt
 46104823776059aec1bc8276bdaa40dd981d7377a63ebc1cfe287d980651cbee  ./src/test/kotlin/com/example/demo/host/HostPrefetchTest.kt
@@ -52,7 +53,7 @@ f2a60c78a9c0d282ccb3c091579dffeba6de061a66bacd7b4b912238e0e4a2df  ./src/test/kot
 75e85dc9ade1040f775f619f4281c409577a26547a6db06608aedaa3b46ab169  ./src/test/kotlin/com/example/demo/host/LookupStalledTest.kt
 711d2e992957443b75e1bc80223f611ffc7019057baf8ba70f71d6fc2aaad165  ./src/test/kotlin/com/example/demo/host/ReleaseIdentityTest.kt
 9ed9fd2202688500f425793bc456b9db6e4359e8e60b8d05582426433528a9cb  ./src/test/kotlin/com/example/demo/host/ReportSendTest.kt
-3d620eecc0cc855cff72b750a5c47adfdd7b1c10cdd6c71d769d274f73560f40  ./src/test/kotlin/com/example/demo/host/RequestPolicyTest.kt
+777646fd4036ad30b59da134e9513d7e70785a09e71e4f5369ab9edd7796226c  ./src/test/kotlin/com/example/demo/host/RequestPolicyTest.kt
 fd7c4164d3aeea6b72218e7df776fcf94e456d695257fed03373ad3c2d9876fc  ./src/test/kotlin/com/example/demo/host/ScreenCloseTest.kt
 c0022c2276304168c48a9a0850886a2603a7200646f453b3c64210738eee4e78  ./src/test/kotlin/com/example/demo/host/StartPolicyTest.kt
 e792de3e150656927931a8c86b98e1c3bd91b826849de21972dbee79a3ad3bec  ./src/testDebug/kotlin/com/example/demo/host/DebugBundleLinkTest.kt

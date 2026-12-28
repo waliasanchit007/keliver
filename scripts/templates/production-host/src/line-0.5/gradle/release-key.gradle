@@ -1,0 +1,12 @@
+
+// The development store's public key, which the scaffolder recorded (keliver-development-key.pub), and the debug type's key:
+// a variant that is not debug and trusts one of them fails (checkKeliver<Variant>, below), unless
+// keliver.releaseTrustsDevelopmentKey=true (@@SETTINGS_FILE@@) says that this host is never released. The development key signs
+// whatever the development portal publishes, so a released host that trusts it runs those bundles too.
+def developmentKeyFile = file('keliver-development-key.pub')
+def developmentKeys = ((developmentKeyFile.isFile() ? developmentKeyFile.readLines() : []) + debugKeyLines)
+  .collect { it.trim().toLowerCase() }.findAll { it }.toSet()
+def releaseTrustsDevelopmentKey = @@RELEASE_TRUSTS_SETTING@@
+if (!(releaseTrustsDevelopmentKey in ['', 'true', 'false'])) {
+  throw new GradleException("keliver.releaseTrustsDevelopmentKey must be true, false or empty (got '$releaseTrustsDevelopmentKey').")
+}

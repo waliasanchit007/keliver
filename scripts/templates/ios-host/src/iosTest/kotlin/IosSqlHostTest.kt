@@ -41,6 +41,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSData
+import platform.Foundation.NSFileProtectionComplete
+import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
+import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSISOLatin1StringEncoding
 import platform.Foundation.NSMakeRange
@@ -84,6 +87,73 @@ class IosSqlHostTest {
   }
 
   private fun IosSqlHost.read(): List<SqlRow> = runBlocking { execute("SELECT v FROM t", emptyList()).rows }
+
+  private fun protection(path: String): String? = files.attributesOfItemAtPath(path, error = null)?.get(NSFileProtectionKey) as? String
+
+  /** File protection as a phone keeps it: the simulator reports no class, so the tests below keep their own. */
+  private class Classes {
+    val of = mutableMapOf<String, String?>()
+    fun read(path: String): Any? = of[path]
+    fun write(path: String, protection: String?): Boolean {
+      of[path] = protection
+      return true
+    }
+  }
+
+  @Test
+  fun theGuestsDatabaseItsJournalsAndItsFolderAreProtected() {
+    IosSqlHost(directory = support, backUp = false).write("session")
+    val asked = mutableListOf<String>()
+    protectGuestDatabase(support, "portal-app.db") { asked += it }
+    assertEquals(listOf(excluded) + listOf("", "-journal", "-wal", "-shm").map { "$support/portal-app.db$it" }, asked)
+    // The folder that is not backed up is the host's: all of it takes the class, the database in it too.
+    val classes = Classes()
+    protectGuestDatabase(support, "portal-app.db") { protectFiles(it, read = classes::read, write = classes::write) }
+    assertEquals(NSFileProtectionCompleteUntilFirstUserAuthentication, classes.of[excluded])
+    assertEquals(NSFileProtectionCompleteUntilFirstUserAuthentication, classes.of["$excluded/portal-app.db"])
+  }
+
+  @Test
+  fun filesThatAreAlreadyThereGetTheClassAndAStrongerOneIsKept() {
+    val cache = "$support/cache"
+    files.createDirectoryAtPath("$cache/inner", withIntermediateDirectories = true, attributes = null, error = null)
+    assertTrue(files.createFileAtPath("$cache/inner/bundle", contents = null, attributes = null))
+    val classes = Classes()
+    protectFiles(cache, read = classes::read, write = classes::write)
+    assertEquals(setOf(cache, "$cache/inner", "$cache/inner/bundle"), classes.of.keys)
+    assertTrue(classes.of.values.all { it == NSFileProtectionCompleteUntilFirstUserAuthentication }, "${classes.of}")
+    // An app whose entitlement asks for more: not lowered.
+    classes.of["$cache/inner/bundle"] = NSFileProtectionComplete
+    protectFiles(cache, read = classes::read, write = classes::write)
+    assertEquals(NSFileProtectionComplete, classes.of["$cache/inner/bundle"])
+    // One that cannot be set is said, and the rest are set.
+    val lines = mutableListOf<String>()
+    protectFiles(cache, NSFileProtectionComplete, log = { lines += it }, read = classes::read, write = { p, c -> p.endsWith("inner") == false && classes.write(p, c) })
+    assertEquals(listOf("the file protection of 1 file(s) under cache could not be set"), lines)
+    assertEquals(NSFileProtectionComplete, classes.of[cache])
+  }
+
+  @Test
+  fun onAPhoneTheClassIsOnTheFile() {
+    val probe = "$support/probe"
+    files.createDirectoryAtPath(support, withIntermediateDirectories = true, attributes = null, error = null)
+    assertTrue(files.createFileAtPath(probe, contents = null, attributes = null))
+    protectFiles(probe, NSFileProtectionComplete)
+    // The simulator keeps no class (nothing to read back); a phone does.
+    val got = protection(probe) ?: return println("onAPhoneTheClassIsOnTheFile: this platform reports no file protection, not checked")
+    assertEquals(NSFileProtectionComplete, got)
+  }
+
+  @Test
+  fun ziplinesCacheFolderIsNotMadeWhereAnEarlierOneWaitsToBeMoved() {
+    files.createDirectoryAtPath("$running/name", withIntermediateDirectories = true, attributes = null, error = null)
+    val asked = mutableListOf<String>()
+    protectZiplineCache("name", support = support, caches = running, make = true) { asked += it }
+    assertFalse(files.fileExistsAtPath("$support/name"))
+    assertEquals(listOf("$support/name", "$running/name"), asked)
+    protectZiplineCache("other", support = support, caches = running, make = true) {}
+    assertTrue(files.fileExistsAtPath("$support/other"))
+  }
 
   @Test
   fun theGuestsDatabaseIsNotBackedUp() {

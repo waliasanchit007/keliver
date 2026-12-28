@@ -281,6 +281,37 @@ class BundleIndexTest {
   }
 
   @Test
+  fun theIndexSequenceIsPinnedWithItsHashAndComparedWithTheSignedOne() = runBlocking {
+    // A bundle server names the running release (signed 6) at a new path with sequence 99: the host
+    // would take it for newer at every check. The sequence is pinned with the sha256 and refused.
+    val url = "https://cdn.example/bundles/v99/manifest.zipline.json"
+    val m6 = """{"modules":{},"metadata":{"keliver.sequence":"6"}}""".encodeUtf8()
+    val e = assertFailsWith<IOException> {
+      ManifestPinningHttpClient(Fake(mapOf(url to m6)), url, m6.sha256().hex(), floor = { 6 }, indexSequence = 99).download(url, emptyList())
+    }
+    assertTrue("signed sequence 6, and the index names 99" in e.message!!, e.message)
+    assertEquals("sha256-mismatch", reportReason("update-failed", e.message!!))
+    // The same through pin(), and a later pin without a hash keeps the sequence with the hash.
+    val client = ManifestPinningHttpClient(Fake(mapOf(url to m6)), "https://cdn.example/bundles/v6/manifest.zipline.json", null, floor = { 6 })
+    client.pin(url, m6.sha256().hex(), 99)
+    assertFailsWith<IOException> { client.download(url, emptyList()) }
+    client.pin(url, null)
+    assertFailsWith<IOException> { client.download(url, emptyList()) }
+    // What an update check's lookup named holds a later pin of that URL and hash (the hosts' reload and new-app paths).
+    val other = ManifestPinningHttpClient(Fake(mapOf(url to m6)), "https://cdn.example/bundles/v6/manifest.zipline.json", null, floor = { 6 })
+    other.indexNamed(url, m6.sha256().hex(), 99)
+    other.pin(url, m6.sha256().hex())
+    assertFailsWith<IOException> { other.download(url, emptyList()) }
+    // The index's own sequence: loads.
+    client.pin(url, m6.sha256().hex(), 6)
+    assertEquals(m6, client.download(url, emptyList()))
+    assertEquals(m6, ManifestPinningHttpClient(Fake(mapOf(url to m6)), url, m6.sha256().hex(), indexSequence = 6).download(url, emptyList()))
+    // A manifest with no signed sequence (before W4) is left to the floor, as before.
+    val unnumbered = "{\"modules\":{}}".encodeUtf8()
+    assertEquals(unnumbered, ManifestPinningHttpClient(Fake(mapOf(url to unnumbered)), url, unnumbered.sha256().hex(), indexSequence = 3).download(url, emptyList()))
+  }
+
+  @Test
   fun aStartFromTheCacheShowsOnlyTheRecordedManifestWhenZiplineRefetchesIt() = runBlocking {
     // A PARALLEL (or cache-first) start pins the cached release's URL to the sha256 recorded when it
     // last loaded. Zipline's cache is gone (cleared app data), so Zipline fetches that URL from the

@@ -26,9 +26,9 @@ The guest's images: a loader of the host's own with Keliver's limits, or the app
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       /** Guests' images through your app's Coil loader (KeliverConfig.shareAppImageLoader). */
       shareAppImageLoader: Boolean = false,
 @@@END
@@ -164,9 +164,9 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       guestTurnLimitMillis: Long = 10_000,
       guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
       guestLogInRelease: Boolean = false,
@@ -295,6 +295,7 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
       )
       val latest = lookUp()
+      latest?.let { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
       // What the lookup named and why it may run here (index sequence, channel, host version), as
       // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
@@ -483,7 +484,10 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
           waitingUpdate = null
         }
       }
-      showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) { lookUp() }
+      // What the lookup names is held to its sequence with its sha256, however it then loads.
+      showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) {
+        lookUp()?.also { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
+      }
       return
     }
 @@@END
@@ -564,9 +568,9 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       bundleHttp: KeliverBundleHttp? = null,
       hideContent: Boolean = false,
 @@@END

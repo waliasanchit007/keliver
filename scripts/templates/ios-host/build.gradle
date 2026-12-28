@@ -17,10 +17,10 @@ plugins {
 // HostConfig.kt holds the embedded PUBLIC key(s) and the servers. It was written
 // at scaffold time and is committed; edit it there, keeping its
 // `const val NAME: String = "..."` lines in that form, since these checks
-// read them.
+// read them. Each pattern starts at a line's start: a commented-out line is not read.
 def hostConfig = file('src/iosMain/kotlin/@@PKG_PATH@@/HostConfig.kt')
 def configValue = { String name ->
-  def m = (hostConfig.text =~ /const val ${name}: String = "([^"]*)"/)
+  def m = (hostConfig.text =~ /(?m)^[ \t]*(?:internal )?const val ${name}: String = "([^"]*)"/)
   m.find() ? m.group(1) : null
 }
 // The scaffolder's URL grammar: plain ASCII, a host name or [IPv6] (no user@),
@@ -70,11 +70,11 @@ def checkHostConfig = tasks.register('checkHostConfig') {
     if (channel == null || !(channel ==~ /[a-z0-9][a-z0-9-]{0,31}/)) {
       throw new GradleException("HostConfig.kt: CHANNEL must be lower-case letters, digits and '-', at most 32 (got '$channel').")
     }
-    if (!(hostConfig.text =~ /const val MIN_SEQUENCE: Long = [0-9]{1,18}L?(?![0-9_L])/).find()) {
+    if (!(hostConfig.text =~ /(?m)^[ \t]*(?:internal )?const val MIN_SEQUENCE: Long = [0-9]{1,18}L?(?![0-9_L])/).find()) {
       throw new GradleException("HostConfig.kt has no `internal const val MIN_SEQUENCE: Long = 0L` line in that form (a host scaffolded by " +
         "tools 0.3.18 or earlier has none: add it). It is the lowest bundle sequence this build runs, 0 for none (docs/DEVICE_HOST.md, \"Rollback protection\").")
     }
-    if (!(hostConfig.text =~ /const val BACKUP_GUEST_DATABASE: Boolean = (true|false)/).find()) {
+    if (!(hostConfig.text =~ /(?m)^[ \t]*(?:internal )?const val BACKUP_GUEST_DATABASE: Boolean = (true|false)/).find()) {
       throw new GradleException("HostConfig.kt has no `internal const val BACKUP_GUEST_DATABASE: Boolean = false` line in that form (a host scaffolded by " +
         "tools 0.3.18 or earlier has none: add it). It says whether the guest's database may be in the app's backups.")
     }@@LINE_CONFIG_CHECKS@@
@@ -149,7 +149,7 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
 def sayMinSequence = tasks.register('sayMinSequence') {
   dependsOn(checkHostConfig)
   doLast {
-    def m = (hostConfig.text =~ /const val MIN_SEQUENCE: Long = ([0-9]{1,18})/)
+    def m = (hostConfig.text =~ /(?m)^[ \t]*(?:internal )?const val MIN_SEQUENCE: Long = ([0-9]{1,18})/)
     def lowest = m.find() ? m.group(1).toLong() : 0L
     logger.lifecycle("keliver: this build runs bundles from sequence $lowest" +
       (lowest ? "; a new install shows no bundle until one at $lowest or above is published (bundles/index.json names the newest)" : ''))@@LINE_SEQUENCE_CHECK@@

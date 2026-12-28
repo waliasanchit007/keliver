@@ -382,6 +382,7 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
     val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
+    latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
     // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
@@ -564,7 +565,10 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
         Keliver.waitingUpdate = null
       }
     }
-    showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) { lookupBundle(server, capabilities, facts, cacheName(trust)) }
+    // The index's sequence for the release it names, held with its sha256: a manifest signed for another is refused.
+    showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {
+      lookupBundle(server, capabilities, facts, cacheName(trust))?.also { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
+    }
     return HostState.Going
   }
 @@@END
@@ -795,10 +799,10 @@ ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(access = Keliver.bundleA
 @@@END
 
 @@@FIND
-  loadInNewApp: ((String, String?) -> Unit)? = null,
+  indexSequence: Long? = null,
 ): TreehouseApp<PortalPresenter> {
 @@@WITH
-  loadInNewApp: ((String, String?) -> Unit)? = null,
+  indexSequence: Long? = null,
   /** A held app's statements to the guests' database wait until it shows too, and are not run when it is dropped (GatedHostSqlDriver.kt). */
   gateDatabase: Boolean = false,
   /** A held app's code has loaded: its sequence (null: it signs none), before [onKept] is told. Main thread. */
