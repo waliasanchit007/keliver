@@ -70,25 +70,44 @@ internal abstract class CodeHost<A : AppService>(
     get() = mutableZipline
 
   private val codeSessionListener = object : CodeSession.Listener<A> {
+    /** What the running session failed with, told just before its [onStop]. */
+    private var failure: Throwable? = null
+
     override fun onUncaughtException(codeSession: CodeSession<A>, exception: Throwable) {
+      failure = exception
     }
 
     override fun onStop(codeSession: CodeSession<A>) {
       dispatchers.checkUi()
 
       codeSession.removeListener(this)
+      val failure = this.failure
+      this.failure = null
 
       // If a code session stops while we're still listening to it, it must have crashed.
       val previous = state
       if (previous is State.Running) {
-        state = State.Crashed(previous.codeUpdatesScope)
+        state = State.Crashed(previous.codeUpdatesScope, failure)
         mutableZipline.value = null
       }
+    }
+
+    /** Not listening any more: a crashed screen may restart or stop its app as it is told, before [onStop]. */
+    fun forget(codeSession: CodeSession<A>) {
+      codeSession.removeListener(this)
+      failure = null
     }
   }
 
   val codeSession: CodeSession<A>?
     get() = state.codeSession
+
+  /**
+   * What the newest code failed with, whichever content it was running; null unless this is `Crashed`. Nothing but an update,
+   * [start] or [restart] brings code again then. UI dispatcher.
+   */
+  val crash: Throwable?
+    get() = (state as? State.Crashed)?.exception
 
   private var eventListenerFactory: EventListener.Factory? = eventListenerFactory
 
@@ -120,7 +139,7 @@ internal abstract class CodeHost<A : AppService>(
 
     val previous = state
     previous.codeUpdatesScope?.cancel()
-    previous.codeSession?.removeListener(codeSessionListener)
+    previous.codeSession?.let { codeSessionListener.forget(it) }
     previous.codeSession?.stop()
 
     state = State.Idle()
@@ -136,7 +155,7 @@ internal abstract class CodeHost<A : AppService>(
     if (previous is State.Starting) return // Nothing to restart.
 
     previous.codeUpdatesScope?.cancel()
-    previous.codeSession?.removeListener(codeSessionListener)
+    previous.codeSession?.let { codeSessionListener.forget(it) }
     previous.codeSession?.stop()
 
     val codeUpdatesScope = newCodeUpdatesScope()
@@ -191,31 +210,34 @@ internal abstract class CodeHost<A : AppService>(
   }
 
   private fun CoroutineScope.collectCodeUpdates(eventListenerFactory: EventListener.Factory) {
+    val loadScope = this
     launch(dispatchers.zipline) {
       codeUpdatesFlow(eventListenerFactory).collect {
-        codeSessionLoaded(it)
+        codeSessionLoaded(it, loadScope)
       }
     }
   }
 
-  private fun codeSessionLoaded(next: CodeSession<A>) {
+  /** [loadScope]: the code updates scope that loaded [next]. */
+  private fun codeSessionLoaded(next: CodeSession<A>, loadScope: CoroutineScope) {
     dispatchers.checkZipline()
 
     next.scope.launch(dispatchers.ui) {
-      // Clean up the previous session.
       val previous = state
-      previous.codeSession?.removeListener(codeSessionListener)
-      previous.codeSession?.stop()
 
-      // If the codeUpdatesScope is null, we're stopped. Discard the newly-loaded code.
-      val codeUpdatesScope = previous.codeUpdatesScope
-      if (codeUpdatesScope == null) {
+      // Its load is not the current one: we're stopped, or were stopped and started again since. Discard
+      // the newly-loaded code, and leave alone what the current load runs.
+      if (previous.codeUpdatesScope !== loadScope) {
         next.stop()
         return@launch
       }
 
+      // Clean up the previous session.
+      previous.codeSession?.let { codeSessionListener.forget(it) }
+      previous.codeSession?.stop()
+
       // Boot up the new code.
-      state = State.Running(codeUpdatesScope, next)
+      state = State.Running(loadScope, next)
       mutableZipline.value = (next as? ZiplineCodeSession)?.zipline
       next.addListener(codeSessionListener)
       next.start()
@@ -248,6 +270,7 @@ internal abstract class CodeHost<A : AppService>(
 
     class Crashed<A : AppService>(
       override val codeUpdatesScope: CoroutineScope,
+      val exception: Throwable?,
     ) : State<A>()
   }
 

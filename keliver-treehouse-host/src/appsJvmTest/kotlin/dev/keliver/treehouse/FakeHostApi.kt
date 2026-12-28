@@ -21,9 +21,10 @@ import kotlinx.coroutines.channels.Channel
 class FakeHostApi : HostApi {
   private val messagesChannel = Channel<String>(capacity = Int.MAX_VALUE)
 
-  override suspend fun httpCall(url: String, headers: Map<String, String>): String {
-    error("unexpected call")
-  }
+  /** Answers [httpCall]. */
+  var onHttpCall: () -> String = { error("unexpected call") }
+
+  override suspend fun httpCall(url: String, headers: Map<String, String>): String = onHttpCall()
 
   override fun log(message: String) {
     messagesChannel.trySend(message)

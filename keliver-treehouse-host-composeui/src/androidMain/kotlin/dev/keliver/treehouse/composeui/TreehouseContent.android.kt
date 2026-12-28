@@ -38,55 +38,92 @@ internal actual fun platformOnBackPressedDispatcher(): RedwoodOnBackPressedDispa
   return remember(delegate) { delegate.asKeliver { density.value } }
 }
 
-internal fun AndroidOnBackPressedDispatcher.asKeliver(density: () -> Float) = object : RedwoodOnBackPressedDispatcher {
+/** Its callbacks may be added, enabled and removed on any thread; androidx's dispatcher sees the main thread only ([changes]). */
+internal fun AndroidOnBackPressedDispatcher.asKeliver(
+  changes: MainThreadChanges = MainThreadChanges.android,
+  density: () -> Float,
+) = object : RedwoodOnBackPressedDispatcher {
   override fun addCallback(onBackPressedCallback: RedwoodOnBackPressedCallback): Cancellable {
-    val androidOnBackPressedCallback = onBackPressedCallback.toAndroid(this@asKeliver, density)
-    onBackPressedCallback.enabledChangedCallback = {
-      androidOnBackPressedCallback.isEnabled = onBackPressedCallback.isEnabled
+    val callback = AndroidCallback(onBackPressedCallback, this@asKeliver, changes, density)
+    onBackPressedCallback.enabledChangedCallback = { changes.run(callback::update) }
+    changes.run {
+      callback.update()
+      if (!callback.removed) this@asKeliver.addCallback(callback)
     }
-    this@asKeliver.addCallback(androidOnBackPressedCallback)
     return object : Cancellable {
       override fun cancel() {
         onBackPressedCallback.enabledChangedCallback = null
-        androidOnBackPressedCallback.remove()
+        callback.removed = true
+        changes.run {
+          callback.update()
+          callback.remove()
+        }
       }
     }
   }
 }
 
-private fun RedwoodOnBackPressedCallback.toAndroid(
-  dispatcher: AndroidOnBackPressedDispatcher,
-  density: () -> Float,
-): AndroidOnBackPressedCallback =
-  object : AndroidOnBackPressedCallback(this@toAndroid.isEnabled) {
-    /**
-     * From API 34 androidx picks a back's receiver when the gesture STARTS and never again (activity 1.10.1,
-     * `OnBackPressedDispatcher.onBackStarted` and `inProgressCallback`), so this can run after the guest had nothing left to pop, or
-     * after the [BackGate] closed. Then the back belongs to whoever is enabled now: androidx has forgotten the gesture by this
-     * call, and asking it again picks that one. Without this the person's back would do nothing.
-     */
-    override fun handleOnBackPressed() {
-      if (!isEnabled) {
-        this@toAndroid.handleOnBackCancelled()
-        dispatcher.onBackPressed()
-        return
-      }
-      this@toAndroid.handleOnBackPressed()
-    }
+/** What androidx's [dispatcher] holds for [guest]. Main thread, but for [removed]. */
+private class AndroidCallback(
+  private val guest: RedwoodOnBackPressedCallback,
+  private val dispatcher: AndroidOnBackPressedDispatcher,
+  private val changes: MainThreadChanges,
+  private val density: () -> Float,
+) : AndroidOnBackPressedCallback(false) {
+  /** True from the moment the guest took its callback back, on any thread: no back is its own any more. */
+  @Volatile
+  var removed = false
 
-    // From Android 14 (API 34), when the app has the system's predictive back on (docs/DEVICE_HOST.md, "Predictive back").
-    override fun handleOnBackStarted(backEvent: BackEventCompat) {
-      this@toAndroid.handleOnBackStarted(backEvent.toKeliver(density()))
-    }
+  /** The gesture going on is this callback's. */
+  private var following = false
 
-    override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-      this@toAndroid.handleOnBackProgressed(backEvent.toKeliver(density()))
-    }
+  /** androidx gave this callback a gesture before it knew of all changes: whose the back is, is asked at its end. */
+  private var misrouted = false
 
-    override fun handleOnBackCancelled() {
-      this@toAndroid.handleOnBackCancelled()
-    }
+  /** As the guest has it now. */
+  fun update() {
+    val enabled = !removed && guest.isEnabled
+    if (isEnabled != enabled) isEnabled = enabled
   }
+
+  /**
+   * From API 34 androidx picks a back's receiver when the gesture STARTS and never again (activity 1.10.1,
+   * `OnBackPressedDispatcher.onBackStarted` and `inProgressCallback`), so this can run after the guest had nothing left to pop, or
+   * after the [BackGate] closed. Then the back belongs to whoever is enabled now: androidx has forgotten the gesture by this
+   * call, and asking it again picks that one. Without this the person's back would do nothing.
+   *
+   * The same where changes still waited for the main thread when androidx chose: it is asked again with them made.
+   */
+  override fun handleOnBackPressed() {
+    val outdated = changes.runWaiting() && !following
+    update()
+    if (!isEnabled || outdated || misrouted) {
+      handleOnBackCancelled()
+      dispatcher.onBackPressed()
+      return
+    }
+    following = false
+    guest.handleOnBackPressed()
+  }
+
+  // From Android 14 (API 34), when the app has the system's predictive back on (docs/DEVICE_HOST.md, "Predictive back").
+  override fun handleOnBackStarted(backEvent: BackEventCompat) {
+    misrouted = changes.runWaiting()
+    following = !misrouted
+    if (following) guest.handleOnBackStarted(backEvent.toKeliver(density()))
+  }
+
+  override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+    if (following) guest.handleOnBackProgressed(backEvent.toKeliver(density()))
+  }
+
+  override fun handleOnBackCancelled() {
+    misrouted = false
+    if (!following) return
+    following = false
+    guest.handleOnBackCancelled()
+  }
+}
 
 /**
  * A back that is no touch comes in two forms: the navigation bar's button has no place (NaN, `BackEvent.getTouchX`) but may name an

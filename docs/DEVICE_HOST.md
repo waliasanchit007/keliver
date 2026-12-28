@@ -2133,7 +2133,17 @@ A guest gets one database, its own, and opens no other file. Both hosts (Android
 runs, a statement that is `ATTACH`, `DETACH` or `VACUUM` (`VACUUM INTO` too), and the pragmas `temp_store_directory`,
 `data_store_directory`, `lock_proxy_file`, `soft_heap_limit` and `hard_heap_limit`, and `writable_schema` (it opens SQLite's own table of
 the tables to plain writes: use `CREATE`, `ALTER` and `DROP`). A batch with such a statement runs none of its
-statements. The call fails with a message that begins with `HostSqlDriver refused:` and says what to do instead. Tables, columns and
+statements. The call fails in the guest with Zipline's `ZiplineException`. The first line of its message is the host's class name, then
+`HostSqlDriver refused:` and what to do instead; the host's stack frames follow. To tell a refusal from a database that failed, look for the text in that line,
+not at its start (in `jsMain`: Zipline has no wasm target):
+
+```kotlin
+catch (e: ZiplineException) {
+  val refused = "HostSqlDriver refused:" in e.message.orEmpty().lineSequence().first()
+}
+```
+
+`HostSqlDriver ended the statement:` (a limit below) and `HostStorage refused:` are found the same way. Tables, columns and
 texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
 The check is `GuestSql.kt`, the same file in both hosts.
 
