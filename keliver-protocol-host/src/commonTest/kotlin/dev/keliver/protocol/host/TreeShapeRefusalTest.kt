@@ -19,8 +19,11 @@ package dev.keliver.protocol.host
 
 import assertk.Assert
 import assertk.assertFailure
+import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isLessThan
+import assertk.assertions.isSameInstanceAs
 import assertk.assertions.message
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
@@ -37,6 +40,8 @@ import dev.keliver.widget.MutableListChildren
 import dev.keliver.widget.Widget
 import dev.keliver.widget.WidgetSystem
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 
@@ -45,9 +50,11 @@ import kotlinx.serialization.json.Json
  * refusals are (an ordinary exception, which ends that guest's session), before any recursion over the tree can overflow the stack.
  */
 class TreeShapeRefusalTest {
-  private val host = HostProtocolAdapter(
+  private val host = newHost()
+
+  private fun newHost(container: MutableListChildren<String> = MutableListChildren()) = HostProtocolAdapter(
     guestVersion = RedwoodVersion("0.5.0"),
-    container = MutableListChildren(),
+    container = container,
     protocol = BoxProtocol,
     widgetSystem = object : WidgetSystem<String> {
       override fun apply(value: String, element: Modifier.UnscopedElement) = Unit
@@ -118,6 +125,55 @@ class TreeShapeRefusalTest {
     changes += addToRoot(1)
     assertFailure { host.sendChanges(changes) }
       .isInstanceOf<IllegalArgumentException>().message().containing("deeper than $MAX_TREE_DEPTH")
+    host.close()
+  }
+
+  @Test fun aTooDeepChainUnderAReuseRootIsRefusedQuicklyWithAFilledPool() {
+    // A removed widget with the reuse modifier fills the pool, so the next batch goes through the reuse pass.
+    host.sendChanges(listOf(create(1), UiModifierChange(Id(1), reuse = true, Modifier), addToRoot(1)))
+    host.sendChanges(listOf(UiChildrenChange(Remove(Id.Root, ChildrenTag.Root, 0, detach = false))))
+
+    // A reuse root over a chain listed bottom-up: one round per level, each over the whole batch, and a recursive hash.
+    val deepest = 20_000
+    val changes = mutableListOf<UiChange>(create(100), UiModifierChange(Id(100), reuse = true, Modifier))
+    changes += create(100 + deepest)
+    for (id in 100 + deepest - 1 downTo 101) {
+      changes += create(id)
+      changes += add(id, id + 1)
+    }
+    changes += add(100, 101)
+    changes += addToRoot(100)
+
+    // The same batch on a host with an empty pool skips the reuse pass and is refused by the Add's own check: the pass may cost a
+    // few times that, not the 20,000 rounds over 40,000 changes it took before.
+    val baselineHost = newHost()
+    val baselineMark = TimeSource.Monotonic.markNow()
+    assertFailure { baselineHost.sendChanges(changes) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("deeper than $MAX_TREE_DEPTH")
+    val baseline = baselineMark.elapsedNow()
+    baselineHost.close()
+
+    val mark = TimeSource.Monotonic.markNow()
+    assertFailure { host.sendChanges(changes) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("deeper than $MAX_TREE_DEPTH")
+    assertThat(mark.elapsedNow()).isLessThan(baseline * 5 + 1.seconds)
+    host.close()
+  }
+
+  @Test fun aSubtreeShapedLikeAPooledOneStillTakesIt() {
+    val container = MutableListChildren<String>()
+    val host = newHost(container)
+    host.sendChanges(
+      listOf(create(1), UiModifierChange(Id(1), reuse = true, Modifier), create(2), add(1, 2), create(3), add(2, 3), addToRoot(1)),
+    )
+    val pooled = container.widgets.single()
+    host.sendChanges(listOf(UiChildrenChange(Remove(Id.Root, ChildrenTag.Root, 0, detach = false))))
+
+    // The same shape, its Adds listed bottom-up: the reuse pass collects it whole and takes the pooled widgets.
+    host.sendChanges(
+      listOf(create(10), UiModifierChange(Id(10), reuse = true, Modifier), create(11), create(12), add(11, 12), add(10, 11), addToRoot(10)),
+    )
+    assertThat(container.widgets.single()).isSameInstanceAs(pooled)
     host.close()
   }
 

@@ -88,6 +88,9 @@ const val EDITOR_DISPATCHER = "Generated.kt"
 /** Material's default for a text style ([Emitter.isLocalTextStyle]). */
 private const val LOCAL_TEXT_STYLE = "LocalTextStyle.current"
 
+/** In a renderer's local: where it stops drawing (`return` or `return@value`, filled in by the renderer's emitter). */
+private const val DRAW_NOTHING = "\$DRAW_NOTHING\$"
+
 /** The stub's own composer, for its values that may be from another place (`Color.atThisPlace(here)`, design §51). */
 private const val HERE = "  val here = androidx.compose.runtime.currentComposer\n"
 
@@ -1287,13 +1290,18 @@ class Emitter(
         body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
       }
       val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault && !frameRules.replaysEmpty(d.spec, it.param.name) }
+      // A required remote state of another class ends the drawing early: `return` in RenderIn, `return@value` in the lambda.
+      val drawsNothingEarly = w.called.any { drawsNothingOnAnotherClass(it, d) }
       if (scopeReceiver != null) {
         // Outside a parent's slot there is no scope: RenderIn draws nothing and reports once.
         body.append("  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }\n")
         body.append("  @Composable\n  override fun RenderIn(scope: Any?, incoming: Modifier) {\n")
+      } else if (drawsNothingEarly) {
+        body.append("  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->\n")
       } else {
         body.append("  override val value: @Composable (Modifier) -> Unit = { incoming ->\n")
       }
+      val drawNothing = if (scopeReceiver != null) "return" else "return@value"
       // The one read: every field below is read after it, in this scope.
       body.append("    version\n")
       if (required.isNotEmpty()) body.append("    if (${required.joinToString(" && ") { "p_${it.param.name} !== Unset" }}) {\n") else body.append("    run {\n")
@@ -1303,7 +1311,7 @@ class Emitter(
       if (animated.isNotEmpty()) body.append("      val animatedRefs = modifier.trailingAnimated()\n")
       val request = requestParam(w.params)?.param?.name
       for (c in w.called) {
-        var line = hostLocal(c, d, imports) ?: continue
+        var line = hostLocal(c, d, imports)?.replace(DRAW_NOTHING, drawNothing) ?: continue
         if (c in animated) {
           // The guest's animated reference (`animate*AsState`): the real one runs here (Gate B-e).
           val n = c.param.name
@@ -1964,6 +1972,16 @@ class Emitter(
     body.append("      if ($n == null) {\n").append(call.replace(argument, "")).append("      } else {\n").append(call).append("      }\n")
   }
 
+  /** Whether [c] is a required remote state: its local ends the drawing ([DRAW_NOTHING]) when the wire is of another class. */
+  private fun drawsNothingOnAnotherClass(c: Classified, d: DeclInfo): Boolean {
+    val t = c.param.type
+    return c.kind == ParamKind.VALUE &&
+      !frameRules.replaysEmpty(d.spec, c.param.name) &&
+      t.fq !in TypeMap.stateHolders &&
+      t.fq in TypeMap.remoteState &&
+      !t.nullable
+  }
+
   /** A widget renderer's local for one parameter: the decoded value, or Compose's default when not sent. */
   private fun hostLocal(c: Classified, d: DeclInfo, imports: MutableSet<String>): String? {
     val n = c.param.name
@@ -1998,7 +2016,10 @@ class Emitter(
       if (t.nullable) {
         return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} }"
       }
-      return "val $n = $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
+      // A wire of another state class (only a faulty guest sends one) gives null: reported once, and nothing drawn, instead of a
+      // cast that throws in composition and ends the app.
+      return "val $n = ($factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as? ${t.fq})" +
+        " ?: run { reportStateOfAnotherClass(\"${d.pkg}.${d.name}\", \"$n\"); $DRAW_NOTHING }"
     }
     // MS4-17d (§30): Compose's handlers, made for the actions the guest handles; each sends its action back. Not sent
     // (an old guest): Compose's default.

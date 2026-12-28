@@ -93,6 +93,15 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
   )
 }
 
+/**
+ * A widget whose required remote state ([parameter]) came as a wire of another state class: the host has no state of the class
+ * the widget takes, so nothing is drawn; reported once. Only a faulty guest sends it (its API gives each widget its own class).
+ */
+@RedwoodCodegenApi
+public fun reportStateOfAnotherClass(widget: String, parameter: String) {
+  reportMismatchOnce("$widget: the state given for '$parameter' is of another class; nothing drawn")
+}
+
 @RedwoodCodegenApi
 public fun reportRefusedModifier(modifier: String) {
   // Without Compose's own message, which quotes the number.

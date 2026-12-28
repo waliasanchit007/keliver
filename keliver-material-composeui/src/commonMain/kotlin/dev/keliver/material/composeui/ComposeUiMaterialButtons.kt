@@ -17,7 +17,6 @@ package dev.keliver.material.composeui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -92,7 +91,7 @@ internal class ComposeUiOutlinedButton(
           model = iconUrl,
           imageLoader = imageLoader,
           contentDescription = null,
-          modifier = Modifier.size(iconSizeDp.guestSize),
+          modifier = Modifier.guestSquare(iconSizeDp),
         )
         Spacer(Modifier.width(8.dp))
       }

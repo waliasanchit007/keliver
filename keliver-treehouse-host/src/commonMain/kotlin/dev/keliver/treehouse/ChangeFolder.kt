@@ -130,10 +130,28 @@ public class ChangeFolder(
         val parent = nodes[change.id.value] ?: return false
         val child = nodes[change.childId.value] ?: return false
         if (child === root || child.attached) return false
+        // A cycle, or a tree deeper than the host draws, is refused by the host's adapter too; here it makes the fold
+        // inconsistent before the walks below (which recurse) can meet it.
+        var depth = 0
+        var at: Node? = parent
+        while (at != null) {
+          if (at === child) return false
+          depth++
+          at = at.parent
+        }
+        if (depth + child.height > MAX_FOLD_TREE_DEPTH) return false
         val list = parent.children.getOrPut(change.tag.value) { mutableListOf() }
         if (change.index !in 0..list.size) return false
         list.add(change.index, child)
         child.attached = true
+        child.parent = parent
+        var raise: Node? = parent
+        var below = child.height
+        while (raise != null && raise.height < below + 1) {
+          raise.height = below + 1
+          below = raise.height
+          raise = raise.parent
+        }
       }
 
       is ChildrenChange.Move -> {
@@ -148,7 +166,8 @@ public class ChangeFolder(
       }
 
       is ChildrenChange.Remove -> {
-        val list = nodes[change.id.value]?.children?.get(change.tag.value) ?: return false
+        val parent = nodes[change.id.value] ?: return false
+        val list = parent.children[change.tag.value] ?: return false
 
         @Suppress("DEPRECATION") // Old guests send counts above one.
         val count = change.count
@@ -157,8 +176,10 @@ public class ChangeFolder(
         list.subList(change.index, change.index + count).clear()
         for (node in removed) {
           node.attached = false
+          node.parent = null
           if (!change.detach) forget(node)
         }
+        lowerHeights(parent)
       }
     }
     return true
@@ -184,9 +205,25 @@ public class ChangeFolder(
 
   /** A node removed without `detach` is gone, with everything under it. */
   private fun forget(node: Node) {
-    nodes.remove(node.id.value)
-    for (list in node.children.values) {
-      for (child in list) forget(child)
+    // An explicit stack: what a guest sent must not decide how deep this thread's stack goes.
+    val stack = ArrayDeque<Node>()
+    stack.addLast(node)
+    while (stack.isNotEmpty()) {
+      val next = stack.removeLast()
+      nodes.remove(next.id.value)
+      for (list in next.children.values) stack.addAll(list)
+    }
+  }
+
+  /** After children left [from]: its height and its ancestors' again, from the children each holds now. */
+  private fun lowerHeights(from: Node) {
+    var at: Node? = from
+    while (at != null) {
+      var tallest = 0
+      for (list in at.children.values) for (child in list) if (child.height > tallest) tallest = child.height
+      if (tallest + 1 == at.height) return
+      at.height = tallest + 1
+      at = at.parent
     }
   }
 
@@ -405,6 +442,11 @@ public class ChangeFolder(
     override val widgetTag: WidgetTag,
     var attached: Boolean,
   ) : FoldNode {
+    /** The node this one is a child of; null for the root and a node no Add has placed. */
+    var parent: Node? = null
+
+    /** The most nodes on a path from this one down, itself included. */
+    var height: Int = 1
     val properties = mutableMapOf<Int, JsonElement>()
     var modifier: List<ModifierElement> = emptyList()
     val children = mutableMapOf<Int, MutableList<Node>>()
@@ -418,6 +460,12 @@ public class ChangeFolder(
     override fun children(tag: Int): List<FoldNode> = children[tag].orEmpty()
   }
 }
+
+/**
+ * The deepest tree the fold follows, the root included: the host adapter's `MAX_TREE_DEPTH` (keliver-protocol-host, internal
+ * there). Deeper, the adapter refuses the batch and ends the guest's session; the fold marks itself inconsistent.
+ */
+private const val MAX_FOLD_TREE_DEPTH = 512
 
 /** The host adapter's widget-reuse modifier; a recycling hint, not part of the drawn tree. */
 private const val REUSE_MODIFIER_TAG = -4_543_827

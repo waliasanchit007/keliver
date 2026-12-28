@@ -1,0 +1,75 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(KeliverFrameFoldApi::class)
+
+package dev.keliver.treehouse
+
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
+import dev.keliver.protocol.Change
+import dev.keliver.protocol.ChildrenChange
+import dev.keliver.protocol.ChildrenTag
+import dev.keliver.protocol.Id
+import kotlin.test.Test
+
+/**
+ * The fold sees a batch before the host's adapter does (the frame tap), and walks its own tree recursively. A faulty guest's
+ * cycle or very deep tree makes it inconsistent instead (it then blocks, as for any batch it cannot follow), and a removal
+ * never recurses.
+ */
+class ChangeFolderTreeShapeTest {
+  private val folder = testFolder(TestSchema.rules, HiddenEntryPolicy.NothingHidden)
+
+  @Test fun aVeryDeepChainIsNotFollowedAndItsRemovalDoesNotRecurse() {
+    val deepest = 100_000
+    val changes = mutableListOf<Change>(create(deepest, TestSchema.BOX))
+    for (id in deepest - 1 downTo 1) {
+      changes += create(id, TestSchema.BOX)
+      changes += add(id, 1, id + 1, 0)
+    }
+    changes += addRoot(1)
+    changes += ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false)
+    folder.apply(changes)
+    assertThat(folder.isInconsistent).isTrue()
+    assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("inconsistent")
+    folder.marks()
+  }
+
+  @Test fun aNodeAddedUnderItsOwnChildIsACycleAndNotFollowed() {
+    folder.apply(listOf(create(1, TestSchema.BOX), create(2, TestSchema.BOX), add(1, 1, 2, 0), add(2, 1, 1, 0), addRoot(2)))
+    assertThat(folder.isInconsistent).isTrue()
+    folder.marks()
+  }
+
+  @Test fun aTreeAtTheLimitIsFollowedAndARemovalMakesRoomAgain() {
+    // The root is one of the limit's 512 nodes.
+    val deepest = 511
+    val changes = mutableListOf<Change>(create(1, TestSchema.BOX), addRoot(1))
+    for (id in 2..deepest) {
+      changes += create(id, TestSchema.BOX)
+      changes += add(id - 1, 1, id, 0)
+    }
+    folder.apply(changes)
+    assertThat(folder.isInconsistent).isFalse()
+    folder.apply(listOf(ChildrenChange.Remove(Id(deepest - 1), ChildrenTag(1), 0, detach = false)))
+    folder.apply(listOf(create(10_000, TestSchema.BOX), add(deepest - 1, 1, 10_000, 0)))
+    assertThat(folder.isInconsistent).isFalse()
+    folder.apply(listOf(create(10_001, TestSchema.BOX), add(10_000, 1, 10_001, 0)))
+    assertThat(folder.isInconsistent).isTrue()
+  }
+}

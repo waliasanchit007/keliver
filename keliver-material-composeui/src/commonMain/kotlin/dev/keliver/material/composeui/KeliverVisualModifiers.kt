@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -102,8 +100,8 @@ public fun Modifier.applyKeliverVisuals(keliver: RedwoodModifier): Modifier {
       )
       is Size -> {
         var s = m
-        if (element.widthDp > 0) s = s.width(element.widthDp.guestSize)
-        if (element.heightDp > 0) s = s.height(element.heightDp.guestSize)
+        if (element.widthDp > 0) s = s.guestWidth(element.widthDp)
+        if (element.heightDp > 0) s = s.guestHeight(element.heightDp)
         s
       }
       is FillWidth -> m.fillMaxWidth()

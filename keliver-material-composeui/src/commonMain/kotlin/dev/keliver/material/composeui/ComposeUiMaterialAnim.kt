@@ -29,8 +29,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,8 +65,8 @@ internal class ComposeUiShimmer : Shimmer<@Composable (Modifier) -> Unit> {
       end = Offset(x + 400f, 0f),
     )
     var m = incoming
-    m = if (widthDp > 0) m.width(widthDp.guestSize) else m.fillMaxWidth()
-    m = m.height(heightDp.guestSize).clip(RoundedCornerShape(cornerRadiusDp.guestDistance)).background(brush)
+    m = if (widthDp > 0) m.guestWidth(widthDp) else m.fillMaxWidth()
+    m = m.guestHeight(heightDp).clip(RoundedCornerShape(cornerRadiusDp.guestDistance)).background(brush)
     Box(modifier = m)
   }
   override fun widthDp(widthDp: Int) {

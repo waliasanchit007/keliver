@@ -36,6 +36,7 @@ import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -462,7 +463,16 @@ private class ViewContentCodeBinding<A : AppService>(
     while (true) {
       val batch = changesAwaitingInitView.removeFirstOrNull() ?: break
       hasChanges = true
-      receiveChangesOnUiDispatcher(batch)
+      try {
+        receiveChangesOnUiDispatcher(batch)
+      } catch (e: Exception) {
+        // A batch the adapter refuses (a faulty guest's tree) ends this guest's session, as it does when it arrives with a
+        // view bound: through the session's handler, never out of bind() into the app.
+        changesAwaitingInitView.clear()
+        val context = bindingScope.coroutineContext
+        context[CoroutineExceptionHandler]?.handleException(context, e) ?: throw e
+        break
+      }
     }
 
     if (mustUpdateView && !hasChanges) {

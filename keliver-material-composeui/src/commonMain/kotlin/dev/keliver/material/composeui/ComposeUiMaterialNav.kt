@@ -84,7 +84,7 @@ internal class ComposeUiTabRow : TabRow<@Composable (Modifier) -> Unit> {
   override val tabs: Widget.Children<@Composable (Modifier) -> Unit> = ComposeWidgetChildren()
   override var modifier: RedwoodModifier = RedwoodModifier
   override val value: @Composable (Modifier) -> Unit = { m ->
-    M3TabRow(selectedTabIndex = selectedIndex, modifier = m) {
+    M3TabRow(selectedTabIndex = selectedIndex.guestIndexAmong((tabs as ComposeWidgetChildren).widgets.size), modifier = m) {
       (tabs as ComposeWidgetChildren).Render()
     }
   }

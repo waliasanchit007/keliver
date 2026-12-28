@@ -17,7 +17,6 @@ package dev.keliver.material.composeui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon as M3Icon
 import androidx.compose.material3.ListItem as M3ListItem
 import androidx.compose.material3.LocalContentColor
@@ -44,7 +43,7 @@ internal class ComposeUiIcon : Icon<@Composable (Modifier) -> Unit> {
       imageVector = iconOrPlaceholder(name),
       contentDescription = contentDescription.ifEmpty { name },
       tint = if (tintArgb == 0) LocalContentColor.current else Color(tintArgb),
-      modifier = m.size(sizeDp.guestSize),
+      modifier = m.guestSquare(sizeDp),
     )
   }
   override fun name(name: String) {

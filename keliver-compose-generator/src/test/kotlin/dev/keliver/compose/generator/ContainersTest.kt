@@ -121,7 +121,7 @@ class ContainersTest {
   @Test fun everyWidgetThatTakesAStateAsksTheCreatorThatSharesIt() {
     val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
     assertTrue("androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(" in host)
-    fun takers(creator: String) = Regex("""= GeneratedRemoteObjects\.$creator\(p_\w+ as""").findAll(host).count()
+    fun takers(creator: String) = Regex("""= \(?GeneratedRemoteObjects\.$creator\(p_\w+ as""").findAll(host).count()
     assertEquals(2, takers("hostPullToRefreshState"), "the box and its indicator")
     assertEquals(4, takers("hostDrawerState"), "two drawers and two sheets")
     // A rule of the creators, not of some pairs: every creator of every group goes through the shared state.

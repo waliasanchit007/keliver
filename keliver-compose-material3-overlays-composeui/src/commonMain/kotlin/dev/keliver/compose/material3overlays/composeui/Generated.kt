@@ -82,11 +82,11 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
   private var p_windowBack: (() -> Unit)? = null
   override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     run {
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
-      val sheetState = GeneratedRemoteObjects.hostSheetState(p_sheetState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_sheetStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.SheetState
+      val sheetState = (GeneratedRemoteObjects.hostSheetState(p_sheetState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_sheetStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as? androidx.compose.material3.SheetState) ?: run { reportStateOfAnotherClass("androidx.compose.material3.ModalBottomSheet", "sheetState"); return@value }
       val sheetMaxWidth = (p_sheetMaxWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomSheetDefaults.SheetMaxWidth
       val sheetGesturesEnabled = (p_sheetGesturesEnabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: BottomSheetDefaults.ExpandedShape
@@ -602,11 +602,11 @@ internal class ComposeUiGenTooltipBox1 : GenTooltipBox1<@Composable (Modifier) -
   override fun hasAction(hasAction: kotlin.Boolean) { if (p_hasAction != hasAction) { p_hasAction = hasAction; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_positionProvider !== Unset && p_state !== Unset) {
       val positionProvider = (p_positionProvider as dev.keliver.compose.ui.window.PopupPositionProvider).toCompose()
-      val state = GeneratedRemoteObjects.hostTooltipState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TooltipState
+      val state = (GeneratedRemoteObjects.hostTooltipState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as? androidx.compose.material3.TooltipState) ?: run { reportStateOfAnotherClass("androidx.compose.material3.TooltipBox", "state"); return@value }
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?)
       val focusable = (p_focusable as kotlin.Boolean?) ?: false
       val enableUserInput = (p_enableUserInput as kotlin.Boolean?) ?: true

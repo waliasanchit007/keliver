@@ -674,7 +674,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     host.append("    else -> null\n  }\n\n")
     host.append("  // One creator per state class (type-directed, SIZE_OPTIONS step 2): a renderer whose parameter has a static class\n")
     host.append("  // calls that class's creator, so an app links only the state classes its widgets can take. A wire of another class\n")
-    host.append("  // gives null here, which the renderer's cast refuses, as `host`'s answer of another class did.\n")
+    host.append("  // gives null here: the renderer reports it once and draws nothing (`reportStateOfAnotherClass`).\n")
     registry.forEach { host.append(it) }
     host.append("}\n")
     val hostFiles = if (specs.isEmpty()) emptyMap() else mapOf(hostPkg.replace('.', '/') + "/GeneratedRemote.kt" to host.toString())

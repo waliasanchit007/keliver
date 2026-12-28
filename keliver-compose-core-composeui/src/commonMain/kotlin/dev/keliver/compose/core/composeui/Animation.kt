@@ -136,10 +136,15 @@ internal inline fun <reified T> threshold(json: JsonElement): T? = when (T::clas
 }
 
 /**
- * The curve of a guest's easing. Compose's curve throws while it runs (a frame later, out of reach of [composeSpec]'s catch) when
- * an x is outside 0..1 or a point is not finite, and gives NaN for a huge y, which throws where a value is rounded. Only a faulty
- * guest sends such a point: x is kept in 0..1 and y within [EASING_Y_LIMIT], reported once, and a curve with a point that is not
- * finite (or fewer than four) is linear.
+ * The curve of a guest's easing, as Compose's own `CubicBezierEasing` takes it: every finite x passes unchanged (an honest
+ * `CubicBezierEasing(-0.2f, 0f, 1.2f, 1f)` animates as in Compose).
+ *
+ * What a faulty guest can send, measured over Compose 1.12's curve (`RawWireValuesTest`): a NaN throws when the curve is made; an
+ * infinite x makes every frame throw; a finite x far outside 0..1 can make Compose's root search find no solution at some fractions
+ * (both x at 100, at 0.0001; both near -9.7, at 0.999), which throws while the curve runs, a frame later and out of reach of
+ * [composeSpec]'s catch. So a point that is not finite (or fewer than four) gives a linear curve, and a frame that Compose cannot
+ * evaluate is linear at that frame ([GuardedEasing]); both reported once. A huge y gives a huge value (an animated size of 1e37
+ * overflows layout), so y is kept within [EASING_Y_LIMIT].
  */
 internal fun easingOf(e: List<Float>?): Easing {
   if (e == null) return LinearEasing
@@ -148,15 +153,26 @@ internal fun easingOf(e: List<Float>?): Easing {
     return LinearEasing
   }
   val (x1, y1, x2, y2) = e
-  if (x1 !in 0f..1f || x2 !in 0f..1f || y1 !in -EASING_Y_LIMIT..EASING_Y_LIMIT || y2 !in -EASING_Y_LIMIT..EASING_Y_LIMIT) {
+  if (y1 !in -EASING_Y_LIMIT..EASING_Y_LIMIT || y2 !in -EASING_Y_LIMIT..EASING_Y_LIMIT) {
     reportMismatchOnce("an easing curve with a point out of range; it is kept in range")
   }
-  return CubicBezierEasing(
-    x1.coerceIn(0f, 1f),
-    y1.coerceIn(-EASING_Y_LIMIT, EASING_Y_LIMIT),
-    x2.coerceIn(0f, 1f),
-    y2.coerceIn(-EASING_Y_LIMIT, EASING_Y_LIMIT),
-  )
+  val curve = CubicBezierEasing(x1, y1.coerceIn(-EASING_Y_LIMIT, EASING_Y_LIMIT), x2, y2.coerceIn(-EASING_Y_LIMIT, EASING_Y_LIMIT))
+  // Inside 0..1 Compose's search always finds its root: the curve as Compose has it, nothing in between.
+  return if (x1 in 0f..1f && x2 in 0f..1f) curve else GuardedEasing(curve)
+}
+
+/** [curve] at each fraction; linear at a fraction where Compose finds no solution (it throws), reported once. */
+internal class GuardedEasing(private val curve: CubicBezierEasing) : Easing {
+  override fun transform(fraction: Float): Float = try {
+    curve.transform(fraction)
+  } catch (e: IllegalArgumentException) {
+    reportMismatchOnce("an easing curve Compose cannot evaluate at some fractions; linear there")
+    fraction
+  }
+
+  override fun equals(other: Any?): Boolean = other is GuardedEasing && other.curve == curve
+
+  override fun hashCode(): Int = curve.hashCode()
 }
 
 /** Far beyond any real curve's overshoot (CSS's own examples stay within a few units), and far from where a Float overflows. */

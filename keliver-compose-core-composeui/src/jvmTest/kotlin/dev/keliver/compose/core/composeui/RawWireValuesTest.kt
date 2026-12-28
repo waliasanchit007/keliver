@@ -124,6 +124,34 @@ class RawWireValuesTest {
     assertFails { JsonPrimitive("x").int }
   }
 
+  @Test fun anHonestXOutsideZeroToOneAnimatesAsInCompose() = quietly {
+    for (points in listOf(listOf(-0.2f, 0f, 1.2f, 1f), listOf(1.5f, 0.2f, -0.5f, 0.8f), listOf(-3f, 0f, 4f, 1f))) {
+      val ours = easingOf(points)
+      val compose = androidx.compose.animation.core.CubicBezierEasing(points[0], points[1], points[2], points[3])
+      for (i in 0..1_000) assertEquals(compose.transform(i / 1_000f), ours.transform(i / 1_000f), "$points at ${i / 1_000f}")
+    }
+  }
+
+  /** Compose 1.12 throws "has no solution" at some fractions for these (measured); each such frame is linear, the rest as Compose. */
+  @Test fun aCurveComposeCannotEvaluateEverywhereIsComposesWhereItCan() = quietly {
+    for (points in listOf(listOf(100f, 0f, 100f, 1f), listOf(-9.75f, 0f, -9.5f, 1f), listOf(1e38f, 0f, 1e38f, 1f))) {
+      val ours = easingOf(points)
+      val compose = androidx.compose.animation.core.CubicBezierEasing(points[0], points[1], points[2], points[3])
+      var composeThrew = 0
+      for (i in 1..9_999) {
+        val fraction = i / 10_000f
+        val expected = try {
+          compose.transform(fraction)
+        } catch (e: IllegalArgumentException) {
+          composeThrew++
+          fraction
+        }
+        assertEquals(expected, ours.transform(fraction), "$points at $fraction")
+      }
+      assertTrue(composeThrew > 0, "$points: Compose evaluates it everywhere now; the case no longer shows the guard")
+    }
+  }
+
   @Test fun aHugeKeyboardRequestCountEndsItsFrameAtOnce() = quietly {
     var runs = 0L
     runComposeUiTest {

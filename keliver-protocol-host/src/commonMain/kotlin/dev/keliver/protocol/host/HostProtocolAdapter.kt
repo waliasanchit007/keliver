@@ -15,6 +15,7 @@
  */
 package dev.keliver.protocol.host
 
+import androidx.collection.MutableIntList
 import androidx.collection.MutableIntObjectMap
 import androidx.collection.mutableIntObjectMapOf
 import androidx.collection.mutableIntSetOf
@@ -373,11 +374,8 @@ public class HostProtocolAdapter<W : Any>(
     // Return early if there's no widgets to attempt to reuse for this set of changes.
     if (idToNode.isEmpty()) return changes
 
-    // Collect node information in rounds, eventually terminating when we loop through all of the
-    // changes without encountering an 'Add' change that we hadn't seen in a prior round.
-    while (putNodesForChildrenOfNodes(idToNode, changes)) {
-      // Keep going.
-    }
+    // Collect the subtree under each reuse root.
+    putReuseSubtrees(idToNode, changes)
 
     // We know the shape of each subtree. Process the Create and ChildrenChange objects.
     populateCreateIndexAndEligibleForReuse(idToNode, changes)
@@ -421,34 +419,45 @@ public class HostProtocolAdapter<W : Any>(
   }
 
   /**
-   * Populate [idToNode] with the immediate children of the elements of [idToNode]. Call this
-   * function in rounds until the entire tree is constructed.
+   * Populates [idToNode] with the descendants of its reuse roots, each parent's children in the order of their `Add`s.
    *
-   * Returns true if new child nodes were found and added.
+   * One pass indexes the batch's `Add`s by parent, and one walk with an explicit stack visits each node and each `Add` once: time
+   * linear in the batch. (It searched the whole batch once per level before, quadratic in a long chain.) The walks over a reuse
+   * tree that follow (hash, compare, assign) recurse, so a node deeper than [MAX_TREE_DEPTH] is refused here, before any of them.
    */
-  private fun putNodesForChildrenOfNodes(
+  private fun putReuseSubtrees(
     idToNode: MutableIntObjectMap<ReuseNode<W>>,
     uiChanges: List<UiChange>,
-  ): Boolean {
-    var nodesAddedToMap = false
+  ) {
+    val addsByParent = mutableIntObjectMapOf<MutableIntList>()
     for ((index, uiChange) in uiChanges.withIndex()) {
-      val change = (uiChange as? UiChildrenChange)?.change as? Add?
-      if (change == null) continue
-      val parent = idToNode[change.id.value] ?: continue // Parent isn't reused.
-      if (change.childId.value in idToNode) continue // Child already created.
-
-      val child = ReuseNode<W>(
-        widgetId = change.childId,
-        childrenTag = change.tag,
-        indexInParent = change.index,
-        changeIndexForAdd = index,
-      )
-      idToNode[change.childId.value] = child
-      parent.children += child
-      nodesAddedToMap = true
+      val change = (uiChange as? UiChildrenChange)?.change as? Add ?: continue
+      addsByParent.getOrPut(change.id.value) { MutableIntList() }.add(index)
     }
 
-    return nodesAddedToMap
+    val stack = ArrayDeque<ReuseNode<W>>()
+    idToNode.forEachValue { stack.addLast(it) }
+    while (stack.isNotEmpty()) {
+      val parent = stack.removeLast()
+      val adds = addsByParent[parent.widgetId.value] ?: continue // No children in this batch.
+      adds.forEach { index ->
+        val change = (uiChanges[index] as UiChildrenChange).change as Add
+        if (change.childId.value in idToNode) return@forEach // Child already collected.
+        require(parent.depth < MAX_TREE_DEPTH) {
+          "Add attempted to nest widgets deeper than $MAX_TREE_DEPTH (widget ${change.childId.value} into ${change.id.value})"
+        }
+        val child = ReuseNode<W>(
+          widgetId = change.childId,
+          childrenTag = change.tag,
+          indexInParent = change.index,
+          changeIndexForAdd = index,
+          depth = parent.depth + 1,
+        )
+        idToNode[change.childId.value] = child
+        parent.children += child
+        stack.addLast(child)
+      }
+    }
   }
 
   /** Returns true if any nodes were added to the map. */
@@ -487,6 +496,8 @@ public class HostProtocolAdapter<W : Any>(
      * is the root of the reuse subtree.
      */
     var changeIndexForAdd: Int = -1,
+    /** The nodes from the reuse root down to this one; the root is 1. */
+    val depth: Int = 1,
   ) {
     /** Another index in the changes list to clear if the reuse is performed. */
     var changeIndexForCreate: Int = -1
