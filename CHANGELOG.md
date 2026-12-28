@@ -1404,6 +1404,8 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   error message. A report names the argument, the kind of error and the host's own limit; a name from the bundle is shown only
   when it is written as a name in code is, else as `(not a name)`. A host tells at most 256 different
   reports in all, then says once that it tells no more.
+- **Zipline fork 1.28.0-keliver.3: a guest's `FinalizationRegistry` callback runs at a safe point,** when the host's call
+  returns or after `gc()`, not while the engine is freeing a value.
 - CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
   (released wire strings are read back by the host's own readers) and #640 (the nightly runs).
 
