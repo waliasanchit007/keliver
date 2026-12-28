@@ -1404,6 +1404,8 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   error message. A report names the argument, the kind of error and the host's own limit; a name from the bundle is shown only
   when it is written as a name in code is, else as `(not a name)`. A host tells at most 256 different
   reports in all, then says once that it tells no more.
+- **Zipline fork 1.28.0-keliver.3: a guest's `FinalizationRegistry` callback runs at a safe point,** when the host's call
+  returns or after `gc()`, not while the engine is freeing a value.
 - **A guest's images can be kept to a list of origins.** `KeliverImage.guestImageLoader(…, allowedImageOrigins = setOf("https://images.example.com"))`:
   an `http(s)` image address outside the list is refused before any connection, and so is a redirect out of it (the loader
   then follows redirects itself, at most 5, and checks each address first). Without the list nothing changes. Images are outside

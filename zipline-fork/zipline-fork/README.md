@@ -16,10 +16,10 @@ regresses. The trade-off: with `--strip-all` at link time no unstripped `libquic
 an engine crash cannot be symbolized from the AAR. Recovery: rebuild at the tag without the flag
 and symbolize by address (lld puts the non-allocated sections last, so code addresses do not
 change; the build-id differs).
-**Prepared, not published:** `1.28.0-keliver.3` (`RELEASE_VERSION` in `apply.sh`), a hardening
-release: memory that the JNI layer kept, exceptions on Kotlin/Native, limits on array results,
-the engine fixes up to 2026-12-27, and the Android library's build protections, now checked ("What
-`.3` changes", below). Keliver stays on `.2` until it is published.
+**Published 2026-12-28:** `dev.keliver.zipline:*:1.28.0-keliver.3` (run 52286901437, tag `zipline-fork-v1.28.0-keliver.3`), a
+hardening release: `FinalizationRegistry` callbacks run at a safe point, memory that the JNI layer kept, exceptions on
+Kotlin/Native, limits on array results, the engine fixes up to 2026-12-27, and the Android library's build protections, now
+checked ("What `.3` changes", below). Keliver uses it.
 Patch count unchanged (2).
 
 ## Licences
@@ -201,6 +201,12 @@ one Android app share the path, which Android's packaging would refuse) and `MET
 - **`finalization-registry.c`:** allocation and context are checked, a callback's result is freed
   and its exception dropped, and a callback that ran is forgotten. No callback runs while the engine
   is being closed. On iOS too, `QuickJs.create()` fails if the registry cannot be installed.
+  Callbacks are queued when their object is freed and run at a safe point: when the host's call
+  (evaluate, compile, an inbound call or disconnect) returns, and after `gc()`; never in the
+  middle of freeing something. `JS_RunGC` does not start a collection inside another
+  (BACKPORTS.md, "Finalization callbacks at a safe point"). A callback that the `interruptHandler`
+  stops ends that run; the others run at the next safe point. Callbacks waiting to run count
+  against the memory limit.
 - **The `interruptHandler` ends a call.** Once it says stop, the guest cannot catch that, also when
   a finalization callback runs or an iterator is closed on the way out, and the handler is asked
   again at the next opportunity, so guest code around it is stopped too. More native loops ask it
@@ -233,6 +239,9 @@ one Android app share the path, which Android's packaging would refuse) and `MET
   load goes on to the network. A stored manifest that is not JSON is reported the same way (and to
   `LoaderEventListener.cacheStorageFailed`, as before), and no longer turns the cache off. An
   exception of the host's `FreshnessChecker` is a failed load too.
+- **`ZiplineCache`:** a failed write of when a file was last used (a full disk, say) no longer turns
+  the cache off; the file is still read. When two loads store the same file at once, the one that
+  comes second counts it as stored instead of failing (`ZiplineCacheTest`).
 - **`EventListener.guestLog`** gets what the guest prints. Its default writes to the platform's log,
   as before; a host that overrides it can drop or redirect the output. If it throws, the guest's
   print fails with that exception and `callEnd` gets the failed result, on every host.
@@ -327,6 +336,10 @@ run's SHA1SUMS manifest (sha1): every one matched.
 **Published 2026-11-29:** `dev.keliver.zipline:<upstream name>:1.28.0-keliver.2` (run 46167539682, tag
 `zipline-fork-v1.28.0-keliver.2` at `ed7b8f6c6`). The maintainer checked all 622 files on Maven Central
 against the run's sha1 manifest. The only change from `.1` is `libquickjs.so` without debug information.
+
+**Published 2026-12-28:** `dev.keliver.zipline:<upstream name>:1.28.0-keliver.3` (run 52286901437, tag
+`zipline-fork-v1.28.0-keliver.3` at `a48268dcc`). All 622 files on Maven Central were compared with the run's sha1 manifest: every
+one matched.
 
 The owner's decisions (2026-11-22): group
 `dev.keliver.zipline`, upstream's artifact names, version `1.28.0-keliver.1`, and one engine,
@@ -428,7 +441,7 @@ no emulator).
 **Publishing** (the owner's decision, 2026-11-22: review mode for the first release; this is the
 third release line, beside the libraries and the tools bundle, CLAUDE.md "Releases"):
 
-1. Tag the commit on `main`: `zipline-fork-v<RELEASE_VERSION>` (`zipline-fork-v1.28.0-keliver.3` for the next release;
+1. Tag the commit on `main`: `zipline-fork-v<RELEASE_VERSION>` (`zipline-fork-v1.28.0-keliver.4` for the next release;
    it matches neither `v*` nor `portal-tools-v*`, so no other workflow fires).
 2. Dispatch `zipline-fork.yml` from `main` with that tag, `publish` ticked and the version typed
    out. The `guard` job refuses a run not from `main`, a tag that is not
@@ -483,7 +496,7 @@ third release line, beside the libraries and the tools bundle, CLAUDE.md "Releas
    - `zipline/<v>/zipline-<v>.module` (the multiplatform module's metadata and capabilities)
 
    Then press **Publish**, or **Drop** to abandon it. Maven Central has no undo; a fix after that
-   is `1.28.0-keliver.4` (`.3` is the release these steps publish).
+   is a new version (`1.28.0-keliver.4` after `.3`).
 
 ### What the upload relies on
 

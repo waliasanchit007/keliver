@@ -2416,20 +2416,46 @@ index 7209ef2..ba54c0d 100644
 +
 +internal actual val ecdsaP256KnownFailures = setOf<String>()
 diff --git a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineCache.kt b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineCache.kt
-index 710a51a..a93fd29 100644
+index 710a51a..fc9a0a5 100644
 --- a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineCache.kt
 +++ b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineCache.kt
-@@ -12,6 +12,9 @@
+@@ -12,6 +12,10 @@
   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   * See the License for the specific language governing permissions and
   * limitations under the License.
 + *
 + * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (a stored manifest that can't be
-+ * used is deleted).
++ * used is deleted; a failed last-used write doesn't turn the cache off; a file another load already
++ * stored counts as stored).
   */
  package app.cash.zipline.loader
  
-@@ -219,8 +222,15 @@ class ZiplineCache private constructor(
+@@ -184,13 +188,17 @@ class ZiplineCache private constructor(
+   ): ByteString? {
+     if (metadata.file_state != FileState.READY) return null
+ 
+-    // Update the used at timestamp.
+-    database.filesQueries.update(
+-      id = metadata.id,
+-      file_state = metadata.file_state,
+-      size_bytes = metadata.size_bytes,
+-      last_used_at_epoch_ms = nowEpochMs,
+-    )
++    // Update the used at timestamp. It only orders pruning: when it can't be written (a full disk,
++    // say), the file is still read and the cache stays in use.
++    try {
++      database.filesQueries.update(
++        id = metadata.id,
++        file_state = metadata.file_state,
++        size_bytes = metadata.size_bytes,
++        last_used_at_epoch_ms = nowEpochMs,
++      )
++    } catch (_: Exception) {
++    }
+     val path = path(metadata)
+     val result = try {
+       fileSystem.read(path) {
+@@ -219,8 +227,15 @@ class ZiplineCache private constructor(
      database.pinsQueries.delete_pin(applicationName, fileId)
    }
  
@@ -2447,7 +2473,7 @@ index 710a51a..a93fd29 100644
      if (hasWriteFailures || closed) return null // This cache is broken.
  
      try {
-@@ -228,7 +238,14 @@ class ZiplineCache private constructor(
+@@ -228,7 +243,14 @@ class ZiplineCache private constructor(
          .selectPinnedManifest(applicationName)
          .executeAsOneOrNull() ?: return null
        val manifestBytes = read(manifestFile, nowEpochMs) ?: return null
@@ -2463,7 +2489,7 @@ index 710a51a..a93fd29 100644
      } catch (e: Exception) {
        hasWriteFailures = true // Mark this cache as broken.
        loaderEventListener.cacheStorageFailed(applicationName, e)
-@@ -236,6 +253,30 @@ class ZiplineCache private constructor(
+@@ -236,6 +258,30 @@ class ZiplineCache private constructor(
      }
    }
  
@@ -2494,6 +2520,39 @@ index 710a51a..a93fd29 100644
    /** Pins manifest and unpins all other files and manifests */
    internal fun pinManifest(
      applicationName: String,
+@@ -344,15 +390,24 @@ class ZiplineCache private constructor(
+       null
+     }
+ 
++    // A load that ran at the same time has stored this file, or is storing it: that counts as stored.
++    if (getOrNull(sha256) != null) return null
++
+     // Go from absent to DIRTY.
+-    database.filesQueries.insert(
+-      sha256_hex = sha256.hex(),
+-      manifest_for_application_name = manifestForApplicationName,
+-      file_state = FileState.DIRTY,
+-      size_bytes = 0L,
+-      last_used_at_epoch_ms = nowEpochMs,
+-      fresh_at_epoch_ms = freshAtEpochMs,
+-    )
++    try {
++      database.filesQueries.insert(
++        sha256_hex = sha256.hex(),
++        manifest_for_application_name = manifestForApplicationName,
++        file_state = FileState.DIRTY,
++        size_bytes = 0L,
++        last_used_at_epoch_ms = nowEpochMs,
++        fresh_at_epoch_ms = freshAtEpochMs,
++      )
++    } catch (e: Exception) {
++      // Another thread inserted it in between.
++      if (getOrNull(sha256) != null) return null
++      throw e
++    }
+     val metadata = getOrNull(sha256)!!
+ 
+     // Optimistically pin file, if the load fails it will be unpinned.
 diff --git a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineLoader.kt b/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineLoader.kt
 index bca2e37..581c075 100644
 --- a/zipline-loader/src/commonMain/kotlin/app/cash/zipline/loader/ZiplineLoader.kt
@@ -3226,6 +3285,126 @@ index 9491714..cdd491f 100644
        }
      }
      assertEquals(0, unexpectedErrors.toLong())
+diff --git a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/internal/cache/ZiplineCacheTest.kt b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/internal/cache/ZiplineCacheTest.kt
+index 0879e59..05ed27a 100644
+--- a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/internal/cache/ZiplineCacheTest.kt
++++ b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/internal/cache/ZiplineCacheTest.kt
+@@ -12,10 +12,15 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (a failed last-used write, and two
++ * loads of one file at once).
+  */
+ package app.cash.zipline.loader.internal.cache
+ 
+ import app.cash.sqldelight.db.QueryResult
++import app.cash.sqldelight.db.SqlDriver
++import app.cash.sqldelight.db.SqlPreparedStatement
+ import app.cash.sqldelight.db.SqlSchema
+ import app.cash.zipline.loader.LoaderEventListener
+ import app.cash.zipline.loader.ZiplineCache
+@@ -33,6 +38,8 @@ import kotlin.test.assertFalse
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+ import kotlin.test.assertTrue
++import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.async
+ import kotlinx.coroutines.runBlocking
+ import okio.ByteString
+ import okio.ByteString.Companion.encodeUtf8
+@@ -439,17 +446,87 @@ class ZiplineCacheTest {
+     }
+   }
+ 
++  @Test
++  fun failedLastUsedWriteKeepsTheCacheInUse(): Unit = runBlocking {
++    val fileContents = "abc123".encodeUtf8()
++    val fileSha = fileContents.sha256()
++    var failUpdates = false
++
++    withCache(wrapDriver = { FailingUpdatesDriver(it) { failUpdates } }) { cache ->
++      cache.write("red", fileSha, fileContents)
++
++      // The read can't record when the file was used; it still returns the file.
++      failUpdates = true
++      tick()
++      assertEquals(fileContents, cache.getOrPut("red", fileSha) { error("expected to be cached") })
++
++      // And the cache is still in use.
++      failUpdates = false
++      tick()
++      assertEquals(fileContents, cache.getOrPut("red", fileSha) { error("expected to be cached") })
++    }
++  }
++
++  @Test
++  fun twoLoadsOfOneFileAtOnce(): Unit = runBlocking {
++    val fileContents = "abc123".encodeUtf8()
++    val fileSha = fileContents.sha256()
++
++    withCache { cache ->
++      val firstDownloadStarted = CompletableDeferred<Unit>()
++      val finishFirstDownload = CompletableDeferred<Unit>()
++      val first = async {
++        cache.getOrPut("red", fileSha) {
++          firstDownloadStarted.complete(Unit)
++          finishFirstDownload.await()
++          fileContents
++        }
++      }
++      firstDownloadStarted.await()
++
++      // A second load stores the file while the first is still downloading it.
++      assertEquals(fileContents, cache.getOrPut("red", fileSha) { fileContents })
++      finishFirstDownload.complete(Unit)
++      assertEquals(fileContents, first.await())
++
++      // The file the second load stored counts for both, and the cache is still in use.
++      assertEquals(fileContents, cache.getOrPut("red", fileSha) { error("expected to be cached") })
++      assertEquals(1, cache.countFiles())
++    }
++  }
++
+   private fun tick() {
+     nowMillis += 1_000L
+   }
+ 
++  /** Fails every UPDATE statement while [fail] says so. */
++  private class FailingUpdatesDriver(
++    private val delegate: SqlDriver,
++    private val fail: () -> Boolean,
++  ) : SqlDriver by delegate {
++    override fun execute(
++      identifier: Int?,
++      sql: String,
++      parameters: Int,
++      binders: (SqlPreparedStatement.() -> Unit)?,
++    ): QueryResult<Long> {
++      if (fail() && sql.trimStart().startsWith("UPDATE", ignoreCase = true)) {
++        throw IOException("disk full")
++      }
++      return delegate.execute(identifier, sql, parameters, binders)
++    }
++  }
++
+   private suspend fun <T> withCache(
+     cacheSize: Int = this.cacheSize,
++    wrapDriver: (SqlDriver) -> SqlDriver = { it },
+     block: suspend (ZiplineCache) -> T,
+   ): T {
+-    val driver = testSqlDriverFactory().create(
+-      path = directory / "zipline.db",
+-      schema = Database.Schema,
++    val driver = wrapDriver(
++      testSqlDriverFactory().create(
++        path = directory / "zipline.db",
++        schema = Database.Schema,
++      ),
+     )
+ 
+     val testSqlDriverFactory = object : SqlDriverFactory {
 diff --git a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/loaderTestsCommon.kt b/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/loaderTestsCommon.kt
 index 746b60e..58061f9 100644
 --- a/zipline-loader/src/commonTest/kotlin/app/cash/zipline/loader/loaderTestsCommon.kt
@@ -3909,7 +4088,7 @@ index 68a34c2..4cc2951 100644
  }
  
 diff --git a/zipline/native/InboundCallChannel.cpp b/zipline/native/InboundCallChannel.cpp
-index 1c28f0e..8f8b62e 100644
+index 1c28f0e..fa74afc 100644
 --- a/zipline/native/InboundCallChannel.cpp
 +++ b/zipline/native/InboundCallChannel.cpp
 @@ -12,8 +12,12 @@
@@ -3940,7 +4119,7 @@ index 1c28f0e..8f8b62e 100644
  
    JSValue jsResult = JS_Invoke(jsContext, thisPointer, context->callAtom, 1, arguments);
    jstring javaResult;
-@@ -42,12 +53,28 @@ jstring InboundCallChannel::call(Context *context, JNIEnv* env,
+@@ -42,12 +53,27 @@ jstring InboundCallChannel::call(Context *context, JNIEnv* env,
    if (tag == JS_TAG_EXCEPTION) {
      context->throwJsException(env, jsResult);
      javaResult = nullptr;
@@ -3954,9 +4133,9 @@ index 1c28f0e..8f8b62e 100644
 -    assert(false); // Unexpected tag.
 +    // Not a string: the guest's bridge is broken. The Kotlin side declares a non-null String, and
 +    // an assert would be compiled out of release builds, so throw.
-+    // Free the result first: freeing an object runs finalizers synchronously, and a
-+    // FinalizationRegistry callback (finalization-registry.c) runs guest JS that may call the host
-+    // through an outbound channel, a JNI call that must not run with an exception pending.
++    // Free the result first. (FinalizationRegistry callbacks used to run inside that free, and could
++    // call the host with this exception pending; they are now queued and run once the call has
++    // returned, with the exception held: quickjs-jni.cpp. The order is kept.)
 +    JS_FreeValue(jsContext, jsResult);
 +    jsResult = JS_UNDEFINED;
 +    throwJavaException(env, "java/lang/IllegalStateException",
@@ -3965,13 +4144,12 @@ index 1c28f0e..8f8b62e 100644
 +    javaResult = nullptr;
    }
  
-+  // A Java exception may be pending from here on. What is left to free are a string, the receiver
-+  // and the global object: none of these frees the last reference to an object with a finalizer.
-+  // (The exception branch's jsResult is JS_EXCEPTION, which holds nothing.)
++  // A Java exception may be pending from here on. Freeing runs no guest code (finalization callbacks
++  // are queued: quickjs-jni.cpp runs them). (The exception branch's jsResult is JS_EXCEPTION.)
    JS_FreeValue(jsContext, arguments[0]);
    JS_FreeValue(jsContext, jsResult);
    JS_FreeValue(jsContext, thisPointer);
-@@ -62,6 +89,12 @@ jboolean InboundCallChannel::disconnect(Context *context, JNIEnv* env, jstring i
+@@ -62,6 +88,12 @@ jboolean InboundCallChannel::disconnect(Context *context, JNIEnv* env, jstring i
    JSValue thisPointer = JS_GetProperty(jsContext, global, nameAtom);
    JSValueConst arguments[1];
    arguments[0] = context->toJsString(env, instanceName);
@@ -3984,7 +4162,7 @@ index 1c28f0e..8f8b62e 100644
  
    JSValue jsResult = JS_Invoke(jsContext, thisPointer, context->disconnectAtom, 1, arguments);
    jboolean javaResult;
-@@ -72,10 +105,19 @@ jboolean InboundCallChannel::disconnect(Context *context, JNIEnv* env, jstring i
+@@ -72,10 +104,19 @@ jboolean InboundCallChannel::disconnect(Context *context, JNIEnv* env, jstring i
    } else if (tag == JS_TAG_BOOL) {
      javaResult = static_cast<jboolean>(JS_VALUE_GET_BOOL(jsResult));
    } else {
@@ -4147,10 +4325,10 @@ index ba1d5b9..9205e67 100644
    return jsContext;
  }
 diff --git a/zipline/native/common/finalization-registry.c b/zipline/native/common/finalization-registry.c
-index c8456b1..82a1453 100644
+index c8456b1..3f7faac 100644
 --- a/zipline/native/common/finalization-registry.c
 +++ b/zipline/native/common/finalization-registry.c
-@@ -12,6 +12,11 @@
+@@ -12,6 +12,13 @@
   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   * See the License for the specific language governing permissions and
   * limitations under the License.
@@ -4158,29 +4336,70 @@ index c8456b1..82a1453 100644
 + * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (failed allocations are checked,
 + * what a callback returns or throws is freed, a callback that has run is forgotten, an exception
 + * under way stays the one that is pending, and stays uncatchable if it was, and no callback runs once
-+ * the engine is being freed).
++ * the engine is being freed; callbacks are queued when their object is freed and run at a safe point,
++ * runFinalizationCallbacks(), never inside the engine's free routine, and the queue counts against the
++ * engine's memory limit).
   */
  #include "../quickjs/quickjs.h"
  #include "finalization-registry.h"
-@@ -54,17 +59,43 @@ typedef struct FinalizerOpaque {
-  */
- static void jsFinalizerCollected(JSRuntime* jsRuntime, JSValue val) {
-   FinalizerOpaque* finalizerOpaque = (FinalizerOpaque*)JS_GetOpaque(val, finalizerClassId);
-+  if (!finalizerOpaque) return; // jsNewFinalizer() ran out of memory.
-+  if (JS_IsFreeingRuntime(jsRuntime)) {
-+    // The host is closing the engine: what the callback could use is going away.
-+    free(finalizerOpaque);
-+    return;
-+  }
-   JSContext* jsContext = finalizerOpaque->jsContext;
-   JSValue global = JS_GetGlobalObject(jsContext);
+@@ -32,47 +39,113 @@
+ // It might be simpler for the finalizer object to hold the function directly! Unfortunately that
+ // function either gets collected before we can execute it (if it's a regular member of the
+ // finalizer), or is considered a leak itself (if it's an opaque member).
++//
++// Keliver fork: the callback never runs inside the engine's free routine. QuickJS frees an object
++// while it changes another one (an array that gets shorter frees its elements before its length
++// changes, for example) or while it collects garbage, and JavaScript run at that moment could see
++// the half-changed object or start a collection inside the one under way. So jsFinalizerCollected()
++// only queues the callback (JS_EnqueueDeferredJob(), which allocates nothing), and the host runs the
++// queue with runFinalizationCallbacks() when its outermost call into the engine has returned, and
++// after a garbage collection it asked for. Callbacks run in the order their objects were freed.
++// The queue entry is allocated with the finalizer, by the engine's allocator, so callbacks waiting in
++// the queue count against the engine's memory limit.
  
+ JSClassID finalizerClassId = 0;
+ 
+ typedef struct FinalizerOpaque {
++  JSDeferredJob job; // First: the queue hands this back as the FinalizerOpaque.
+   JSContext* jsContext;
+   int id;
+ } FinalizerOpaque;
+ 
+ /*
+- * This is invoked by QuickJS when an instance of our special Finalizer class is garbage collected.
++ * Runs one queued callback: `run` is FALSE when the engine is being freed, and nothing runs then.
+  * It is equivalent to the following pseudocode.
+  *
+- * function jsFinalizerCollected(value) {
+- *   const finalizerOpaque = value.magicOpaqueValue;
+  *   globalThis.app_cash_zipline_enqueueFinalizer(finalizerOpaque.id);
+- * }
+  *
+- * Note that `magicOpaqueValue` is not a regular property; it uses JS_GetOpaque to stash a value
+- * on the object.
++ * Returns -1 if the callback was interrupted: the host said stop, and the callbacks still queued wait
++ * for the next safe point (each would be stopped too). Else 0.
+  */
+-static void jsFinalizerCollected(JSRuntime* jsRuntime, JSValue val) {
+-  FinalizerOpaque* finalizerOpaque = (FinalizerOpaque*)JS_GetOpaque(val, finalizerClassId);
++static int runFinalizer(JSRuntime* jsRuntime, JSDeferredJob* job, JS_BOOL run) {
++  FinalizerOpaque* finalizerOpaque = (FinalizerOpaque*)job;
+   JSContext* jsContext = finalizerOpaque->jsContext;
+-  JSValue global = JS_GetGlobalObject(jsContext);
++  int interrupted = 0;
++  if (!run || JS_IsFreeingRuntime(jsRuntime)) {
++    // The host is closing the engine: what the callback could use is going away.
++    js_free_rt(jsRuntime, finalizerOpaque);
++    return 0;
++  }
+ 
++  JSValue global = JS_GetGlobalObject(jsContext);
    // Don't dereference the global object if QuickJS is shutting down.
    if (JS_IsLiveObject(jsRuntime, global)) {
-+    // This runs while the engine frees a value, possibly because an exception is on its way out:
-+    // that one stays pending. Nobody could catch what the callback throws, so it is dropped.
-+    // If the guest can't catch it (the host interrupted the guest), that must stay so, or the guest
-+    // would go on: JS_Throw() makes every exception catchable.
++    // The host may run the queue with an exception pending: that one stays pending. Nobody could
++    // catch what the callback throws, so it is dropped. If the guest can't catch the pending one (the
++    // host interrupted the guest), that must stay so, or the guest would go on: JS_Throw() makes every
++    // exception catchable.
 +    const int hadException = JS_HasException(jsContext);
 +    const int wasUncatchable = JS_IsUncatchableException(jsContext);
 +    JSValue pendingException = hadException ? JS_GetException(jsContext) : JS_UNDEFINED;
@@ -4196,6 +4415,7 @@ index c8456b1..82a1453 100644
 +      ? JS_EXCEPTION
 +      : JS_Invoke(jsContext, global, enqueueFinalizerName, 1, arguments);
 +    if (JS_IsException(result)) {
++      interrupted = JS_IsUncatchableException(jsContext);
 +      JS_FreeValue(jsContext, JS_GetException(jsContext));
 +    }
 +    JS_FreeValue(jsContext, result);
@@ -4205,20 +4425,66 @@ index c8456b1..82a1453 100644
 +      JS_SetUncatchableException(jsContext, wasUncatchable);
 +    }
  
-     JS_SetOpaque(val, NULL);
+-    JS_SetOpaque(val, NULL);
      JS_FreeValue(jsContext, arguments[0]);
-@@ -102,6 +133,10 @@ static JSValue jsNewFinalizer(JSContext* jsContext, JSValueConst this_val, int a
+     JS_FreeAtom(jsContext, enqueueFinalizerName);
    }
  
-   FinalizerOpaque* finalizerOpaque = malloc(sizeof(FinalizerOpaque));
-+  if (!finalizerOpaque) {
-+    JS_FreeValue(jsContext, result);
-+    return JS_ThrowOutOfMemory(jsContext);
+-  free(finalizerOpaque);
++  js_free_rt(jsRuntime, finalizerOpaque);
+   JS_FreeValue(jsContext, global);
++  return interrupted ? -1 : 0;
++}
++
++/*
++ * This is invoked by QuickJS when an instance of our special Finalizer class is garbage collected.
++ * The engine is in the middle of freeing objects: this only queues the callback.
++ *
++ * Note that the FinalizerOpaque is not a regular property; it uses JS_GetOpaque to stash a value
++ * on the object.
++ */
++static void jsFinalizerCollected(JSRuntime* jsRuntime, JSValue val) {
++  FinalizerOpaque* finalizerOpaque = (FinalizerOpaque*)JS_GetOpaque(val, finalizerClassId);
++  if (!finalizerOpaque) return; // jsNewFinalizer() ran out of memory.
++  JS_SetOpaque(val, NULL);
++  if (JS_IsFreeingRuntime(jsRuntime)) {
++    // The host is closing the engine: what the callback could use is going away.
++    js_free_rt(jsRuntime, finalizerOpaque);
++    return;
 +  }
++  JS_EnqueueDeferredJob(jsRuntime, &finalizerOpaque->job);
++}
++
++/*
++ * Runs the callbacks queued since the last time, and those they queue in turn. Call it where no
++ * engine code is on the stack: when the host's outermost call into the engine has returned, and
++ * after a garbage collection the host asked for. Anywhere else (a call from the guest into the host
++ * that calls the guest again, for example) it does nothing, and the outermost call runs them.
++ */
++void runFinalizationCallbacks(JSRuntime* jsRuntime) {
++  if (JS_HasDeferredJobs(jsRuntime)) {
++    JS_RunDeferredJobs(jsRuntime);
++  }
+ }
+ 
+ /*
+@@ -101,7 +174,14 @@ static JSValue jsNewFinalizer(JSContext* jsContext, JSValueConst this_val, int a
+     return result;
+   }
+ 
+-  FinalizerOpaque* finalizerOpaque = malloc(sizeof(FinalizerOpaque));
++  // The engine's allocator: a job waiting in the queue counts against the memory limit.
++  FinalizerOpaque* finalizerOpaque = js_malloc(jsContext, sizeof(FinalizerOpaque));
++  if (!finalizerOpaque) {
++    JS_FreeValue(jsContext, result); // js_malloc() threw out of memory.
++    return JS_EXCEPTION;
++  }
++  finalizerOpaque->job.next = NULL;
++  finalizerOpaque->job.func = runFinalizer;
    finalizerOpaque->jsContext = jsContext;
    finalizerOpaque->id = id;
    JS_SetOpaque(result, finalizerOpaque);
-@@ -208,6 +243,7 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
+@@ -208,6 +288,7 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
      "\n"
      "function app_cash_zipline_enqueueFinalizer(id) {\n"
      "  const f = FinalizationRegistry.idToFunction[id];\n"
@@ -4226,7 +4492,7 @@ index c8456b1..82a1453 100644
      "  f();\n"
      "}\n";
    if (compileAndExecuteJs(jsContext, jsContextForCompiling, bootstrapJs) < 0) {
-@@ -228,8 +264,10 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
+@@ -228,8 +309,10 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
    const JSAtom newFinalizerName = JS_NewAtom(jsContext, "app_cash_zipline_newFinalizer");
    JSValue newFinalizerFunction = JS_NewCFunction(jsContext, jsNewFinalizer,
                                                   "app_cash_zipline_newFinalizer", 1);
@@ -4239,21 +4505,75 @@ index c8456b1..82a1453 100644
      result = -1;
    }
    JS_FreeAtom(jsContext, newFinalizerName);
+diff --git a/zipline/native/common/finalization-registry.h b/zipline/native/common/finalization-registry.h
+index 1fac528..8c0c7ae 100644
+--- a/zipline/native/common/finalization-registry.h
++++ b/zipline/native/common/finalization-registry.h
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (runFinalizationCallbacks).
+  */
+ #ifndef QUICKJS_ANDROID_FINALIZATIONREGISTRY_H
+ #define QUICKJS_ANDROID_FINALIZATIONREGISTRY_H
+@@ -24,6 +26,10 @@ extern "C" {
+ 
+ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCompiling);
+ 
++/* Keliver fork: runs the queued FinalizationRegistry callbacks; does nothing unless no engine code is
++   on the stack (finalization-registry.c). */
++void runFinalizationCallbacks(JSRuntime *jsRuntime);
++
+ #ifdef __cplusplus
+ } /* extern "C" { */
+ #endif
 diff --git a/zipline/native/quickjs-jni.cpp b/zipline/native/quickjs-jni.cpp
-index 19b6223..ed2149e 100644
+index 19b6223..98d211e 100644
 --- a/zipline/native/quickjs-jni.cpp
 +++ b/zipline/native/quickjs-jni.cpp
-@@ -12,6 +12,9 @@
+@@ -12,12 +12,39 @@
   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   * See the License for the specific language governing permissions and
   * limitations under the License.
 + *
 + * Modified by the Keliver fork of Zipline, 2026: 1.28.0-keliver.3 (a Context whose constructor failed
-+ * is deleted).
++ * is deleted; queued FinalizationRegistry callbacks run when a call into the engine has returned).
   */
  #include <jni.h>
  #include <new>
-@@ -25,6 +28,10 @@ Java_app_cash_zipline_QuickJs_createContext(JNIEnv* env, jclass type) {
+ #include "Context.h"
+ #include "InboundCallChannel.h"
+ #include "ExceptionThrowers.h"
++#include "common/finalization-registry.h"
++
++namespace {
++
++/*
++ * Every call below that can free a guest object ends here: the FinalizationRegistry callbacks queued
++ * meanwhile run now, when the engine has returned (finalization-registry.c). Nested in a call from the
++ * guest to Java, this does nothing and the outermost call runs them. A callback can call Java, which
++ * must not happen with a Java exception pending: the call's own exception is held meanwhile and
++ * thrown again after.
++ */
++void afterEngineCall(JNIEnv* env, Context* context) {
++  if (!JS_HasDeferredJobs(context->jsRuntime)) return;
++  jthrowable pending = env->ExceptionOccurred();
++  if (pending != nullptr) env->ExceptionClear();
++  ::runFinalizationCallbacks(context->jsRuntime);
++  if (pending != nullptr) {
++    env->ExceptionClear();
++    env->Throw(pending);
++    env->DeleteLocalRef(pending);
++  }
++}
++
++} // anonymous namespace
+ 
+ extern "C" JNIEXPORT jlong JNICALL
+ Java_app_cash_zipline_QuickJs_createContext(JNIEnv* env, jclass type) {
+@@ -25,6 +52,10 @@ Java_app_cash_zipline_QuickJs_createContext(JNIEnv* env, jclass type) {
    if (!c || !c->jsContext || !c->jsRuntime) {
      delete c;
      c = nullptr;
@@ -4263,6 +4583,75 @@ index 19b6223..ed2149e 100644
 +    c = nullptr;
    }
    return reinterpret_cast<jlong>(c);
+ }
+@@ -42,7 +73,9 @@ Java_app_cash_zipline_QuickJs_getInboundCallChannel(JNIEnv* env, jobject thiz, j
+     return 0L;
+   }
+ 
+-  return reinterpret_cast<jlong>(context->getInboundCallChannel(env, name));
++  auto result = reinterpret_cast<jlong>(context->getInboundCallChannel(env, name));
++  afterEngineCall(env, context);
++  return result;
+ }
+ 
+ extern "C" JNIEXPORT void JNICALL
+@@ -54,6 +87,7 @@ Java_app_cash_zipline_QuickJs_setOutboundCallChannel(JNIEnv* env, jobject thiz,
+     return;
+   }
+   context->setOutboundCallChannel(env, name, callChannel);
++  afterEngineCall(env, context);
+ }
+ 
+ extern "C" JNIEXPORT jobject JNICALL
+@@ -63,7 +97,9 @@ Java_app_cash_zipline_QuickJs_execute(JNIEnv* env, jobject thiz, jlong _context,
+     throwJavaException(env, "java/lang/IllegalStateException", "QuickJs instance was closed");
+     return nullptr;
+   }
+-  return context->execute(env, bytecode);
++  auto result = context->execute(env, bytecode);
++  afterEngineCall(env, context);
++  return result;
+ }
+ 
+ extern "C" JNIEXPORT jbyteArray JNICALL
+@@ -73,7 +109,9 @@ Java_app_cash_zipline_QuickJs_compile(JNIEnv* env, jobject thiz, jlong _context,
+     throwJavaException(env, "java/lang/IllegalStateException", "QuickJs instance was closed");
+     return nullptr;
+   }
+-  return context->compile(env, sourceCode, fileName);
++  auto result = context->compile(env, sourceCode, fileName);
++  afterEngineCall(env, context);
++  return result;
+ }
+ 
+ extern "C" JNIEXPORT void JNICALL
+@@ -124,6 +162,7 @@ Java_app_cash_zipline_QuickJs_gc(JNIEnv* env, jobject type, jlong context_) {
+     return;
+   }
+   context->gc(env);
++  afterEngineCall(env, context);
+ }
+ 
+ extern "C" JNIEXPORT void JNICALL
+@@ -151,7 +190,9 @@ Java_app_cash_zipline_JniCallChannel_call(JNIEnv* env, jobject thiz, jlong _cont
+     return nullptr;
+   }
+ 
+-  return channel->call(context, env, callJson);
++  auto result = channel->call(context, env, callJson);
++  afterEngineCall(env, context);
++  return result;
+ }
+ 
+ extern "C" JNIEXPORT jboolean JNICALL
+@@ -169,5 +210,7 @@ Java_app_cash_zipline_JniCallChannel_disconnect(JNIEnv* env, jobject thiz, jlong
+     return JNI_FALSE;
+   }
+ 
+-  return channel->disconnect(context, env, instanceName);
++  auto result = channel->disconnect(context, env, instanceName);
++  afterEngineCall(env, context);
++  return result;
  }
 diff --git a/zipline/src/hostMain/kotlin/app/cash/zipline/EventListener.kt b/zipline/src/hostMain/kotlin/app/cash/zipline/EventListener.kt
 index 9a1c757..9318204 100644
@@ -4576,10 +4965,10 @@ index 0000000..acafb0e
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt
 new file mode 100644
-index 0000000..4c2f3e8
+index 0000000..eb484ba
 --- /dev/null
 +++ b/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,178 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -4602,6 +4991,7 @@ index 0000000..4c2f3e8
 +import app.cash.zipline.internal.bridge.OUTBOUND_CHANNEL_NAME
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
 +import kotlin.test.assertTrue
 +
 +/**
@@ -4712,6 +5102,26 @@ index 0000000..4c2f3e8
 +  @Test fun filledWhileCodeCompiles() {
 +    for (i in 0 until STEPS) {
 +      assertTrue(fillAndClose(i * STEP_BYTES, "") { it.evaluate("$fill\nfill();") }, "step $i")
++    }
++  }
++
++  /**
++   * A finalizer's callback waits in a queue from the moment its object is freed until the host's call
++   * returns. What waits there counts against the limit, so a guest can't fill memory with it.
++   */
++  @Test fun finalizersWaitingToRunCountAgainstTheLimit() {
++    val quickJs = QuickJs.create()
++    try {
++      quickJs.memoryLimit = quickJs.memoryUsage.memoryAllocatedSize + 1_000_000
++      // Each finalizer is freed at once, and only its queued callback stays. Out of memory, the
++      // exception can come without a message, so only its type is checked.
++      assertFailsWith<QuickJsException> {
++        quickJs.evaluate("for (var i = 0; i < 1000000; i++) app_cash_zipline_newFinalizer(1);")
++      }
++      quickJs.memoryLimit = -1L
++      assertEquals(42, quickJs.evaluate("6 * 7"))
++    } finally {
++      quickJs.close()
 +    }
 +  }
 +
@@ -5563,10 +5973,10 @@ index 0000000..28fb06e
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt
 new file mode 100644
-index 0000000..9da4c39
+index 0000000..045448f
 --- /dev/null
 +++ b/zipline/src/hostTest/kotlin/app/cash/zipline/QuickJsHardeningTest.kt
-@@ -0,0 +1,950 @@
+@@ -0,0 +1,1135 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -5585,6 +5995,7 @@ index 0000000..9da4c39
 +package app.cash.zipline
 +
 +import app.cash.zipline.internal.bridge.CallChannel
++import app.cash.zipline.internal.bridge.INBOUND_CHANNEL_NAME
 +import app.cash.zipline.internal.bridge.OUTBOUND_CHANNEL_NAME
 +import kotlin.test.AfterTest
 +import kotlin.test.Test
@@ -6046,16 +6457,45 @@ index 0000000..9da4c39
 +    }
 +  }
 +
-+  /** Only the callbacks loop: nobody can be told, but the code around them must not go on. */
++  /**
++   * Only the callbacks loop: nobody can be told, but the code around them must not go on. An
++   * interrupted callback ends the run of callbacks; the others wait for the end of the next call.
++   */
 +  @Test fun interruptedFinalizationCallbacks() {
-+    assertInterrupted(
++    quickJs.evaluate(
 +      """
-+      (function() {
-+        var registry = new FinalizationRegistry(function() { for (;;) {} });
-+        while (!released) registry.register({}, 1);
-+      })()
++      var stuck = true, ran = 0;
++      var registry = new FinalizationRegistry(function() { ran++; while (stuck) {} });
 +      """.trimIndent(),
 +    )
++    var polls = 0
++    quickJs.interruptHandler = object : InterruptHandler {
++      override fun poll(): Boolean {
++        polls++
++        return true
++      }
++    }
++    val result = runCatching {
++      quickJs.evaluate("(function() { for (var i = 0; i < 100; i++) registry.register({}, i); for (;;) {} })()")
++    }
++    assertTrue(result.exceptionOrNull()?.message?.startsWith("interrupted") == true, "$result")
++    assertTrue(polls in 1..10, "$polls polls")
++    // The first callback was interrupted at its first poll and is done with: as before the queue, an
++    // interrupted callback is not run again, and if that poll came before the registry forgot it, its
++    // entry stays. The other 99 wait for the end of the next host call (here the compile of "ran"); a
++    // handler that lets them go on releases them.
++    quickJs.interruptHandler = object : InterruptHandler {
++      override fun poll(): Boolean {
++        quickJs.evaluate("stuck = false")
++        return false
++      }
++    }
++    val ran = quickJs.evaluate("ran") as Int
++    quickJs.interruptHandler = null
++    assertTrue(ran in 99..100, "$ran ran")
++    val left = quickJs.evaluate("Object.keys(FinalizationRegistry.idToFunction).length") as Int
++    assertTrue(left in 0..1, "$left left")
++    assertStillWorks()
 +  }
 +
 +  @Test fun interruptionIsNotCaughtByIterators() {
@@ -6384,6 +6824,161 @@ index 0000000..9da4c39
 +    quickJs.gc()
 +    assertEquals(1000, quickJs.evaluate("count"))
 +    assertEquals(0, quickJs.evaluate("Object.keys(FinalizationRegistry.idToFunction).length"))
++  }
++
++  /**
++   * A callback runs once the call that freed its value has returned, in the order the values were
++   * freed: after an evaluation, an inbound call and a collection the host asked for.
++   */
++  @Test fun finalizationCallbacksRunWhenTheCallReturns() {
++    quickJs.evaluate(
++      """
++      var log = [];
++      var registry = new FinalizationRegistry(function(v) { log.push(v); });
++      function work(a, b) { registry.register({}, a); registry.register({}, b); return log.length; }
++      globalThis.$INBOUND_CHANNEL_NAME = {
++        call: function(callJson) { return 'seen ' + work(callJson + '1', callJson + '2'); },
++        disconnect: function(instanceName) { return work(instanceName, instanceName) == 0; },
++      };
++      """.trimIndent(),
++    )
++    assertEquals(0, quickJs.evaluate("work('a', 'b')"))
++    assertEquals("a,b", quickJs.evaluate("log.join()"))
++
++    val channel = quickJs.getInboundChannel()
++    assertEquals("seen 2", channel.call("c"))
++    assertEquals("a,b,c1,c2", quickJs.evaluate("log.join()"))
++    assertEquals(false, channel.disconnect("d"))
++    assertEquals("a,b,c1,c2,d,d", quickJs.evaluate("log.join()"))
++
++    // A value in a cycle waits for a collection; the host's runs its callback when it is done.
++    quickJs.evaluate("(function() { var x = {}, y = { x: x }; x.y = y; registry.register(x, 'e'); })()")
++    assertEquals("a,b,c1,c2,d,d", quickJs.evaluate("log.join()"))
++    quickJs.gc()
++    assertEquals("a,b,c1,c2,d,d,e", quickJs.evaluate("log.join()"))
++    assertEquals(0, quickJs.evaluate("Object.keys(FinalizationRegistry.idToFunction).length"))
++  }
++
++  /**
++   * A callback that calls the host runs after the inbound call has failed, and the host still gets
++   * that call's exception.
++   */
++  @Test fun finalizationCallbackAfterAFailedInboundCall() {
++    val callChannel = LoggingCallChannel()
++    quickJs.initOutboundChannel(callChannel)
++    quickJs.evaluate(
++      """
++      var channel = globalThis.$OUTBOUND_CHANNEL_NAME;
++      var registry = new FinalizationRegistry(function(v) { channel.disconnect(v); });
++      globalThis.$INBOUND_CHANNEL_NAME = {
++        call: function(callJson) { var o = {}; registry.register(o, callJson); return o; },
++        disconnect: function(instanceName) { var o = {}; registry.register(o, instanceName); return o; },
++      };
++      """.trimIndent(),
++    )
++    val channel = quickJs.getInboundChannel()
++    assertFailsWith<IllegalStateException> { channel.call("from call") }
++    assertFailsWith<IllegalStateException> { channel.disconnect("from disconnect") }
++    assertEquals(listOf("disconnect(from call)", "disconnect(from disconnect)"), callChannel.log.toList())
++    assertStillWorks()
++  }
++
++  /**
++   * Keliver fork: freeing a value never runs guest code. The engine frees an array's elements before
++   * its length changes, and a property's old value before its new one is in place; a callback run
++   * there saw the freed value. Now each sees what the script left.
++   */
++  @Test fun finalizationCallbacksDoNotSeeAValueBeingReplaced() {
++    assertEquals(
++      false,
++      quickJs.evaluate(
++        """
++        var kept, s = [], a = [{}];
++        var r = new FinalizationRegistry(function() {
++          kept = a[0];
++          for (var i = 0; i < 1000; i++) s.push({ i: i });
++        });
++        r.register(a[0], 1);
++        a.length = 0;
++        s.indexOf(kept) >= 0
++        """.trimIndent(),
++      ),
++    )
++    assertEquals("true 1000", quickJs.evaluate("(kept === undefined) + ' ' + s.length"))
++
++    quickJs.evaluate(
++      """
++      (function() {
++        var deleted, defined, s = [];
++        var o = { p: {}, q: {} };
++        var r = new FinalizationRegistry(function(name) {
++          if (name == 'p') deleted = o.p; else defined = o.q;
++          for (var i = 0; i < 1000; i++) s.push({ i: i });
++        });
++        r.register(o.p, 'p');
++        r.register(o.q, 'q');
++        delete o.p;
++        Object.defineProperty(o, 'q', { value: 2 });
++        globalThis.seen = function() { return typeof deleted + ' ' + defined; };
++      })()
++      """.trimIndent(),
++    )
++    assertEquals("undefined 2", quickJs.evaluate("seen()"))
++    assertStillWorks()
++  }
++
++  /** A callback that asks for a collection: none runs inside the one or the freeing under way. */
++  @Test fun finalizationCallbackThatCollectsGarbage() {
++    quickJs.evaluate(
++      """
++      var count = 0;
++      var registry = new FinalizationRegistry(function() { count++; gc(); });
++      registry.register({}, 1);
++      """.trimIndent(),
++    )
++    assertEquals(1, quickJs.evaluate("count"))
++
++    // Registered values in dead cycles, among other dead cycles, freed by the host's collection.
++    quickJs.evaluate(
++      """
++      (function() {
++        for (var i = 0; i < 100; i++) {
++          var a = {}, b = { a: a };
++          a.b = b;
++          if (i % 10 == 5) registry.register(a, i);
++        }
++      })()
++      """.trimIndent(),
++    )
++    quickJs.gc()
++    assertEquals(11, quickJs.evaluate("count"))
++    assertStillWorks()
++  }
++
++  /** A callback that only allocates, past a low threshold: each allocation may start a collection. */
++  @Test fun finalizationCallbackThatAllocatesPastTheGcThreshold() {
++    quickJs.gcThreshold = 4096L
++    quickJs.evaluate(
++      """
++      var count = 0, kept = [];
++      var registry = new FinalizationRegistry(function() {
++        count++;
++        for (var i = 0; i < 100; i++) kept.push({ i: i, a: [i, 'x' + i] });
++      });
++      (function() {
++        for (var i = 0; i < 200; i++) {
++          var a = {}, b = { a: a };
++          a.b = b;
++          registry.register(a, i);
++          registry.register({}, i);
++        }
++      })()
++      """.trimIndent(),
++    )
++    quickJs.gc()
++    assertEquals(400, quickJs.evaluate("count"))
++    quickJs.gcThreshold = 256L * 1024L
++    assertStillWorks()
 +  }
 +
 +  // Engine fixes (BACKPORTS.md).
@@ -6952,10 +7547,10 @@ index 441f653..e8519b1 100644
 +  return inRange;
 +}
 diff --git a/zipline/src/nativeMain/kotlin/app/cash/zipline/InboundCallChannel.kt b/zipline/src/nativeMain/kotlin/app/cash/zipline/InboundCallChannel.kt
-index 0d924e9..4c9e8e2 100644
+index 0d924e9..bbe6268 100644
 --- a/zipline/src/nativeMain/kotlin/app/cash/zipline/InboundCallChannel.kt
 +++ b/zipline/src/nativeMain/kotlin/app/cash/zipline/InboundCallChannel.kt
-@@ -12,6 +12,11 @@
+@@ -12,6 +12,12 @@
   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   * See the License for the specific language governing permissions and
   * limitations under the License.
@@ -6963,11 +7558,12 @@ index 0d924e9..4c9e8e2 100644
 + * Modified by the Keliver fork of Zipline, 2026: as the JNI layer (InboundCallChannel.cpp), the
 + * result's tag is checked and a wrong type throws IllegalStateException; every value is freed on
 + * every path, a JavaScript exception included (upstream threw before freeing, and QuickJS's
-+ * JS_FreeRuntime asserts that no object is left); disconnect frees its argument.
++ * JS_FreeRuntime asserts that no object is left); disconnect frees its argument; queued
++ * FinalizationRegistry callbacks run once the call has returned.
   */
  @file:OptIn(ExperimentalForeignApi::class)
  
-@@ -19,6 +24,7 @@ package app.cash.zipline
+@@ -19,6 +25,7 @@ package app.cash.zipline
  
  import app.cash.zipline.internal.bridge.CallChannel
  import app.cash.zipline.internal.bridge.INBOUND_CHANNEL_NAME
@@ -6975,7 +7571,7 @@ index 0d924e9..4c9e8e2 100644
  import app.cash.zipline.quickjs.JS_FreeAtom
  import app.cash.zipline.quickjs.JS_FreeValue
  import app.cash.zipline.quickjs.JS_GetGlobalObject
-@@ -26,6 +32,13 @@ import app.cash.zipline.quickjs.JS_GetPropertyStr
+@@ -26,6 +33,13 @@ import app.cash.zipline.quickjs.JS_GetPropertyStr
  import app.cash.zipline.quickjs.JS_Invoke
  import app.cash.zipline.quickjs.JS_NewAtom
  import app.cash.zipline.quickjs.JS_NewString
@@ -6989,7 +7585,7 @@ index 0d924e9..4c9e8e2 100644
  import kotlinx.cinterop.ExperimentalForeignApi
  import kotlinx.cinterop.memScoped
  import kotlinx.cinterop.utf8
-@@ -36,47 +49,70 @@ internal class InboundCallChannel(
+@@ -36,47 +50,71 @@ internal class InboundCallChannel(
    private val context = quickJs.context
  
    override fun call(callJson: String): String {
@@ -7042,8 +7638,8 @@ index 0d924e9..4c9e8e2 100644
 +  /**
 +   * Calls `globalThis[INBOUND_CHANNEL_NAME][function](argument)` and converts its result with
 +   * [convert]. Whatever [convert] returns or throws, every value is freed before this returns: the
-+   * result first (as on JNI; freeing an object may run finalizers, which run guest JavaScript),
-+   * then the argument, the atom, the receiver and the global object.
++   * result first (as on JNI), then the argument, the atom, the receiver and the global object. Then
++   * the FinalizationRegistry callbacks queued meanwhile run ([QuickJs.afterEngineCall]).
 +   */
 +  private inline fun <T> invokeInbound(
 +    function: String,
@@ -7080,6 +7676,7 @@ index 0d924e9..4c9e8e2 100644
 +      JS_FreeAtom(context, property)
 +      JS_FreeValue(context, inboundChannel)
 +      JS_FreeValue(context, globalThis)
++      quickJs.afterEngineCall()
      }
 -    val kotlinResult = with(quickJs) { jsResult.toKotlinInstanceOrNull() } as Boolean
 -
@@ -7092,7 +7689,7 @@ index 0d924e9..4c9e8e2 100644
    }
  }
 diff --git a/zipline/src/nativeMain/kotlin/app/cash/zipline/QuickJs.kt b/zipline/src/nativeMain/kotlin/app/cash/zipline/QuickJs.kt
-index 026bb0c..b52f985 100644
+index 026bb0c..7593090 100644
 --- a/zipline/src/nativeMain/kotlin/app/cash/zipline/QuickJs.kt
 +++ b/zipline/src/nativeMain/kotlin/app/cash/zipline/QuickJs.kt
 @@ -12,6 +12,13 @@
@@ -7104,8 +7701,8 @@ index 026bb0c..b52f985 100644
 + * result now checked, compiling without function source text); 1.28.0-keliver.3: an exception of the
 + * host's outbound channel or interrupt handler does not leave a function C calls, array results are
 + * limited, what describes an exception is freed, compiling is not subject to the memory limit, what
-+ * the engine uses is freed after the engine, and create() fails if FinalizationRegistry can't be
-+ * installed.
++ * the engine uses is freed after the engine, create() fails if FinalizationRegistry can't be
++ * installed, and queued FinalizationRegistry callbacks run when a call into the engine has returned.
   */
  @file:OptIn(ExperimentalNativeApi::class, ExperimentalForeignApi::class)
  
@@ -7117,15 +7714,16 @@ index 026bb0c..b52f985 100644
  import app.cash.zipline.quickjs.JSValue
  import app.cash.zipline.quickjs.JS_AddGlobalThisGc
  import app.cash.zipline.quickjs.JS_ComputeMemoryUsage
-@@ -44,6 +52,7 @@ import app.cash.zipline.quickjs.JS_GetPropertyStr
+@@ -44,6 +52,8 @@ import app.cash.zipline.quickjs.JS_GetPropertyStr
  import app.cash.zipline.quickjs.JS_GetPropertyUint32
  import app.cash.zipline.quickjs.JS_GetRuntime
  import app.cash.zipline.quickjs.JS_GetRuntimeOpaque
 +import app.cash.zipline.quickjs.JS_GetStripInfo
++import app.cash.zipline.quickjs.JS_HasDeferredJobs
  import app.cash.zipline.quickjs.JS_HasProperty
  import app.cash.zipline.quickjs.JS_IsArray
  import app.cash.zipline.quickjs.JS_IsException
-@@ -60,7 +69,9 @@ import app.cash.zipline.quickjs.JS_READ_OBJ_BYTECODE
+@@ -60,7 +70,9 @@ import app.cash.zipline.quickjs.JS_READ_OBJ_BYTECODE
  import app.cash.zipline.quickjs.JS_READ_OBJ_REFERENCE
  import app.cash.zipline.quickjs.JS_ReadObject
  import app.cash.zipline.quickjs.JS_ResolveModule
@@ -7135,7 +7733,7 @@ index 026bb0c..b52f985 100644
  import app.cash.zipline.quickjs.JS_SetGCThreshold
  import app.cash.zipline.quickjs.JS_SetInterruptHandler
  import app.cash.zipline.quickjs.JS_SetMaxStackSize
-@@ -68,22 +79,31 @@ import app.cash.zipline.quickjs.JS_SetMemoryLimit
+@@ -68,22 +80,31 @@ import app.cash.zipline.quickjs.JS_SetMemoryLimit
  import app.cash.zipline.quickjs.JS_SetProperty
  import app.cash.zipline.quickjs.JS_SetPropertyFunctionList
  import app.cash.zipline.quickjs.JS_SetRuntimeOpaque
@@ -7167,7 +7765,15 @@ index 026bb0c..b52f985 100644
  import app.cash.zipline.quickjs.JsValueArrayToInstanceRef
  import app.cash.zipline.quickjs.JsValueGetBool
  import app.cash.zipline.quickjs.JsValueGetFloat64
-@@ -98,6 +118,7 @@ import kotlinx.cinterop.CPointer
+@@ -91,6 +112,7 @@ import app.cash.zipline.quickjs.JsValueGetInt
+ import app.cash.zipline.quickjs.JsValueGetNormTag
+ import app.cash.zipline.quickjs.installFinalizationRegistry
+ import app.cash.zipline.quickjs.js_free
++import app.cash.zipline.quickjs.runFinalizationCallbacks
+ import kotlin.experimental.ExperimentalNativeApi
+ import kotlinx.cinterop.CArrayPointer
+ import kotlinx.cinterop.COpaquePointer
+@@ -98,6 +120,7 @@ import kotlinx.cinterop.CPointer
  import kotlinx.cinterop.CValue
  import kotlinx.cinterop.CValuesRef
  import kotlinx.cinterop.ExperimentalForeignApi
@@ -7175,7 +7781,7 @@ index 026bb0c..b52f985 100644
  import kotlinx.cinterop.StableRef
  import kotlinx.cinterop.UByteVar
  import kotlinx.cinterop.alloc
-@@ -143,7 +164,10 @@ actual class QuickJs private constructor(
+@@ -143,7 +166,10 @@ actual class QuickJs private constructor(
            memoryLimit = -1L
            gcThreshold = 256L * 1024L
            maxStackSize = 512L * 1024L // Override the QuickJS default which is 256 KiB
@@ -7187,7 +7793,7 @@ index 026bb0c..b52f985 100644
          }
      }
  
-@@ -164,6 +188,13 @@ actual class QuickJs private constructor(
+@@ -164,6 +190,13 @@ actual class QuickJs private constructor(
    private var outboundChannel: CallChannel? = null
    private var functionList: CArrayPointer<JSCFunctionListEntry>? = null
  
@@ -7201,7 +7807,7 @@ index 026bb0c..b52f985 100644
    internal fun jsInterruptHandler(runtime: CPointer<JSRuntime>?): Int {
      val interruptHandler = interruptHandler ?: return 0
  
-@@ -172,7 +203,7 @@ actual class QuickJs private constructor(
+@@ -172,7 +205,7 @@ actual class QuickJs private constructor(
      val result = try {
        interruptHandler.poll()
      } catch (t: Throwable) {
@@ -7210,21 +7816,37 @@ index 026bb0c..b52f985 100644
        true // Halt JS.
      } finally {
        // Restore handler.
-@@ -263,7 +294,26 @@ actual class QuickJs private constructor(
+@@ -263,7 +296,42 @@ actual class QuickJs private constructor(
    actual fun compile(sourceCode: String, fileName: String): ByteArray {
      checkNotClosed()
  
-+    // The memory limit is the guest's; the engine's compiler does not survive reaching it.
-+    val result = memScoped {
-+      val limits = alloc<JSSuspendedLimits>()
-+      JS_SuspendLimits(runtime, limits.ptr)
-+      try {
-+        compileOrNull(sourceCode, fileName)
-+      } finally {
-+        JS_RestoreLimits(runtime, limits.ptr)
++    try {
++      // The memory limit is the guest's; the engine's compiler does not survive reaching it.
++      val result = memScoped {
++        val limits = alloc<JSSuspendedLimits>()
++        JS_SuspendLimits(runtime, limits.ptr)
++        try {
++          compileOrNull(sourceCode, fileName)
++        } finally {
++          JS_RestoreLimits(runtime, limits.ptr)
++        }
 +      }
++      return result ?: throwJsException()
++    } finally {
++      afterEngineCall()
 +    }
-+    return result ?: throwJsException()
++  }
++
++  /**
++   * Keliver fork: every call that can free a guest object ends here. The FinalizationRegistry
++   * callbacks queued meanwhile run now, when the engine has returned (finalization-registry.c); the
++   * engine never runs them inside its free routine. Nested in a call from the guest to the host this
++   * does nothing, and the outermost call runs them. As on JNI (quickjs-jni.cpp).
++   */
++  internal fun afterEngineCall() {
++    if (!closed && JS_HasDeferredJobs(runtime) != 0) {
++      runFinalizationCallbacks(runtime)
++    }
 +  }
 +
 +  /** Returns null if a JavaScript exception is pending. */
@@ -7237,7 +7859,7 @@ index 026bb0c..b52f985 100644
      val compiled = JS_Eval(
        contextForCompiling,
        sourceCodeUtf8,
-@@ -272,10 +322,9 @@ actual class QuickJs private constructor(
+@@ -272,10 +340,9 @@ actual class QuickJs private constructor(
        fileName.utf8,
        JS_EVAL_FLAG_COMPILE_ONLY or JS_EVAL_FLAG_STRICT,
      )
@@ -7251,7 +7873,7 @@ index 026bb0c..b52f985 100644
        val bufferLengthVar = alloc<size_tVar>()
        val buffer = JS_WriteObject(
          contextForCompiling,
-@@ -296,7 +345,6 @@ actual class QuickJs private constructor(
+@@ -296,12 +363,19 @@ actual class QuickJs private constructor(
  
        result
      }
@@ -7259,7 +7881,20 @@ index 026bb0c..b52f985 100644
    }
  
    actual fun execute(bytecode: ByteArray): Any? {
-@@ -321,9 +369,11 @@ actual class QuickJs private constructor(
+     checkNotClosed()
+ 
++    try {
++      return executeOrThrow(bytecode)
++    } finally {
++      afterEngineCall()
++    }
++  }
++
++  private fun executeOrThrow(bytecode: ByteArray): Any? {
+     @Suppress("UNCHECKED_CAST") // ByteVar and UByteVar have the same bit layout.
+     val bytecodeRef = bytecode.refTo(0) as CValuesRef<UByteVar>
+     val obj = JS_ReadObject(
+@@ -321,9 +395,11 @@ actual class QuickJs private constructor(
        JS_FreeValue(context, value)
        throwJsException()
      }
@@ -7274,7 +7909,7 @@ index 026bb0c..b52f985 100644
    }
  
    internal actual fun initOutboundChannel(outboundChannel: CallChannel) {
-@@ -358,7 +408,10 @@ actual class QuickJs private constructor(
+@@ -358,27 +434,52 @@ actual class QuickJs private constructor(
          JsCallFunction(staticCFunction(::outboundCall)),
          JsDisconnectFunction(staticCFunction(::outboundDisconnect)),
        )
@@ -7286,7 +7921,9 @@ index 026bb0c..b52f985 100644
      } finally {
        JS_FreeAtom(context, propertyName)
        JS_FreeValue(context, globalThis)
-@@ -367,18 +420,39 @@ actual class QuickJs private constructor(
++      afterEngineCall()
+     }
+ 
      this.outboundChannel = outboundChannel
    }
  
@@ -7336,7 +7973,20 @@ index 026bb0c..b52f985 100644
    }
  
    internal actual fun getInboundChannel(): CallChannel {
-@@ -400,13 +474,15 @@ actual class QuickJs private constructor(
+@@ -389,6 +490,7 @@ actual class QuickJs private constructor(
+     val hasProperty = JS_HasProperty(context, globalThis, inboundChannelAtom) != 0
+     JS_FreeValue(context, globalThis)
+     JS_FreeAtom(context, inboundChannelAtom)
++    afterEngineCall()
+     check(hasProperty) { "A global JavaScript object called $INBOUND_CHANNEL_NAME was not found. Try confirming that Zipline.get() has been called." }
+ 
+     return InboundCallChannel(this)
+@@ -396,17 +498,20 @@ actual class QuickJs private constructor(
+ 
+   actual fun gc() {
+     JS_RunGC(runtime)
++    afterEngineCall()
+   }
  
    actual override fun close() {
      if (!closed) {
@@ -7355,7 +8005,7 @@ index 026bb0c..b52f985 100644
        thisPtr.dispose()
        closed = true
      }
-@@ -419,33 +495,119 @@ actual class QuickJs private constructor(
+@@ -419,33 +524,119 @@ actual class QuickJs private constructor(
    private fun throwJsException(): Nothing {
      val exceptionValue = JS_GetException(context)
  
@@ -7483,7 +8133,7 @@ index 026bb0c..b52f985 100644
        JS_TAG_BOOL -> JsValueGetBool(this) != 0
  
        JS_TAG_INT -> JsValueGetInt(this)
-@@ -455,19 +617,14 @@ actual class QuickJs private constructor(
+@@ -455,19 +646,14 @@ actual class QuickJs private constructor(
        JS_TAG_NULL, JS_TAG_UNDEFINED -> null
  
        JS_TAG_OBJECT -> {
@@ -7511,7 +8161,7 @@ index 026bb0c..b52f985 100644
          }
        }
  
-@@ -480,6 +637,12 @@ actual class QuickJs private constructor(
+@@ -480,6 +666,12 @@ actual class QuickJs private constructor(
    }
  }
  
@@ -7524,7 +8174,7 @@ index 026bb0c..b52f985 100644
  internal fun jsInterruptHandlerGlobal(runtime: CPointer<JSRuntime>?, opaque: COpaquePointer?): Int {
    val quickJs = opaque!!.asStableRef<QuickJs>().get()
    return quickJs.jsInterruptHandler(runtime)
-@@ -493,12 +656,7 @@ internal fun outboundCall(
+@@ -493,12 +685,7 @@ internal fun outboundCall(
    argv: CArrayPointer<JSValue>,
  ): CValue<JSValue> {
    val quickJs = JS_GetRuntimeOpaque(JS_GetRuntime(context))!!.asStableRef<QuickJs>().get()
@@ -7538,7 +8188,7 @@ index 026bb0c..b52f985 100644
  }
  
  @Suppress("UNUSED_PARAMETER") // API shape mandated by QuickJs.
-@@ -509,10 +667,5 @@ internal fun outboundDisconnect(
+@@ -509,10 +696,5 @@ internal fun outboundDisconnect(
    argv: CArrayPointer<JSValue>,
  ): CValue<JSValue> {
    val quickJs = JS_GetRuntimeOpaque(JS_GetRuntime(context))!!.asStableRef<QuickJs>().get()

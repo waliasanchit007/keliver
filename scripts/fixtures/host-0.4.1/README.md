@@ -240,6 +240,8 @@ Changes since:
   record of the last good release moves from `KeliverHost.kt` to the new `LastGoodStore.kt`: when a host from before the record wrote
   another URL since, what is recorded beside it is another release's and is removed. `AndroidSqlHost.kt`: the refusal of what Android takes for
   a transaction names the comment. Test: `LastGoodStoreTest.kt` (not in the Android library module). Rewritten with `--write-manifests`.
+- `android.sha256` and `android-embed.sha256` (third review of the same change). `LastGoodStore.kt`: a comment only, on a record without its URL; `LastGoodStoreTest.kt`:
+  a test of it.
 - All four, deliberately (fourth security round). `BundleIndex.kt`: the index's sequence for a release is kept with its sha256, and a
   manifest signed for another sequence is refused; `KeliverHost.kt` and `MainViewController.kt` pass it on. `KeliverHost.kt`: a second host in one
   process is refused for another key too (they would share the guest's database), and a debug variant in an app that is not debuggable reads

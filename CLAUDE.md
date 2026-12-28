@@ -175,7 +175,9 @@ nothing is released until someone compares the Portal's deployment with the
 run's `zipline-fork-sha1-<tag>` artifact (the uploaded bundle's sha1 manifest,
 with the bundle) and presses Publish; Drop it unless every job is green, and
 whenever the upload step failed. Procedure: the fork's README, "Publishing the
-fork". **Keliver is on `.3`.** **Published 2026-11-29:** `dev.keliver.zipline:*:1.28.0-keliver.2` (run
+fork". **Keliver is on `.3`.** **Published 2026-12-28:** `dev.keliver.zipline:*:1.28.0-keliver.3` (run
+52286901437, tag `zipline-fork-v1.28.0-keliver.3` at `a48268dcc`); all 622 files on Maven Central matched the run's sha1
+manifest. **Published 2026-11-29:** `dev.keliver.zipline:*:1.28.0-keliver.2` (run
 46167539682, tag `zipline-fork-v1.28.0-keliver.2`; `libquickjs.so` without debug information, 1.1–1.6 MB
 less per ABI); the maintainer checked all 622 files on Maven Central against the run's sha1 manifest.
 `.1` was published 2026-11-24 (run 45176623004; all 311 artifacts and 311
