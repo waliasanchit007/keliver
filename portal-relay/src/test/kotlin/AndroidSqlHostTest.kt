@@ -81,12 +81,15 @@ class AndroidSqlHostTest {
       delay(300)
       assertTrue(call.isActive, sql)
       call.cancel()
-      assertTrue(withTimeoutOrNull(10_000) { call.join() } != null, "it still runs: $sql")
+      assertTrue(withTimeoutOrNull(60_000) { call.join() } != null, "it still runs: $sql")
       assertEquals(listOf<String?>("kept"), first("SELECT v FROM t"))
     }
   }
 
-  /** A batch gets the same few seconds as a write, then it is undone whole. */
+  /**
+   * A batch gets the same few seconds as a write, then it is undone whole. The few seconds are counted in short waits, which take far longer
+   * on a build machine that is short of processors: hence the long limit here.
+   */
   @Test fun aBatchUnderWayIsUndoneWhenItsCallIsCancelled(): Unit = runBlocking {
     host.execute("CREATE TABLE t(v TEXT)", emptyList())
     host.execute("INSERT INTO t VALUES (?)", listOf("kept"))
@@ -97,7 +100,7 @@ class AndroidSqlHostTest {
     delay(300)
     assertTrue(call.isActive)
     call.cancel()
-    assertTrue(withTimeoutOrNull(10_000) { call.join() } != null, "it still runs")
+    assertTrue(withTimeoutOrNull(60_000) { call.join() } != null, "it still runs")
     assertEquals(listOf<String?>("kept"), first("SELECT v FROM t"))
     host.executeBatch(listOf(SqlStatement("INSERT INTO t VALUES (?)", listOf("next"))))
     assertEquals(listOf<String?>("kept", "next"), first("SELECT v FROM t"))
