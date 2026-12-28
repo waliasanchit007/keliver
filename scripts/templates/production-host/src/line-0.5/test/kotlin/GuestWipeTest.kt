@@ -217,13 +217,65 @@ class GuestWipeTest {
         !stuck
       },
     )
-    // A file that cannot be deleted: nobody reads it.
-    assertTrue(runCatching { sql.ready() }.exceptionOrNull()?.message.orEmpty().startsWith("HostSqlDriver refused: "))
+    // A file that cannot be deleted: nobody reads it, and the guest loads.
+    sql.ready()
+    assertRefused(sql)
     assertFalse(sql.wipe())
     stuck = false
     sql.ready()
     sql.execute("SELECT", emptyList())
-    assertEquals(listOf("delete", "delete", "delete", "open", "db:SELECT"), steps)
+    assertEquals(listOf("delete", "delete", "delete", "delete", "open", "db:SELECT"), steps)
+  }
+
+  private suspend fun assertRefused(sql: HostSqlDriver) {
+    assertTrue(runCatching { sql.execute("SELECT", emptyList()) }.exceptionOrNull()?.message.orEmpty().startsWith("HostSqlDriver refused: "))
+  }
+
+  /** The load goes on, each statement fails, and the first one that can open it does. */
+  @Test
+  fun aDatabaseThatCannotBeOpenedFailsStatementsNotTheLoad() = runBlocking {
+    val steps = mutableListOf<String>()
+    val said = mutableListOf<String>()
+    var opens = false
+    val sql = WipeableSqlHost(
+      unfinished = false,
+      open = { if (opens) Database(steps, "db") else error("damaged") },
+      close = {},
+      delete = { true },
+      log = { said += it },
+    )
+    sql.ready()
+    assertTrue(said.single().endsWith("(IllegalStateException)"))
+    assertEquals("damaged", runCatching { sql.execute("SELECT", emptyList()) }.exceptionOrNull()?.message)
+    assertTrue("there is nothing to close", sql.wipe())
+    opens = true
+    sql.execute("SELECT", emptyList())
+    assertEquals(listOf("db:SELECT"), steps)
+  }
+
+  /** What throws in a wipe is a step that failed: the old database is still nobody's. */
+  @Test
+  fun aStepOfTheWipeThatThrowsLeavesTheOldDatabaseToNobody() = runBlocking {
+    for (broken in listOf("rest", "close", "delete", "record")) {
+      var stuck = true
+      fun step(name: String): Boolean = if (stuck && name == broken) error(name) else true
+      val steps = mutableListOf<String>()
+      val sql = WipeableSqlHost(
+        unfinished = false,
+        open = { Database(steps, "db").also { steps += "open" } },
+        close = { step("close") },
+        delete = { step("delete") },
+        deleteRest = { step("rest") },
+        record = { step("record") },
+      )
+      sql.ready()
+      assertEquals(broken, broken == "close", sql.wipe()) // The files are deleted all the same.
+      if (broken == "delete" || broken == "record") assertRefused(sql)
+      stuck = false
+      sql.execute("SELECT", emptyList())
+      assertEquals(broken, listOf("open", "open", "db:SELECT"), steps)
+      assertTrue(broken, sql.wipe())
+    }
   }
 
   /** The record of a wipe on the disk, over process starts: [start] is a new process. */
@@ -291,7 +343,8 @@ class GuestWipeTest {
     }
     val sql = install.start()
     assertFalse(sql.wipe())
-    assertTrue(runCatching { sql.ready() }.exceptionOrNull()?.message.orEmpty().startsWith("HostSqlDriver refused: "))
+    sql.ready()
+    assertRefused(sql)
     install.writes = true
     sql.ready()
     assertFalse(install.unfinished)

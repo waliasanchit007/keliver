@@ -16,13 +16,6 @@ internal const val ZIPLINE_CACHE_IN_APPLICATION_SUPPORT = true
 @@@END
 
 @@@FIND
-import keliver.sqlite3.sqlite3_changes
-@@@WITH
-import keliver.sqlite3.sqlite3_changes
-import keliver.sqlite3.sqlite3_close
-@@@END
-
-@@@FIND
 /** What a move does to the disk, a call for each step: the tests stop it after each, and fill the disk. */
 @@@WITH
 /**
@@ -45,7 +38,8 @@ internal fun deleteGuestDatabase(directory: String = applicationSupport(), fileN
 @@@WITH
   /** Nothing may use it afterwards. */
   internal fun closeDatabase() {
-    sqlite3_close(db)
+    sqlite3_close(db) // Nothing to do when it was never opened.
+    db = null
   }
 
   private fun run(sql: String, args: List<String?>): SqlRows = memScoped {

@@ -26,16 +26,36 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class AndroidSqlHost(context: Context) : HostSqlDriver {
-  private val db: SQLiteDatabase = SQLiteDatabase.openOrCreateDatabase(
-    guestDatabaseFile(
-      notBackedUp = File(context.noBackupFilesDir, "keliver/portal-app.db"),
-      backedUp = context.getDatabasePath("portal-app.db"),
-      backUp = BuildConfig.KELIVER_BACKUP_GUEST_DATABASE,
-      disk = AndroidMoveDisk,
-    ) { Log.w(TAG, it) },
-    null,
-  ).apply { maximumSize = MAX_DATABASE_BYTES }
+class AndroidSqlHost(private val context: Context) : HostSqlDriver {
+  /** Null while it could not be opened, or not be given its size limit: no statement runs without that. After the constructor, in [turn]. */
+  @Volatile private var opened: SQLiteDatabase? = null
+
+  /** Opens it when that has yet to work: a file that cannot be opened fails the guest's statements, each of which tries again. */
+  private val db: SQLiteDatabase get() = opened ?: open().also { opened = it }
+
+  init {
+    // Here, so that the first statement need not wait for it. What fails must neither end the app nor stop the load.
+    runCatching { db }.onFailure { Log.w(TAG, "the guest's database could not be opened: its statements fail until it can be (${it::class.simpleName})") }
+  }
+
+  private fun open(): SQLiteDatabase {
+    val made = SQLiteDatabase.openOrCreateDatabase(
+      guestDatabaseFile(
+        notBackedUp = File(context.noBackupFilesDir, "keliver/portal-app.db"),
+        backedUp = context.getDatabasePath("portal-app.db"),
+        backUp = BuildConfig.KELIVER_BACKUP_GUEST_DATABASE,
+        disk = AndroidMoveDisk,
+      ) { Log.w(TAG, it) },
+      null,
+    )
+    try {
+      made.maximumSize = MAX_DATABASE_BYTES
+    } catch (e: Exception) {
+      runCatching { made.close() }
+      throw IllegalStateException("HostSqlDriver refused: the database's size limit could not be set: ${e.message}", e)
+    }
+    return made
+  }
 
   // One connection, one statement at a time, so that the wait for another one is not counted as this one's time.
   private val turn = Mutex()
@@ -61,6 +81,7 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
       endable.run(reads = false, end::cancel) {
         var affected = 0L
         val before = schema
+        val db = db
         db.beginTransaction() // The transaction is this thread's: nothing in it may suspend.
         try {
           statements.forEach { affected += run(it.sql, it.args, end).rowsAffected }

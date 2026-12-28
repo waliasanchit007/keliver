@@ -29,7 +29,8 @@ import java.sql.Types
 /**
  * What the Android host's AndroidSqlHost.kt, compiled into these tests, takes from Android's SQLite, over a real one. As on
  * Android, a transaction belongs to the thread that began it, a query runs at the first [SQLiteCursor.moveToNext], and a statement
- * is kept by its text: used again, it has the columns it had when it was first prepared, whatever happened to its tables since.
+ * is kept by its text: used again, it has the columns it had when it was first prepared, whatever happened to its tables since. Not as
+ * on Android: a damaged file stays (Android deletes one it finds damaged, and opens a new one).
  */
 internal class SQLiteDatabase private constructor(private val connection: Connection) {
   private val prepared = mutableMapOf<String, PreparedSql>()
@@ -42,6 +43,8 @@ internal class SQLiteDatabase private constructor(private val connection: Connec
     set(bytes) {
       pragma("max_page_count = ${bytes / pragma("page_size")}")
     }
+
+  fun close() = connection.close()
 
   private fun pragma(text: String): Long = connection.createStatement().use { it.executeQuery("PRAGMA $text").getLong(1) }
 

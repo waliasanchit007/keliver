@@ -158,7 +158,8 @@ internal class EraDispatcher(private val target: CoroutineDispatcher, private va
 /**
  * The guests' database, which [wipe] closes and deletes, and the next statement makes again. One statement at a time, so a wipe waits
  * for the one that runs, which the end of its [GuestEra] has cancelled. While files of a wiped database are left ([unfinished]: the process
- * ended during the wipe), nothing opens it: they are deleted first, or the call fails. [delete]: false when a file is still there.
+ * ended during the wipe), nothing opens it: they are deleted first, or the call fails. [delete]: false when a file is still there. What
+ * [open], [close], [delete], [deleteRest] or [record] throws fails that step, never the app or a load.
  */
 internal class WipeableSqlHost<H : HostSqlDriver>(
   unfinished: Boolean,
@@ -171,15 +172,16 @@ internal class WipeableSqlHost<H : HostSqlDriver>(
   private val deleteRest: () -> Boolean = { true },
   /** Records that the database is gone, and with it the rest or not (then the wipe is over); false when that could not be written. */
   private val record: (restGone: Boolean) -> Boolean = { true },
+  private val log: (String) -> Unit = {},
 ) : HostSqlDriver {
   private val turn = Mutex()
   private var host: H? = null
   private var leftover = unfinished && !databaseGone
   private var restLeft = unfinished
 
-  /** Opens it now, so that a database that cannot be opened fails the load, not the guest's first statement. */
+  /** Finishes a wipe and opens the database before a guest loads. When that fails the guest loads all the same: each statement tries again, or fails. */
   suspend fun ready() {
-    turn.withLock { opened() }
+    turn.withLock { runCatching { opened() }.onFailure { log("the guest's database is not open, and its statements fail (${it::class.simpleName})") } }
   }
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows = turn.withLock { opened().execute(sql, args) }
@@ -189,22 +191,25 @@ internal class WipeableSqlHost<H : HostSqlDriver>(
   /** False when something could not be deleted, or that not recorded. No guest gets a database until the old one is deleted. */
   suspend fun wipe(): Boolean = turn.withLock {
     restLeft = true
-    val restGone = deleteRest()
-    host?.let(close)
-    host = null
     leftover = true
+    val old = host
+    host = null
+    val restGone = done(deleteRest)
+    if (old != null) runCatching { close(old) }
     finish(restGone)
     !restLeft
   }
 
+  private fun done(step: () -> Boolean): Boolean = runCatching(step).getOrDefault(false)
+
   private fun finish(restGone: Boolean) {
-    if ((leftover && !delete()) || !record(restGone)) return
+    if ((leftover && !done(delete)) || !done { record(restGone) }) return
     leftover = false
     restLeft = !restGone
   }
 
   private fun opened(): H = host ?: run {
-    if (restLeft) finish(deleteRest())
+    if (restLeft) finish(done(deleteRest))
     check(!leftover) { "HostSqlDriver refused: the guest's old data could not be deleted, so its database is not opened" }
     open().also { host = it }
   }

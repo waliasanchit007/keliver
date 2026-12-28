@@ -15,6 +15,7 @@ import dev.keliver.portal.sql.HostSqlDriver
 import dev.keliver.portal.sql.SqlRow
 import dev.keliver.portal.sql.SqlRows
 import dev.keliver.portal.sql.SqlStatement
+import kotlin.concurrent.Volatile
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CFunction
 import kotlinx.cinterop.COpaquePointer
@@ -60,6 +61,7 @@ import cnames.structs.sqlite3
 import keliver.sqlite3.sqlite3_bind_null
 import keliver.sqlite3.sqlite3_bind_text
 import keliver.sqlite3.sqlite3_changes
+import keliver.sqlite3.sqlite3_close
 import keliver.sqlite3.sqlite3_column_bytes
 import keliver.sqlite3.sqlite3_column_count
 import keliver.sqlite3.sqlite3_column_text
@@ -262,27 +264,34 @@ internal open class MoveDisk {
 }
 
 class IosSqlHost(
-  fileName: String = "portal-app.db",
-  backUp: Boolean = BACKUP_GUEST_DATABASE,
-  directory: String = applicationSupport(),
+  private val fileName: String = "portal-app.db",
+  private val backUp: Boolean = BACKUP_GUEST_DATABASE,
+  private val directory: String = applicationSupport(),
 ) : HostSqlDriver {
   // One connection, one statement at a time: calls are serialized here.
   private val lock = Mutex()
   private val endable = EndableStatements()
-  private val db: CPointer<sqlite3> = guestDatabasePath(directory, fileName, backUp).let { path ->
-    protectGuestDatabase(directory, fileName) // The folder first: a new database and its journals take its class.
-    open(path).also { protectGuestDatabase(directory, fileName) }
-  }
+
+  /** Null while it could not be opened ([ready]). */
+  @Volatile private var db: CPointer<sqlite3>? = null
+
+  /** Whether [db] has its size limit: no statement of the guest runs without it. After the constructor, in [lock]. */
+  @Volatile private var limited = false
 
   init {
-    val pageBytes = run("PRAGMA page_size", emptyList()).rows.single().values.single()!!.toLong()
-    run("PRAGMA max_page_count = ${MAX_DATABASE_BYTES / pageBytes}", emptyList())
+    // Here, so that the first statement need not wait for it. What fails must neither end the app nor stop the load.
+    runCatching { ready() }.onFailure { consoleLine("KeliverHost: the guest's database could not be opened: its statements fail until it can be (${it::class.simpleName})") }
   }
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows =
     withContext(Dispatchers.Default) {
       checkGuestSql(sql)
-      lock.withLock { endable.run(guestSqlReads(sql), ::interrupt) { run(sql, args) } }
+      lock.withLock {
+        endable.run(guestSqlReads(sql), ::interrupt) {
+          ready()
+          run(sql, args)
+        }
+      }
     }
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows =
@@ -292,6 +301,7 @@ class IosSqlHost(
         var begun = false
         try {
           endable.run(reads = false, ::interrupt) {
+            ready()
             exec("BEGIN")
             begun = true
             var affected = 0L
@@ -308,7 +318,28 @@ class IosSqlHost(
     }
 
   /** Ends the statement that runs, from another thread. */
-  private fun interrupt() = sqlite3_interrupt(db)
+  private fun interrupt() {
+    db?.let { sqlite3_interrupt(it) }
+  }
+
+  /** Opens the database and sets its size limit when that has yet to work: until then each statement fails here, and the next tries again. */
+  private fun ready() {
+    if (limited) return
+    if (db == null) {
+      val path = guestDatabasePath(directory, fileName, backUp)
+      protectGuestDatabase(directory, fileName) // The folder first: a new database and its journals take its class.
+      db = open(path)
+      protectGuestDatabase(directory, fileName)
+    }
+    run("SELECT count(*) FROM sqlite_master", emptyList()) // Reads the file: before that its page size is a guess, and a damaged file goes unseen.
+    try {
+      val pageBytes = run("PRAGMA page_size", emptyList()).rows.single().values.single()!!.toLong()
+      run("PRAGMA max_page_count = ${MAX_DATABASE_BYTES / pageBytes}", emptyList())
+    } catch (e: Exception) {
+      throw IllegalStateException("HostSqlDriver refused: the database's size limit could not be set: ${e.message}", e)
+    }
+    limited = true
+  }
 
   private fun run(sql: String, args: List<String?>): SqlRows = memScoped {
     val out = alloc<CPointerVar<sqlite3_stmt>>()
@@ -360,7 +391,10 @@ class IosSqlHost(
 
     fun open(path: String): CPointer<sqlite3> = memScoped {
       val out = alloc<CPointerVar<sqlite3>>()
-      check(sqlite3_open(path, out.ptr) == SQLITE_OK) { "sqlite: could not open $path" }
+      if (sqlite3_open(path, out.ptr) != SQLITE_OK) {
+        sqlite3_close(out.value) // SQLite makes one all the same.
+        error("sqlite: could not open $path")
+      }
       // SQLite's own limit, beside checkGuestSql: no other database file on this connection.
       sqlite3_limit(out.value, SQLITE_LIMIT_ATTACHED, 0)
       // One value is built whole inside SQLite before ResultSize sees it: at most 64 MiB, not SQLite's own billion bytes.
