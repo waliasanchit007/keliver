@@ -95,6 +95,13 @@ class ImageOriginsTest {
     assertEquals("https://a.example/images/one.png?next=https://b.example/", resolve("?next=https://b.example/"))
     assertEquals("https://a.example/x.png?t=1:2", resolve("/x.png?t=1:2"))
     assertEquals("https://a.example/images/one.png?x=1#top", resolve("#top"))
+    // RFC 3986 5.2.2, an empty path: the base's path stays; its query too, unless the reference has one.
+    assertEquals("https://a.example/images/one.png?x=1", resolve(""))
+    fun against(other: String, location: String) = OriginCheckedNetworkClient.resolve(other, location)
+    assertEquals("https://a.example/images/one.png?x=1", against("https://a.example/images/one.png?x=1#old", ""))
+    assertEquals("https://a.example/images/one.png?y=2", against("https://a.example/images/one.png?x=1#old", "?y=2"))
+    assertEquals("https://a.example?y=2", against("https://a.example?x=1", "?y=2"))
+    assertEquals("https://a.example/images/?y=2#z", against("https://a.example/images/", "?y=2#z"))
   }
 
   /** What each hop is asked with: the credentials stay with their origin, the other headers go on. */
