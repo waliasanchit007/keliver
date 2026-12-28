@@ -18,6 +18,7 @@ package dev.keliver.treehouse
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isNull
@@ -33,10 +34,10 @@ import kotlinx.coroutines.test.runTest
  * release's load finishes at about the moment the lookup names a different manifest.
  *
  * CodeHost installs a finished load from a block it queues on the UI dispatcher, under the code
- * session's own scope, and that block only checks that SOME load is in progress. So stop() and
- * start() on the SAME app, run before that block, do not discard it: the stale session becomes the
- * running one. That is why the hosts load the speculative release in a TreehouseApp of its own and
- * close() it when they drop it: a closed app's queued block finds it stopped and discards the load.
+ * session's own scope, so stop() does not cancel that block. It asks whether the load it belongs to is
+ * still the current one: stop(), and stop() then start(), run before it, discard the load. (The hosts
+ * load the speculative release in a TreehouseApp of its own and close() it when they drop it, from when
+ * the block only asked whether SOME load was in progress.)
  */
 class SpeculativeLoadOrderTest {
   /** The UI dispatcher, holding what is dispatched to it while [closed]; [open] runs that at once, in order. */
@@ -54,15 +55,28 @@ class SpeculativeLoadOrderTest {
       closed = false
       while (held.isNotEmpty()) held.removeFirst().run()
     }
+
+    fun openNewestFirst() {
+      closed = false
+      while (held.isNotEmpty()) held.removeLast().run()
+    }
   }
 
-  /** Each successful code load's Zipline, in order. */
+  /** Each successful code load's Zipline, in order, and those of them that were closed. */
   private class Loads : EventListener.Factory {
     val loaded = mutableListOf<Zipline>()
+    val unloaded = mutableListOf<Zipline>()
 
     override fun create(app: TreehouseApp<*>, manifestUrl: String?) = object : EventListener() {
+      private var zipline: Zipline? = null
+
       override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {
+        this.zipline = zipline
         loaded += zipline
+      }
+
+      override fun codeUnloaded() {
+        unloaded += zipline!!
       }
     }
 
@@ -70,7 +84,7 @@ class SpeculativeLoadOrderTest {
   }
 
   @Test
-  fun stopAndStartOnTheSameAppStillInstallsTheLoadThatFinishedFirst() = runTest {
+  fun stopAndStartOnTheSameAppDiscardsTheLoadThatFinishedFirst() = runTest {
     val gate = Gate(dispatcher())
     val loads = Loads()
     val tester = TreehouseTester(this, uiDispatcher = gate)
@@ -89,12 +103,47 @@ class SpeculativeLoadOrderTest {
     app.start()
     gate.open()
 
-    // The cached load is the running code now, although the app was stopped after it loaded.
-    assertThat(app.zipline.value).isSameInstanceAs(loads.loaded[0])
+    // The cached load was stopped after it loaded: it does not run.
+    assertThat(app.zipline.value).isNull()
 
+    // The second load does, and the cached one is closed.
     testScheduler.advanceUntilIdle()
+    assertThat(loads.loaded.size).isEqualTo(2)
+    assertThat(app.zipline.value).isSameInstanceAs(loads.loaded[1])
+    assertThat(loads.unloaded).containsExactly(loads.loaded[0])
+
     app.stop()
     app.close()
+    testScheduler.advanceUntilIdle()
+    assertThat(loads.unloaded).containsExactly(loads.loaded[0], loads.loaded[1])
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  /** The stale load arrives when the second one already runs: that one stays, and a screen keeps it. */
+  @Test
+  fun aStoppedLoadThatArrivesLateLeavesTheRunningCodeAlone() = runTest {
+    val gate = Gate(dispatcher())
+    val loads = Loads()
+    val tester = TreehouseTester(this, uiDispatcher = gate)
+    tester.eventListenerFactory = loads
+    val app = tester.loadApp()
+    app.start()
+    testScheduler.advanceUntilIdle()
+    assertThat(loads.loaded.size).isEqualTo(1)
+
+    // The second load's install runs first, the stopped one's after it.
+    app.stop()
+    app.start()
+    testScheduler.advanceUntilIdle()
+    assertThat(loads.loaded.size).isEqualTo(2)
+    gate.openNewestFirst()
+    assertThat(app.zipline.value).isSameInstanceAs(loads.loaded[1])
+    testScheduler.advanceUntilIdle()
+
+    assertThat(app.zipline.value).isSameInstanceAs(loads.loaded[1])
+    assertThat(loads.unloaded).containsExactly(loads.loaded[0])
+    app.close()
+    testScheduler.advanceUntilIdle()
   }
 
   @Test
