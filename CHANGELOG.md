@@ -1450,6 +1450,17 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   the limit up to three times sooner there.
 - **On Android a batch that SQLite undoes itself fails with its statement's own error,** and one whose commit fails (a deferred
   foreign key) is undone. Before, its transaction stayed open, so later writes could be lost.
+- **Developer tools, for the next tools release: `keliver-portal` keeps its run directory owner-only** and refuses one that is
+  a symlink or another user's (then set `TMPDIR`). `stop` signals only processes it can show it started; it names any other
+  live process id and leaves it alone, which includes an instance started by an older launcher.
+- **`keliver-publish` and the relay create the recording token's file owner-only** (rw-------) from the start.
+- **`--new-signing-key` checks its directory as the relay checks a new key's:** it refuses one that other users can write to,
+  one inside a directory that is another user's or that everyone can write to (`/tmp/x`), and a file system that does not
+  keep permissions.
+- **A guest image that redirects to only a fragment (`#x`) loads;** before, the directory was asked instead.
+- CI and repository scripts only: only the repository owner's own pull requests from this repository go to a self-hosted
+  runner; the release workflows use no shared build cache in their preflight; `keliver-dev.sh` and
+  `keliver-consumer-smoke.sh` write to new private temporary directories.
 
 ## Keliver 0.4.1 - 2026-10-27
 
