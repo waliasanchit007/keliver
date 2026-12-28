@@ -69,9 +69,13 @@ jobs:
           path: ${{ steps.kn.outputs.paths }}
           key: ${{ steps.kn.outputs.key }}
       - name: Report
+        # Through env: the key holds text from a file a pull request can change.
+        env:
+          KEY: ${{ steps.kn.outputs.key }}
+          HIT: ${{ steps.lookup.outputs.cache-hit == 'true' }}
         run: |
-          echo "key: ${{ steps.kn.outputs.key }}"
-          echo "exact entry present: ${{ steps.lookup.outputs.cache-hit == 'true' }}"
+          echo "key: $KEY"
+          echo "exact entry present: $HIT"
 
   # Builds the missing entry. Only on main (or a manual run) and only on a miss; never for a pull
   # request. Same runner expression as ci.yml's Build job: the CI_RUNNER variable, with a hosted
