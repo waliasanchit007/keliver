@@ -146,8 +146,14 @@ Variables → New repository variable**:
 - **Value:** `self-hosted`
 
 `ci.yml`'s Apple job and `kn-cache.yml` already read this variable
-(`vars.CI_RUNNER || 'macos-latest'`, hosted for a fork's pull request); no
-publishing workflow does. The change is
+(`vars.CI_RUNNER || 'macos-latest'`); no
+publishing workflow does. A pull request reaches the runner the variable names
+only when the repository's owner opened it from a branch of this repository; a
+bot's or another collaborator's pull request runs hosted, whoever re-runs it.
+`ios-host.yml` does the same with `IOS_RUNNER`, and
+`scripts/keliver-workflow-guard.sh` refuses a line that reads a runner variable
+without asking who the author is. This keeps unreviewed dependency updates off
+the machine; it is not a barrier against someone who edits the workflow (below). The change is
 instant — the next workflow trigger picks up the new runner. No
 workflow YAML edit needed.
 

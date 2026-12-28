@@ -12,6 +12,9 @@
 #   4. a job that reads a publishing secret runs in the `maven-central` environment;
 #   5. every Gradle wrapper (and wrapper template) names its distribution's sha256, and two
 #      that name one distribution name the same sha256.
+#   6. a line that reads a runner variable (vars.*_RUNNER) also asks that a pull request's
+#      AUTHOR is the repository's owner: a bot's branch here must not reach a self-hosted
+#      machine before review.
 set -euo pipefail
 
 ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -55,6 +58,13 @@ done
 for f in "${workflows[@]}"; do
   # 2. permissions
   grep -qE '^permissions:' "$f" || refuse "$f: no top-level permissions: block"
+
+  # 6. who may reach a runner a variable names (comments do not count)
+  while IFS= read -r line; do
+    refuse "$f:${line%%:*}: reads a runner variable without asking github.event.pull_request.user.login == github.repository_owner"
+  done < <(grep -nE 'vars\.[A-Za-z0-9_]*RUNNER' "$f" \
+    | grep -vE '^[0-9]+:[[:space:]]*#' \
+    | grep -vF 'github.event.pull_request.user.login == github.repository_owner' || true)
 
   # 4. publishing secrets only inside the environment
   while IFS= read -r job; do

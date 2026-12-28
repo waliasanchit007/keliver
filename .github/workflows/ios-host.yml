@@ -67,8 +67,9 @@
 #
 # The repository variable IOS_RUNNER routes both jobs to another runner label
 # (unset: macos-15); since 2026-12-25 it is the self-hosted Mac again (the
-# owner's decision). A pull request from a fork always runs on a hosted runner, so no
-# outside code runs on that machine. On a self-hosted runner: the relay moves
+# owner's decision). Only a pull request that the owner opened from a branch of this
+# repository goes there; every other one runs on a hosted runner (the `legs` job's
+# runner step). On a self-hosted runner: the relay moves
 # to KELIVER_RELAY_PORT=8478 (the machine's own portal keeps :8077), Gradle and
 # Kotlin/Native use persistent homes under ~/.keliver-ci (a gradle.properties
 # placed there by the machine's owner carries any proxy trust store), a release
@@ -222,7 +223,19 @@ jobs:
       central_why: ${{ steps.legs.outputs.central_why }}
       t2_central: ${{ steps.legs.outputs.t2_central }}
       t2_local: ${{ steps.legs.outputs.t2_local }}
+      runner: ${{ steps.runner.outputs.label }}
     steps:
+      # Where the two macOS jobs run, written once. A pull request reaches the self-hosted
+      # label (IOS_RUNNER) only when the repository's owner opened it AND its branch is in
+      # this repository: a bot's branch here (a dependency update that moves an action this
+      # file runs) is code nobody has reviewed yet. It is judged by the pull request's
+      # AUTHOR, so whoever re-runs or pushes to it changes nothing. A push to main, the
+      # schedule and a run started by hand go to IOS_RUNNER as before. If this job fails,
+      # both jobs run hosted.
+      - id: runner
+        env:
+          LABEL: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)) && vars.IOS_RUNNER || 'macos-15' }}
+        run: echo "label=$LABEL" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
@@ -248,8 +261,9 @@ jobs:
 
   selftest:
     name: ios-host self-test (xcodebuild)
-    if: ${{ !github.event.pull_request.draft }}
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || 'macos-15' }}
+    needs: legs
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    runs-on: ${{ needs.legs.outputs.runner || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -356,7 +370,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.legs.outputs.matrix || '{"include":[{"libraries":"local-maven","skip":"no"},{"libraries":"central","skip":"no"}]}') }}
-    runs-on: ${{ matrix.skip == 'yes' && 'ubuntu-latest' || (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || 'macos-15' }}
+    runs-on: ${{ matrix.skip == 'yes' && 'ubuntu-latest' || needs.legs.outputs.runner || 'macos-15' }}
     # Observed 99-175 minutes with M0 and T2 (runner speed varies: one run took
     # 366, and run 42691755854 was cut off at 200 minutes, every phase about 1.6x
     # slower than usual, no FAIL). A full run (main, nightly, by hand, or a pull

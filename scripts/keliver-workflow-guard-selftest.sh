@@ -77,6 +77,8 @@ good; edit 's/echo done/echo ${{ github.ref_type }}/' $W; expect_ok "a ref type 
 good; edit '/environment: maven-central/d' $W; expect_refusal "secrets outside the environment" "outside the maven-central environment"
 good; edit '/distributionSha256Sum/d' sample/wrapper.properties; expect_refusal "a wrapper without a sum" "no distributionSha256Sum"
 good; edit "s/=$sum/=$(printf 'b%.0s' $(seq 64))/" sample/wrapper.properties; expect_refusal "two sums for one distribution" "another wrapper"
+good; edit "s/runs-on: ubuntu-latest/runs-on: \${{ vars.CI_RUNNER || 'x' }}/" $W; expect_refusal "a runner variable for anyone" "runner variable"
+good; edit "s/runs-on: ubuntu-latest/runs-on: \${{ github.event.pull_request.user.login == github.repository_owner \&\& vars.CI_RUNNER || 'x' }}/" $W; expect_ok "a runner variable for the owner"
 
 [ "$failed" = 0 ] || exit 1
 echo "keliver-workflow-guard-selftest: ok"

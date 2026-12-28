@@ -75,15 +75,16 @@ jobs:
 
   # Builds the missing entry. Only on main (or a manual run) and only on a miss; never for a pull
   # request. Same runner expression as ci.yml's Build job: the CI_RUNNER variable, with a hosted
-  # macOS runner for a pull request from a fork (no outside code on a self-hosted machine; a
-  # pull request never reaches this job, the expression is kept identical on purpose). The cache
+  # macOS runner for a pull request that the repository's owner did not open from a branch of
+  # this repository (see ci.yml; a pull request never reaches this job, the expression is kept
+  # identical on purpose). The cache
   # is used on hosted runners only (a self-hosted Mac keeps its own ~/.konan), so with CI_RUNNER
   # self-hosted this job does nothing.
   warm:
     name: Warm the Kotlin/Native cache
     needs: check
     if: needs.check.outputs.hit != 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'macos-latest' }}
+    runs-on: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)) && vars.CI_RUNNER || 'macos-latest' }}
     timeout-minutes: 120
     # Two warms never run at once (a push to main and the schedule can overlap); a waiting one is
     # replaced by the next, a running one is never cancelled.
