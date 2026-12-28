@@ -932,12 +932,14 @@ small_line "$E5/build.gradle" && ok "C9: an embedded one too" || bad "C9: no sma
   || bad "the Coil singleton of an iOS --embed host on 0.5.0 (rc=$rc): $(diff -r "$APPF/host-ios/src" "$E5/src" 2>&1 | head -6 | tr '\n' ' ')"
 # The guest's images: a loader of the host's own with Keliver's limits; the app's own is shared only when Keliver.shareAppImageLoader says so.
 MV="$E5/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt"
-grep -q '^    lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }$' "$MV" \
-  && grep -q '^    val origins = guestImageOriginList(imageOrigins, requestPolicy?.origin, bundleServerSetting().first) {$' "$MV" \
+grep -q '^      lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }$' "$MV" \
+  && grep -q '^      val origins = guestImageOriginList(imageOrigins, requestPolicy?.origin, bundleServerSetting().first) {$' "$MV" \
+  && grep -q '^  private val images = GuestImageLoaderSlot($' "$MV" && grep -q '^  private fun clearImages(): Boolean = runCatching { images.clear() }' "$MV" \
+  && ! grep -q 'imageLoader?.run\|by lazy {$' <(grep -A2 'fun clearImages' "$MV") \
   && grep -q '^  public var imageOrigins: ImageOrigins? = null$' "$MV" && [ -f "$E5/src/commonMain/kotlin/com/example/demo/host/GuestImageOrigins.kt" ] \
   && [ -f "$E5/src/jvmTest/kotlin/com/example/demo/host/GuestImageOriginsTest.kt" ] && [ -f "$E5/src/iosTest/kotlin/com/example/demo/host/GuestImageLoadIosTest.kt" ] \
   && grep -q '^  public var shareAppImageLoader: Boolean = false$' "$MV" && ! grep -q 'ImageLoader.Builder\|KtorNetworkFetcherFactory' "$MV" \
-  && ok "the guest's images load through the iOS host's own limited loader with the image origins (imageOrigins, following requestPolicy), or the app's when shareAppImageLoader is set" \
+  && ok "the guest's images load through the iOS host's own limited loader with the image origins (imageOrigins, following requestPolicy), made at the first screen and never by a wipe, or the app's when shareAppImageLoader is set" \
   || bad "the image loader of an iOS host on 0.5.0: $(grep -n 'mageLoader' "$MV" | tr '\n' '|')"
 grep -q '^## Images' "$E5/EMBED.md" && grep -q 'shareAppImageLoader' "$E5/EMBED.md" && grep -q '^## Not covered here' "$E5/EMBED.md" && ! grep -q '@@' "$E5/EMBED.md" \
   && ok "its EMBED.md says what the app's image loader must do" || bad "EMBED.md of an iOS --embed host on 0.5.0 says nothing of images"

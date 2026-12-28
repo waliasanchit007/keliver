@@ -79,7 +79,8 @@ The guest's images: a loader of the host's own with Keliver's limits and the ima
     val origins = guestImageOriginList(config.imageOrigins, config.requestPolicy?.origin?.toString(), config.bundleServer) {
       Log.w(TAG, "$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
     }
-    lineGuestImageLoader(this.context, config.shareAppImageLoader, origins, BuildConfig.DEBUG) { Log.w(TAG, it) }
+    // The refused host is named only where showsDeveloperText holds: a debug build of a debuggable app.
+    lineGuestImageLoader(this.context, config.shareAppImageLoader, origins, showsDeveloperText) { Log.w(TAG, it) }
   }
 @@@END
 

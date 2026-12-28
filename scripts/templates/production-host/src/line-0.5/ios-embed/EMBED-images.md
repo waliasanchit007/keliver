@@ -18,7 +18,13 @@ Keliver.shared.shareAppImageLoader = true
 ```
 
 The guest's images then go through your `SingletonImageLoader`, with its cache.
-Keliver's two limits do not hold there, and your loader must be able to:
+Keliver's two limits do not hold there, and neither do the image origins
+(`imageOrigins`, which follow `requestPolicy`): a guest can load an image from
+any address your loader reaches. With the host's own loader, name your image
+services beside the request policy instead, before the first screen:
+`Keliver.shared.imageOrigins = ImageOrigins.Also(origins: ["https://images.example.com"])`.
+
+When you share it, your loader must be able to:
 
 - **fetch `https://` addresses.** Coil finds the fetcher that comes with this
   host (`coil-network-ktor3`) by itself. A loader built with

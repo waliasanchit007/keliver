@@ -2848,8 +2848,14 @@ process to itself and makes its loader the singleton too.
     "any address" with a policy too (on iOS `ImageOrigins.AnyHttps.shared`).
   - An address outside the list is refused before any connection, and the loader follows redirects itself (at most 5), checking each address
     before it asks it, so a redirect out of the list is refused too. The guest gets the fixed `refused` text (below). The first such refusal in a
-    process is logged once, naming `imageOrigins`; a debug build's line adds the host the image's address names, and a release line holds no
-    address, host, path or query. Later refusals are not logged.
+    process is logged once by the host, naming `imageOrigins`; a debug build's line (on Android, of a debuggable app: `showsDeveloperText`) adds
+    the host the image's address names, and a release line holds no address, host, path or query. The image library logs one line of its own
+    as well, once per process, naming its parameter `allowedImageOrigins` (the one `imageOrigins` sets) and no address. Later refusals are not
+    logged.
+  - The list is read when the host makes its loader, at the first screen. On iOS neither `wipeGuestData()` nor `start()` makes it before then (a
+    wipe before the first screen clears the images on disk without it), so the settings at the first screen are the ones that hold. Setting
+    `requestPolicy` (with no `imageOrigins`), `imageOrigins` or `shareAppImageLoader` after the first screen changes nothing until the next
+    process start, and the log says so. On Android both are in the `KeliverConfig` the host is made with.
   - The limits and the disk cache are the same with the list; an image already in the disk cache is shown without a request; `data:` images and
     the app's assets need no network and are not affected. An origin the image library cannot list (an IPv6 address, a host with an `_`) is left
     out of the defaults, and the host logs it.

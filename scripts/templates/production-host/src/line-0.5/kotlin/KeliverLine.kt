@@ -268,6 +268,40 @@ internal fun guestImageLoaderFor(
   additional()
 }
 
+/**
+ * The iOS host's guest image loader (Keliver.imageLoader): [make] runs when the first screen asks for [loader], so the loader reads
+ * the settings (requestPolicy, imageOrigins, shareAppImageLoader) as they are at that screen, whatever was called before it. A wipe
+ * ([clear]) never makes it. Before it exists, [clear] empties the disk cache through a loader from [makeForClearing], then shuts that
+ * loader down. Coil 3 gives every loader built this way the same disk cache of the process: Coil's singleton, or the library's one
+ * beside an app's loader. So no second cache opens on the directory, and shutdown() leaves that cache open. No memory cache holds a
+ * guest's image before the loader exists. (An Android host's loader reads a config fixed when the host is made: it has no such order.)
+ */
+internal class GuestImageLoaderSlot(private val make: () -> ImageLoader?, private val makeForClearing: () -> ImageLoader?) {
+  @kotlin.concurrent.Volatile
+  var made: Boolean = false
+    private set
+
+  val loader: ImageLoader? by lazy {
+    made = true
+    make()
+  }
+
+  /** Deletes the guests' images, memory and disk; an app's shared loader (a null one) is the app's to clear. */
+  fun clear() {
+    if (made) {
+      loader?.run {
+        memoryCache?.clear()
+        diskCache?.clear()
+      }
+    } else {
+      makeForClearing()?.run {
+        diskCache?.clear()
+        shutdown()
+      }
+    }
+  }
+}
+
 /** The protocol the host speaks to the guest's widgets: the generated root's, every group's. */
 internal val LINE_HOST_PROTOCOL_FACTORY = KeliverComposeHostProtocol.Factory
 

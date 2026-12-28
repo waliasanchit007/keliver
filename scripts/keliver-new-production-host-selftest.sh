@@ -1691,7 +1691,7 @@ grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" &&
   || bad "M1: the Coil singleton ownership of the embedded / standalone 0.5 host"
 # The guest's images: a loader of the host's own with Keliver's limits; the app's own is shared only when KeliverConfig says so.
 KH="$(find "$EXF/keliver-host/src/main" -name KeliverHost.kt)"
-grep -q '^    lineGuestImageLoader(this.context, config.shareAppImageLoader, origins, BuildConfig.DEBUG) { Log.w(TAG, it) }$' "$KH" \
+grep -q '^    lineGuestImageLoader(this.context, config.shareAppImageLoader, origins, showsDeveloperText) { Log.w(TAG, it) }$' "$KH" \
   && grep -q '^    val origins = guestImageOriginList(config.imageOrigins, config.requestPolicy?.origin?.toString(), config.bundleServer) {$' "$KH" \
   && [ "$(grep -c '^ *\(val \)\{0,1\}imageOrigins: ImageOrigins? = null,$' "$KH")" = 2 ] && grep -q '^      imageOrigins = imageOrigins,$' "$KH" \
   && [ -f "${KH%/*}/GuestImageOrigins.kt" ] && grep -q '^  return lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(context, beside, origins, debug, log) }$' "$KF" \

@@ -160,10 +160,21 @@ import coil3.PlatformContext
       if (imageLoaderMade && value != field) log("shareAppImageLoader set after the first screen was shown: it applies only when set before it")
       field = value
     }
-  private var imageLoaderMade = false
+  private val imageLoaderMade: Boolean get() = images.made
 
   /**
    * B2: YOUR app's credentials for guests' HostHttp requests, in Swift:
+@@@END
+
+The request policy also gives the guests' images their default list, read when the first screen makes the loader.
+
+@@@FIND
+      if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
+@@@WITH
+      if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
+      if (imageLoaderMade && imageOrigins == null && value != field) {
+        log("requestPolicy set after the first screen was shown: the guests' image origins ($IMAGE_ORIGINS_SETTING) follow the policy that was set then, until the next process start")
+      }
 @@@END
 
 @@@FIND
@@ -173,13 +184,19 @@ import coil3.PlatformContext
       .build()
   }
 @@@WITH
-  internal val imageLoader: ImageLoader? by lazy {
-    imageLoaderMade = true
-    val origins = guestImageOriginList(imageOrigins, requestPolicy?.origin, bundleServerSetting().first) {
-      log("$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
-    }
-    lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }
-  }
+  /** Made at the first screen, never by a wipe or start(): it reads the settings as they are then (GuestImageLoaderSlot, KeliverLine.kt). */
+  private val images = GuestImageLoaderSlot(
+    make = {
+      val origins = guestImageOriginList(imageOrigins, requestPolicy?.origin, bundleServerSetting().first) {
+        log("$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
+      }
+      lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }
+    },
+    makeForClearing = {
+      lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(PlatformContext.INSTANCE, beside, null, debugBinary, {}) }
+    },
+  )
+  internal val imageLoader: ImageLoader? get() = images.loader
 @@@END
 
 @@@FIND
@@ -1181,13 +1198,8 @@ import kotlinx.coroutines.sync.withLock
     }
   }
 
-  /** The guests' images in the host's own loader; an app's shared one ([shareAppImageLoader]) is the app's to clear. */
-  private fun clearImages(): Boolean = runCatching {
-    imageLoader?.run {
-      memoryCache?.clear()
-      diskCache?.clear()
-    }
-  }.onFailure { log("wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
+  /** The guests' images, before the first screen too, without making the loader before it (GuestImageLoaderSlot.clear). */
+  private fun clearImages(): Boolean = runCatching { images.clear() }.onFailure { log("wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
 
   /** At every start: goes on with a wipe the last process did not finish. The database is deleted before anything opens it ([guestSql]). */
   private fun finishWipe() {
