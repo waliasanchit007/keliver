@@ -81,6 +81,8 @@ internal abstract class CodeHost<A : AppService>(
       dispatchers.checkUi()
 
       codeSession.removeListener(this)
+      val failure = this.failure
+      this.failure = null
 
       // If a code session stops while we're still listening to it, it must have crashed.
       val previous = state
@@ -88,6 +90,11 @@ internal abstract class CodeHost<A : AppService>(
         state = State.Crashed(previous.codeUpdatesScope, failure)
         mutableZipline.value = null
       }
+    }
+
+    /** Not listening any more: a crashed screen may restart or stop its app as it is told, before [onStop]. */
+    fun forget(codeSession: CodeSession<A>) {
+      codeSession.removeListener(this)
       failure = null
     }
   }
@@ -132,7 +139,7 @@ internal abstract class CodeHost<A : AppService>(
 
     val previous = state
     previous.codeUpdatesScope?.cancel()
-    previous.codeSession?.removeListener(codeSessionListener)
+    previous.codeSession?.let { codeSessionListener.forget(it) }
     previous.codeSession?.stop()
 
     state = State.Idle()
@@ -148,7 +155,7 @@ internal abstract class CodeHost<A : AppService>(
     if (previous is State.Starting) return // Nothing to restart.
 
     previous.codeUpdatesScope?.cancel()
-    previous.codeSession?.removeListener(codeSessionListener)
+    previous.codeSession?.let { codeSessionListener.forget(it) }
     previous.codeSession?.stop()
 
     val codeUpdatesScope = newCodeUpdatesScope()
@@ -226,7 +233,7 @@ internal abstract class CodeHost<A : AppService>(
       }
 
       // Clean up the previous session.
-      previous.codeSession?.removeListener(codeSessionListener)
+      previous.codeSession?.let { codeSessionListener.forget(it) }
       previous.codeSession?.stop()
 
       // Boot up the new code.

@@ -2089,7 +2089,7 @@ runs, a statement that is `ATTACH`, `DETACH` or `VACUUM` (`VACUUM INTO` too), an
 the tables to plain writes: use `CREATE`, `ALTER` and `DROP`). A batch with such a statement runs none of its
 statements. The call fails in the guest with Zipline's `ZiplineException`. The first line of its message is the host's class name, then
 `HostSqlDriver refused:` and what to do instead; the host's stack frames follow. To tell a refusal from a database that failed, look for the text in that line,
-not at its start:
+not at its start (in `jsMain`: Zipline has no wasm target):
 
 ```kotlin
 catch (e: ZiplineException) {
