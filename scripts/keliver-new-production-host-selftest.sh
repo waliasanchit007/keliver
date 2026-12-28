@@ -1182,6 +1182,32 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
       && ok "development key: --release-trusts-development-key writes keliver.releaseTrustsDevelopmentKey=true" \
       || bad "development key: --release-trusts-development-key"
     rm -rf "$AT"
+    # The device's copy of the same keys, for an app build type on the module's debug variant that is not debuggable (no
+    # checkKeliver<Variant> task runs for it): empty when the build says it is never released.
+    grep -q "buildConfigField 'String', 'KELIVER_REFUSED_DEVELOPMENT_KEYS'," "$HF" \
+      && grep -q '    val trust = developmentKeyRefusal($' "$KH" && grep -q '^internal fun developmentKeyRefusal(' "$KH" \
+      && [ -f "$APPF/host-android/src/test/kotlin/com/example/demo/host/DevelopmentKeyRefusalTest.kt" ] \
+      && ok "development key: the host refuses it at run time in the module's debug variant inside an app that is not debuggable, and has the test" \
+      || bad "development key: the run-time refusal or its test"
+    # A run: the release variant trusts the development key (the scaffolded key is the store's) and fails before it builds;
+    # with keliver.releaseTrustsDevelopmentKey=true it only warns. Only the check runs (nothing is compiled).
+    if [ "$BUILD" = 1 ] && [ -d "${SDK:-}/platforms" ]; then
+      bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPF" "$v"
+      printf 'sdk.dir=%s\n' "$SDK" > "$APPF/host-android/local.properties"
+      check_release() { ( cd "$APPF" && ./gradlew --console=plain -p host-android checkKeliverRelease \
+          -Pkeliver.bundleServer=https://bundles.example.com "$@" ) > "$DISP/check-release.log" 2>&1; }
+      check_release; refused=$?
+      grep -q "keliver: the release variant trusts the development store's key (abababab...)" "$DISP/check-release.log" || refused=message
+      check_release -Pkeliver.releaseTrustsDevelopmentKey=true; allowed=$?
+      grep -q "warning: the release variant trusts the development store's key (keliver.releaseTrustsDevelopmentKey=true): never release it." "$DISP/check-release.log" || allowed=warning
+      ( cd "$APPF" && ./gradlew --console=plain -p host-android generateDebugBuildConfig > "$DISP/refused-keys.log" 2>&1 ); keys=$?
+      find "$APPF/host-android/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + 2>/dev/null \
+        | grepq -q "KELIVER_REFUSED_DEVELOPMENT_KEYS = \"$(tr -d '[:space:]' < "$KEY")\"" || keys=field
+      [ "$refused" != 0 ] && [ "$refused" != message ] && [ "$allowed" = 0 ] && [ "$keys" = 0 ] \
+        && ok "development key, run: checkKeliverRelease fails on the development key, only warns with keliver.releaseTrustsDevelopmentKey=true, and the debug BuildConfig carries the key the device refuses" \
+        || bad "development key, run: refused $refused, allowed $allowed, BuildConfig $keys: $(grep -E 'What went wrong' -A2 "$DISP/check-release.log" "$DISP/refused-keys.log" | head -6 | tr '\n' ' ')"
+      ( cd "$APPF" && ./gradlew -p host-android --stop > /dev/null 2>&1 )
+    fi
   fi
   # The app's own name (keliver.app): rootProject.name here, as keliver.portal.json sets no appName; the 0.4 host carries none.
   PROJECT="$(sed -n "s/^rootProject\.name = '\(.*\)'.*/\1/p" "$APPF/settings.gradle")"

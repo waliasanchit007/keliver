@@ -148,9 +148,9 @@ rendering, via `setContent` and `lifecycleScope`), and iOS
   `KeliverHost`, which is the framework's module name), plus a Swift
   `KeliverScreen: UIViewControllerRepresentable`. `MainViewController()`
   becomes an alias.
-- **Process-wide state.** One host per process per key. A second `create()`
-  for the same cache fails loudly; it never opens a second loader on the same
-  Zipline cache. A configuration change no longer reloads anything.
+- **Process-wide state.** One host per process (per key until the fourth host security round, #671,
+  which refuses a second host for another key too). A second `create()` fails loudly; it never opens
+  a second loader on the same Zipline cache. A configuration change no longer reloads anything.
 - **W4 state keeps its keys.** The floor, install id and last-good URL keep
   their store and names in both modes (the harnesses write them directly).
   The host version comes from `PackageManager` (`longVersionCode`), because a

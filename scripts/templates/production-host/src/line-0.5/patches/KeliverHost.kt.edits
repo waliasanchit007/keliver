@@ -1255,3 +1255,44 @@ loadInNewApp = loadInNewApp, fence = fence,
         if (seat.stale) scope.launch { wiping.withLock { if (session?.seat?.stale == true) endGuest()?.invoke() } }
       },
 @@@END
+
+The development key outside a debuggable app: an app build type that is not debuggable and falls back to this module's debug variant
+(matchingFallbacks) has no checkKeliver<Variant> task, and reads the release values at run time (buildValue). When those trust the
+development store's key (keliver-development-key.pub, as BuildConfig.KELIVER_REFUSED_DEVELOPMENT_KEYS; empty with
+keliver.releaseTrustsDevelopmentKey=true), the host loads nothing, as a release build that trusts it fails to build.
+
+@@@FIND
+    val trust = decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex)
+@@@WITH
+    val trust = developmentKeyRefusal(
+      keys = listOf(config.publicKeyHex, config.nextPublicKeyHex),
+      refusedKeys = BuildConfig.KELIVER_REFUSED_DEVELOPMENT_KEYS,
+      debugVariantOutsideDebuggableApp = debugVariantOutsideDebuggableApp(
+        BuildConfig.DEBUG,
+        (this.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+      ),
+    ) ?: decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex)
+@@@END
+
+@@@FIND
+internal fun debugVariantOutsideDebuggableApp(debugVariant: Boolean, debuggableApp: Boolean): Boolean = debugVariant && !debuggableApp
+@@@WITH
+internal fun debugVariantOutsideDebuggableApp(debugVariant: Boolean, debuggableApp: Boolean): Boolean = debugVariant && !debuggableApp
+
+/**
+ * Refused when this module's debug variant runs in an app that is not debuggable ([debugVariantOutsideDebuggableApp]) and one of
+ * [keys] is in [refusedKeys] (the development store's keys, comma-separated, as the build recorded them; empty when
+ * keliver.releaseTrustsDevelopmentKey=true). Such an app build type has no checkKeliver<Variant> task: this is its check. Null otherwise.
+ */
+internal fun developmentKeyRefusal(keys: List<String?>, refusedKeys: String, debugVariantOutsideDebuggableApp: Boolean): ProductionTrust.Refused? {
+  if (!debugVariantOutsideDebuggableApp) return null
+  val refused = refusedKeys.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+  val key = keys.mapNotNull { it?.trim()?.lowercase() }.firstOrNull { it in refused } ?: return null
+  return ProductionTrust.Refused(
+    "This app build type is not debuggable but uses this module's debug variant, and it trusts the development store's key " +
+      "(${key.take(8)}...), which signs whatever the development portal publishes. Give the host a production key of its own " +
+      "(keliver-new-production-host.sh --production-key), or write keliver.releaseTrustsDevelopmentKey=true for a build that is " +
+      "never released. Nothing was loaded.",
+  )
+}
+@@@END

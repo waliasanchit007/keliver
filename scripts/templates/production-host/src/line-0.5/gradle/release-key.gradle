@@ -10,3 +10,7 @@ def releaseTrustsDevelopmentKey = @@RELEASE_TRUSTS_SETTING@@
 if (!(releaseTrustsDevelopmentKey in ['', 'true', 'false'])) {
   throw new GradleException("keliver.releaseTrustsDevelopmentKey must be true, false or empty (got '$releaseTrustsDevelopmentKey').")
 }
+// The same keys for the device: an app build type that is not debuggable but falls back to this module's debug variant has no
+// checkKeliver<Variant> task, so the host refuses them there at run time (KeliverHost.kt, developmentKeyRefusal).
+android.defaultConfig.buildConfigField 'String', 'KELIVER_REFUSED_DEVELOPMENT_KEYS',
+  "\"${releaseTrustsDevelopmentKey == 'true' ? '' : developmentKeys.findAll { it.matches('[0-9a-f]{64}') }.sort().join(',')}\""

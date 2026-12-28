@@ -500,8 +500,8 @@ before the first lookup (B4's rule: declaring at `bind` comes too late for a col
     Android refuses it in `KeliverConfig`'s constructor, as it refuses `httpClient` without
     `requestPolicy`. iOS refuses it in the `bridges` setter, so the crash names the Swift line
     that set it (an uncaught Kotlin exception ends the process; nothing here is `@Throws`).
-  - **Each host its own list.** Android allows one host per key (`claim`), so a process may
-    have two; each host passes its own served bridges to its lookups (`HostFacts.bridges`), its
+  - **Each host its own list.** Android allowed one host per key (`claim`), so a process could
+    have two (since #671 it allows one host per process, for any key); each host passes its own served bridges to its lookups (`HostFacts.bridges`), its
     `ManifestPinningHttpClient` and its `AcceptCachedBundle`. B4a's process-wide
     `ServedBridges` goes. iOS takes one copy of the list when the host starts, gates on it and
     binds it; a list set later is logged and applies from the next process start, as

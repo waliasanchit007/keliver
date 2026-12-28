@@ -903,8 +903,12 @@ controls the bundle server (or the route to it, for an `http://` server) can:
   limits the index gave it (its rollout, the host versions it needs): the manifest's signature,
   the floor, the channel and the app still hold;
 - serve yesterday's index, so hosts are offered no newer release than it named (a host never
-  goes below its floor, so it stays where it is);
-- point guests' images anywhere: no host holds an image URL to an allow-list yet.
+  goes below its floor, so it stays where it is).
+
+The index names no image address: a guest's images come from the signed guest and the data it reads.
+But a guest can load an image from any `https` address, and `RequestPolicy` (below) covers HostHttp
+only, not images. So a guest can send what it has read to any https host inside an image address,
+whatever the policy says, until the hosts check image addresses against an allow-list (not wired yet).
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest
@@ -951,8 +955,9 @@ keeps the signing key off developers' machines:
   saying so. Release builds are unchanged.
 
 **A release build refuses the development key** (hosts scaffolded for Keliver 0.5, standalone and
-`--embed`). The scaffolders record the development store's PUBLIC key in
-`keliver-development-key.pub` beside the host's build file. Each Android variant that is not `debug`
+`--embed`). When they find this app's store, the scaffolders record the development store's PUBLIC key in
+`keliver-development-key.pub` beside the host's build file. Where no store was found (`--public-key-file` alone), nothing is
+recorded and only the debug key below is checked: copy the store's `keys/ed25519.pub` there by hand. Each Android variant that is not `debug`
 has a task, `checkKeliver<Variant>`, that runs before it builds and fails when the variant trusts that key
 (or the debug key above), when its own minimum sequence is below `keliver.minSequence`, or when it has the
 debug key. A build type made with `initWith debug` (a staging type, say) has the debug type's minimum 0 and
@@ -962,8 +967,12 @@ key, so it fails until it starts from `release` or sets its own values. On iOS t
 `RELEASE_TRUSTS_DEVELOPMENT_KEY = true` (iOS, `HostConfig.kt`); the scaffolders write it with
 `--release-trusts-development-key`. The build then only warns. An embedded Android module whose `debug`
 variant is used by an app build type that is not debuggable reads the release values at run time
-(`BuildConfig.KELIVER_RELEASE_*`), never the debug type's minimum and key. An app build type that is
-debuggable keeps them: never ship one (the stores refuse a debuggable app).
+(`BuildConfig.KELIVER_RELEASE_*`), never the debug type's minimum and key. No `checkKeliver<Variant>` task runs for
+such a build type, so the host checks it on the device: when the release key is one of the recorded development keys
+(`BuildConfig.KELIVER_REFUSED_DEVELOPMENT_KEYS`, empty with `keliver.releaseTrustsDevelopmentKey=true`), it loads
+nothing and shows why ("Refusing to load"). The build cannot see that case: which app build type falls back to the
+module's `debug` variant, and whether it is debuggable, is decided by your app's build, after this module's. An app build
+type that is debuggable keeps the debug values: never ship one (the stores refuse a debuggable app).
 
 **Rolling back** is therefore publishing again, never serving an older index:
 `keliver-publish --republish <v> --expect-sequence <n>` (`<n>`: the sequence v`<v>`
@@ -2206,7 +2215,10 @@ stronger class is never lowered. An app that must not let anything read them whi
 `NSFileProtectionComplete`: `FILE_PROTECTION_COMPLETE = true` in `HostConfig.kt` (the 0.5 line), or the entitlement
 `com.apple.developer.default-data-protection` = `NSFileProtectionComplete` for all the app's files. The cost: while the phone is locked,
 nothing that runs then (a background task, a push that wakes the app) can start the guest or load a bundle; the app does that when it is
-next opened. Whether a simulator reports the class is not checked: look at the attribute on a phone.
+next opened. With `BACKUP_GUEST_DATABASE = true` the database lies beside the app's own files, not in the host's folder: the database
+and the journals there are given the class at each start, but a journal SQLite makes between two starts takes the app's default class,
+not `NSFileProtectionComplete`. An app that needs both sets the entitlement too. Whether a simulator reports the class is not checked:
+look at the attribute on a phone.
 
 **iOS: privacy manifest.** The standalone host's app has `iosApp/PrivacyInfo.xcprivacy`, with the reasons for the required-reason APIs
 the host uses: `UserDefaults` (`CA92.1`, the floor and the host's records), file timestamps (`C617.1`, the cache) and the system boot time
@@ -2635,6 +2647,10 @@ for byte):
   - a state-changing method (anything but GET, HEAD, OPTIONS) also needs
     `allowStateChanging`, a per-build switch.
 
+  **It does not cover images.** A guest's image may come from any `https` address, so a guest can
+  still send what it has read to any https host inside an image address, whatever the policy says,
+  until the hosts check image addresses against an allow-list (not wired yet).
+
   A refused request fails in the guest with "HostHttp refused: …" and is
   logged (the path only in a debug build); nothing reaches the network.
   A guest on `keliver-http` 0.5 catches `HostHttpFailed` with the kind `Refused`
@@ -2875,7 +2891,8 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   before the host starts. The origin must be `API_BASE_URL`'s (otherwise every
   request is refused) and `https` unless `allowCleartext` (pass your DEBUG flag, never `true`); paths
   are exact pairs relative to the API base; a state-changing method also needs
-  `allowStateChanging`. A refused request fails in the guest ("HostHttp
+  `allowStateChanging`. It does not cover images, as on Android: a guest can still
+  send what it has read to any https host inside an image address. A refused request fails in the guest ("HostHttp
   refused: …") and nothing is sent; the method-override headers are always
   dropped, and from tools 0.3.16 the path-override ones
   (`X-Original-URL` and kin) too. Not restricted: the query string and other

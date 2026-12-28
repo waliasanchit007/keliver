@@ -291,7 +291,9 @@ esac
 # These hosts are never released, and their release and benchmark builds trust this app's development key: a scaffolder
 # of the 0.5 line that checks it is told so (keliver.releaseTrustsDevelopmentKey=true); an older one has no such flag.
 TRUST_DEV_KEY=""
-if "$PROD_SCAFFOLD" --help 2>/dev/null | grep -q -- '--release-trusts-development-key'; then TRUST_DEV_KEY=--release-trusts-development-key; fi
+# The help is captured first: under pipefail, `--help | grep -q` stopping early can end the writer with SIGPIPE, read as "no flag".
+PROD_HELP="$("$PROD_SCAFFOLD" --help 2>/dev/null || true)"
+case "$PROD_HELP" in *--release-trusts-development-key*) TRUST_DEV_KEY=--release-trusts-development-key ;; esac
 # shellcheck disable=SC2086 # empty, or one word
 ( cd "$APP" && "$PROD_SCAFFOLD" --bundle-server "http://$HOST_ADDR:$RELAY_PORT" \
     --application-id "$PROD_ID" $TRUST_DEV_KEY ) > "$EV/host-scaffold.log" 2>&1 \

@@ -312,7 +312,9 @@ esac
 # These hosts are never released, and their Release and Benchmark builds trust this app's development key: a scaffolder
 # of the 0.5 line that checks it is told so (RELEASE_TRUSTS_DEVELOPMENT_KEY); an older one has no such flag.
 TRUST_DEV_KEY=""
-if "$IOS_SCAFFOLD" --help 2>/dev/null | grep -q -- '--release-trusts-development-key'; then TRUST_DEV_KEY=--release-trusts-development-key; fi
+# The help is captured first: under pipefail, `--help | grep -q` stopping early can end the writer with SIGPIPE, read as "no flag".
+IOS_HELP="$("$IOS_SCAFFOLD" --help 2>/dev/null || true)"
+case "$IOS_HELP" in *--release-trusts-development-key*) TRUST_DEV_KEY=--release-trusts-development-key ;; esac
 # shellcheck disable=SC2086 # empty, or one word
 ( cd "$APP" && "$IOS_SCAFFOLD" --bundle-server http://localhost:$RELAY_PORT --bundle-id "$BID" $TRUST_DEV_KEY ) \
   > "$EV/ios-host-scaffold.log" 2>&1 && ok "P1: keliver-new-ios-host.sh ($WHICH) scaffolded host-ios/" \
