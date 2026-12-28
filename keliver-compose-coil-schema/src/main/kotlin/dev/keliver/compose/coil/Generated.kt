@@ -6,6 +6,7 @@ package dev.keliver.compose.coil
 
 import dev.keliver.schema.Children
 import dev.keliver.schema.ComposeGroup
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -32,6 +33,7 @@ public interface KeliverComposeCoil
 
 /** `coil3.compose.AsyncImage`: A composable that executes an [ImageRequest] asynchronously and renders the result. */
 @Replayable
+@DrawingLayers(1)
 @Widget(1)
 public data class GenAsyncImage1(
   @Property(1) @Url val model: kotlin.String?,
@@ -49,6 +51,7 @@ public data class GenAsyncImage1(
 
 /** `coil3.compose.AsyncImage`: A composable that executes an [ImageRequest] asynchronously and renders the result. */
 @Replayable
+@DrawingLayers(1)
 @Widget(2)
 public data class GenAsyncImage2(
   @Property(1) @Url val model: kotlin.String?,

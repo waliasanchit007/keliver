@@ -13,6 +13,17 @@
     "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)",
     "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)"
   ],
+  "drawingLayers": {
+    "layers": [
+      {"name": "GenTimeInput1", "count": 2, "why": "the hour and minute fields' scroll clip and overscroll"},
+      {"name": "GenTimePicker1", "count": 2, "why": "the clock face's graphicsLayer and its selector's clip"},
+      {"name": "GenDatePicker1", "count": 9, "why": "the mode cross-fade (graphicsLayer), a pager (clip, placement, overscroll), the year list (clip, placement, overscroll), the headline's animated content"},
+      {"name": "GenDateRangePicker1", "count": 5, "why": "the mode cross-fade (graphicsLayer) and a lazy list of months (clip, placement layer, overscroll), a Surface clip"},
+      {"name": "GenDatePickerDialog1", "count": 1, "why": "its window; a Surface without elevation: its clip"},
+      {"name": "GenTimePickerDialog1", "count": 2, "why": "its window; a Surface (shadow, clip)"}
+    ],
+    "plain": []
+  },
   "frameRules": {
     "origins": [
       {"spec": "androidx.compose.material3.TimeInput(state,modifier,colors)", "param": "state", "why": "no preset time (00:00, the factory's defaults), as TimePicker's: a preset hour or minute is the guest's data (TimePickerState.atFrameOrigin)"},

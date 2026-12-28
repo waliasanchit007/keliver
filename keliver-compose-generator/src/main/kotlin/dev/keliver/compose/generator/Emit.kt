@@ -194,6 +194,9 @@ class Emitter(
   /** NF5 A1: the frame-rule annotations of the schema (its own emitter, FrameRules.kt). */
   private val frameRules = FrameRuleEmitter(config, generated)
 
+  /** Round 7 of the host limits: each member's drawing layers (DrawingLayers.kt). */
+  private val drawingLayers = DrawingLayersEmitter(config, generated)
+
   /** NF5 B4c: the group owns `Modifier.revealsPrepared`, so its `clickable` and its widgets' `onClick` ask the container (RevealClick.kt). */
   private val revealsClicks = "RevealsPrepared" in config.extraModifiers
 
@@ -231,6 +234,7 @@ class Emitter(
       append("@file:Suppress(\"ktlint\")\n\npackage $schemaPkg\n\n")
       append("import dev.keliver.schema.Children\n")
       if (config.composeGroupMarker) append("import dev.keliver.schema.ComposeGroup\n")
+      append(drawingLayers.import())
       append("import dev.keliver.schema.Modifier\nimport dev.keliver.schema.Property\n")
       append("import dev.keliver.schema.Schema\nimport dev.keliver.schema.Schema.Dependency\nimport dev.keliver.schema.Widget\n")
       append(frameRules.imports())
@@ -247,6 +251,7 @@ class Emitter(
       for (w in widgets) {
         append("/** `${w.decl.pkg}.${w.decl.name}`${w.decl.kdoc?.let { ": " + it.replace("*/", "* /") } ?: ""} */\n")
         append(frameRules.memberAnnotations(w))
+        append(drawingLayers.memberAnnotation(w))
         append("@Widget(${w.entry.tag})\npublic data class ${w.entry.name}(\n")
         for (c in w.wire) {
           val tag = w.entry.params.getValue(c.param.name)
@@ -328,6 +333,7 @@ class Emitter(
         append("/** `${m.decl.pkg}.${m.decl.owner?.let { "$it." } ?: ""}${m.decl.name}`${m.decl.kdoc?.let { ": " + it.replace("*/", "* /") } ?: ""} */\n")
         val props = modifierProps(m)
         append(frameRules.memberAnnotations(m))
+        append(drawingLayers.memberAnnotation(m))
         if (props.isEmpty()) {
           append("@Modifier(${m.entry.tag}$scope)\npublic object ${m.entry.name}\n\n")
         } else {

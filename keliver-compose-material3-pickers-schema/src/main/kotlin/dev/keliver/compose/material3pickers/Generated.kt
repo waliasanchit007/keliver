@@ -6,6 +6,7 @@ package dev.keliver.compose.material3pickers
 
 import dev.keliver.schema.Children
 import dev.keliver.schema.ComposeGroup
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -40,6 +41,7 @@ public object GenColumnScope
 /** `androidx.compose.material3.TimeInput`: Time pickers help users select and set a specific time. */
 @Replayable
 @AtOrigin
+@DrawingLayers(2)
 @Widget(1)
 public data class GenTimeInput1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -51,6 +53,7 @@ public data class GenTimeInput1(
 /** `androidx.compose.material3.TimePicker`: [Material Design time picker](https://m3.material.io/components/time-pickers/overview) Time pickers help users select and set a specific time. */
 @Replayable
 @AtOrigin
+@DrawingLayers(2)
 @Widget(2)
 public data class GenTimePicker1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -63,6 +66,7 @@ public data class GenTimePicker1(
 /** `androidx.compose.material3.DatePicker`: [Material Design date picker](https://m3.material.io/components/date-pickers/overview) Date pickers let people select a date and preferably should be embedded into Dialogs. */
 @Replayable
 @AtOrigin
+@DrawingLayers(9)
 @Widget(3)
 public data class GenDatePicker1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -80,6 +84,7 @@ public data class GenDatePicker1(
 /** `androidx.compose.material3.DateRangePicker`: [Material Design date range picker](https://m3.material.io/components/date-pickers/overview) Date range pickers let people select a range of dates and can be embedded into Dialogs. */
 @Replayable
 @AtOrigin
+@DrawingLayers(5)
 @Widget(4)
 public data class GenDateRangePicker1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -95,6 +100,7 @@ public data class GenDateRangePicker1(
 )
 
 /** `androidx.compose.material3.DatePickerDialog`: [Material Design date picker dialog](https://m3.material.io/components/date-pickers/overview) A dialog for displaying a [DatePicker]. */
+@DrawingLayers(1)
 @Widget(5)
 public data class GenDatePickerDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
@@ -111,6 +117,7 @@ public data class GenDatePickerDialog1(
 )
 
 /** `androidx.compose.material3.TimePickerDialog`: [Material Design time picker dialog](https://m3.material.io/components/time-pickers/overview) A dialog for displaying a [TimePicker]. */
+@DrawingLayers(2)
 @Widget(6)
 public data class GenTimePickerDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,

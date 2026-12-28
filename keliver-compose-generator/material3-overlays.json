@@ -24,6 +24,25 @@
     "androidx.compose.material3.ExposedDropdownMenuBoxScope#menuAnchor(type,enabled)",
     "androidx.compose.material3.ExposedDropdownMenuBoxScope#exposedDropdownSize(matchAnchorWidth)"
   ],
+  "drawingLayers": {
+    "layers": [
+      {"name": "GenModalBottomSheet1", "count": 4, "why": "its window; a Surface (shadow, clip), the predictive back's graphicsLayer and the scaled content"},
+      {"name": "GenBottomSheetScaffold1", "count": 2, "why": "the sheet's Surface (shadow, clip), placed with offset"},
+      {"name": "GenAlertDialog1", "count": 1, "why": "its window; a Surface without elevation: its clip"},
+      {"name": "GenBasicAlertDialog1", "count": 1, "why": "its own window; counted for the content's own layers"},
+      {"name": "GenDropdownMenu1", "count": 6, "why": "a popup (alpha/scale graphicsLayer of the open animation), a Surface (shadow, clip), a vertical scroll (clip, overscroll)"},
+      {"name": "GenSearchBar1", "count": 1, "why": "a Surface around the expanded content"},
+      {"name": "GenDockedSearchBar1", "count": 4, "why": "a Surface (shadow, clip) and the results' animated visibility (two layers)"},
+      {"name": "GenTooltipBox1", "count": 1, "why": "the tooltip's popup is drawn with alpha/scale (a layer)"},
+      {"name": "GenTooltipScopePlainTooltip1", "count": 2, "why": "a Surface inside: shadow and clip"},
+      {"name": "GenTooltipScopeRichTooltip1", "count": 2, "why": "a Surface inside: shadow and clip"},
+      {"name": "GenExposedDropdownMenuBoxScopeExposedDropdownMenu1", "count": 6, "why": "a popup (alpha/scale graphicsLayer), a Surface (shadow, clip), a vertical scroll (clip, overscroll)"}
+    ],
+    "plain": [
+      "GenDropdownMenuItem1", "GenExposedDropdownMenuBox1", "GenExposedDropdownMenuBoxScopeMenuAnchor1",
+      "GenExposedDropdownMenuBoxScopeExposedDropdownSize1"
+    ]
+  },
   "ownScopes": ["androidx.compose.material3.ExposedDropdownMenuBoxScope"],
   "notWindows": ["androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)"],
   "contentBack": [

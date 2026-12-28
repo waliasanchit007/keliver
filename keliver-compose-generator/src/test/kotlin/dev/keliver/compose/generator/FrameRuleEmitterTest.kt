@@ -378,7 +378,7 @@ class FrameRuleEmitterTest {
       // (`@Modifier(n, Scope::class)`) is a member too.
       val extras = File(path).resolveSibling("Extras.kt").takeIf { it.exists() }?.readText().orEmpty()
       val schema = File(path).readText() + "\n" + extras
-      val off = Regex("""^(@Replayable\n(@AtOrigin\n)?(@HostReport\n)?)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
+      val off = Regex("""^(@Replayable\n(@AtOrigin\n)?(@HostReport\n)?)?(?:@DrawingLayers\(\d+\)[^\n]*\n)?@(Widget|Modifier)\(\d+(?:, \w+::class)?\)\npublic data class (\w+)""", RegexOption.MULTILINE)
         .findAll(schema).filter { it.groupValues[1].isEmpty() }.map { it.groupValues[5] }.toSet()
       val takenOff = loadConfig(File("$group.json")).frameRules!!.exceptions.count { it.notReplayable }
       assertEquals(takenOff + unclassified.getValue(group).size, off.size, "$group: $off")

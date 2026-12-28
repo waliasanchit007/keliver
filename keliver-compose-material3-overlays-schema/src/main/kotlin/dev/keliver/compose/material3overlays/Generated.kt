@@ -6,6 +6,7 @@ package dev.keliver.compose.material3overlays
 
 import dev.keliver.schema.Children
 import dev.keliver.schema.ComposeGroup
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -53,6 +54,7 @@ public object GenExposedDropdownMenuBoxScope
 public object GenTooltipScope
 
 /** `androidx.compose.material3.ModalBottomSheet`: [Material Design modal bottom sheet](https://m3.material.io/components/bottom-sheets/overview) Modal bottom sheets are used as an alternative to inline menus or simple dialogs on mobile, especially when offering a long list of action items, or when items require longer descriptions and icons. */
+@DrawingLayers(4)
 @Widget(1)
 public data class GenModalBottomSheet1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
@@ -77,6 +79,7 @@ public data class GenModalBottomSheet1(
 /** `androidx.compose.material3.BottomSheetScaffold`: [Material Design standard bottom sheet scaffold](https://m3.material.io/components/bottom-sheets/overview) Standard bottom sheets co-exist with the screen’s main UI region and allow for simultaneously viewing and interacting with both regions. */
 @Replayable
 @AtOrigin
+@DrawingLayers(2)
 @Widget(2)
 public data class GenBottomSheetScaffold1(
   @Children(1) val sheetContent: GenColumnScope.() -> Unit,
@@ -104,6 +107,7 @@ public data class GenBottomSheetScaffold1(
 )
 
 /** `androidx.compose.material3.AlertDialog`: [Material Design basic dialog](https://m3.material.io/components/dialogs/overview) Dialogs provide important prompts in a user flow. */
+@DrawingLayers(1)
 @Widget(3)
 public data class GenAlertDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
@@ -128,6 +132,7 @@ public data class GenAlertDialog1(
 )
 
 /** `androidx.compose.material3.BasicAlertDialog`: [Basic alert dialog dialog](https://m3.material.io/components/dialogs/overview) Dialogs provide important prompts in a user flow. */
+@DrawingLayers(1)
 @Widget(4)
 public data class GenBasicAlertDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
@@ -138,6 +143,7 @@ public data class GenBasicAlertDialog1(
 )
 
 /** `androidx.compose.material3.DropdownMenu`: [Material Design dropdown menu](https://m3.material.io/components/menus/overview) Menus display a list of choices on a temporary surface. */
+@DrawingLayers(6)
 @Widget(5)
 public data class GenDropdownMenu1(
   @Property(1) val expanded: kotlin.Boolean,
@@ -157,6 +163,7 @@ public data class GenDropdownMenu1(
 
 /** `androidx.compose.material3.DropdownMenuItem`: [Material Design dropdown menu](https://m3.material.io/components/menus/overview) Menus display a list of choices on a temporary surface. */
 @Replayable
+@DrawingLayers(0)
 @Widget(6)
 public data class GenDropdownMenuItem1(
   @Children(1) val text: () -> Unit,
@@ -172,6 +179,7 @@ public data class GenDropdownMenuItem1(
 )
 
 /** `androidx.compose.material3.SearchBar`: [Material Design search](https://m3.material.io/components/search/overview) A search bar represents a floating search field that allows users to enter a keyword or phrase and get relevant information. */
+@DrawingLayers(1)
 @Widget(7)
 public data class GenSearchBar1(
   @Children(1) val inputField: () -> Unit,
@@ -188,6 +196,7 @@ public data class GenSearchBar1(
 )
 
 /** `androidx.compose.material3.DockedSearchBar`: [Material Design search](https://m3.material.io/components/search/overview) A search bar represents a floating search field that allows users to enter a keyword or phrase and get relevant information. */
+@DrawingLayers(4)
 @Widget(8)
 public data class GenDockedSearchBar1(
   @Children(1) val inputField: () -> Unit,
@@ -203,6 +212,7 @@ public data class GenDockedSearchBar1(
 )
 
 /** `androidx.compose.material3.TooltipBox`: Material TooltipBox that wraps a composable with a tooltip. */
+@DrawingLayers(1)
 @Widget(9)
 public data class GenTooltipBox1(
   @Property(1) @StyleToken val positionProvider: dev.keliver.compose.ui.window.PopupPositionProvider,
@@ -218,6 +228,7 @@ public data class GenTooltipBox1(
 )
 
 /** `androidx.compose.material3.PlainTooltip`: Plain tooltip that provides a descriptive message. */
+@DrawingLayers(2)
 @Widget(10)
 public data class GenTooltipScopePlainTooltip1(
   @Property(2) @StyleToken val caretShape: dev.keliver.compose.ui.graphics.Shape?,
@@ -232,6 +243,7 @@ public data class GenTooltipScopePlainTooltip1(
 )
 
 /** `androidx.compose.material3.RichTooltip`: Rich text tooltip that allows the user to pass in a title, text, and action. */
+@DrawingLayers(2)
 @Widget(11)
 public data class GenTooltipScopeRichTooltip1(
   @Children(2) val title: () -> Unit,
@@ -249,6 +261,7 @@ public data class GenTooltipScopeRichTooltip1(
 )
 
 /** `androidx.compose.material3.ExposedDropdownMenuBox`: [Material Design exposed dropdown menu](https://m3.material.io/components/menus/overview) Menus display a list of choices on a temporary surface. */
+@DrawingLayers(0)
 @Widget(12)
 public data class GenExposedDropdownMenuBox1(
   @Property(1) val expanded: kotlin.Boolean,
@@ -258,6 +271,7 @@ public data class GenExposedDropdownMenuBox1(
 )
 
 /** `androidx.compose.material3.ExposedDropdownMenu`: Popup which contains content for Exposed Dropdown Menu. */
+@DrawingLayers(6)
 @Widget(13)
 public data class GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
   @Property(1) val expanded: kotlin.Boolean,
@@ -276,6 +290,7 @@ public data class GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
 
 /** `androidx.compose.material3.ExposedDropdownMenuBoxScope.menuAnchor`: Modifier which should be applied to an element inside the [ExposedDropdownMenuBoxScope], typically a text field or an icon within the text field. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(1, GenExposedDropdownMenuBoxScope::class)
 public data class GenExposedDropdownMenuBoxScopeMenuAnchor1(
   @StyleToken val type: dev.keliver.compose.wire.CallRecordWire,
@@ -284,6 +299,7 @@ public data class GenExposedDropdownMenuBoxScopeMenuAnchor1(
 
 /** `androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize`: Modifier which should be applied to a menu placed inside the [ExposedDropdownMenuBoxScope]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(2, GenExposedDropdownMenuBoxScope::class)
 public data class GenExposedDropdownMenuBoxScopeExposedDropdownSize1(
   val matchAnchorWidth: kotlin.Boolean = true,
