@@ -36,12 +36,14 @@ import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.pager.HorizontalPager
 import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Card
 import dev.keliver.compose.material3.Scaffold
 import dev.keliver.compose.material3.Surface
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.draw.clip
 import dev.keliver.compose.ui.graphics.graphicsLayer
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.protocol.Change
@@ -79,6 +81,12 @@ internal object NestedLevels {
     "verticalScroll" to { hole -> Box(Modifier.height(400.dp).verticalScroll(rememberScrollState())) { hole() } },
     "clickable" to { hole -> Box(Modifier.clickable {}) { hole() } },
     "graphicsLayer" to { hole -> Box(Modifier.graphicsLayer(alpha = 0.5f)) { hole() } },
+    "clip" to { hole -> Box(Modifier.clip(RoundedCornerShape(8.dp))) { hole() } },
+    "rotation" to { hole -> Box(Modifier.graphicsLayer(rotationZ = 1f)) { hole() } },
+    // Many modifiers that each draw into a layer of their own, for few weight units: the worst for Android's drawing thread.
+    "layers" to { hole -> Box((1..20).fold(Modifier as Modifier) { m, _ -> m.graphicsLayer(alpha = 0.5f) }) { hole() } },
+    "clips" to { hole -> Box((1..20).fold(Modifier as Modifier) { m, _ -> m.clip(RoundedCornerShape(8.dp)) }) { hole() } },
+    "rotations" to { hole -> Box((1..20).fold(Modifier as Modifier) { m, _ -> m.graphicsLayer(rotationZ = 1f) }) { hole() } },
     "honest" to { hole -> Scaffold(Modifier.height(400.dp)) { LazyColumn { item { Card { Row { Column { hole() } } } } } } },
   )
 

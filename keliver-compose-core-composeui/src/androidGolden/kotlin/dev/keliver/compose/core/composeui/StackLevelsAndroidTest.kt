@@ -36,7 +36,7 @@ import org.junit.Test
  *       -Pandroid.testInstrumentationRunnerArguments.class=dev.keliver.compose.core.composeui.StackLevelsAndroidTest#box
  *     adb logcat -d -s stack-levels
  *
- * (and the same with `#scaffold` and `#verticalScroll`).
+ * (and the same with each other method).
  */
 class StackLevelsAndroidTest {
   private fun measure(kind: String) {
@@ -91,4 +91,15 @@ class StackLevelsAndroidTest {
   @Test fun scaffold() = measure("scaffold")
 
   @Test fun verticalScroll() = measure("verticalScroll")
+
+  @Test fun layers() = measure("layers")
+
+  @Test fun clips() = measure("clips")
+
+  @Test fun rotations() = measure("rotations")
+
+  @Test fun graphicsLayer() = measure("graphicsLayer")
+
+  /** Any kind of [NestedLevels.kinds]: the runner argument `kind`. */
+  @Test fun named() = measure(InstrumentationRegistry.getArguments().getString("kind") ?: "box")
 }
