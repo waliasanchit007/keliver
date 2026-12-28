@@ -1424,6 +1424,16 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   the host cannot read fails in that guest; on iOS it ended the app.
 - **`EventListener.guestLog` gets what a guest prints**, so a host can drop it in a release app or send it elsewhere. A host that
   does not override it has it in the platform's log, as before.
+- **Android: a screen's back callbacks change androidx's back dispatcher on the main thread only.** Before, the guest's thread
+  did, while a back press could be reading the same list. Order is kept, and a back press first makes the changes that wait: a
+  closed screen does not take it, an open one does not miss it.
+- **`stop()` then `start()` while an update loads: the stopped load's code is closed, never run.** Before, code that arrived
+  late could replace the code of the new start.
+- **An exception from `TreehouseApp.Spec.create()` is a failed load.** The engine is closed and `EventListener.codeLoadFailed`
+  is called, after `codeLoadSuccess` of the same load. Before, the app ended. An `Error` still ends it.
+- **A content bound to code that crashed while it was loaded in advance shows the crashed state** with its restart. Before, it
+  showed the loading state for ever.
+- **`HostSignalHub.Listener`'s functions do nothing by default:** a listener overrides those it needs.
 
 ## Keliver 0.4.1 - 2026-10-27
 
