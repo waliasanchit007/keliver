@@ -70,7 +70,11 @@ internal abstract class CodeHost<A : AppService>(
     get() = mutableZipline
 
   private val codeSessionListener = object : CodeSession.Listener<A> {
+    /** What the running session failed with, told just before its [onStop]. */
+    private var failure: Throwable? = null
+
     override fun onUncaughtException(codeSession: CodeSession<A>, exception: Throwable) {
+      failure = exception
     }
 
     override fun onStop(codeSession: CodeSession<A>) {
@@ -81,18 +85,22 @@ internal abstract class CodeHost<A : AppService>(
       // If a code session stops while we're still listening to it, it must have crashed.
       val previous = state
       if (previous is State.Running) {
-        state = State.Crashed(previous.codeUpdatesScope)
+        state = State.Crashed(previous.codeUpdatesScope, failure)
         mutableZipline.value = null
       }
+      failure = null
     }
   }
 
   val codeSession: CodeSession<A>?
     get() = state.codeSession
 
-  /** The newest code failed, and nothing but an update, [start] or [restart] brings code again. UI dispatcher. */
-  val crashed: Boolean
-    get() = state is State.Crashed
+  /**
+   * What the newest code failed with, whichever content it was running; null unless this is `Crashed`. Nothing but an update,
+   * [start] or [restart] brings code again then. UI dispatcher.
+   */
+  val crash: Throwable?
+    get() = (state as? State.Crashed)?.exception
 
   private var eventListenerFactory: EventListener.Factory? = eventListenerFactory
 
@@ -255,6 +263,7 @@ internal abstract class CodeHost<A : AppService>(
 
     class Crashed<A : AppService>(
       override val codeUpdatesScope: CoroutineScope,
+      val exception: Throwable?,
     ) : State<A>()
   }
 

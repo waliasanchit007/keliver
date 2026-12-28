@@ -153,6 +153,12 @@ internal class TreehouseAppContent<A : AppService>(
         )
       }
 
+      // The code crashed, perhaps with another content: no code comes, and this one's state says why.
+      previousState.codeState is CodeState.Idle -> CodeState.Idle(
+        loadCount = previousState.codeState.loadCount,
+        lastUncaughtException = codeHost.crash ?: previousState.codeState.lastUncaughtException,
+      )
+
       else -> previousState.codeState
     }
 
@@ -184,8 +190,8 @@ internal class TreehouseAppContent<A : AppService>(
     // code is coming.
     when (previousCodeState) {
       is CodeState.Idle -> {
-        // The code may have failed while there was no view to tell, as when it was only preloaded.
-        val crash = previousCodeState.lastUncaughtException?.takeIf { codeHost.crashed }
+        // The code may have failed while there was no view to tell, or with another content of the same app.
+        val crash = codeHost.crash
         if (crash != null) view.showCrashed(crash, codeHost) else view.showLoading()
       }
 

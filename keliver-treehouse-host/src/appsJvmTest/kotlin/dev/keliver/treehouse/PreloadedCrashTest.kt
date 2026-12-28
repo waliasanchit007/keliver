@@ -47,6 +47,55 @@ class PreloadedCrashTest {
     testScheduler.advanceUntilIdle()
   }
 
+  /** All contents of an app share its code: one that was not there when it crashed for another shows that too. */
+  @Test
+  fun aContentThatWasNeitherBoundNorPreloadedWhenTheCodeCrashedShowsTheCrash() = runTest {
+    val tester = TreehouseTester(this)
+    val app = tester.loadApp()
+    val bound = tester.content(app)
+    val preloaded = tester.content(app)
+    val crashing = app.createContent(source = { error("boom") })
+    crashing.bind(tester.view())
+    testScheduler.advanceUntilIdle()
+
+    val view = tester.view()
+    bound.bind(view)
+    assertThat(view.shown()).isEqualTo("Crashed(kotlin.IllegalStateException: boom)")
+
+    val laterView = tester.view()
+    preloaded.preload(laterView.onBackPressedDispatcher, laterView.uiConfiguration)
+    assertThat(preloaded.state.value.uncaughtException?.message).isEqualTo("boom")
+    preloaded.bind(laterView)
+    assertThat(laterView.shown()).isEqualTo("Crashed(kotlin.IllegalStateException: boom)")
+
+    app.stop()
+    app.close()
+    testScheduler.advanceUntilIdle()
+  }
+
+  @Test
+  fun aContentWithAnOlderCrashShowsTheNewest() = runTest {
+    val tester = TreehouseTester(this)
+    val app = tester.loadApp()
+    val content = app.createContent(source = { error("first") })
+    content.bind(tester.view())
+    testScheduler.advanceUntilIdle()
+    content.unbind()
+
+    app.restart()
+    app.createContent(source = { error("second") }).bind(tester.view())
+    testScheduler.advanceUntilIdle()
+
+    val view = tester.view()
+    content.bind(view)
+    assertThat(view.shown()).isEqualTo("Crashed(kotlin.IllegalStateException: second)")
+    assertThat(content.state.value.uncaughtException?.message).isEqualTo("second")
+
+    app.stop()
+    app.close()
+    testScheduler.advanceUntilIdle()
+  }
+
   @Test
   fun aGuestThatIsStillLoadingShowsThat() = runTest {
     val tester = TreehouseTester(this)
