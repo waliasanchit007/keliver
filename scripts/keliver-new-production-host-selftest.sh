@@ -546,9 +546,9 @@ C="${M%/*}/CrashRollback.kt"
   && grep -q 'override fun downloadFailed(url: String, exception: Exception, startValue: Any?) = progress.downloadFailed()' "$M" \
   && grep -q 'val theBundles = progress.failureIsTheBundles(exception) { it is java.io.IOException }' "$M" \
   && grep -q 'crash.loadFailed(sequence, theBundles)' "$M" \
-  && grep -q 'fence.run { onUncaught(count(CrashKind.EXCEPTION)) }' "$M" && grep -q 'val startStep = crash.atStart(::lastExitCrashed)' "$M" \
+  && grep -q 'fence.run { onUncaught(count(CrashKind.EXCEPTION)) }' "$M" && grep -q 'val startStep = crash.atStart { pid, markedAt -> lastExit(pid, markedAt)?.crashed }' "$M" \
   && grep -q 'crash?.screens(true)' "$M" && grep -q 'crash?.screens(screensShown > 0)' "$M" \
-  && grep -q 'android.app.ApplicationExitInfo.REASON_CRASH_NATIVE,' "$M" \
+  && grep -q 'processExit(exit.reason, foreground = ' "$M" && grep -q '^  4, 5, 6, 7 -> ProcessExit.CRASHED' "${M%/*}/CrashRollback.kt" \
   && grep -qF '.filter { it.pid == pid && it.processName == me }' "$M" && grep -qF 'exitOfTheMarked(exits, markedAt) { it.timestamp } ?: return null' "$M" \
   && grep -q 'report = setAsideNow != null)' "$M" \
   && grep -q 'CrashGuard(PrefsCrashStore(prefs), cacheName, config.crashThreshold, android.os.Process.myPid(), System::currentTimeMillis)' "$M" \
@@ -587,8 +587,8 @@ SP="${M%/*}/StartPolicy.kt"
   && grep -q 'startPolicy: KeliverStartPolicy? = KeliverStartPolicy.parse(BuildConfig.KELIVER_START_POLICY),' "$M" \
   && grep -q 'config.startPolicyOverrideAllowed)' "$M" \
   && grep -q 'val rollbackWhy = crashRollbackReason(crash, startStep, floor())' "$M" \
-  && grep -q 'prefs.unfinishedStarts(cacheName).atStart(::lastExitCrashed)' "$M" \
-  && grep -q 'startWrite = prefs.writeUnfinishedStarts(cacheName, earlier.oneMore(' "$M" \
+  && grep -q 'starts.earlier { pid, markedAt -> lastExit(pid, markedAt)?.endedTheStart }' "$M" \
+  && grep -q 'starts.begins(earlier, android.os.Process.myPid(), ' "$M" \
   && grep -A1 'if (progress.moduleLoadStart()) {' "$M" | grepq -q '      awaitStartWrite()' \
   && grep -q 'Log.i(TAG, choice.logLine(policy))' "$M" \
   && [ "$(grep -c 'recordStartOverride(.*, it)' "$M")" -ge 3 ] \

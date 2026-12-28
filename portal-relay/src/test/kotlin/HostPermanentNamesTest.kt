@@ -110,7 +110,14 @@ class HostPermanentNamesTest {
     assertEquals(lastGood + "lastGoodRecord", keys(iosRecord), "the last good release's keys on iOS ($PAGE)")
     holds("LastGoodRecord.kt", iosRecord, """private const val FORMAT = "1"""", "limit = 6", names = listOf("lastGoodRecord"))
     assertEquals(crash, keys(host("ios-host/src/commonMain/kotlin/CrashRollback.kt")), "crash rollback's keys on iOS ($PAGE)")
-    holds("the Android host", androidHost, """PREFS = "keliver-host"""", """INSTALL_ID = "installId"""", names = listOf("lastGoodRecordUrl"))
+    holds(
+      "the Android host",
+      androidHost,
+      """PREFS = "keliver-host"""",
+      """INSTALL_ID = "installId"""",
+      """WRITTEN_AT = "writtenAt"""",
+      names = listOf("lastGoodRecordUrl", "writtenAt"),
+    )
     holds(
       "the iOS host",
       iosHost,
@@ -145,13 +152,13 @@ class HostPermanentNamesTest {
         assertTrue(made != null && keyOf.matches(made), "$where: $name is $made ($PAGE)")
       }
     }
-    // Beside those: the functions that take a key (`key`), crash rollback's store (`k`; `keliver.` and its key on iOS), and the wipe's record.
+    // Beside those: the functions that take a key (`key`; `mark`, one of the wipe's), the value that makes a commit() write, crash rollback's store (`k`; `keliver.` and its key on iOS), and the wipe's record.
     check(
       "the Android host",
       androidHost,
       lastGood + both,
       Regex("""\b(?:(?:get|put)(?:String|StringSet|Long|Int|Boolean|Float)|(?:string|long)OrNull)\(("[^"]*"|\w+)"""),
-      setOf("key", "k", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED", "GUEST_WIPE_DATABASE_GONE"),
+      setOf("key", "mark", "k", "WRITTEN_AT", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED", "GUEST_WIPE_DATABASE_GONE"),
       Regex(""""\w+-\${'$'}cacheName""""),
     )
     check(

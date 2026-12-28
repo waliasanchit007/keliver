@@ -1456,7 +1456,8 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
     ended the app.
   - A stored release that ends the app before the update lookup has answered no longer keeps its own fix out: after two such starts
     in a row the next one asks the server first and shows nothing before the answer. One costs nothing, and on Android 11 and later neither does a
-    force-stop, however often. An ordinary start loads its release at once.
+    force-stop, however often. An ordinary start loads its release at once. What the lookup answered is recorded even when the release that shows
+    has frozen the main thread.
   - Every storage or SQL call that a host refuses says `HostStorage refused:` or `HostSqlDriver refused:` first; three SQL refusals did not.
   - An update that fails to load no longer restarts the crash count of the release that runs.
   - A rollback floor or a set-aside release that could not be written is written again at the next chance.
@@ -1464,6 +1465,7 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   - **Behaviour change on Android: a `KeliverHost` runs in the app's main process only** and throws in another. An app with a second process
     starts its host behind `KeliverHost.isMainProcess(this)`; a newly scaffolded `HostApp` does.
   - **The guest's database grows to 256 MiB and no further**, and a guest's `PRAGMA max_page_count`, `page_size` and `wal_autocheckpoint` are refused.
+  - A guest database that cannot be opened fails the guest's SQL and `HostStorage` calls, never the app or a load; each call tries again.
   - `wipeGuestData()` (0.5): the wipe counts as finished only when the database, images and saved pictures are all deleted; a start finishes a
     wipe that was cut short before a guest loads; one that could not be recorded still deletes, and answers `false`. A release that was
     loading during a wipe is never shown.

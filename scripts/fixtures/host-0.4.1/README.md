@@ -263,3 +263,9 @@ Changes since:
   not read the body of the report's answer. Tests: `StartPolicyTest.kt`, `CrashRollbackTest.kt`, `GuestSqlTest.kt` and `HostClaimTest.kt` (none in the
   Android library module), `IosSqlHostTest.kt`, and `AndroidSqlHostTest.kt` in `portal-relay`. Rewritten
   with `--write-manifests`.
+- All four, deliberately (review of the same change). `CrashRollback.kt`: how each of Android's exit reasons counts is one function, and an exit
+  that is not clearly the user's or the system's leaves an unfinished start counted. `StartPolicy.kt`: that count's record is one class, used by
+  `KeliverHost.kt` and `MainViewController.kt`, which record what the lookup answered off the main thread. `KeliverHost.kt`: a write that is tried
+  again really writes. `AndroidSqlHost.kt` and `IosSqlHost.kt`: a database that cannot be opened fails the guest's statements, not the start, and
+  gets its size limit before the next one runs. Tests: `CrashRollbackTest.kt` and `StartPolicyTest.kt` (not in the Android library module),
+  `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`.

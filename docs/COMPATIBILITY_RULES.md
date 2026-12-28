@@ -194,6 +194,7 @@ To change one, read the old name too and move what is there, as the database and
 | `crashLate`, with `-<key>` (0.5 line) | the kept manifest of a release that loaded for a later start, written as `crashHealthy` is | that release cannot be gone back to when its first start reads the cache |
 | `guestWipes`, `guestWipeUnfinished`, `guestWipeDatabaseGone` (0.5 line) | how many times the guest's data was wiped, whether the last wipe has yet to finish, and whether only images or saved frames are left of it | a wipe that was cut short is not finished, and a frame saved before a wipe may show; without the third alone, the next start deletes the database a new guest has written |
 | `installId` | staged rollouts and reports | the install's place in every rollout |
+| `writtenAt` (Android) | another number in each write that Android might skip because nothing in it changed; no host reads it | nothing |
 | `keliver-frames`, files `*.klvf` that begin with `KLVF` and a version byte (1) | saved first frames: Android `noBackupFilesDir`, iOS `Library/Caches` | one start without a frame; another format raises the version |
 | `keliver-state 1`, under the key `dev.keliver.guestState` | the guest's state in the activity's saved state | what a screen had saved; another format raises the number |
 | `bundles/index.json`, `bundles/latest`, `bundles/events` | what a host asks its bundle server for | every server already set up |

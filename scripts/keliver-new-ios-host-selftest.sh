@@ -209,7 +209,7 @@ grep -q 'MIN_SEQUENCE is 0 (HostConfig.kt)' "$H/build.gradle" && grep -q 'linkRe
   || bad "a lowest sequence of 0 is silent"
 # The guest's database is out of the app's backups, with one switch.
 grep -q '^internal const val BACKUP_GUEST_DATABASE: Boolean = false$' "$K/HostConfig.kt" && grep -q 'const val BACKUP_GUEST_DATABASE: Boolean = ' "$H/build.gradle" \
-  && grep -q '  backUp: Boolean = BACKUP_GUEST_DATABASE,' "$K/IosSqlHost.kt" && grep -q 'forKey = NSURLIsExcludedFromBackupKey' "$K/IosSqlHost.kt" \
+  && grep -q '  private val backUp: Boolean = BACKUP_GUEST_DATABASE,' "$K/IosSqlHost.kt" && grep -q 'forKey = NSURLIsExcludedFromBackupKey' "$K/IosSqlHost.kt" \
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt" ] \
   && ok "the guest's database is kept out of backups unless BACKUP_GUEST_DATABASE says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
@@ -627,7 +627,7 @@ SP="$H/src/commonMain/kotlin/com/example/demo/host/StartPolicy.kt"
   && grep -q "configValue('START_POLICY_OVERRIDE')" "$H/build.gradle" \
   && grep -q 'overrideAllowed = parseStartPolicyOverride(START_POLICY_OVERRIDE) ?: true,' "$V" \
   && grep -q 'val rollbackWhy = crashRollbackReason(crash, startStep, floor())' "$V" \
-  && grep -q 'startWrite = writeUnfinishedStarts(cacheName(trust), earlier.oneMore())' "$V" \
+  && grep -q 'starts.begins(earlier)' "$V" \
   && grep -A1 'if (progress.moduleLoadStart()) {' "$V" | grepq -q '      awaitStartWrite()' \
   && grep -q '  log(choice.logLine(policy))' "$V" \
   && grep -q 'recordStartOverride(cacheName, body.utf8())' "$V" \
@@ -1015,6 +1015,7 @@ KR="$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && grep -q '^      val guestSql = EraSqlDriver(sql, era)$' "$MV" && grep -q '^    val ours = EraDispatcher(Dispatchers.Main, era)$' "$MV" \
   && grep -q 'startAfterWipe(storedSequence, floor(), .*, ranSequence, keptOne?.sequence)' "$MV" && grep -q ' kept = fromKept, parts = shared,$' "$MV" \
   && grep -q '^internal fun deleteGuestDatabase(' "${KF%/*}/IosSqlHost.kt" \
+  && grep -A1 '^      removeObjectForKey("keliver.$GUEST_WIPE_DATABASE_GONE")$' "$MV" | grepq -q '^      setBool(true, forKey = "keliver.$GUEST_WIPE_UNFINISHED")$' \
   && ! grep -rq 'wipeGuestData' "$H/src/iosMain" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/GuestWipe.kt" ] \
   && ok "sign-out: the iOS host of an app on 0.5.0 has wipeGuestData(), with a test of it; the 0.4 line does not" \
   || bad "sign-out: GuestWipe.kt, its use in MainViewController.kt or IosSqlHost.kt, or its test, in the iOS host of an app on 0.5.0"

@@ -2166,6 +2166,15 @@ both platforms: a write past that fails with SQLite's "database or disk is full"
 guest cannot raise it: `PRAGMA max_page_count`, `page_size` and `wal_autocheckpoint` are refused. One that is larger already keeps its size and does
 not grow. Not counted: the journals, and temporary tables, which end with the connection.
 
+**A database that cannot be opened** (a damaged file, one the phone cannot read) does not end the app or stop a load: the guest runs, and its
+SQL and `HostStorage` calls fail. Each call tries to open it again and sets the size limit first; without that limit no call runs. What becomes
+of a damaged file:
+
+- **Android** deletes a database it finds damaged; that is Android's own rule. Found when it is opened: the guest gets an empty one. Found
+  later, by a statement: that call fails, and so do the ones after it until the app starts again, with an empty one.
+- **iOS** keeps the file, and the calls that need the damaged part fail (all of them when it is the beginning), at every start. On the 0.5 line
+  `wipeGuestData()` deletes it.
+
 On iOS an argument over 64 MiB fails the call. A statement with more arguments than it has parameters fails on both hosts (iOS used to
 ignore the surplus). On both platforms `SELECT *` has the columns its table has now, also right after the guest's
 own `ALTER TABLE`.
@@ -2283,8 +2292,8 @@ let gone = try await Keliver.shared.wipeGuestData()
 - **Call it at any time**, from any thread: while a bundle loads, during an update, twice in a row, with no screen on show, before the first start.
   It finishes even when the caller is cancelled. When the app is ended in the middle, the next start deletes the rest before a guest loads.
 - **`true`** when all of it is gone. **`false`** when a file could not be deleted, or when the phone could not record the wipe (a full disk): then
-  everything is deleted all the same, but a start would not have finished a wipe that was cut short. The log says so. Call it again. A database that is still there
-  is given to no guest: a load deletes it first, or fails. Images or saved pictures that are still there are deleted by a later start.
+  everything is deleted all the same, but a start would not have finished a wipe that was cut short. The log says so. Call it again. No guest
+  gets the old database: until it is deleted, and that recorded, the new guest loads and shows, but its SQL and `HostStorage` calls are refused, each after it has tried that again. Images or saved pictures that are still there are deleted by a later start.
 - The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The guest starts from the
   phone: the release that ran, or a newer one that was complete and waited for the next start (this is one). When the last check did not
   name that newer one or one after it, it may have been withdrawn, and the release that ran starts again:
