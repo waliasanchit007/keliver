@@ -1141,7 +1141,9 @@ of it. `getrlimit(RLIMIT_STACK)` says 1,032,192 in both, so it cannot tell. The
 simulator gives 8,372,224 without the flag: a limit tried only there is wrong
 on a phone. An app scaffolded by Keliver's iOS templates asks for 8 MB. **An
 app with an embedded host** adds `-Wl,-stack_size,0x800000` to its app
-target's Other Linker Flags (Build Settings) to get the same depth; without it
+target's Other Linker Flags (Build Settings) to get the same depth, and
+`ENABLE_DEBUG_DYLIB = NO` beside it (Xcode otherwise links a Debug build's code
+as a library, where the linker refuses a stack size); without the flag
 the limit is 559, about 39 widgets without modifiers. A debug build needs the
 flag more: its frames are about three times larger, so 559 units take about
 1.5 MB, more than the default stack, and such a build can end before the host

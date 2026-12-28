@@ -1485,7 +1485,8 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   at the end of a batch); one modifier change with very many elements is refused before any reaches the widget. The limit is
   half of the UI thread's stack in a release build (its bytes / 1,844, at most 1,134, `TreeWeights.forStackBytes`): 1,134 (81
   widgets without modifiers) on Android's main thread and on an iPhone app linked with an 8 MB main thread
-  (`-Wl,-stack_size,0x800000`, which the iOS templates set; an app with an embedded host adds it to its Other Linker Flags), 559
+  (`-Wl,-stack_size,0x800000`, which the iOS templates set; an app with an embedded host adds it to its Other Linker Flags, with
+  `ENABLE_DEBUG_DYLIB = NO`, without which a Debug build does not link), 559
   (39) on an iPhone's default main thread of 1,032,192 bytes, on a UI thread that is not the main thread, for a stack that
   cannot be read and in the editor's canvas. The stack is read once, on the UI thread, and the process draws, records and
   replays with that one value (new `TreeWeightLimit`): a live screen, a preloaded tree, a cached frame and the frame recorder's
