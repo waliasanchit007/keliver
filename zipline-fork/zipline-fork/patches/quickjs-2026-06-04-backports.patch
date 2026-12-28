@@ -1,6 +1,6 @@
 diff -ru a/libregexp.c b/libregexp.c
---- a/libregexp.c	2026-12-27 14:31:51
-+++ b/libregexp.c	2026-12-27 14:31:51
+--- a/libregexp.c	2026-12-28 12:21:26
++++ b/libregexp.c	2026-12-28 12:21:26
 @@ -84,6 +84,7 @@
      int total_capture_count; /* -1 = not computed yet */
      int has_named_captures; /* -1 = don't know, 0 = no, 1 = yes */
@@ -208,8 +208,8 @@ diff -ru a/libregexp.c b/libregexp.c
      if (s->stack_buf != s->static_stack_buf)
          lre_realloc(s->opaque, s->stack_buf, 0);
 diff -ru a/libregexp.h b/libregexp.h
---- a/libregexp.h	2026-12-27 14:31:51
-+++ b/libregexp.h	2026-12-27 14:31:51
+--- a/libregexp.h	2026-12-28 12:21:26
++++ b/libregexp.h	2026-12-28 12:21:26
 @@ -37,6 +37,9 @@
  #define LRE_FLAG_NAMED_GROUPS (1 << 7) /* named groups are present in the regexp */
  #define LRE_FLAG_UNICODE_SETS (1 << 8)
@@ -231,8 +231,8 @@ diff -ru a/libregexp.h b/libregexp.h
  
  #endif /* LIBREGEXP_H */
 diff -ru a/libunicode.c b/libunicode.c
---- a/libunicode.c	2026-12-27 14:31:51
-+++ b/libunicode.c	2026-12-27 14:31:51
+--- a/libunicode.c	2026-12-28 12:21:26
++++ b/libunicode.c	2026-12-28 12:21:26
 @@ -1088,15 +1088,73 @@
      }
  }
@@ -390,8 +390,8 @@ diff -ru a/libunicode.c b/libunicode.c
  
  #define M(id) (1U << UNICODE_GC_ ## id)
 diff -ru a/libunicode.h b/libunicode.h
---- a/libunicode.h	2026-12-27 14:31:51
-+++ b/libunicode.h	2026-12-27 14:31:51
+--- a/libunicode.h	2026-12-28 12:21:26
++++ b/libunicode.h	2026-12-28 12:21:26
 @@ -102,9 +102,16 @@
      UNICODE_NFKD,
  } UnicodeNormalizationEnum;
@@ -411,8 +411,8 @@ diff -ru a/libunicode.h b/libunicode.h
  /* Unicode character range functions */
  
 diff -ru a/quickjs.c b/quickjs.c
---- a/quickjs.c	2026-12-27 14:31:51
-+++ b/quickjs.c	2026-12-27 14:31:51
+--- a/quickjs.c	2026-12-28 12:21:26
++++ b/quickjs.c	2026-12-28 12:21:26
 @@ -340,6 +340,8 @@
      struct list_head tmp_obj_list; /* used during GC */
      JSGCPhaseEnum gc_phase : 8;
@@ -422,17 +422,25 @@ diff -ru a/quickjs.c b/quickjs.c
      struct list_head weakref_list; /* list of JSWeakRefHeader.link */
  #ifdef DUMP_LEAKS
      struct list_head string_list; /* list of JSString.link */
-@@ -354,6 +356,9 @@
+@@ -354,6 +356,17 @@
      BOOL current_exception_is_uncatchable : 8;
      /* true if inside an out of memory error, to avoid recursing */
      BOOL in_out_of_memory : 8;
 +    /* Keliver fork (NF2): not in bellard/quickjs. True once JS_FreeRuntime()
 +       has begun. */
 +    BOOL is_freeing : 8;
++    /* Keliver fork (NF2): not in bellard/quickjs. True while JS_RunGC() runs (it
++       does not run again inside), and while JS_RunDeferredJobs() runs. */
++    BOOL in_gc : 8;
++    BOOL in_deferred_jobs : 8;
++    /* Keliver fork: the queue of JS_EnqueueDeferredJob(), oldest first;
++       deferred_jobs_tail points at the last job's next field. */
++    JSDeferredJob *deferred_jobs;
++    JSDeferredJob **deferred_jobs_tail;
  
      struct JSStackFrame *current_stack_frame;
  
-@@ -511,6 +516,18 @@
+@@ -511,6 +524,18 @@
     enough to call the interrupt callback often. */
  #define JS_INTERRUPT_COUNTER_INIT 10000
  
@@ -451,7 +459,7 @@ diff -ru a/quickjs.c b/quickjs.c
  struct JSContext {
      JSGCObjectHeader header; /* must come first */
      JSRuntime *rt;
-@@ -1078,7 +1095,9 @@
+@@ -1078,7 +1103,9 @@
  
  typedef struct JSMapRecord {
      int ref_count; /* used during enumeration to avoid freeing the record */
@@ -462,7 +470,7 @@ diff -ru a/quickjs.c b/quickjs.c
      struct list_head link;
      struct JSMapRecord *hash_next;
      JSValue key;
-@@ -1393,7 +1412,7 @@
+@@ -1393,7 +1420,7 @@
  static void JS_RunGCInternal(JSRuntime *rt, BOOL remove_weak_objects);
  static JSValue js_array_from_iterator(JSContext *ctx, uint32_t *plen,
                                        JSValueConst obj, JSValueConst method);
@@ -471,7 +479,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static JSValue js_regexp_toString(JSContext *ctx, JSValueConst this_val,
                                    int argc, JSValueConst *argv);
  static JSValue get_date_string(JSContext *ctx, JSValueConst this_val,
-@@ -1797,6 +1816,40 @@
+@@ -1797,6 +1824,40 @@
      }
  }
  
@@ -512,7 +520,7 @@ diff -ru a/quickjs.c b/quickjs.c
  void *js_malloc_rt(JSRuntime *rt, size_t size)
  {
      return __js_malloc(&rt->malloc_ctx, size);
-@@ -1830,6 +1883,7 @@
+@@ -1830,6 +1891,7 @@
  void *js_malloc(JSContext *ctx, size_t size)
  {
      void *ptr;
@@ -520,7 +528,7 @@ diff -ru a/quickjs.c b/quickjs.c
      ptr = js_malloc_rt(ctx->rt, size);
      if (unlikely(!ptr)) {
          JS_ThrowOutOfMemory(ctx);
-@@ -1842,6 +1896,7 @@
+@@ -1842,6 +1904,7 @@
  void *js_mallocz(JSContext *ctx, size_t size)
  {
      void *ptr;
@@ -528,7 +536,7 @@ diff -ru a/quickjs.c b/quickjs.c
      ptr = js_mallocz_rt(ctx->rt, size);
      if (unlikely(!ptr)) {
          JS_ThrowOutOfMemory(ctx);
-@@ -1859,6 +1914,7 @@
+@@ -1859,6 +1922,7 @@
  void *js_realloc(JSContext *ctx, void *ptr, size_t size)
  {
      void *ret;
@@ -536,7 +544,7 @@ diff -ru a/quickjs.c b/quickjs.c
      ret = js_realloc_rt(ctx->rt, ptr, size);
      if (unlikely(!ret && size != 0)) {
          JS_ThrowOutOfMemory(ctx);
-@@ -1871,6 +1927,7 @@
+@@ -1871,6 +1935,7 @@
  void *js_realloc2(JSContext *ctx, void *ptr, size_t size, size_t *pslack)
  {
      void *ret;
@@ -544,7 +552,17 @@ diff -ru a/quickjs.c b/quickjs.c
      ret = js_realloc_rt(ctx->rt, ptr, size);
      if (unlikely(!ret && size != 0)) {
          JS_ThrowOutOfMemory(ctx);
-@@ -2229,7 +2286,24 @@
+@@ -2087,6 +2152,9 @@
+     init_list_head(&rt->gc_zero_ref_count_list);
+     rt->gc_phase = JS_GC_PHASE_NONE;
+     init_list_head(&rt->weakref_list);
++    /* Keliver fork (NF2): not in bellard/quickjs. */
++    rt->deferred_jobs = NULL;
++    rt->deferred_jobs_tail = &rt->deferred_jobs;
+ 
+ #ifdef DUMP_LEAKS
+     init_list_head(&rt->string_list);
+@@ -2229,7 +2297,24 @@
      rt->malloc_gc_threshold = gc_threshold;
  }
  
@@ -570,7 +588,7 @@ diff -ru a/quickjs.c b/quickjs.c
  #define free(p) free_is_forbidden(p)
  #define realloc(p,s) realloc_is_forbidden(p,s)
  
-@@ -2373,6 +2447,7 @@
+@@ -2373,6 +2458,7 @@
  static JSString *js_alloc_string(JSContext *ctx, int max_len, int is_wide_char)
  {
      JSString *p;
@@ -578,7 +596,7 @@ diff -ru a/quickjs.c b/quickjs.c
      p = js_alloc_string_rt(ctx->rt, max_len, is_wide_char);
      if (unlikely(!p)) {
          JS_ThrowOutOfMemory(ctx);
-@@ -2402,11 +2477,20 @@
+@@ -2402,11 +2488,69 @@
          rt->rt_info = s;
  }
  
@@ -586,6 +604,55 @@ diff -ru a/quickjs.c b/quickjs.c
 +JS_BOOL JS_IsFreeingRuntime(JSRuntime *rt)
 +{
 +    return rt->is_freeing;
++}
++
++/* Keliver fork (NF2): not in bellard/quickjs. Safe to call from a class finalizer:
++   it allocates nothing and runs nothing. */
++void JS_EnqueueDeferredJob(JSRuntime *rt, JSDeferredJob *job)
++{
++    job->next = NULL;
++    *rt->deferred_jobs_tail = job;
++    rt->deferred_jobs_tail = &job->next;
++}
++
++JS_BOOL JS_HasDeferredJobs(JSRuntime *rt)
++{
++    return rt->deferred_jobs != NULL;
++}
++
++static JSDeferredJob *js_take_deferred_job(JSRuntime *rt)
++{
++    JSDeferredJob *job = rt->deferred_jobs;
++    if (job) {
++        rt->deferred_jobs = job->next;
++        if (!rt->deferred_jobs)
++            rt->deferred_jobs_tail = &rt->deferred_jobs;
++        job->next = NULL;
++    }
++    return job;
++}
++
++/* Keliver fork (NF2): not in bellard/quickjs. A safe point: no JavaScript function
++   (nor a C function called from JavaScript) is on the stack, no object is
++   being freed and no collection is under way. */
++int JS_RunDeferredJobs(JSRuntime *rt)
++{
++    JSDeferredJob *job;
++    int n = 0;
++
++    if (rt->current_stack_frame != NULL || rt->gc_phase != JS_GC_PHASE_NONE ||
++        rt->in_gc || rt->is_freeing || rt->in_deferred_jobs)
++        return 0;
++    rt->in_deferred_jobs = TRUE;
++    while ((job = js_take_deferred_job(rt)) != NULL) {
++        n++;
++        /* Interrupted: the host has said stop, and each job left would meet
++           the same answer. They stay queued for the next safe point. */
++        if (job->func(rt, job, TRUE) < 0)
++            break;
++    }
++    rt->in_deferred_jobs = FALSE;
++    return n;
 +}
 +
  void JS_FreeRuntime(JSRuntime *rt)
@@ -599,7 +666,22 @@ diff -ru a/quickjs.c b/quickjs.c
      JS_FreeValueRT(rt, rt->current_exception);
  
      list_for_each_safe(el, el1, &rt->job_list) {
-@@ -3166,6 +3250,7 @@
+@@ -2422,6 +2566,14 @@
+        FinalizationRegistry */
+     JS_RunGCInternal(rt, FALSE);
+ 
++    /* Keliver fork (NF2): not in bellard/quickjs. Every finalizer has run: what is
++       still queued is given back without running. */
++    {
++        JSDeferredJob *job;
++        while ((job = js_take_deferred_job(rt)) != NULL)
++            job->func(rt, job, FALSE);
++    }
++
+ #ifdef DUMP_LEAKS
+     /* leaking objects */
+     {
+@@ -3166,6 +3318,7 @@
          i = rt->atom_hash[p->hash & (rt->atom_hash_size - 1)];
          p1 = rt->atom_array[i];
          while (p1 != p) {
@@ -607,7 +689,7 @@ diff -ru a/quickjs.c b/quickjs.c
              assert(i != 0);
              i = p1->hash_next;
              p1 = rt->atom_array[i];
-@@ -3197,11 +3282,13 @@
+@@ -3197,11 +3350,13 @@
          }
          /* try and locate an already registered atom */
          len = str->len;
@@ -621,7 +703,7 @@ diff -ru a/quickjs.c b/quickjs.c
              p = rt->atom_array[i];
              if (p->hash == h &&
                  p->atom_type == atom_type &&
-@@ -3351,11 +3438,13 @@
+@@ -3351,11 +3506,13 @@
      uint32_t h, h1, i;
      JSAtomStruct *p;
  
@@ -635,7 +717,7 @@ diff -ru a/quickjs.c b/quickjs.c
          p = rt->atom_array[i];
          if (p->hash == h &&
              p->atom_type == JS_ATOM_TYPE_STRING &&
-@@ -3391,6 +3480,7 @@
+@@ -3391,6 +3548,7 @@
              rt->atom_hash[h0] = p1->hash_next;
          } else {
              for(;;) {
@@ -643,7 +725,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  assert(i != 0);
                  p0 = p1;
                  i = p1->hash_next;
-@@ -3435,6 +3525,7 @@
+@@ -3435,6 +3593,7 @@
  {
      JSRuntime *rt = ctx->rt;
      uint32_t n;
@@ -651,7 +733,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (is_num_string(&n, p)) {
          if (n <= JS_ATOM_MAX_INT) {
              js_free_string(rt, p);
-@@ -3689,6 +3780,9 @@
+@@ -3689,6 +3848,9 @@
      c = string_get(p, 0);
      if (!is_num(c) && c != '-')
          return JS_UNDEFINED;
@@ -661,7 +743,7 @@ diff -ru a/quickjs.c b/quickjs.c
      /* this is ECMA CanonicalNumericIndexString primitive */
      num = JS_ToNumber(ctx, JS_MKPTR(JS_TAG_STRING, p));
      if (JS_IsException(num))
-@@ -4487,6 +4581,7 @@
+@@ -4487,6 +4649,7 @@
              count += src[pos] >> 7;
          }
          if (count == 0) {
@@ -669,7 +751,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (plen)
                  *plen = len;
              return (const char *)src;
-@@ -4546,6 +4641,8 @@
+@@ -4546,6 +4709,8 @@
          *plen = str_new->len;
      return (const char *)str_new->u.str8;
   fail:
@@ -678,7 +760,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (plen)
          *plen = 0;
      return NULL;
-@@ -4609,6 +4706,7 @@
+@@ -4609,6 +4774,7 @@
          return FALSE;
      if (p1 == p2)
          return TRUE;
@@ -686,7 +768,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return js_string_memcmp(p1, 0, p2, 0, p1->len) == 0;
  }
  
-@@ -4618,6 +4716,7 @@
+@@ -4618,6 +4784,7 @@
  {
      int res, len;
      len = min_int(p1->len, p2->len);
@@ -694,7 +776,7 @@ diff -ru a/quickjs.c b/quickjs.c
      res = js_string_memcmp(p1, 0, p2, 0, len);
      if (res == 0) {
          if (p1->len == p2->len)
-@@ -4675,8 +4774,11 @@
+@@ -4675,8 +4842,11 @@
  
          if (p2->len == 0)
              return TRUE;
@@ -707,7 +789,7 @@ diff -ru a/quickjs.c b/quickjs.c
          size1 = js_malloc_usable_size(ctx, p1);
          if (p1->is_wide_char) {
              if (size1 >= sizeof(*p1) + ((p1->len + p2->len) << 1)) {
-@@ -4792,6 +4894,7 @@
+@@ -4792,6 +4962,7 @@
      if (eq_only && len1 != len2)
          return 1; 
      len = min_uint32(len1, len2);
@@ -715,7 +797,7 @@ diff -ru a/quickjs.c b/quickjs.c
      string_rope_iter_init(&it1, op1);
      string_rope_iter_init(&it2, op2);
      p1 = string_rope_iter_next(&it1);
-@@ -5204,8 +5307,10 @@
+@@ -5204,8 +5375,10 @@
  
      h = get_shape_hash(sh->hash, rt->shape_hash_bits);
      psh = &rt->shape_hash[h];
@@ -727,7 +809,7 @@ diff -ru a/quickjs.c b/quickjs.c
      *psh = sh->shape_hash_next;
      rt->shape_hash_count--;
  }
-@@ -5541,6 +5646,7 @@
+@@ -5541,6 +5714,7 @@
      h = shape_hash(h, prop_flags);
      h1 = get_shape_hash(h, rt->shape_hash_bits);
      for(sh1 = rt->shape_hash[h1]; sh1 != NULL; sh1 = sh1->shape_hash_next) {
@@ -735,7 +817,7 @@ diff -ru a/quickjs.c b/quickjs.c
          /* we test the hash first so that the rest is done only if the
             shapes really match */
          if (sh1->hash == h &&
-@@ -5548,6 +5654,7 @@
+@@ -5548,6 +5722,7 @@
              sh1->prop_count == ((n = sh->prop_count) + 1)) {
              JSShapeProperty *prop = get_shape_prop(sh);
              JSShapeProperty *prop1 = get_shape_prop(sh1);
@@ -743,7 +825,7 @@ diff -ru a/quickjs.c b/quickjs.c
              for(i = 0; i < n; i++) {
                  if (unlikely(prop1[i].atom != prop[i].atom) ||
                      unlikely(prop1[i].flags != prop[i].flags))
-@@ -5617,6 +5724,7 @@
+@@ -5617,6 +5792,7 @@
      int i;
      
      js_trigger_gc(ctx->rt, sizeof(JSObject));
@@ -751,7 +833,7 @@ diff -ru a/quickjs.c b/quickjs.c
      p = js_malloc(ctx, sizeof(JSObject));
      if (unlikely(!p))
          goto fail;
-@@ -6112,12 +6220,20 @@
+@@ -6112,12 +6288,20 @@
      }
  }
  
@@ -774,7 +856,7 @@ diff -ru a/quickjs.c b/quickjs.c
      sh = p->shape;
      h = (uintptr_t)atom & sh->prop_hash_mask;
      h = sh->hash_table[h];
-@@ -6128,17 +6244,20 @@
+@@ -6128,17 +6312,20 @@
              return pr;
          }
          h = pr->hash_next;
@@ -798,7 +880,7 @@ diff -ru a/quickjs.c b/quickjs.c
      sh = p->shape;
      h = (uintptr_t)atom & sh->prop_hash_mask;
      h = sh->hash_table[h];
-@@ -6151,6 +6270,7 @@
+@@ -6151,6 +6338,7 @@
              return pr;
          }
          h = pr->hash_next;
@@ -806,16 +888,24 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      *ppr = NULL;
      return NULL;
-@@ -6834,6 +6954,8 @@
+@@ -6834,7 +7022,16 @@
  
  void JS_RunGC(JSRuntime *rt)
  {
++    /* Keliver fork (NF2): not in bellard/quickjs. A collection, or the freeing of
++       objects, is already under way (a finalizer, or an allocation inside
++       one, asks for another): the lists it walks must not change under it. */
++    if (rt->in_gc || rt->gc_phase != JS_GC_PHASE_NONE)
++        return;
 +    /* Keliver fork (NF2): not in bellard/quickjs */
 +    rt->uncounted_work += rt->malloc_ctx.malloc_state.malloc_size;
++    rt->in_gc = TRUE;
      JS_RunGCInternal(rt, TRUE);
++    rt->in_gc = FALSE;
  }
  
-@@ -7532,23 +7654,30 @@
+ /* Return false if not an object or if the object has already been
+@@ -7532,23 +7729,30 @@
  }
  
  #define JS_BACKTRACE_FLAG_SKIP_FIRST_LEVEL (1 << 0)
@@ -850,7 +940,7 @@ diff -ru a/quickjs.c b/quickjs.c
      js_dbuf_init(ctx, &dbuf);
      if (filename) {
          dbuf_printf(&dbuf, "    at %s", filename);
-@@ -7557,7 +7686,7 @@
+@@ -7557,7 +7761,7 @@
          dbuf_putc(&dbuf, '\n');
          str = JS_NewString(ctx, filename);
          if (JS_IsException(str))
@@ -859,7 +949,7 @@ diff -ru a/quickjs.c b/quickjs.c
          /* Note: SpiderMonkey does that, could update once there is a standard */
          if (JS_DefinePropertyValue(ctx, error_obj, JS_ATOM_fileName, str,
                                     JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) < 0 ||
-@@ -7565,7 +7694,7 @@
+@@ -7565,7 +7769,7 @@
                                     JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) < 0 ||
              JS_DefinePropertyValue(ctx, error_obj, JS_ATOM_columnNumber, JS_NewInt32(ctx, col_num),
                                     JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE) < 0) {
@@ -868,7 +958,7 @@ diff -ru a/quickjs.c b/quickjs.c
          }
      }
      for(sf = ctx->rt->current_stack_frame; sf != NULL; sf = sf->prev_frame) {
-@@ -7605,6 +7734,13 @@
+@@ -7605,6 +7809,13 @@
              dbuf_printf(&dbuf, " (native)");
          }
          dbuf_putc(&dbuf, '\n');
@@ -882,7 +972,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      dbuf_putc(&dbuf, '\0');
      if (dbuf_error(&dbuf))
-@@ -7614,6 +7750,8 @@
+@@ -7614,6 +7825,8 @@
      dbuf_free(&dbuf);
      JS_DefinePropertyValue(ctx, error_obj, JS_ATOM_stack, str,
                             JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
@@ -891,7 +981,7 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  /* Note: it is important that no exception is returned by this function */
-@@ -7859,6 +7997,11 @@
+@@ -7859,6 +8072,11 @@
  {
      JS_ThrowInternalError(ctx, "interrupted");
      JS_SetUncatchableException(ctx, TRUE);
@@ -903,7 +993,7 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  static no_inline __exception int __js_poll_interrupts(JSContext *ctx)
-@@ -7866,10 +8009,25 @@
+@@ -7866,10 +8084,25 @@
      JSRuntime *rt = ctx->rt;
      ctx->interrupt_counter = JS_INTERRUPT_COUNTER_INIT;
      if (rt->interrupt_handler) {
@@ -930,7 +1020,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      return 0;
  }
-@@ -7883,6 +8041,29 @@
+@@ -7883,6 +8116,29 @@
      }
  }
  
@@ -960,7 +1050,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static void JS_SetImmutablePrototype(JSContext *ctx, JSValueConst obj)
  {
      JSObject *p;
-@@ -7958,9 +8139,11 @@
+@@ -7958,9 +8214,11 @@
          }
      }
      if (proto) {
@@ -972,7 +1062,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (p1 == p) {
                  if (throw_flag) {
                      JS_ThrowTypeError(ctx, "circular prototype chain");
-@@ -7975,8 +8158,12 @@
+@@ -7975,8 +8233,12 @@
          JS_DupValue(ctx, proto_val);
      }
  
@@ -986,7 +1076,7 @@ diff -ru a/quickjs.c b/quickjs.c
      sh = p->shape;
      if (sh->proto)
          JS_FreeValue(ctx, JS_MKPTR(JS_TAG_OBJECT, sh->proto));
-@@ -8061,6 +8248,7 @@
+@@ -8061,6 +8323,7 @@
  {
      JSValue obj_proto;
      JSObject *proto;
@@ -994,7 +1084,7 @@ diff -ru a/quickjs.c b/quickjs.c
      const JSObject *p, *proto1;
      BOOL ret;
  
-@@ -8069,6 +8257,12 @@
+@@ -8069,6 +8332,12 @@
      p = JS_VALUE_GET_OBJ(obj);
      if (p->class_id == JS_CLASS_BOUND_FUNCTION) {
          JSBoundFunction *s = p->u.bound_function;
@@ -1007,7 +1097,7 @@ diff -ru a/quickjs.c b/quickjs.c
          return JS_IsInstanceOf(ctx, val, s->func_obj);
      }
  
-@@ -8085,6 +8279,7 @@
+@@ -8085,6 +8354,7 @@
      proto = JS_VALUE_GET_OBJ(obj_proto);
      p = JS_VALUE_GET_OBJ(val);
      for(;;) {
@@ -1015,7 +1105,7 @@ diff -ru a/quickjs.c b/quickjs.c
          proto1 = p->shape->proto;
          if (!proto1) {
              /* slow case if exotic object in the prototype chain */
-@@ -8214,7 +8409,7 @@
+@@ -8214,7 +8484,7 @@
      JSObject *p;
      JSProperty *pr;
      JSShapeProperty *prs;
@@ -1024,7 +1114,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      tag = JS_VALUE_GET_TAG(obj);
      if (unlikely(tag != JS_TAG_OBJECT)) {
-@@ -8355,6 +8550,7 @@
+@@ -8355,6 +8625,7 @@
          p = p->shape->proto;
          if (!p)
              break;
@@ -1032,7 +1122,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      if (unlikely(throw_ref_error)) {
          return JS_ThrowReferenceErrorNotDefined(ctx, prop);
-@@ -8593,6 +8789,17 @@
+@@ -8593,6 +8864,17 @@
      }
  }
  
@@ -1050,7 +1140,7 @@ diff -ru a/quickjs.c b/quickjs.c
  /* return < 0 in case if exception, 0 if OK. ptab and its atoms must
     be freed by the user. */
  static int __exception JS_GetOwnPropertyNamesInternal(JSContext *ctx,
-@@ -8623,6 +8830,10 @@
+@@ -8623,6 +8905,10 @@
      exotic_count = 0;
      tab_exotic = NULL;
      sh = p->shape;
@@ -1061,7 +1151,7 @@ diff -ru a/quickjs.c b/quickjs.c
      for(i = 0, prs = get_shape_prop(sh); i < sh->prop_count; i++, prs++) {
          atom = prs->atom;
          if (atom != JS_ATOM_NULL) {
-@@ -8705,7 +8916,12 @@
+@@ -8705,7 +8991,12 @@
      if (atom_count < sym_keys_count)
          goto add_overflow;
      atom_count += exotic_keys_count;
@@ -1075,7 +1165,7 @@ diff -ru a/quickjs.c b/quickjs.c
      add_overflow:
          JS_ThrowOutOfMemory(ctx);
          JS_FreePropertyEnum(ctx, tab_exotic, exotic_count);
-@@ -8792,6 +9008,8 @@
+@@ -8792,6 +9083,8 @@
      assert(sym_index == atom_count);
  
      if (num_keys_count != 0 && !num_sorted) {
@@ -1084,7 +1174,7 @@ diff -ru a/quickjs.c b/quickjs.c
          rqsort(tab_atom, num_keys_count, sizeof(tab_atom[0]), num_keys_cmp,
                 ctx);
      }
-@@ -8955,6 +9173,7 @@
+@@ -8955,6 +9248,7 @@
      JSObject *p;
      int ret;
      JSValue obj1;
@@ -1092,7 +1182,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      if (unlikely(JS_VALUE_GET_TAG(obj) != JS_TAG_OBJECT))
          return FALSE;
-@@ -8988,6 +9207,7 @@
+@@ -8988,6 +9282,7 @@
          p = p->shape->proto;
          if (!p)
              break;
@@ -1100,7 +1190,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      return FALSE;
  }
-@@ -9018,7 +9238,11 @@
+@@ -9018,7 +9313,11 @@
          if (JS_IsException(str))
              return JS_ATOM_NULL;
          if (JS_VALUE_GET_TAG(str) == JS_TAG_SYMBOL) {
@@ -1113,7 +1203,7 @@ diff -ru a/quickjs.c b/quickjs.c
          } else {
              atom = JS_NewAtomStr(ctx, JS_VALUE_GET_STRING(str));
          }
-@@ -9118,6 +9342,12 @@
+@@ -9118,6 +9417,12 @@
      JSAtom prop;
      int present;
  
@@ -1126,7 +1216,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (likely((uint64_t)idx <= JS_ATOM_MAX_INT)) {
          /* fast path */
          present = JS_HasProperty(ctx, obj, __JS_AtomFromUInt32(idx));
-@@ -9148,6 +9378,10 @@
+@@ -9148,6 +9453,10 @@
      JSAtom prop;
      JSValue val;
  
@@ -1137,7 +1227,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if ((uint64_t)idx <= INT32_MAX) {
          /* fast path for fast arrays */
          return JS_GetPropertyValue(ctx, obj, JS_NewInt32(ctx, idx));
-@@ -9313,7 +9547,7 @@
+@@ -9313,7 +9622,7 @@
      JSShape *sh;
      JSShapeProperty *pr, *lpr, *prop;
      JSProperty *pr1;
@@ -1146,7 +1236,7 @@ diff -ru a/quickjs.c b/quickjs.c
      intptr_t h, h1;
  
   redo:
-@@ -9366,6 +9600,7 @@
+@@ -9366,6 +9675,7 @@
          }
          lpr = pr;
          h = pr->hash_next;
@@ -1154,7 +1244,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
  
      if (p->is_exotic) {
-@@ -9467,6 +9702,8 @@
+@@ -9467,6 +9777,8 @@
              if (d <= sh->prop_count) {
                  JSAtom atom;
  
@@ -1163,7 +1253,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  /* faster to iterate */
                  while (cur_len > len) {
                      atom = JS_NewAtomUInt32(ctx, cur_len - 1);
-@@ -9483,6 +9720,8 @@
+@@ -9483,6 +9795,8 @@
                  /* faster to iterate thru all the properties. Need two
                     passes in case one of the property is not
                     configurable */
@@ -1172,7 +1262,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  cur_len = len;
                  for(i = 0, pr = get_shape_prop(sh); i < sh->prop_count;
                      i++, pr++) {
-@@ -9528,6 +9767,15 @@
+@@ -9528,6 +9842,15 @@
      JSValue *new_array_prop;
      /* XXX: potential arithmetic overflow */
      new_size = max_int(new_len, p->u.array.u1.size * 3 / 2);
@@ -1188,7 +1278,7 @@ diff -ru a/quickjs.c b/quickjs.c
      new_array_prop = js_realloc2(ctx, p->u.array.u.values, sizeof(JSValue) * new_size, &slack);
      if (!new_array_prop)
          return -1;
-@@ -9669,6 +9917,7 @@
+@@ -9669,6 +9992,7 @@
      uint32_t tag;
      JSPropertyDescriptor desc;
      int ret;
@@ -1196,7 +1286,7 @@ diff -ru a/quickjs.c b/quickjs.c
  #if 0
      printf("JS_SetPropertyInternal: "); print_atom(ctx, prop); printf("\n");
  #endif
-@@ -9832,6 +10081,7 @@
+@@ -9832,6 +10156,7 @@
              }
          }
          p1 = p1->shape->proto;
@@ -1204,7 +1294,7 @@ diff -ru a/quickjs.c b/quickjs.c
      prototype_lookup:
          if (!p1)
              break;
-@@ -10675,6 +10925,16 @@
+@@ -10675,6 +11000,16 @@
      return TRUE;
  }
  
@@ -1221,7 +1311,7 @@ diff -ru a/quickjs.c b/quickjs.c
  /* shortcut to add or redefine a new property value */
  int JS_DefinePropertyValue(JSContext *ctx, JSValueConst this_obj,
                             JSAtom prop, JSValue val, int flags)
-@@ -10944,6 +11204,10 @@
+@@ -10944,6 +11279,10 @@
      JSAtom prop;
      int res;
  
@@ -1232,7 +1322,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if ((uint64_t)idx <= JS_ATOM_MAX_INT) {
          /* fast path for fast arrays */
          return JS_DeleteProperty(ctx, obj, __JS_AtomFromUInt32(idx), flags);
-@@ -11018,6 +11282,12 @@
+@@ -11018,6 +11357,12 @@
      ctx->rt->current_exception_is_uncatchable = flag;
  }
  
@@ -1245,7 +1335,7 @@ diff -ru a/quickjs.c b/quickjs.c
  void JS_SetOpaque(JSValue obj, void *opaque)
  {
     JSObject *p;
-@@ -11857,6 +12127,10 @@
+@@ -11857,6 +12202,10 @@
      return js_bigint_add(ctx, b, a, 1);
  }
  
@@ -1256,7 +1346,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static JSBigInt *js_bigint_mul(JSContext *ctx, const JSBigInt *a,
                                 const JSBigInt *b)
  {
-@@ -11865,6 +12139,9 @@
+@@ -11865,6 +12214,9 @@
      r = js_bigint_new(ctx, a->len + b->len);
      if (!r)
          return NULL;
@@ -1266,7 +1356,7 @@ diff -ru a/quickjs.c b/quickjs.c
      mp_mul_basecase(r->tab, a->tab, a->len, b->tab, b->len);
      /* correct the result if negative operands (no overflow is
         possible) */
-@@ -11955,6 +12232,8 @@
+@@ -11955,6 +12307,8 @@
  
      //    js_bigint_dump1(ctx, "a", r->tab, na);
      //    js_bigint_dump1(ctx, "b", tabb, nb);
@@ -1275,7 +1365,7 @@ diff -ru a/quickjs.c b/quickjs.c
      mp_divnorm(q->tab, r->tab, na, tabb, nb);
      js_free(ctx, tabb);
  
-@@ -12167,14 +12446,18 @@
+@@ -12167,14 +12521,18 @@
      memcpy(r->tab, a->tab, a->len * sizeof(a->tab[0]));
      for(i = n_bits - 2; i >= 0; i--) {
          r1 = js_bigint_mul(ctx, r, r);
@@ -1296,7 +1386,7 @@ diff -ru a/quickjs.c b/quickjs.c
              js_free(ctx, r);
              r = r1;
          }
-@@ -12373,10 +12656,12 @@
+@@ -12373,10 +12731,12 @@
          /* compute f so that 2^f <= abs(a) < 2^(f+1) */
          a_mant = js_bigint_get_mant_exp(ctx, &f, a);
          if (f != e) {
@@ -1311,7 +1401,7 @@ diff -ru a/quickjs.c b/quickjs.c
          } else {
              mant = (mant | ((uint64_t)1 << 52)) << 11; /* align to a_mant */
              if (a_mant < mant)
-@@ -12407,6 +12692,7 @@
+@@ -12407,6 +12767,7 @@
                  res = 1 - 2 * a_sign;
          } else {
              res = 0;
@@ -1319,7 +1409,7 @@ diff -ru a/quickjs.c b/quickjs.c
              for(i = a->len -1; i >= 0; i--) {
                  if (a->tab[i] != b->tab[i]) {
                      if (a->tab[i] < b->tab[i])
-@@ -12447,8 +12733,22 @@
+@@ -12447,8 +12808,22 @@
  #endif
  };
  
@@ -1344,7 +1434,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static JSBigInt *js_bigint_from_string(JSContext *ctx,
                                         const char *str, int radix)
  {
-@@ -12487,9 +12787,16 @@
+@@ -12487,9 +12862,16 @@
          return NULL;
      if (radix == 10) {
          int digits_per_limb = JS_LIMB_DIGITS;
@@ -1361,7 +1451,7 @@ diff -ru a/quickjs.c b/quickjs.c
              /* XXX: slow */
              v = 0;
              for(i = 0; i < digits_per_limb; i++) {
-@@ -12518,6 +12825,7 @@
+@@ -12518,6 +12900,7 @@
          unsigned int bit_pos, shift, pos;
          
          /* power of two base: no multiplication is needed */
@@ -1369,7 +1459,7 @@ diff -ru a/quickjs.c b/quickjs.c
          r->len = n_limbs;
          memset(r->tab, 0, sizeof(r->tab[0]) * n_limbs);
          for(i = 0; i < n_digits; i++) {
-@@ -12535,6 +12843,8 @@
+@@ -12535,6 +12918,8 @@
          }
      }
      r = js_bigint_normalize(ctx, r);
@@ -1378,7 +1468,7 @@ diff -ru a/quickjs.c b/quickjs.c
      /* XXX: could do it in place */
      if (is_neg) {
          JSBigInt *r1;
-@@ -12683,9 +12993,17 @@
+@@ -12683,9 +13068,17 @@
          if (!is_binary_radix) {
              int len;
              js_limb_t radix_base, v;
@@ -1396,7 +1486,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  /* remove leading zero limbs */
                  while (len > 1 && r->tab[len - 1] == 0)
                      len--;
-@@ -12891,6 +13209,13 @@
+@@ -12891,6 +13284,13 @@
              buf[j++] = p_start[i];
      }
      buf[j] = '\0';
@@ -1410,7 +1500,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      if ((flags & ATOD_ACCEPT_SUFFIX) && *p == 'n') {
          p++;
-@@ -13884,8 +14209,11 @@
+@@ -13884,8 +14284,11 @@
      JSShapeProperty *prs;
      JSValueConst val;
  
@@ -1424,7 +1514,7 @@ diff -ru a/quickjs.c b/quickjs.c
          return 0;
      if ((prs->flags & JS_PROP_TMASK) != JS_PROP_NORMAL)
          return 0;
-@@ -14703,8 +15031,13 @@
+@@ -14703,8 +15106,13 @@
          /* return the value mod 2^64 */
          res = p->tab[0];
  #if JS_LIMB_BITS == 32
@@ -1439,7 +1529,7 @@ diff -ru a/quickjs.c b/quickjs.c
  #endif
          JS_FreeValue(ctx, val);
      }
-@@ -14809,7 +15142,11 @@
+@@ -14809,7 +15217,11 @@
                  {
                      JSBigIntBuf buf2;
                      JSBigInt *p2;
@@ -1452,7 +1542,7 @@ diff -ru a/quickjs.c b/quickjs.c
                      r = js_bigint_add(ctx, p1, p2, 0);
                  }
                  break;
-@@ -15522,14 +15859,25 @@
+@@ -15522,14 +15934,25 @@
                tag_is_string(tag2)) ||
               ((tag2 == JS_TAG_BIG_INT || tag2 == JS_TAG_SHORT_BIG_INT) &&
                tag_is_string(tag1)))) {
@@ -1478,7 +1568,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  if (JS_VALUE_GET_TAG(op2) != JS_TAG_BIG_INT &&
                      JS_VALUE_GET_TAG(op2) != JS_TAG_SHORT_BIG_INT) {
                  invalid_bigint_string:
-@@ -15653,14 +16001,24 @@
+@@ -15653,14 +16076,24 @@
  
          if (tag1 == JS_TAG_BIG_INT || tag1 == JS_TAG_SHORT_BIG_INT ||
              tag2 == JS_TAG_BIG_INT || tag2 == JS_TAG_SHORT_BIG_INT) {
@@ -1503,7 +1593,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  if (JS_VALUE_GET_TAG(op2) != JS_TAG_BIG_INT &&
                      JS_VALUE_GET_TAG(op2) != JS_TAG_SHORT_BIG_INT ) {
                  invalid_bigint_string:
-@@ -16291,6 +16649,10 @@
+@@ -16291,6 +16724,10 @@
      tag = JS_VALUE_GET_TAG(obj);
      if (tag != JS_TAG_OBJECT && tag != JS_TAG_NULL && tag != JS_TAG_UNDEFINED) {
          obj = JS_ToObjectFree(ctx, obj);
@@ -1514,7 +1604,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
  
      it = js_malloc(ctx, sizeof(*it));
-@@ -16574,6 +16936,12 @@
+@@ -16574,6 +17011,12 @@
              JSCFunctionType func;
              JSValueConst args[1];
  
@@ -1527,7 +1617,7 @@ diff -ru a/quickjs.c b/quickjs.c
              /* in case the function expects one argument */
              if (argc == 0) {
                  args[0] = JS_UNDEFINED;
-@@ -16607,6 +16975,12 @@
+@@ -16607,6 +17050,12 @@
      JSValue obj, value, done_val;
      int done;
  
@@ -1540,7 +1630,7 @@ diff -ru a/quickjs.c b/quickjs.c
      obj = JS_IteratorNext2(ctx, enum_obj, method, argc, argv, &done);
      if (JS_IsException(obj))
          goto fail;
-@@ -16642,6 +17016,11 @@
+@@ -16642,6 +17091,11 @@
      JSValue method, ret, ex_obj;
      int res;
  
@@ -1552,7 +1642,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (is_exception_pending) {
          ex_obj = ctx->rt->current_exception;
          ctx->rt->current_exception = JS_UNINITIALIZED;
-@@ -16670,7 +17049,12 @@
+@@ -16670,7 +17124,12 @@
      JS_FreeValue(ctx, ret);
   done:
      if (is_exception_pending) {
@@ -1566,7 +1656,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      return res;
  }
-@@ -16887,6 +17271,7 @@
+@@ -16887,6 +17346,7 @@
          if (len != count32)
              goto general_case;
          /* Handle fast arrays explicitly */
@@ -1574,7 +1664,7 @@ diff -ru a/quickjs.c b/quickjs.c
          for (i = 0; i < count32; i++) {
              if (JS_DefinePropertyValueUint32(ctx, sp[-3], pos++,
                                               JS_DupValue(ctx, arrp[i]), JS_PROP_C_W_E) < 0)
-@@ -16957,6 +17342,8 @@
+@@ -16957,6 +17417,8 @@
          return -1;
  
      for (i = 0; i < tab_atom_count; i++) {
@@ -1583,7 +1673,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (pexcl) {
              ret = JS_GetOwnPropertyInternal(ctx, NULL, pexcl, tab_atom[i].atom);
              if (ret) {
-@@ -17605,6 +17992,7 @@
+@@ -17605,6 +18067,7 @@
      /* better to always check stack overflow */
      if (js_check_stack_overflow(rt, sizeof(arg_buf[0]) * arg_count))
          return JS_ThrowStackOverflow(ctx);
@@ -1591,7 +1681,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      prev_sf = rt->current_stack_frame;
      sf->prev_frame = prev_sf;
-@@ -17728,6 +18116,7 @@
+@@ -17728,6 +18191,7 @@
      arg_count = bf->argc + argc;
      if (js_check_stack_overflow(ctx->rt, sizeof(JSValue) * arg_count))
          return JS_ThrowStackOverflow(ctx);
@@ -1599,7 +1689,7 @@ diff -ru a/quickjs.c b/quickjs.c
      arg_buf = alloca(sizeof(JSValue) * arg_count);
      for(i = 0; i < bf->argc; i++) {
          arg_buf[i] = bf->argv[i];
-@@ -19137,8 +19526,9 @@
+@@ -19137,8 +19601,9 @@
                  JSObject *p;                                            \
                  JSProperty *pr;                                         \
                  JSShapeProperty *prs;                                   \
@@ -1610,7 +1700,7 @@ diff -ru a/quickjs.c b/quickjs.c
                      atom = JS_ATOM_length;                              \
                  } else {                                                \
                      atom = get_u32(pc);                                 \
-@@ -19165,6 +19555,7 @@
+@@ -19165,6 +19630,7 @@
                              goto name ## _slow_path;                    \
                          }                                               \
                          p = p->shape->proto;                            \
@@ -1618,7 +1708,7 @@ diff -ru a/quickjs.c b/quickjs.c
                          if (!p) {                                       \
                              val = JS_UNDEFINED;                         \
                              break;                                      \
-@@ -20547,8 +20938,14 @@
+@@ -20547,8 +21013,14 @@
          /* add the backtrace information now (it is not done
             before if the exception happens in a bytecode
             operation */
@@ -1633,7 +1723,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      if (!rt->current_exception_is_uncatchable) {
          while (sp > stack_buf) {
-@@ -20562,8 +20959,22 @@
+@@ -20562,8 +21034,22 @@
                      sp--;
                      JS_IteratorClose(ctx, sp[-1], TRUE);
                  } else {
@@ -1658,7 +1748,7 @@ diff -ru a/quickjs.c b/quickjs.c
                      pc = b->byte_code_buf + pos;
                      goto restart;
                  }
-@@ -31621,7 +32032,7 @@
+@@ -31621,7 +32107,7 @@
                  if (next_token(s))
                      goto fail;
                  if (s->token.val == TOK_STRING) {
@@ -1667,7 +1757,7 @@ diff -ru a/quickjs.c b/quickjs.c
                          js_parse_error(s, "contains unpaired surrogate");
                          goto fail;
                      }
-@@ -31853,7 +32264,7 @@
+@@ -31853,7 +32339,7 @@
                  BOOL is_string;
                  if (s->token.val == TOK_STRING) {
                      is_string = TRUE;
@@ -1676,7 +1766,7 @@ diff -ru a/quickjs.c b/quickjs.c
                          js_parse_error(s, "contains unpaired surrogate");
                          return -1;
                      }
-@@ -33742,6 +34153,13 @@
+@@ -33742,6 +34228,13 @@
          cv->var_idx = i;
          cv->var_name = JS_DupAtom(ctx, cv0->var_name);
      }
@@ -1690,7 +1780,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return 0;
  }
  
-@@ -36612,6 +37030,9 @@
+@@ -36612,6 +37105,9 @@
                  } else {
                      /* unnamed arg for destructuring */
                      idx = add_arg(ctx, fd, JS_ATOM_NULL);
@@ -1700,7 +1790,7 @@ diff -ru a/quickjs.c b/quickjs.c
                      emit_op(s, OP_get_arg);
                      emit_u16(s, idx);
                  }
-@@ -38555,14 +38976,15 @@
+@@ -38555,14 +39051,15 @@
  
  static JSValue JS_ReadBigInt(BCReaderState *s)
  {
@@ -1719,7 +1809,7 @@ diff -ru a/quickjs.c b/quickjs.c
      bc_read_trace(s, "len=%" PRId64 "\n", (int64_t)len);
      if (len == 0) {
          /* zero case */
-@@ -38571,7 +38993,7 @@
+@@ -38571,7 +39068,7 @@
      }
      p = js_bigint_new(s->ctx, (len - 1) / (JS_LIMB_BITS / 8) + 1);
      if (!p)
@@ -1728,7 +1818,7 @@ diff -ru a/quickjs.c b/quickjs.c
      for(i = 0; i < len / (JS_LIMB_BITS / 8); i++) {
  #if JS_LIMB_BITS == 32
          if (bc_get_u32(s, &v))
-@@ -38601,7 +39023,7 @@
+@@ -38601,7 +39098,7 @@
      bc_read_trace(s, "}\n");
      return JS_CompactBigInt(s->ctx, p);
   fail:
@@ -1737,7 +1827,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return JS_EXCEPTION;
  }
  
-@@ -39013,7 +39435,10 @@
+@@ -39013,7 +39510,10 @@
              if (ret < 0)
                  goto fail;
          }
@@ -1749,7 +1839,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      return obj;
   fail:
-@@ -39289,7 +39714,9 @@
+@@ -39289,7 +39789,9 @@
              if (bc_get_leb128(s, &val))
                  return JS_EXCEPTION;
              bc_read_trace(s, "%u\n", val);
@@ -1760,7 +1850,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  return JS_ThrowSyntaxError(ctx, "invalid object reference (%u >= %u)",
                                             val, s->objects_count);
              }
-@@ -40275,6 +40702,8 @@
+@@ -40275,6 +40777,8 @@
          goto exception;
      for(j = i = 0; i < len; i++) {
          JSAtom atom = atoms[i].atom;
@@ -1769,7 +1859,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (flags & JS_GPN_ENUM_ONLY) {
              JSPropertyDescriptor desc;
              int res;
-@@ -40630,9 +41059,11 @@
+@@ -40630,9 +41134,11 @@
              }
          }
      }
@@ -1782,7 +1872,7 @@ diff -ru a/quickjs.c b/quickjs.c
      res ^= 1;
  done:
      JS_FreePropertyEnum(ctx, props, len);
-@@ -41079,7 +41510,7 @@
+@@ -41079,7 +41585,7 @@
          }
      } else {
          for(i = 0; i < len; i++) {
@@ -1791,7 +1881,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (JS_IsException(ret)) {
                  free_arg_list(ctx, tab, i);
                  return NULL;
-@@ -41528,6 +41959,7 @@
+@@ -41528,6 +42034,7 @@
                  }
              }
              i += l;
@@ -1799,7 +1889,7 @@ diff -ru a/quickjs.c b/quickjs.c
          } else {
              fromPresent = JS_TryGetPropertyInt64(ctx, obj, from, &val);
              if (fromPresent < 0)
-@@ -42042,6 +42474,11 @@
+@@ -42042,6 +42549,11 @@
      n = 0;
  
      for(k = 0; k < len; k++) {
@@ -1811,7 +1901,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (special & special_TA) {
              val = JS_GetPropertyInt64(ctx, obj, k);
              if (JS_IsException(val))
-@@ -42165,6 +42602,8 @@
+@@ -42165,6 +42677,8 @@
          acc = JS_DupValue(ctx, argv[1]);
      } else {
          for(;;) {
@@ -1820,7 +1910,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (k >= len) {
                  JS_ThrowTypeError(ctx, "empty array");
                  goto exception;
-@@ -42186,6 +42625,8 @@
+@@ -42186,6 +42700,8 @@
          }
      }
      for (; k < len; k++) {
@@ -1829,7 +1919,7 @@ diff -ru a/quickjs.c b/quickjs.c
          k1 = (special & special_reduceRight) ? len - k - 1 : k;
          if (special & special_TA) {
              val = JS_GetPropertyInt64(ctx, obj, k1);
-@@ -42249,6 +42690,9 @@
+@@ -42249,6 +42765,9 @@
  
      /* XXX: should special case fast arrays */
      while (start < end) {
@@ -1839,7 +1929,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (JS_SetPropertyInt64(ctx, obj, start,
                                  JS_DupValue(ctx, argv[0])) < 0)
              goto exception;
-@@ -42289,9 +42733,21 @@
+@@ -42289,9 +42808,21 @@
                      res = TRUE;
                      goto done;
                  }
@@ -1861,7 +1951,7 @@ diff -ru a/quickjs.c b/quickjs.c
              val = JS_GetPropertyInt64(ctx, obj, n);
              if (JS_IsException(val))
                  goto exception;
-@@ -42337,10 +42793,21 @@
+@@ -42337,10 +42868,21 @@
                      res = n;
                      goto done;
                  }
@@ -1884,7 +1974,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (present < 0)
                  goto exception;
              if (present) {
-@@ -42380,6 +42847,8 @@
+@@ -42380,6 +42922,8 @@
          }
          /* XXX: should special case fast arrays */
          for (; n >= 0; n--) {
@@ -1893,7 +1983,7 @@ diff -ru a/quickjs.c b/quickjs.c
              present = JS_TryGetPropertyInt64(ctx, obj, n, &val);
              if (present < 0)
                  goto exception;
-@@ -42440,6 +42909,11 @@
+@@ -42440,6 +42984,11 @@
  
      // TODO(bnoordhuis) add fast path for fast arrays
      for(; k != end; k += dir) {
@@ -1905,7 +1995,7 @@ diff -ru a/quickjs.c b/quickjs.c
          index_val = JS_NewInt64(ctx, k);
          if (JS_IsException(index_val))
              goto exception;
-@@ -42529,6 +43003,9 @@
+@@ -42529,6 +43078,9 @@
      string_buffer_init(ctx, b, 0);
  
      for(i = 0; i < n; i++) {
@@ -1915,7 +2005,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (i > 0) {
              if (c >= 0) {
                  string_buffer_putc8(b, c);
-@@ -42578,6 +43055,7 @@
+@@ -42578,6 +43130,7 @@
              JSObject *p = JS_VALUE_GET_OBJ(obj);
              if (shift) {
                  res = arrp[0];
@@ -1923,7 +2013,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  memmove(arrp, arrp + 1, (count32 - 1) * sizeof(*arrp));
                  p->u.array.count--;
              } else {
-@@ -42690,6 +43168,7 @@
+@@ -42690,6 +43243,7 @@
      if (js_get_fast_array(ctx, obj, &arrp, &count32) && count32 == len) {
          uint32_t ll, hh;
  
@@ -1931,7 +2021,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (count32 > 1) {
              for (ll = 0, hh = count32 - 1; ll < hh; ll++, hh--) {
                  lval = arrp[ll];
-@@ -42849,6 +43328,8 @@
+@@ -42849,6 +43403,8 @@
      if (js_get_fast_array(ctx, obj, &arrp, &count32) &&
          js_is_fast_array(ctx, arr)) {
          /* XXX: should share code with fast array constructor */
@@ -1940,7 +2030,7 @@ diff -ru a/quickjs.c b/quickjs.c
          for (; k < final && k < count32; k++, n++) {
              if (JS_CreateDataPropertyUint32(ctx, arr, n, JS_DupValue(ctx, arrp[k]), JS_PROP_THROW) < 0)
                  goto exception;
-@@ -43180,6 +43661,9 @@
+@@ -43180,6 +43736,9 @@
                  goto exception;
              bp->str = JS_VALUE_GET_STRING(str);
          }
@@ -1950,7 +2040,7 @@ diff -ru a/quickjs.c b/quickjs.c
          cmp = js_string_compare(ctx, ap->str, bp->str);
      }
      if (cmp != 0)
-@@ -43404,33 +43888,41 @@
+@@ -43404,33 +43963,41 @@
  {
      JSArrayIteratorData *it;
      uint32_t len, idx;
@@ -1999,7 +2089,7 @@ diff -ru a/quickjs.c b/quickjs.c
      done:
          *pdone = TRUE;
          return JS_UNDEFINED;
-@@ -43438,9 +43930,11 @@
+@@ -43438,9 +44005,11 @@
      it->idx = idx + 1;
      *pdone = FALSE;
      if (it->kind == JS_ITERATOR_KIND_KEY) {
@@ -2012,7 +2102,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (JS_IsException(val))
              return JS_EXCEPTION;
          if (it->kind == JS_ITERATOR_KIND_VALUE) {
-@@ -44390,7 +44884,9 @@
+@@ -44390,7 +44959,9 @@
                  method = JS_GetProperty(ctx, it->inner, JS_ATOM_return);
              if (JS_IsException(method)) {
              inner_fail:
@@ -2023,7 +2113,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  JS_FreeValue(ctx, it->inner);
                  it->inner = JS_UNDEFINED;
                  goto fail;
-@@ -44406,7 +44902,13 @@
+@@ -44406,7 +44977,13 @@
              if (*pdone) {
              inner_end:
                  *pdone = FALSE; // The outer iterator must continue.
@@ -2038,7 +2128,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  JS_FreeValue(ctx, it->inner);
                  it->inner = JS_UNDEFINED;
                  goto flat_map_again;
-@@ -45313,16 +45815,22 @@
+@@ -45313,16 +45890,22 @@
      return r;
  }
  
@@ -2066,7 +2156,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static int string_indexof_char(JSString *p, int c, int from)
  {
      /* assuming 0 <= from <= p->len */
-@@ -45343,20 +45851,36 @@
+@@ -45343,20 +45926,36 @@
      return -1;
  }
  
@@ -2109,7 +2199,7 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  static int64_t string_advance_index(JSString *p, int64_t index, BOOL unicode)
-@@ -45373,11 +45897,12 @@
+@@ -45373,11 +45972,12 @@
  
  /* return the position of the first invalid character in the string or
     -1 if none */
@@ -2123,7 +2213,7 @@ diff -ru a/quickjs.c b/quickjs.c
      for(i = 0; i < p->len; i++) {
          uint32_t c = p->u.str16[i];
          if (is_surrogate(c)) {
-@@ -45403,7 +45928,7 @@
+@@ -45403,7 +46003,7 @@
      if (JS_IsException(str))
          return JS_EXCEPTION;
      p = JS_VALUE_GET_STRING(str);
@@ -2132,7 +2222,7 @@ diff -ru a/quickjs.c b/quickjs.c
      JS_FreeValue(ctx, str);
      return JS_NewBool(ctx, ret);
  }
-@@ -45421,7 +45946,7 @@
+@@ -45421,7 +46021,7 @@
  
      p = JS_VALUE_GET_STRING(str);
      /* avoid reallocating the string if it is well-formed */
@@ -2141,7 +2231,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (i < 0)
          return str;
  
-@@ -45491,14 +46016,27 @@
+@@ -45491,14 +46091,27 @@
      }
      ret = -1;
      if (len >= v_len && inc * (stop - start) >= 0) {
@@ -2171,7 +2261,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      JS_FreeValue(ctx, str);
      JS_FreeValue(ctx, v);
-@@ -45557,14 +46095,27 @@
+@@ -45557,14 +46170,27 @@
          start = stop = pos;
      }
      if (start >= 0 && start <= stop) {
@@ -2201,7 +2291,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
   done:
      JS_FreeValue(ctx, str);
-@@ -45700,6 +46251,9 @@
+@@ -45700,6 +46326,9 @@
          j = string_indexof_char(rp, '$', i);
          if (j < 0 || j + 1 >= len)
              break;
@@ -2211,7 +2301,7 @@ diff -ru a/quickjs.c b/quickjs.c
          string_buffer_concat(b, rp, i, j);
          j0 = j++;
          c = string_get(rp, j++);
-@@ -45753,8 +46307,10 @@
+@@ -45753,8 +46382,10 @@
              }
          } else if (c == '<' && !JS_IsUndefined(namedCaptures)) {
              k = string_indexof_char(rp, '>', j);
@@ -2223,7 +2313,7 @@ diff -ru a/quickjs.c b/quickjs.c
              name = js_sub_string(ctx, rp, j, k);
              if (JS_IsException(name))
                  goto exception;
-@@ -45841,8 +46397,11 @@
+@@ -45841,8 +46472,11 @@
              else
                  pos = endOfLastMatch + 1;
          } else {
@@ -2236,7 +2326,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (pos < 0) {
              if (is_first) {
                  string_buffer_free(b);
-@@ -45951,7 +46510,10 @@
+@@ -45951,7 +46585,10 @@
          goto done;
      }
      for (q = p; (q += !r) <= s - r - !r; q = p = e + r) {
@@ -2248,7 +2338,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (e < 0)
              break;
          T = js_sub_string(ctx, sp, p, e);
-@@ -46115,7 +46677,8 @@
+@@ -46115,7 +46752,8 @@
      if (p1) {
          while (n > 0) {
              int chunk = min_int(n, p1->len);
@@ -2258,7 +2348,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  goto fail;
              n -= chunk;
          }
-@@ -46175,6 +46738,11 @@
+@@ -46175,6 +46813,11 @@
          string_buffer_fill(b, string_get(p, 0), n);
      } else {
          while (n-- > 0) {
@@ -2270,7 +2360,7 @@ diff -ru a/quickjs.c b/quickjs.c
              string_buffer_concat(b, p, 0, len);
          }
      }
-@@ -46207,6 +46775,7 @@
+@@ -46207,6 +46850,7 @@
          while (b > a && lre_is_space(string_get(p, b - 1)))
              b--;
      }
@@ -2278,7 +2368,7 @@ diff -ru a/quickjs.c b/quickjs.c
      ret = js_sub_string(ctx, p, a, b);
      JS_FreeValue(ctx, str);
      return ret;
-@@ -46237,14 +46806,16 @@
+@@ -46237,14 +46881,16 @@
      return c;
  }
  
@@ -2296,7 +2386,7 @@ diff -ru a/quickjs.c b/quickjs.c
          c1 = string_prevc(p, &k);
          if (!lre_is_case_ignorable(c1))
              break;
-@@ -46256,6 +46827,7 @@
+@@ -46256,6 +46902,7 @@
         no cased letter */
      k = sigma_pos + 1;
      for(;;) {
@@ -2304,7 +2394,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (k >= p->len)
              return TRUE;
          c1 = string_getc(p, &k);
-@@ -46272,6 +46844,7 @@
+@@ -46272,6 +46919,7 @@
      StringBuffer b_s, *b = &b_s;
      JSString *p;
      int i, c, j, l;
@@ -2312,7 +2402,7 @@ diff -ru a/quickjs.c b/quickjs.c
      uint32_t res[LRE_CC_RES_LEN_MAX];
  
      val = JS_ToStringCheckObject(ctx, this_val);
-@@ -46283,8 +46856,13 @@
+@@ -46283,8 +46931,13 @@
      if (string_buffer_init(ctx, b, p->len))
          goto fail;
      for(i = 0; i < p->len;) {
@@ -2327,7 +2417,7 @@ diff -ru a/quickjs.c b/quickjs.c
              res[0] = 0x3c2; /* final sigma */
              l = 1;
          } else {
-@@ -46324,6 +46902,7 @@
+@@ -46324,6 +46977,7 @@
          JS_FreeValue(ctx, val);
          goto fail;
      }
@@ -2335,7 +2425,7 @@ diff -ru a/quickjs.c b/quickjs.c
      for(i = j = 0; i < len;)
          buf[j++] = string_getc(p, &i);
      JS_FreeValue(ctx, val);
-@@ -46337,11 +46916,12 @@
+@@ -46337,11 +46991,12 @@
  static JSValue JS_NewUTF32String(JSContext *ctx, const uint32_t *buf, int len)
  {
      int i;
@@ -2349,7 +2439,7 @@ diff -ru a/quickjs.c b/quickjs.c
              goto fail;
      }
      return string_buffer_end(b);
-@@ -46350,6 +46930,13 @@
+@@ -46350,6 +47005,13 @@
      return JS_EXCEPTION;
  }
  
@@ -2363,7 +2453,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static int js_string_normalize1(JSContext *ctx, uint32_t **pout_buf,
                                  JSValueConst val,
                                  UnicodeNormalizationEnum n_type)
-@@ -46361,10 +46948,15 @@
+@@ -46361,10 +47023,15 @@
      if (buf_len < 0)
          return -1;
      out_len = unicode_normalize(&out_buf, buf, buf_len, n_type,
@@ -2381,7 +2471,7 @@ diff -ru a/quickjs.c b/quickjs.c
      *pout_buf = out_buf;
      return out_len;
  }
-@@ -46471,6 +47063,7 @@
+@@ -46471,6 +47138,7 @@
          js_free(ctx, a_buf);
          return JS_EXCEPTION;
      }
@@ -2389,7 +2479,7 @@ diff -ru a/quickjs.c b/quickjs.c
      cmp = js_UTF32_compare(a_buf, a_len, b_buf, b_len);
      js_free(ctx, a_buf);
      js_free(ctx, b_buf);
-@@ -46594,6 +47187,7 @@
+@@ -46594,6 +47262,7 @@
              return JS_EXCEPTION;
          }
          p = JS_VALUE_GET_STRING(value);
@@ -2397,7 +2487,7 @@ diff -ru a/quickjs.c b/quickjs.c
          for (i = 0; i < p->len; i++) {
              int c = string_get(p, i);
              if (c == '"') {
-@@ -47404,6 +47998,11 @@
+@@ -47404,6 +48073,11 @@
                                    sizeof(error_msg), str, len, re_flags, ctx);
      JS_FreeCString(ctx, str);
      if (!re_bytecode_buf) {
@@ -2409,7 +2499,7 @@ diff -ru a/quickjs.c b/quickjs.c
          JS_ThrowSyntaxError(ctx, "%s", error_msg);
          return JS_EXCEPTION;
      }
-@@ -47631,6 +48230,8 @@
+@@ -47631,6 +48305,8 @@
      JSString *p;
      StringBuffer b_s, *b = &b_s;
      int i, n, c, c2, bra;
@@ -2418,7 +2508,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      if (JS_VALUE_GET_TAG(this_val) != JS_TAG_OBJECT)
          return JS_ThrowTypeErrorNotAnObject(ctx);
-@@ -47648,11 +48249,19 @@
+@@ -47648,11 +48324,19 @@
      empty_regex:
          return js_new_string8(ctx, "(?:)");
      }
@@ -2438,7 +2528,7 @@ diff -ru a/quickjs.c b/quickjs.c
          c2 = -1;
          switch (c = string_get(p, i++)) {
          case '\\':
-@@ -47688,6 +48297,7 @@
+@@ -47688,6 +48372,7 @@
          if (c2 >= 0)
              string_buffer_putc16(b, c2);
      }
@@ -2446,7 +2536,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return string_buffer_end(b);
  }
  
-@@ -47784,6 +48394,14 @@
+@@ -47784,6 +48469,14 @@
              rt->interrupt_handler(rt, rt->interrupt_opaque));
  }
  
@@ -2461,7 +2551,7 @@ diff -ru a/quickjs.c b/quickjs.c
  void *lre_realloc(void *opaque, void *ptr, size_t size)
  {
      JSContext *ctx = opaque;
-@@ -47800,7 +48418,8 @@
+@@ -47800,7 +48493,8 @@
      uint32_t c;
      char s[16];
      int i, i0;
@@ -2471,7 +2561,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (!JS_IsString(argv[0]))
          return JS_ThrowTypeError(ctx, "not a string");
      str = JS_ToString(ctx, argv[0]); /* must call it to linearlize ropes */
-@@ -47809,6 +48428,11 @@
+@@ -47809,6 +48503,11 @@
      p = JS_VALUE_GET_STRING(str);
      string_buffer_init2(ctx, b, 0, p->is_wide_char);
      for (i = 0; i < p->len; ) {
@@ -2483,7 +2573,7 @@ diff -ru a/quickjs.c b/quickjs.c
          i0 = i;
          c = string_getc(p, &i);
          if (c < 33) {
-@@ -47883,7 +48507,7 @@
+@@ -47883,7 +48582,7 @@
  {
      JSRegExp *re = js_get_regexp(ctx, this_val, TRUE);
      JSString *str;
@@ -2492,7 +2582,7 @@ diff -ru a/quickjs.c b/quickjs.c
      JSValue indices, indices_groups;
      uint8_t *re_bytecode;
      uint8_t **capture, *str_buf;
-@@ -47907,10 +48531,14 @@
+@@ -47907,10 +48606,14 @@
      indices_groups = JS_UNDEFINED;
      capture = NULL;
      group_name = JS_ATOM_NULL;
@@ -2508,7 +2598,7 @@ diff -ru a/quickjs.c b/quickjs.c
      re_bytecode = re->bytecode->u.str8;
      re_flags = lre_get_flags(re_bytecode);
      if ((re_flags & (LRE_FLAG_GLOBAL | LRE_FLAG_STICKY)) == 0) {
-@@ -48093,6 +48721,7 @@
+@@ -48093,6 +48796,7 @@
      JS_FreeValue(ctx, str_val);
      JS_FreeValue(ctx, groups);
      JS_FreeValue(ctx, obj);
@@ -2516,7 +2606,7 @@ diff -ru a/quickjs.c b/quickjs.c
      js_free(ctx, capture);
      return ret;
  }
-@@ -48103,7 +48732,7 @@
+@@ -48103,7 +48807,7 @@
  {
      JSRegExp *re = js_get_regexp(ctx, this_val, TRUE);
      JSString *str;
@@ -2525,7 +2615,7 @@ diff -ru a/quickjs.c b/quickjs.c
      uint8_t *re_bytecode;
      int ret;
      uint8_t **capture, *str_buf;
-@@ -48121,7 +48750,11 @@
+@@ -48121,7 +48825,11 @@
      group_name_ptr = lre_get_groupnames(re_bytecode);
      if (group_name_ptr)
          return JS_UNDEFINED; /* group names are not supported yet */
@@ -2538,7 +2628,7 @@ diff -ru a/quickjs.c b/quickjs.c
      string_buffer_init(ctx, b, 0);
  
      capture = NULL;
-@@ -48175,6 +48808,10 @@
+@@ -48175,6 +48883,10 @@
              }
              break;
          }
@@ -2549,7 +2639,7 @@ diff -ru a/quickjs.c b/quickjs.c
          start = (capture[0] - str_buf) >> shift;
          end = (capture[1] - str_buf) >> shift;
          last_index = end;
-@@ -48205,10 +48842,12 @@
+@@ -48205,10 +48917,12 @@
      if (string_buffer_concat(b, str, next_src_pos, str->len))
          goto fail;
      JS_FreeValue(ctx, str_val);
@@ -2562,7 +2652,7 @@ diff -ru a/quickjs.c b/quickjs.c
      js_free(ctx, capture);
      string_buffer_free(b);
      return JS_EXCEPTION;
-@@ -48232,6 +48871,9 @@
+@@ -48232,6 +48946,9 @@
          return ret;
      }
      JS_FreeValue(ctx, method);
@@ -2572,7 +2662,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return js_regexp_exec(ctx, r, 1, &s);
  }
  
-@@ -48544,12 +49186,14 @@
+@@ -48544,12 +49261,14 @@
  }
  
  /* find in 'p' or its prototypes */
@@ -2588,7 +2678,7 @@ diff -ru a/quickjs.c b/quickjs.c
          prs = find_own_property(ppr, p, atom);
          if (prs)
              return prs;
-@@ -48568,7 +49212,7 @@
+@@ -48568,7 +49287,7 @@
      JSProperty *pr;
      JSShapeProperty *prs;
  
@@ -2597,7 +2687,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (!prs)
          return FALSE;
      if ((prs->flags & JS_PROP_TMASK) != JS_PROP_GETSET)
-@@ -48599,7 +49243,7 @@
+@@ -48599,7 +49318,7 @@
          return FALSE;
  
      /* check the 'exec' method. */
@@ -2606,7 +2696,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (!prs)
          return FALSE;
      if ((prs->flags & JS_PROP_TMASK) != JS_PROP_NORMAL)
-@@ -49263,7 +49907,9 @@
+@@ -49263,7 +49982,9 @@
      if (pr) {
          pr->value = JS_UNDEFINED;
      }
@@ -2617,7 +2707,7 @@ diff -ru a/quickjs.c b/quickjs.c
      switch(s->token.val) {
      case '{':
          {
-@@ -49594,6 +50240,10 @@
+@@ -49594,6 +50315,10 @@
      str = JS_ToCStringLen(ctx, &len, argv[0]);
      if (!str)
          return JS_EXCEPTION;
@@ -2628,7 +2718,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (argc > 1 && JS_IsFunction(ctx, argv[1])) {
          JSONParseRecord pr_s, *pr = &pr_s, *pr1;
          JSValue root;
-@@ -49673,6 +50323,9 @@
+@@ -49673,6 +50398,9 @@
      }
      res = js_json_parse(ctx, JS_UNDEFINED, 1, (JSValueConst *)&str);
      if (JS_IsException(res)) {
@@ -2638,7 +2728,7 @@ diff -ru a/quickjs.c b/quickjs.c
      syntax_error:
          JS_ThrowSyntaxError(ctx, "invalid rawJSON string");
          goto fail;
-@@ -49708,6 +50361,7 @@
+@@ -49708,6 +50436,7 @@
      JSValue val;
      JSString *p;
      int i;
@@ -2646,7 +2736,7 @@ diff -ru a/quickjs.c b/quickjs.c
      uint32_t c;
      char buf[16];
  
-@@ -49719,6 +50373,8 @@
+@@ -49719,6 +50448,8 @@
      if (string_buffer_putc8(b, '\"'))
          goto fail;
      for(i = 0; i < p->len; ) {
@@ -2655,7 +2745,7 @@ diff -ru a/quickjs.c b/quickjs.c
          c = string_getc(p, &i);
          switch(c) {
          case '\t':
-@@ -50989,6 +51645,13 @@
+@@ -50989,6 +51720,13 @@
      return -1;
  }
  
@@ -2669,7 +2759,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static int js_proxy_get_own_property_names(JSContext *ctx,
                                             JSPropertyEnum **ptab,
                                             uint32_t *plen,
-@@ -51019,13 +51682,24 @@
+@@ -51019,13 +51757,24 @@
      len2 = 0;
      if (js_get_length32(ctx, &len, prop_array))
          goto fail;
@@ -2695,7 +2785,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (JS_IsException(val))
              goto fail;
          if (!JS_IsString(val) && !JS_IsSymbol(val)) {
-@@ -51044,6 +51718,9 @@
+@@ -51044,6 +51793,9 @@
      /* check duplicate properties (XXX: inefficient, could store the
       * properties an a temporary object to use the hash) */
      for(i = 1; i < len; i++) {
@@ -2705,7 +2795,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (find_prop_key(tab, i, tab[i].atom) >= 0) {
              JS_ThrowTypeError(ctx, "proxy: duplicate property");
              goto fail;
-@@ -51063,6 +51740,8 @@
+@@ -51063,6 +51815,8 @@
                                 JS_GPN_STRING_MASK | JS_GPN_SYMBOL_MASK))
          goto fail;
      for(i = 0; i < len2; i++) {
@@ -2714,7 +2804,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (s->is_revoked) {
              JS_ThrowTypeErrorRevokedProxy(ctx);
              goto fail;
-@@ -51748,14 +52427,43 @@
+@@ -51748,14 +52502,43 @@
      return h;
  }
  
@@ -2762,7 +2852,7 @@ diff -ru a/quickjs.c b/quickjs.c
              /* cannot match */
          } else {
              if (js_same_value_zero(ctx, mr->key, key))
-@@ -51782,11 +52490,12 @@
+@@ -51782,11 +52565,12 @@
  
      memset(new_hash_table, 0, sizeof(new_hash_table[0]) * new_hash_size);
  
@@ -2776,7 +2866,7 @@ diff -ru a/quickjs.c b/quickjs.c
              mr->hash_next = new_hash_table[h];
              new_hash_table[h] = mr;
          }
-@@ -51800,8 +52509,7 @@
+@@ -51800,8 +52584,7 @@
  static JSMapRecord *map_add_record(JSContext *ctx, JSMapState *s,
                                     JSValueConst key)
  {
@@ -2786,7 +2876,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      mr = js_malloc(ctx, sizeof(*mr));
      if (!mr)
-@@ -51810,12 +52518,22 @@
+@@ -51810,12 +52593,22 @@
      mr->empty = FALSE;
      if (s->is_weak) {
          mr->key = js_weakref_new(ctx, key);
@@ -2812,7 +2902,7 @@ diff -ru a/quickjs.c b/quickjs.c
      list_add_tail(&mr->link, &s->records);
      s->record_count++;
      if (s->record_count >= s->record_count_threshold) {
-@@ -51838,15 +52556,17 @@
+@@ -51838,15 +52631,17 @@
  /* warning: the record must be removed from the hash table before */
  static void map_delete_record_internal(JSRuntime *rt, JSMapState *s, JSMapRecord *mr)
  {
@@ -2837,7 +2927,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (--mr->ref_count == 0) {
          list_del(&mr->link);
          js_free_rt(rt, mr);
-@@ -51857,6 +52577,13 @@
+@@ -51857,6 +52652,13 @@
          mr->value = JS_UNDEFINED;
      }
      s->record_count--;
@@ -2851,7 +2941,7 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  static void map_decref_record(JSRuntime *rt, JSMapRecord *mr)
-@@ -51874,15 +52601,12 @@
+@@ -51874,15 +52676,12 @@
      JSMapState *s = container_of(wh, JSMapState, weakref_header);
      struct list_head *el, *el1;
      JSMapRecord *mr1, **pmr;
@@ -2868,7 +2958,7 @@ diff -ru a/quickjs.c b/quickjs.c
              for(;;) {
                  mr1 = *pmr;
                  /* the entry may already be removed from the hash
-@@ -51919,13 +52643,18 @@
+@@ -51919,13 +52718,18 @@
          value = argv[1];
      mr = map_find_record(ctx, s, key);
      if (mr) {
@@ -2889,7 +2979,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return JS_DupValue(ctx, this_val);
  }
  
-@@ -51950,17 +52679,18 @@
+@@ -51950,17 +52754,18 @@
  static JSValue map_delete_record(JSContext *ctx, JSMapState *s, JSValueConst key)
  {
      JSMapRecord *mr, **pmr;
@@ -2913,7 +3003,7 @@ diff -ru a/quickjs.c b/quickjs.c
              /* not valid */
          } else {
              if (js_same_value_zero(ctx, mr->key, key))
-@@ -52040,19 +52770,47 @@
+@@ -52040,19 +52845,47 @@
                              int argc, JSValueConst *argv, int magic)
  {
      JSMapState *s = JS_GetOpaque2(ctx, this_val, JS_CLASS_MAP + magic);
@@ -2966,7 +3056,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return JS_UNDEFINED;
  }
  
-@@ -52072,6 +52830,7 @@
+@@ -52072,6 +52905,7 @@
      JSValue ret, args[3];
      struct list_head *el;
      JSMapRecord *mr;
@@ -2974,7 +3064,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      if (!s)
          return JS_EXCEPTION;
-@@ -52100,12 +52859,16 @@
+@@ -52100,12 +52934,16 @@
              JS_FreeValue(ctx, args[0]);
              if (!magic)
                  JS_FreeValue(ctx, args[1]);
@@ -2993,7 +3083,7 @@ diff -ru a/quickjs.c b/quickjs.c
              el = el->next;
          }
      }
-@@ -52354,6 +53117,7 @@
+@@ -52354,6 +53192,7 @@
      JSMapState *s;
      JSMapRecord *mr;
      struct list_head *el;
@@ -3001,7 +3091,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      it = JS_GetOpaque2(ctx, this_val, JS_CLASS_MAP_ITERATOR + magic);
      if (!it) {
-@@ -52385,6 +53149,7 @@
+@@ -52385,6 +53224,7 @@
          mr = list_entry(el, JSMapRecord, link);
          if (!mr->empty)
              break;
@@ -3009,7 +3099,7 @@ diff -ru a/quickjs.c b/quickjs.c
          /* get the next record */
          el = mr->link.next;
      }
-@@ -52490,7 +53255,8 @@
+@@ -52490,7 +53330,8 @@
      JSMapState *s, *t;
      struct list_head *el;
      JSMapRecord *mr;
@@ -3019,7 +3109,7 @@ diff -ru a/quickjs.c b/quickjs.c
      s = JS_GetOpaque2(ctx, this_val, JS_CLASS_SET);
      if (!s)
          return JS_EXCEPTION;
-@@ -52504,6 +53270,7 @@
+@@ -52504,6 +53345,7 @@
      // test262 mandates we don't call the .add method
      list_for_each(el, &s->records) {
          mr = list_entry(el, JSMapRecord, link);
@@ -3027,7 +3117,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (mr->empty)
              continue;
          if (!set_add_record(ctx, t, mr->key))
-@@ -52569,7 +53336,10 @@
+@@ -52569,7 +53411,10 @@
              found = (NULL != map_find_record(ctx, s, item));
              JS_FreeValue(ctx, item);
              if (found) {
@@ -3039,7 +3129,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  break;
              }
          }
-@@ -52667,7 +53437,10 @@
+@@ -52667,7 +53512,10 @@
          found = (NULL != map_find_record(ctx, s, item));
          JS_FreeValue(ctx, item);
          if (!found) {
@@ -3051,7 +3141,7 @@ diff -ru a/quickjs.c b/quickjs.c
              break;
          }
      }
-@@ -53602,27 +54375,23 @@
+@@ -53602,27 +54450,23 @@
      obj = JS_NewObject(ctx);
      if (JS_IsException(obj))
          goto exception;
@@ -3091,7 +3181,7 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  static JSValue js_promise_try(JSContext *ctx, JSValueConst this_val,
-@@ -53829,13 +54598,19 @@
+@@ -53829,13 +54673,19 @@
                      JS_NewCFunctionData(ctx, js_promise_all_resolve_element, 1,
                                          magic | 4, 5, resolve_element_data);
                  if (JS_IsException(reject_element)) {
@@ -3112,7 +3202,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  reject_element = resolve_element;
                  resolve_element = JS_DupValue(ctx, resolving_funcs[0]);
              } else {
-@@ -54532,6 +55307,7 @@
+@@ -54532,6 +55382,7 @@
      StringBuffer b_s, *b = &b_s;
      JSString *p;
      int k, c, c1, n, c_min;
@@ -3120,7 +3210,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      str = JS_ToString(ctx, argv[0]);
      if (JS_IsException(str))
-@@ -54541,6 +55317,8 @@
+@@ -54541,6 +55392,8 @@
  
      p = JS_VALUE_GET_STRING(str);
      for (k = 0; k < p->len;) {
@@ -3129,7 +3219,7 @@ diff -ru a/quickjs.c b/quickjs.c
          c = string_get(p, k);
          if (c == '%') {
              c = hex_decode(ctx, p, k);
-@@ -54644,6 +55422,7 @@
+@@ -54644,6 +55497,7 @@
      StringBuffer b_s, *b = &b_s;
      JSString *p;
      int k, c, c1;
@@ -3137,7 +3227,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      str = JS_ToString(ctx, argv[0]);
      if (JS_IsException(str))
-@@ -54652,6 +55431,8 @@
+@@ -54652,6 +55506,8 @@
      p = JS_VALUE_GET_STRING(str);
      string_buffer_init(ctx, b, p->len);
      for (k = 0; k < p->len;) {
@@ -3146,7 +3236,7 @@ diff -ru a/quickjs.c b/quickjs.c
          c = string_get(p, k);
          k++;
          if (isURIUnescaped(c, isComponent)) {
-@@ -54708,6 +55489,7 @@
+@@ -54708,6 +55564,7 @@
      StringBuffer b_s, *b = &b_s;
      JSString *p;
      int i, len, c;
@@ -3154,7 +3244,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      str = JS_ToString(ctx, argv[0]);
      if (JS_IsException(str))
-@@ -54716,6 +55498,11 @@
+@@ -54716,6 +55573,11 @@
      p = JS_VALUE_GET_STRING(str);
      string_buffer_init(ctx, b, p->len);
      for (i = 0, len = p->len; i < len; i++) {
@@ -3166,7 +3256,7 @@ diff -ru a/quickjs.c b/quickjs.c
          c = string_get(p, i);
          if (isUnescaped(c)) {
              string_buffer_putc16(b, c);
-@@ -54734,6 +55521,7 @@
+@@ -54734,6 +55596,7 @@
      StringBuffer b_s, *b = &b_s;
      JSString *p;
      int i, len, c, n;
@@ -3174,7 +3264,7 @@ diff -ru a/quickjs.c b/quickjs.c
  
      str = JS_ToString(ctx, argv[0]);
      if (JS_IsException(str))
-@@ -54742,6 +55530,11 @@
+@@ -54742,6 +55605,11 @@
      string_buffer_init(ctx, b, 0);
      p = JS_VALUE_GET_STRING(str);
      for (i = 0, len = p->len; i < len; i++) {
@@ -3186,7 +3276,7 @@ diff -ru a/quickjs.c b/quickjs.c
          c = string_get(p, i);
          if (c == '%') {
              if (i + 6 <= len
-@@ -56061,9 +56854,16 @@
+@@ -56061,9 +56929,16 @@
                                    JSValueConst this_val,
                                    int argc, JSValueConst *argv, int asIntN)
  {
@@ -3204,7 +3294,7 @@ diff -ru a/quickjs.c b/quickjs.c
      if (JS_ToIndex(ctx, &bits, argv[0]))
          return JS_EXCEPTION;
      a = JS_ToBigInt(ctx, argv[1]);
-@@ -56074,13 +56874,18 @@
+@@ -56074,13 +56949,18 @@
          res = __JS_NewShortBigInt(ctx, 0);
      } else if (JS_VALUE_GET_TAG(a) == JS_TAG_SHORT_BIG_INT) {
          /* fast case */
@@ -3226,7 +3316,7 @@ diff -ru a/quickjs.c b/quickjs.c
              v = v << shift;
              if (asIntN)
                  v = (int64_t)v >> shift;
-@@ -56089,30 +56894,49 @@
+@@ -56089,30 +56969,49 @@
              res = __JS_NewShortBigInt(ctx, v);
          }
      } else {
@@ -3283,7 +3373,7 @@ diff -ru a/quickjs.c b/quickjs.c
              JS_FreeValue(ctx, a);
              res = JS_CompactBigInt(ctx, r);
          }
-@@ -56791,9 +57615,9 @@
+@@ -56791,9 +57690,9 @@
      return JS_NewBool(ctx, array_buffer_is_resizable(abuf));
  }
  
@@ -3295,7 +3385,7 @@ diff -ru a/quickjs.c b/quickjs.c
      struct list_head *el;
      JSTypedArray *ta;
      JSObject *p;
-@@ -56804,6 +57628,7 @@
+@@ -56804,6 +57703,7 @@
      data = abuf->data;
      // update lengths of all typed arrays backed by this array buffer
      list_for_each(el, &abuf->array_list) {
@@ -3303,7 +3393,7 @@ diff -ru a/quickjs.c b/quickjs.c
          ta = list_entry(el, JSTypedArray, link);
          p = ta->obj;
          if (p->class_id == JS_CLASS_DATAVIEW) {
-@@ -56840,12 +57665,18 @@
+@@ -56840,12 +57740,18 @@
  
      if (!abuf || abuf->detached)
          return;
@@ -3324,7 +3414,7 @@ diff -ru a/quickjs.c b/quickjs.c
  }
  
  /* get an ArrayBuffer or SharedArrayBuffer */
-@@ -56981,7 +57812,11 @@
+@@ -56981,7 +57887,11 @@
          abuf->data = NULL;
          abuf->byte_length = 0;
          abuf->detached = TRUE;
@@ -3337,7 +3427,7 @@ diff -ru a/quickjs.c b/quickjs.c
      }
      return res;
  }
-@@ -57032,7 +57867,7 @@
+@@ -57032,7 +57942,7 @@
          abuf->byte_length = len;
          abuf->data = data;
      }
@@ -3346,7 +3436,7 @@ diff -ru a/quickjs.c b/quickjs.c
      return JS_UNDEFINED;
  }
  
-@@ -57095,6 +57930,7 @@
+@@ -57095,6 +58005,7 @@
          JS_ThrowTypeErrorDetachedArrayBuffer(ctx);
          goto fail;
      }
@@ -3354,7 +3444,7 @@ diff -ru a/quickjs.c b/quickjs.c
      memcpy(new_abuf->data, abuf->data + start, new_len);
      return new_obj;
   fail:
-@@ -57356,6 +58192,7 @@
+@@ -57356,6 +58267,7 @@
          /* copying between typed objects */
          if (src_p->class_id == p->class_id) {
              /* same type, use memmove */
@@ -3362,7 +3452,7 @@ diff -ru a/quickjs.c b/quickjs.c
              memmove(dest_abuf->data + dest_ta->offset + (offset << shift),
                      src_abuf->data + src_ta->offset, src_len << shift);
              goto done;
-@@ -57377,7 +58214,7 @@
+@@ -57377,7 +58289,7 @@
          }
      }
      for(i = 0; i < src_len; i++) {
@@ -3371,7 +3461,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (JS_IsException(val))
              goto fail;
          if (JS_SetPropertyUint32(ctx, dst, offset + i, val) < 0)
-@@ -57677,6 +58514,7 @@
+@@ -57677,6 +58589,7 @@
      count = min_int(count, space);
      if (count > 0) {
          shift = typed_array_size_log2(p->class_id);
@@ -3379,7 +3469,7 @@ diff -ru a/quickjs.c b/quickjs.c
          memmove(p->u.array.u.uint8_ptr + (to << shift),
                  p->u.array.u.uint8_ptr + (from << shift),
                  count << shift);
-@@ -57749,6 +58587,7 @@
+@@ -57749,6 +58662,7 @@
      // RAB may have been resized by evil .valueOf method
      final = min_int(final, p->u.array.count);
      shift = typed_array_size_log2(p->class_id);
@@ -3387,7 +3477,7 @@ diff -ru a/quickjs.c b/quickjs.c
      switch(shift) {
      case 0:
          if (k < final) {
-@@ -57949,6 +58788,10 @@
+@@ -57949,6 +58863,10 @@
          goto done;
      }
  
@@ -3398,7 +3488,7 @@ diff -ru a/quickjs.c b/quickjs.c
      switch (p->class_id) {
      case JS_CLASS_INT8_ARRAY:
          if (is_int && (int8_t)v64 == v64)
-@@ -58173,7 +59016,7 @@
+@@ -58173,7 +59091,7 @@
                      goto fail;
              }
          }
@@ -3407,7 +3497,7 @@ diff -ru a/quickjs.c b/quickjs.c
          /* Can return undefined for example if the typed array is detached */
          if (!JS_IsNull(el) && !JS_IsUndefined(el)) {
              if (JS_IsException(el))
-@@ -58189,6 +59032,8 @@
+@@ -58189,6 +59107,8 @@
      // add extra separators in case RAB was resized by evil .valueOf method
      i = max_int(1, newlen);
      for(/*empty*/; i < oldlen; i++) {
@@ -3416,7 +3506,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (c >= 0) {
              if (string_buffer_putc8(b, c))
                  goto fail;
-@@ -58219,6 +59064,8 @@
+@@ -58219,6 +59139,8 @@
          return JS_EXCEPTION;
      if (len > 0) {
          p = JS_VALUE_GET_OBJ(this_val);
@@ -3425,7 +3515,7 @@ diff -ru a/quickjs.c b/quickjs.c
          switch (typed_array_size_log2(p->class_id)) {
          case 0:
              {
-@@ -58343,11 +59190,14 @@
+@@ -58343,11 +59265,14 @@
          space = max_int(0, p->u.array.count - start);
          count = min_int(count, space);
          if (p1 != NULL && p->class_id == p1->class_id) {
@@ -3440,7 +3530,7 @@ diff -ru a/quickjs.c b/quickjs.c
                  val = JS_GetPropertyValue(ctx, this_val, JS_NewInt32(ctx, start + n));
                  if (JS_IsException(val))
                      goto exception;
-@@ -58527,8 +59377,30 @@
+@@ -58527,8 +59452,30 @@
      JSValueConst cmp;
      JSValue (*getfun)(JSContext *ctx, const void *a);
      int elt_size;
@@ -3471,7 +3561,7 @@ diff -ru a/quickjs.c b/quickjs.c
  static int js_TA_cmp_generic(const void *a, const void *b, void *opaque) {
      struct TA_sort_context *psc = opaque;
      JSContext *ctx = psc->ctx;
-@@ -58651,6 +59523,14 @@
+@@ -58651,6 +59598,14 @@
              void *array;
              size_t i, j;
  
@@ -3486,7 +3576,7 @@ diff -ru a/quickjs.c b/quickjs.c
              /* the array must be copied because the comparison
                 function may modify it */
              array = js_malloc(ctx, len * elt_size);
-@@ -58712,7 +59592,28 @@
+@@ -58712,7 +59667,28 @@
              js_free(ctx, array_idx);
              js_free(ctx, array);
          } else {
@@ -3516,7 +3606,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (tsc.exception)
                  return JS_EXCEPTION;
          }
-@@ -59363,6 +60264,7 @@
+@@ -59363,6 +60339,7 @@
          return JS_EXCEPTION;
      }
  
@@ -3524,7 +3614,7 @@ diff -ru a/quickjs.c b/quickjs.c
      decoded_len = from_base64(str, str_len, buf, out_cap,
                                alphabet == B64_ALPHABET_BASE64URL
                                    ? b64url_dec : b64_dec,
-@@ -59403,6 +60305,7 @@
+@@ -59403,6 +60380,7 @@
          return JS_EXCEPTION;
      }
  
@@ -3532,7 +3622,7 @@ diff -ru a/quickjs.c b/quickjs.c
      decoded_len = u8a_hex_decode(str, str_len, buf, out_cap, &read_pos, &err);
      JS_FreeCString(ctx, str);
  
-@@ -59480,6 +60383,7 @@
+@@ -59480,6 +60458,7 @@
          return JS_EXCEPTION;
      }
  
@@ -3540,7 +3630,7 @@ diff -ru a/quickjs.c b/quickjs.c
      decoded_len = from_base64(str, str_len, data, len,
                                alphabet == B64_ALPHABET_BASE64URL
                                    ? b64url_dec : b64_dec,
-@@ -59520,6 +60424,7 @@
+@@ -59520,6 +60499,7 @@
          return JS_EXCEPTION;
      }
  
@@ -3548,7 +3638,7 @@ diff -ru a/quickjs.c b/quickjs.c
      decoded_len = u8a_hex_decode(str, str_len, data, len, &read_pos, &err);
      JS_FreeCString(ctx, str);
  
-@@ -59714,7 +60619,7 @@
+@@ -59714,7 +60694,7 @@
          goto fail;
  
      for(i = 0; i < len; i++) {
@@ -3557,7 +3647,7 @@ diff -ru a/quickjs.c b/quickjs.c
          if (JS_IsException(val))
              goto fail;
          if (JS_SetPropertyUint32(ctx, ret, i, val) < 0)
-@@ -59773,7 +60678,7 @@
+@@ -59773,7 +60753,7 @@
      } else {
          for(i = 0; i < len; i++) {
              JSValue val;
@@ -3566,7 +3656,7 @@ diff -ru a/quickjs.c b/quickjs.c
              if (JS_IsException(val))
                  goto fail;
              if (JS_SetPropertyUint32(ctx, obj, i, val) < 0)
-@@ -60843,8 +61748,11 @@
+@@ -60843,8 +61823,11 @@
          goto fail;
      /* XXX: should use alias method in JSCFunctionListEntry */ //@@@
      typed_array_base_proto = JS_GetProperty(ctx, typed_array_base_func, JS_ATOM_prototype);
@@ -3580,8 +3670,8 @@ diff -ru a/quickjs.c b/quickjs.c
                                   JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
      JS_FreeValue(ctx, typed_array_base_proto);
 diff -ru a/quickjs.h b/quickjs.h
---- a/quickjs.h	2026-12-27 14:31:51
-+++ b/quickjs.h	2026-12-27 14:31:51
+--- a/quickjs.h	2026-12-28 12:21:26
++++ b/quickjs.h	2026-12-28 12:21:26
 @@ -371,6 +371,14 @@
  void JS_SetRuntimeInfo(JSRuntime *rt, const char *info);
  void JS_SetMemoryLimit(JSRuntime *rt, size_t limit);
@@ -3597,17 +3687,35 @@ diff -ru a/quickjs.h b/quickjs.h
  /* use 0 to disable maximum stack size check */
  void JS_SetMaxStackSize(JSRuntime *rt, size_t stack_size);
  /* should be called when changing thread to update the stack top value
-@@ -384,6 +392,9 @@
+@@ -384,6 +392,27 @@
  void JS_MarkValue(JSRuntime *rt, JSValueConst val, JS_MarkFunc *mark_func);
  void JS_RunGC(JSRuntime *rt);
  JS_BOOL JS_IsLiveObject(JSRuntime *rt, JSValueConst obj);
 +/* Keliver fork (NF2): not in bellard/quickjs. TRUE from the start of JS_FreeRuntime(): a finalizer
 +   must not call JavaScript any more. */
 +JS_BOOL JS_IsFreeingRuntime(JSRuntime *rt);
++/* Keliver fork (NF2): not in bellard/quickjs. A class finalizer runs while the engine changes an object or
++   collects garbage, so it must not call JavaScript. It can queue that work instead: `job` is the
++   caller's memory (nothing is allocated) and stays the caller's. JS_RunDeferredJobs() runs the queue,
++   oldest first (jobs queued meanwhile too), calling func(rt, job, TRUE), but only at a safe point: no
++   JavaScript, finalizer or collection is under way and the runtime is not being freed; otherwise it
++   does nothing. A host calls it when its outermost call into the engine has returned. If func returns
++   a negative value (the job was interrupted), the run ends there and the jobs left stay queued. A job
++   left in the queue when the runtime is freed gets func(rt, job, FALSE), after every finalizer has
++   run: it must then only give back its memory. */
++typedef struct JSDeferredJob JSDeferredJob;
++struct JSDeferredJob {
++    JSDeferredJob *next;
++    int (*func)(JSRuntime *rt, JSDeferredJob *job, JS_BOOL run);
++};
++void JS_EnqueueDeferredJob(JSRuntime *rt, JSDeferredJob *job);
++/* Returns the number of jobs it ran. */
++int JS_RunDeferredJobs(JSRuntime *rt);
++JS_BOOL JS_HasDeferredJobs(JSRuntime *rt);
  
  JSContext *JS_NewContext(JSRuntime *rt);
  void JS_FreeContext(JSContext *s);
-@@ -666,6 +677,10 @@
+@@ -666,6 +695,10 @@
  
  JSValue JS_Throw(JSContext *ctx, JSValue obj);
  void JS_SetUncatchableException(JSContext *ctx, JS_BOOL flag);

@@ -2589,7 +2589,9 @@ for byte):
   text: look for "HostHttp refused: " in it (the reference app's
   `device/Main.kt` does, for X11).
   Without a policy every path under the API base is allowed, as before: an
-  app embedding Keliver screens should set one. (On the 0.5 line a release
+  app embedding Keliver screens should set one. The policy does not cover
+  the guest's images: set the image loader's list of origins with it
+  ("Images", below). (On the 0.5 line a release
   build with an API base prints a note about it, set or not: the policy is
   code, which the build does not see.) Redirects are never followed
   and the method-override and path-override headers (`X-HTTP-Method-Override`,
@@ -2765,9 +2767,22 @@ process to itself and makes its loader the singleton too.
 - **Memory and disk beside your app's loader.** The two loaders share nothing, so an embedded host's is kept smaller than Coil's default: a memory cache of
   10% of what Coil counts with instead of 20% on Android (of the app's heap) and 15% on iOS (51 MB instead of 77 MB, of the 512 MB Coil counts with there),
   and at most 64 MiB on disk, in a directory of its own (`keliver_image_cache`). A standalone host's has Coil's defaults.
+- **Images are outside `RequestPolicy`, unless you set a list of origins.** The policy covers HostHttp only. Without a list, a guest's image may come
+  from any `http(s)` address, and the HTTP library follows its redirects: a guest can put what it read through HostHttp into an image's address
+  (`https://any-host/?d=…`) and send it to any server, without a tap. A host with a `RequestPolicy` should therefore set
+  `KeliverImage.guestImageLoader(context, …, allowedImageOrigins = setOf("https://api.example.com", "https://images.example.com"))`: each entry is a
+  scheme, a host and an optional port, nothing more. An address outside the list is refused before any connection, and the loader then follows
+  redirects itself (at most 5), checking each address before it asks it, so a redirect out of the list is refused too. The limits and the disk cache
+  are the same with the list; an image already in the disk cache is shown without a request; `data:` images and the app's assets need no network and
+  are not affected. The host templates do not set the list yet: a host made from them passes it where it makes the loader.
+- **What the guest learns of a failed image** is one fixed text of its kind (`ImageStateWire.message`): `refused` (an address the host would not load),
+  `not found` (HTTP 404 or 410), `too large` (the limits above), `network` (any other HTTP answer, or a failure of the network), or `not an image`.
+  Never the exception's message, which can name an address or a port. Your app's own code (Coil's listeners) still gets the exception.
+  The kind alone does not stop a guest probing your network (`not found` against `network` tells whether something answers at a
+  local address): only the list of origins does.
 - **To share your app's loader instead**: `KeliverConfig.fromBuild(this, shareAppImageLoader = true)` on Android,
   `Keliver.shared.shareAppImageLoader = true` before the first screen on iOS (where it is the same loader only when your app uses Coil from the same
-  framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits do not hold. Your loader must be able to fetch
+  framework, Compose Multiplatform). The guest's images then have your loader's cache, and Keliver's limits and list of origins do not hold. Your loader must be able to fetch
   `https://` addresses (Coil finds the fetcher that comes with the host by itself; one built with `serviceLoaderEnabled(false)` must add one) and to decode
   what your screens show, and an interceptor that adds login headers must look at the request's host first: the addresses come from the guest's data.
   A standalone host ignores the setting.

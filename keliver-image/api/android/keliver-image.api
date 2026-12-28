@@ -1,8 +1,8 @@
 public final class dev/keliver/image/KeliverImage {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/image/KeliverImage;
-	public final fun guestImageLoader (Landroid/content/Context;ZLdev/keliver/image/KeliverImageLimits;Lkotlin/jvm/functions/Function1;)Lcoil3/ImageLoader;
-	public static synthetic fun guestImageLoader$default (Ldev/keliver/image/KeliverImage;Landroid/content/Context;ZLdev/keliver/image/KeliverImageLimits;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcoil3/ImageLoader;
+	public final fun guestImageLoader (Landroid/content/Context;ZLdev/keliver/image/KeliverImageLimits;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)Lcoil3/ImageLoader;
+	public static synthetic fun guestImageLoader$default (Ldev/keliver/image/KeliverImage;Landroid/content/Context;ZLdev/keliver/image/KeliverImageLimits;Ljava/util/Set;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcoil3/ImageLoader;
 	public final fun installSingleton (ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 

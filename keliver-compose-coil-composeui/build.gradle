@@ -14,6 +14,7 @@ redwoodBuild {
 }
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply from: rootProject.file('gradle/robolectric-offline.gradle')
 
 kotlin {
   sourceSets {
@@ -27,7 +28,24 @@ kotlin {
         implementation libs.coil.compose.full
         // The factory takes the host's ImageLoader.
         api libs.coil.core
+        // guestImageError reads an HTTP failure's status (coil3.network.HttpException).
+        implementation libs.coil.network.core
         implementation libs.jetbrains.compose.ui
+      }
+    }
+    // isPlatformDecodeFailure: Android's ImageDecoder in androidMain, none elsewhere.
+    nonAndroidMain { dependsOn commonMain }
+    jvmMain { dependsOn nonAndroidMain }
+    iosMain { dependsOn nonAndroidMain }
+    jsMain { dependsOn nonAndroidMain }
+    wasmJsMain { dependsOn nonAndroidMain }
+    // GuestImageErrorAndroidTest: the kinds with Android's decoders, on an SDK with ImageDecoder.
+    androidUnitTest {
+      dependencies {
+        implementation libs.kotlin.test
+        implementation libs.robolectric
+        implementation libs.kotlinx.coroutines.core
+        implementation projects.keliverImage
       }
     }
     // MS4-05b: coil's own same-source set (CoilSameSourceTest): each AsyncImage lock entry, native Coil
@@ -40,6 +58,8 @@ kotlin {
         implementation libs.coil.core
         // FrameReplayImageTest (NF5 A5): Coil's own NetworkFetcher, over a client that counts requests.
         implementation libs.coil.network.okhttp
+        // GuestImageErrorTest: keliver-image's own refusals, read here as the guest's texts.
+        implementation projects.keliverImage
         implementation libs.kotlinx.coroutines.core
         implementation rootProject.ext.skikoHostRuntime()
         implementation projects.keliverComposeCoilCompose

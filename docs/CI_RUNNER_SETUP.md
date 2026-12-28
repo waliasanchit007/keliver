@@ -25,10 +25,14 @@ macOS minutes count against the GitHub Actions quota at a 10× multiplier
 on private repos, which the project hit during heavy adopter onboarding
 while the repo was still private.
 
-The two CI workflows (`.github/workflows/ci.yml` and
-`.github/workflows/publish.yml`) honor an optional repo variable
-`CI_RUNNER`. Setting it to `self-hosted` routes all runs to a runner
-you install on a Mac you control, bypassing GHA billing entirely.
+`.github/workflows/ci.yml` and `.github/workflows/kn-cache.yml` honor an
+optional repo variable `CI_RUNNER`. Setting it to `self-hosted` routes their
+build and test jobs to a runner you install on a Mac you control.
+
+**Publishing never runs there.** Every job of `publish.yml` and the macOS
+jobs of `publish-maven-central.yml` always use GitHub's hosted `macos-latest`,
+whatever `CI_RUNNER` says: a self-hosted Mac must never hold publishing
+secrets.
 
 This document walks through the one-time setup. ~15 minutes.
 
@@ -141,8 +145,9 @@ Variables → New repository variable**:
 - **Name:** `CI_RUNNER`
 - **Value:** `self-hosted`
 
-Both `ci.yml` and `publish.yml` already read this variable
-(`runs-on: ${{ vars.CI_RUNNER || 'macos-latest' }}`). The change is
+`ci.yml`'s Apple job and `kn-cache.yml` already read this variable
+(`vars.CI_RUNNER || 'macos-latest'`, hosted for a fork's pull request); no
+publishing workflow does. The change is
 instant — the next workflow trigger picks up the new runner. No
 workflow YAML edit needed.
 
