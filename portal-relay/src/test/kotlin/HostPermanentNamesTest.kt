@@ -97,6 +97,7 @@ class HostPermanentNamesTest {
       "startPolicyOverride",
       "newestSeenSequence",
       "checkedChannel",
+      "startUnfinished",
     )
     val own = lastGood + start
     val crash = setOf("crashLedger", "crashCandidate", "crashLate", "crashHealthy")
@@ -135,7 +136,7 @@ class HostPermanentNamesTest {
   fun everyRecordIsUnderOneOfThoseKeys() {
     // On iOS the last good release's are LastGoodRecord.kt's, through crash rollback's store.
     val lastGood = setOf("lastGoodKey", "lastGoodRecordUrlKey", "lastGoodShaKey", "lastGoodEngineKey", "lastGoodSequenceKey", "lastGoodModuleDigestKey")
-    val both = setOf("startOverrideKey", "newestSeenKey", "checkedChannelKey", "floorKey")
+    val both = setOf("startOverrideKey", "newestSeenKey", "checkedChannelKey", "startUnfinishedKey", "floorKey")
     fun check(where: String, text: String, perKey: Set<String>, access: Regex, helpers: Set<String>, keyOf: Regex) {
       assertEquals(perKey + "INSTALL_ID" + helpers, access.findAll(text).map { it.groupValues[1] }.toSet(), "the keys $where uses ($PAGE)")
       for (name in perKey) {

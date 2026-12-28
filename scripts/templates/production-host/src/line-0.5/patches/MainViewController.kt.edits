@@ -401,12 +401,12 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
   log(choice.logLine(policy))
   // NF5 A5: the start table's decision, and whether crash rollback has a say (then never a frame).
   KeliverCachedFrames.startChosen(
-    choice.mode.wireName, crashRollback = rollbackWhy != null,
+    choice.mode.wireName, crashRollback = rollbackWhy != null || unfinished,
     // With the switch off the preferences are not read at all.
     belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(recordedSequence(trust), floor()),
   )
   val networkFirst = choice.mode == KeliverStartPolicy.NETWORK_FIRST
-  if (lastGood != null && (!networkFirst || mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null))) {
+  if (lastGood != null && (!networkFirst || mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null || unfinished))) {
     if (networkFirst) {
       log("start policy: network-first: the stored release (last loaded from $lastGood) loads beside the lookup; it shows only if the lookup fails, or if nothing newer has loaded after $SHOW_STORED_AFTER_MILLIS ms")
     } else {
@@ -420,6 +420,7 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
     val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
+    setStartUnfinished(cacheName(trust), false)
     latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -607,6 +608,8 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {
       lookupBundle(server, capabilities, facts, cacheName(trust))?.also { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     }
+    // Only now: a stored release that ends the process while the one the lookup named still loads would keep it out as well.
+    setStartUnfinished(cacheName(trust), false)
     return HostState.Going
   }
 @@@END

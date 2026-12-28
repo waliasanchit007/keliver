@@ -31,7 +31,8 @@ class StartPolicyTest {
     newestSeen: Long? = 5,
     floor: Long = 5,
     stored: Long? = null,
-  ) = StartFacts(EffectiveStartPolicy(policy, "test"), cached, crashRollback, "stable", checkedChannel, newestSeen, floor, storedSequence = stored)
+    unfinished: Boolean = false,
+  ) = StartFacts(EffectiveStartPolicy(policy, "test"), cached, crashRollback, "stable", checkedChannel, newestSeen, floor, storedSequence = stored, unfinished = unfinished)
 
   @Test fun names() {
     assertEquals(listOf("network-first", "parallel", "cache-first"), KeliverStartPolicy.entries.map { it.wireName })
@@ -121,6 +122,28 @@ class StartPolicyTest {
     // Crash rollback.
     assertEquals(nf, chooseStart(facts(parallel, crashRollback = true)).mode)
     assertEquals(nf, chooseStart(facts(cacheFirst, crashRollback = true)).mode)
+  }
+
+  /** A stored release that ends the process before the lookup answers would otherwise keep the release that mends it out for ever. */
+  @Test fun aStartThatEndedBeforeItsLookupMakesTheNextOneAskFirst() {
+    for (policy in listOf(parallel, cacheFirst)) {
+      // A host's starts: the marker is written before the stored release runs, and goes once the lookup has ended.
+      var marker = false
+      fun start(lookupEnds: Boolean): KeliverStartPolicy {
+        val mode = chooseStart(facts(policy, unfinished = marker)).mode
+        if (mode != nf) marker = true
+        if (lookupEnds) marker = false
+        return mode
+      }
+      assertEquals(policy, start(lookupEnds = false), "the stored release ends the process")
+      assertEquals(nf, start(lookupEnds = false), "the server is asked first; the user leaves")
+      assertEquals(nf, start(lookupEnds = true), "asked again, until it has answered or failed")
+      assertEquals(policy, start(lookupEnds = true), "one start only")
+    }
+    assertTrue("ended before its lookup" in chooseStart(facts(parallel, unfinished = true)).reason)
+    // What was said before it still is: crash rollback's reason, and network-first with nothing cached.
+    assertTrue("crash rollback" in chooseStart(facts(parallel, crashRollback = true, unfinished = true)).reason)
+    assertTrue("nothing is cached" in chooseStart(facts(parallel, cached = false, unfinished = true)).reason)
   }
 
   @Test fun theLogLineSaysThePolicyItsSourceAndThisStart() {

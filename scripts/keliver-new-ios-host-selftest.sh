@@ -584,7 +584,7 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && grep -q 'fence.run { onUncaught(count { crash.failed(sequence, CrashKind.EXCEPTION) }) }' "$V" && grep -q 'val startStep = crash.atStart()' "$V" \
   && grep -q 'crash?.screens(true)' "$V" && grep -q 'crash?.screens(screensShown > 0)' "$V" \
   && grep -q 'report = setAsideNow != null)' "$V" \
-  && grep -q 'CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD)' "$V" && grep -q 'return defaults.synchronize()' "$V" \
+  && grep -q 'CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD, log = ::log)' "$V" && grep -q 'return defaults.synchronize()' "$V" \
   && grep -q '^internal const val CRASH_THRESHOLD: Int = 2$' "$K/HostConfig.kt" && grep -q '^internal const val CRASH_WINDOW_MILLIS: Long = 10_000L$' "$K/HostConfig.kt" \
   && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash, expected)' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'AcceptCachedBundle(floor, .*, expected = { back.sequence })' "$K/MainViewController.kt")" = 2 ] \
@@ -1170,7 +1170,7 @@ for f in "$HF" "$H/build.gradle"; do
     || bad "build checks: a pattern over HostConfig.kt that reads commented-out lines (${f#"$DISP"/})"
 done
 for f in "$MV" "$K/MainViewController.kt"; do
-  grep -A4 '^private fun raiseFloor' "$f" | grepq -q '^  defaults.synchronize()$' \
+  grep -A4 '^private fun raiseFloor' "$f" | grepq -q '^  floorWritten = defaults.synchronize()$' \
     && ok "rollback floor: written through (${f#"$DISP"/})" || bad "rollback floor: raiseFloor does not synchronize (${f#"$DISP"/})"
 done
 grep -qx 'internal const val FILE_PROTECTION_COMPLETE: Boolean = false' "$IH/HostConfig.kt" \
