@@ -354,9 +354,9 @@ internal class ComposeUiAsyncImage(
     if (fillWidth) {
       m = m.fillMaxWidth()
     } else if (widthDp > 0) {
-      m = m.width(widthDp.dp)
+      m = m.width(widthDp.guestSize)
     }
-    if (heightDp > 0) m = m.height(heightDp.dp)
+    if (heightDp > 0) m = m.height(heightDp.guestSize)
     if (blurDp > 0) m = m.blur(blurDp.dp)
     CoilAsyncImage(
       model = url,

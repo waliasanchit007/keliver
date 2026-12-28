@@ -1000,7 +1000,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     )
     for (m in members.filter { it.kind == Member.Kind.SETTER }) {
       val t = propertyType(fq, m.name)
-      append("${branchIndent}${tag(m)} -> {\n$branchIndent  state.${m.name} = ${decodeHost(t, "args.getValue(\"value\")")}\n$branchIndent  JsonNull\n$branchIndent}\n")
+      val decoded = decodeHost(t, "args.getValue(\"value\")")
+      val value = HOST_SETTER_LIMITS["$fq.${m.name}"]?.let { "($decoded)$it" } ?: decoded
+      append("${branchIndent}${tag(m)} -> {\n$branchIndent  state.${m.name} = $value\n$branchIndent  JsonNull\n$branchIndent}\n")
     }
     for (m in members.filter { it.kind == Member.Kind.AWAITED || it.kind == Member.Kind.UNAWAITED }) {
       val (owner, f) = commands.getValue(m.key)
@@ -1128,3 +1130,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     else -> "hostedRemoteState(wire, ${sn}Remote, report)"
   }
 }
+
+/**
+ * A remote state's setter whose value Compose takes and throws on later, where nothing catches it, keyed `<class>.<property>`:
+ * the expression appended to the decoded value keeps it in range. `TopAppBarState.heightOffset`'s setter coerces into
+ * `heightOffsetLimit..0`, which throws for a limit above 0 (only a faulty guest sends one).
+ */
+internal val HOST_SETTER_LIMITS: Map<String, String> = mapOf(
+  "androidx.compose.material3.TopAppBarState.heightOffsetLimit" to ".coerceAtMost(0f)",
+)

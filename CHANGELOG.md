@@ -1407,6 +1407,21 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
 - CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
   (released wire strings are read back by the host's own readers) and #640 (the nightly runs).
 
+### Security
+
+A faulty or taken-over guest ends at most its own screen, never the app or the UI thread:
+
+- A text field value whose selection or composition lies outside its text is kept inside it, and reported once.
+- An anchored draggable's start, target or anchors that are not numbers are left at their defaults, and reported once.
+- An easing curve with points that are not finite falls back to linear; points far out of range are clamped.
+- `TopAppBarState.heightOffsetLimit` above zero is kept at zero (Compose throws on the next scroll otherwise).
+- The legacy material renderers clamp guest sizes, paddings, corners, line counts, durations and selections.
+- The host refuses a change that would make a cycle in the widget tree (a node under itself, its descendant, the root, or
+  two parents) or a tree deeper than 512 levels; the refusal ends the guest's session.
+- A keyboard action replays at most 8 default actions per frame, however large the count the guest sends.
+- An unknown widget tag is logged once per tag, not on every change.
+- A text field's id assignment no longer takes time quadratic in the text's length.
+
 ## Keliver 0.4.1 - 2026-10-27
 
 The editor libraries. Hand-written sources changed only in `portal-editor`,

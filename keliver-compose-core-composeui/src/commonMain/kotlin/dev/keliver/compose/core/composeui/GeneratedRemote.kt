@@ -245,7 +245,7 @@ internal object TopAppBarStateRemote : RemoteDispatcher<androidx.compose.materia
 
   override suspend fun invoke(state: androidx.compose.material3.TopAppBarState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     2 -> {
-      state.heightOffsetLimit = args.getValue("value").jsonPrimitive.float
+      state.heightOffsetLimit = (args.getValue("value").jsonPrimitive.float).coerceAtMost(0f)
       JsonNull
     }
     4 -> {

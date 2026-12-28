@@ -68,7 +68,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -218,7 +220,7 @@ internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: Gene
 @Composable
 internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, owner: GeneratedWidget?, interaction: MutableInteractionSource?): Modifier {
   val wire = e.state
-  val initial = wire.init["initial"]?.jsonPrimitive?.int ?: 0
+  val initial = initInt(wire.init["initial"], 0)
   val handle by rememberUpdatedState(e.onEvent)
   val sink by rememberUpdatedState(owner)
   // One real state for every widget that takes the guest's (§32.1); each reports to its own guest widget, one runs the commands.
@@ -227,8 +229,8 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
   }
   val anchorsJson = wire.init["anchors"]
   val anchors = remember(anchorsJson) { hostAnchors(anchorsJson) }
-  val target = wire.init["target"]?.jsonPrimitive?.int ?: -1
-  val generation = wire.init["gen"]?.jsonPrimitive?.int ?: 0
+  val target = initInt(wire.init["target"], -1)
+  val generation = initInt(wire.init["gen"], 0)
   // The number of the guest's anchors this state has applied; sent with every report, so the guest clears an explicit target only
   // once the host has really seen it (a report that predates the new anchors does not count).
   val applied = remember(wire.id) { mutableIntStateOf(0) }
@@ -347,11 +349,32 @@ private data class AnchoredSnapshot(
   val flags: Int,
 )
 
-/** The wire's `[[id, position], …]` as the host's anchors over the guest's value ids. */
-private fun hostAnchors(json: JsonElement?): DraggableAnchors<Int> {
-  val pairs = (json as? JsonArray)?.map { it.jsonArray } ?: emptyList()
+/**
+ * A whole number of the state's `init`, or [default] for one that is absent. These are read in composition, where a throw ends the
+ * app: a value that is not a whole number (only a faulty guest sends one) is [default] too, reported once.
+ */
+internal fun initInt(json: JsonElement?, default: Int): Int {
+  if (json == null || json is JsonNull) return default
+  return (json as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+    ?: default.also { reportMismatchOnce("a draggable state's number this host cannot read; its default instead") }
+}
+
+/**
+ * The wire's `[[id, position], …]` as the host's anchors over the guest's value ids. An entry that is not a whole id and a finite
+ * position (only a faulty guest sends one) is left out, reported once: this runs in composition, where a throw ends the app.
+ */
+internal fun hostAnchors(json: JsonElement?): DraggableAnchors<Int> {
+  val pairs = ArrayList<Pair<Int, Float>>()
+  var unread = false
+  for (entry in (json as? JsonArray).orEmpty()) {
+    val pair = entry as? JsonArray
+    val id = (pair?.getOrNull(0) as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+    val position = (pair?.getOrNull(1) as? JsonPrimitive)?.takeIf { !it.isString }?.floatOrNull
+    if (id != null && position != null && position.isFinite()) pairs += id to position else unread = true
+  }
+  if (unread) reportMismatchOnce("a draggable anchor this host cannot read; it is left out")
   return DraggableAnchors {
-    for (pair in pairs) pair[0].jsonPrimitive.int at pair[1].jsonPrimitive.float
+    for ((id, position) in pairs) id at position
   }
 }
 

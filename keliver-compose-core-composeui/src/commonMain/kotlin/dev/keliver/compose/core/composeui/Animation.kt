@@ -135,7 +135,32 @@ internal inline fun <reified T> threshold(json: JsonElement): T? = when (T::clas
   else -> null
 }
 
-private fun easingOf(e: List<Float>?): Easing = e?.let { CubicBezierEasing(it[0], it[1], it[2], it[3]) } ?: LinearEasing
+/**
+ * The curve of a guest's easing. Compose's curve throws while it runs (a frame later, out of reach of [composeSpec]'s catch) when
+ * an x is outside 0..1 or a point is not finite, and gives NaN for a huge y, which throws where a value is rounded. Only a faulty
+ * guest sends such a point: x is kept in 0..1 and y within [EASING_Y_LIMIT], reported once, and a curve with a point that is not
+ * finite (or fewer than four) is linear.
+ */
+internal fun easingOf(e: List<Float>?): Easing {
+  if (e == null) return LinearEasing
+  if (e.size < 4 || e.any { !it.isFinite() }) {
+    reportMismatchOnce("an easing curve this host cannot draw; linear instead")
+    return LinearEasing
+  }
+  val (x1, y1, x2, y2) = e
+  if (x1 !in 0f..1f || x2 !in 0f..1f || y1 !in -EASING_Y_LIMIT..EASING_Y_LIMIT || y2 !in -EASING_Y_LIMIT..EASING_Y_LIMIT) {
+    reportMismatchOnce("an easing curve with a point out of range; it is kept in range")
+  }
+  return CubicBezierEasing(
+    x1.coerceIn(0f, 1f),
+    y1.coerceIn(-EASING_Y_LIMIT, EASING_Y_LIMIT),
+    x2.coerceIn(0f, 1f),
+    y2.coerceIn(-EASING_Y_LIMIT, EASING_Y_LIMIT),
+  )
+}
+
+/** Far beyond any real curve's overshoot (CSS's own examples stay within a few units), and far from where a Float overflows. */
+private const val EASING_Y_LIMIT = 1_000f
 
 @PublishedApi
 internal fun <T> composeSpec(wire: AnimationSpecWire, value: (JsonElement) -> T?): AnimationSpec<T> = try {

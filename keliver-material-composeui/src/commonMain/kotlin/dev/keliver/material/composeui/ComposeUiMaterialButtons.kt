@@ -92,7 +92,7 @@ internal class ComposeUiOutlinedButton(
           model = iconUrl,
           imageLoader = imageLoader,
           contentDescription = null,
-          modifier = Modifier.size(iconSizeDp.dp),
+          modifier = Modifier.size(iconSizeDp.guestSize),
         )
         Spacer(Modifier.width(8.dp))
       }
@@ -289,7 +289,8 @@ internal class ComposeUiOutlinedTextField : OutlinedTextField<@Composable (Modif
       supportingText = if (supportingText.isNotEmpty()) ({ M3FieldText(supportingText) }) else null,
       isError = isError,
       singleLine = singleLine,
-      maxLines = if (singleLine) 1 else maxLines,
+      // Compose refuses fewer than one line.
+      maxLines = if (singleLine) 1 else maxLines.coerceAtLeast(1),
       shape = shape,
       colors = colors,
       visualTransformation = if (keyboardType == 5) PasswordVisualTransformation() else VisualTransformation.None,

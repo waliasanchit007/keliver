@@ -75,17 +75,17 @@ internal class ComposeUiStyledBox : StyledBox<@Composable (Modifier) -> Unit> {
     // so the whole box (shadow/bg/border) shifts together.
     if (offsetYDp != 0) m = m.offset(y = offsetYDp.dp)
     if (fillWidth) m = m.fillMaxWidth()
-    if (widthDp > 0) m = m.width(widthDp.dp)
-    if (heightDp > 0) m = m.height(heightDp.dp)
+    if (widthDp > 0) m = m.width(widthDp.guestSize)
+    if (heightDp > 0) m = m.height(heightDp.guestSize)
     val hasPerCorner = cornerTopStartDp >= 0 ||
       cornerTopEndDp >= 0 ||
       cornerBottomStartDp >= 0 ||
       cornerBottomEndDp >= 0
-    fun corner(v: Int) = (if (v >= 0) v else cornerRadiusDp).dp
+    fun corner(v: Int) = (if (v >= 0) v else cornerRadiusDp).guestDistance
     val shape = if (hasPerCorner) {
       RoundedCornerShape(corner(cornerTopStartDp), corner(cornerTopEndDp), corner(cornerBottomEndDp), corner(cornerBottomStartDp))
     } else {
-      RoundedCornerShape(cornerRadiusDp.dp)
+      RoundedCornerShape(cornerRadiusDp.guestDistance)
     }
     val rounded = hasPerCorner || cornerRadiusDp > 0
     // shadow() must precede clip()/background() so the drop-shadow renders.

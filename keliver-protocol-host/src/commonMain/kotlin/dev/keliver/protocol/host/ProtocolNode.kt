@@ -45,6 +45,15 @@ public abstract class ProtocolNode<W : Any>(
 
   internal var container: Widget.Children<W>? = null
 
+  /** The node whose children hold this one; null while it is in no children (`HostProtocolAdapter` keeps it). */
+  internal var parent: ProtocolNode<W>? = null
+
+  /**
+   * The nodes on the longest path from this node down, itself included; never less than the truth (`HostProtocolAdapter`
+   * keeps it, to refuse a tree deeper than [MAX_TREE_DEPTH]).
+   */
+  internal var height: Int = 1
+
   internal var reuse = false
 
   /** Assigned when the node is added to the pool. */

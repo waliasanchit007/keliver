@@ -1,0 +1,183 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(RedwoodCodegenApi::class)
+
+package dev.keliver.protocol.host
+
+import assertk.Assert
+import assertk.assertFailure
+import assertk.assertions.contains
+import assertk.assertions.isInstanceOf
+import assertk.assertions.message
+import dev.keliver.Modifier
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.leaks.LeakDetector
+import dev.keliver.protocol.ChildrenChange.Add
+import dev.keliver.protocol.ChildrenChange.Remove
+import dev.keliver.protocol.ChildrenTag
+import dev.keliver.protocol.Id
+import dev.keliver.protocol.ModifierElement
+import dev.keliver.protocol.PropertyTag
+import dev.keliver.protocol.RedwoodVersion
+import dev.keliver.protocol.WidgetTag
+import dev.keliver.widget.MutableListChildren
+import dev.keliver.widget.Widget
+import dev.keliver.widget.WidgetSystem
+import kotlin.test.Test
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.json.Json
+
+/**
+ * A guest's `Add` that would make the widget tree a cycle, or deeper than [MAX_TREE_DEPTH], is refused as the adapter's other
+ * refusals are (an ordinary exception, which ends that guest's session), before any recursion over the tree can overflow the stack.
+ */
+class TreeShapeRefusalTest {
+  private val host = HostProtocolAdapter(
+    guestVersion = RedwoodVersion("0.5.0"),
+    container = MutableListChildren(),
+    protocol = BoxProtocol,
+    widgetSystem = object : WidgetSystem<String> {
+      override fun apply(value: String, element: Modifier.UnscopedElement) = Unit
+    },
+    eventSink = UiEventSink { },
+    leakDetector = LeakDetector.none(),
+  )
+
+  private fun create(id: Int) = UiCreate(Id(id), WidgetTag(1))
+
+  private fun add(parent: Int, child: Int) = UiChildrenChange(Add(Id(parent), ChildrenTag(1), Id(child), 0))
+
+  private fun addToRoot(child: Int) = UiChildrenChange(Add(Id.Root, ChildrenTag.Root, Id(child), 0))
+
+  @Test fun aNodeAddedToItsOwnChildrenIsRefused() {
+    host.sendChanges(listOf(create(1), addToRoot(1)))
+    assertFailure { host.sendChanges(listOf(add(1, 1))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("already a child")
+  }
+
+  @Test fun aDetachedNodeAddedToItselfIsRefused() {
+    host.sendChanges(listOf(create(1)))
+    assertFailure { host.sendChanges(listOf(add(1, 1))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("its own descendant")
+  }
+
+  @Test fun anAncestorAddedUnderItsDescendantIsRefused() {
+    host.sendChanges(listOf(create(1), create(2), create(3), add(1, 2), add(2, 3)))
+    assertFailure { host.sendChanges(listOf(add(3, 1))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("its own descendant")
+  }
+
+  @Test fun theRootAddedAsAChildIsRefused() {
+    host.sendChanges(listOf(create(1), addToRoot(1)))
+    assertFailure { host.sendChanges(listOf(UiChildrenChange(Add(Id(1), ChildrenTag(1), Id.Root, 0)))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("the root")
+  }
+
+  @Test fun aNodeInTwoParentsIsRefused() {
+    host.sendChanges(listOf(create(1), create(2), create(3), addToRoot(1), addToRoot(2), add(1, 3)))
+    assertFailure { host.sendChanges(listOf(add(2, 3))) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("already a child")
+  }
+
+  @Test fun aNodeMovedToAnotherParentIsAccepted() {
+    // A move between parents is a Remove that keeps the node (detach) and an Add.
+    host.sendChanges(listOf(create(1), create(2), create(3), addToRoot(1), addToRoot(2), add(1, 3)))
+    host.sendChanges(listOf(UiChildrenChange(Remove(Id(1), ChildrenTag(1), 0, detach = true)), add(2, 3)))
+  }
+
+  @Test fun aTreeTooDeepBuiltTopDownIsRefused() {
+    val changes = mutableListOf<UiChange>(create(1), addToRoot(1))
+    for (id in 2..5_000) {
+      changes += create(id)
+      changes += add(id - 1, id)
+    }
+    assertFailure { host.sendChanges(changes) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("deeper than $MAX_TREE_DEPTH")
+    host.close()
+  }
+
+  @Test fun aTreeTooDeepBuiltBottomUpIsRefused() {
+    val changes = mutableListOf<UiChange>(create(5_000))
+    for (id in 4_999 downTo 1) {
+      changes += create(id)
+      changes += add(id, id + 1)
+    }
+    changes += addToRoot(1)
+    assertFailure { host.sendChanges(changes) }
+      .isInstanceOf<IllegalArgumentException>().message().containing("deeper than $MAX_TREE_DEPTH")
+    host.close()
+  }
+
+  @Test fun aTreeAtTheLimitIsAcceptedAndARemovalMakesRoomAgain() {
+    // The root is one of the limit's nodes: widgets 1 to MAX_TREE_DEPTH - 1 under it.
+    val deepest = MAX_TREE_DEPTH - 1
+    val changes = mutableListOf<UiChange>(create(1), addToRoot(1))
+    for (id in 2..deepest) {
+      changes += create(id)
+      changes += add(id - 1, id)
+    }
+    host.sendChanges(changes)
+    host.sendChanges(listOf(create(10_000)))
+    assertFailure { host.sendChanges(listOf(add(deepest, 10_000))) }.isInstanceOf<IllegalArgumentException>()
+    // Removing the deepest widget lowers every height on its path, and a new subtree of two fits in its place.
+    host.sendChanges(listOf(UiChildrenChange(Remove(Id(deepest - 1), ChildrenTag(1), 0, detach = false))))
+    host.sendChanges(listOf(create(10_001), add(10_000, 10_001)))
+    assertFailure { host.sendChanges(listOf(add(deepest - 1, 10_000))) }.isInstanceOf<IllegalArgumentException>()
+    host.sendChanges(listOf(UiChildrenChange(Remove(Id(10_000), ChildrenTag(1), 0, detach = false))))
+    host.sendChanges(listOf(add(deepest - 1, 10_000)))
+  }
+
+  private fun Assert<String?>.containing(text: String) = transform { it!! }.contains(text)
+}
+
+/** One widget, tag 1: a box whose children are tag 1. */
+private object BoxProtocol : GeneratedHostProtocol {
+  override val mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing
+  override val json: Json = Json.Default
+
+  override fun widget(tag: WidgetTag): WidgetHostProtocol? = if (tag.value == 1) BoxWidgetProtocol else null
+
+  override fun createModifier(element: ModifierElement): Modifier = Modifier
+}
+
+private object BoxWidgetProtocol : WidgetHostProtocol {
+  override fun <W : Any> createNode(id: Id, widgetSystem: WidgetSystem<W>): ProtocolNode<W> {
+    @Suppress("UNCHECKED_CAST")
+    return BoxNode(id) as ProtocolNode<W>
+  }
+
+  override fun propertyDeserializer(tag: PropertyTag): DeserializationStrategy<Any?>? = null
+
+  override val childrenTags: IntArray = intArrayOf(1)
+}
+
+private class BoxNode(id: Id) :
+  ProtocolNode<String>(id),
+  Widget<String> {
+  private val children = ProtocolChildren(MutableListChildren<String>())
+  override val widgetTag get() = WidgetTag(1)
+  override val widgetName get() = "Box"
+  override val widget: Widget<String> get() = this
+  override val value: String get() = "box"
+  override var modifier: Modifier = Modifier
+  override fun apply(change: UiPropertyChange, eventSink: UiEventSink) = Unit
+  override fun children(tag: ChildrenTag): ProtocolChildren<String>? = if (tag.value == 1) children else null
+  override fun visitIds(visitor: IdVisitor) {
+    visitor.visit(id)
+    children.visitIds(visitor)
+  }
+  override fun detach() = children.detach()
+}

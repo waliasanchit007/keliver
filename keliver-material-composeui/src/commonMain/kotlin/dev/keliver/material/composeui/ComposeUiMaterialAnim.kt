@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as RedwoodModifier
 import dev.keliver.material.widget.AnimatedVisibility
 import dev.keliver.material.widget.Clickable
@@ -68,8 +67,8 @@ internal class ComposeUiShimmer : Shimmer<@Composable (Modifier) -> Unit> {
       end = Offset(x + 400f, 0f),
     )
     var m = incoming
-    m = if (widthDp > 0) m.width(widthDp.dp) else m.fillMaxWidth()
-    m = m.height(heightDp.dp).clip(RoundedCornerShape(cornerRadiusDp.dp)).background(brush)
+    m = if (widthDp > 0) m.width(widthDp.guestSize) else m.fillMaxWidth()
+    m = m.height(heightDp.guestSize).clip(RoundedCornerShape(cornerRadiusDp.guestDistance)).background(brush)
     Box(modifier = m)
   }
   override fun widthDp(widthDp: Int) {

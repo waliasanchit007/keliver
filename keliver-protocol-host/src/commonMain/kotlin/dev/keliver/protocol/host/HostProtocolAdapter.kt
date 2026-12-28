@@ -17,6 +17,7 @@ package dev.keliver.protocol.host
 
 import androidx.collection.MutableIntObjectMap
 import androidx.collection.mutableIntObjectMapOf
+import androidx.collection.mutableIntSetOf
 import androidx.collection.mutableScatterSetOf
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
@@ -79,6 +80,9 @@ public class HostProtocolAdapter<W : Any>(
    */
   private val skippedByUnknownTag = mutableIntObjectMapOf<Int>()
 
+  /** The unknown widget tags already logged. */
+  private val loggedUnknownTags = mutableIntSetOf()
+
   /**
    * Cleared by [close] to break the reference to platform widget factories (on iOS, Swift objects
    * held across the Kotlin/Swift boundary). Upstream Redwood #2899.
@@ -107,6 +111,8 @@ public class HostProtocolAdapter<W : Any>(
           val widgetProtocol = protocol.widget(change.tag)
           if (widgetProtocol == null) {
             skippedByUnknownTag.put(change.id.value, change.tag.value)
+            // Once per tag: a guest can send any number of such nodes, and each line is work on the UI thread.
+            if (!loggedUnknownTags.add(change.tag.value)) continue
             println(
               "keliver: host widget system has no widget for tag ${change.tag.value} — " +
                 "skipping node ${change.id.value}. The host library predates the guest " +
@@ -129,7 +135,10 @@ public class HostProtocolAdapter<W : Any>(
           when (change) {
             is Add -> {
               val child = node(change.childId)
+              refuseCycleOrDepth(node, child)
               children.insert(change.index, child)
+              child.parent = node
+              raiseHeights(node, child.height)
             }
 
             is Move -> {
@@ -139,14 +148,16 @@ public class HostProtocolAdapter<W : Any>(
             is Remove ->
               @Suppress("DEPRECATION") // For compatibility with old guests.
               {
-                if (!change.detach) {
-                  for (childIndex in change.index until change.index + change.count) {
-                    val child = children.nodes[childIndex]
+                for (childIndex in change.index until change.index + change.count) {
+                  val child = children.nodes[childIndex]
+                  child.parent = null
+                  if (!change.detach) {
                     child.visitIds(removeNodeById)
                     poolOrDetach(child)
                   }
                 }
                 children.remove(change.index, change.count)
+                lowerHeights(node)
               }
           }
 
@@ -190,6 +201,59 @@ public class HostProtocolAdapter<W : Any>(
         widget.onEndChanges()
       }
       changedWidgets.clear()
+    }
+  }
+
+  /**
+   * Refuses an `Add` of [child] under [parent] that would make the tree a cycle (the root, a node already in some children, or
+   * one of [parent]'s ancestors, [parent] itself included) or deeper than [MAX_TREE_DEPTH]. Composition, `visitIds` and `detach`
+   * recurse down the tree: a cycle or a very deep one would overflow the UI thread's stack and end the process. Only a faulty
+   * guest sends such a change; the refusal throws as the adapter's other refusals do, which ends that guest's session.
+   */
+  private fun refuseCycleOrDepth(parent: ProtocolNode<W>, child: ProtocolNode<W>) {
+    require(child !is RootProtocolNode<*>) { "Add attempted to insert the root (into ${parent.id.value})" }
+    require(child.parent == null) {
+      "Add attempted to insert widget ${child.id.value} into ${parent.id.value}, but it is already a child of ${child.parent?.id?.value}"
+    }
+    // The depth of [parent]: the nodes from it up to the top of its tree. Bounded: every tree already is.
+    var depth = 0
+    var at: ProtocolNode<W>? = parent
+    while (at != null) {
+      require(at !== child) { "Add attempted to insert widget ${child.id.value} into its own descendant ${parent.id.value}" }
+      depth++
+      at = at.parent
+    }
+    require(depth + child.height <= MAX_TREE_DEPTH) {
+      "Add attempted to nest widgets deeper than $MAX_TREE_DEPTH (widget ${child.id.value} into ${parent.id.value})"
+    }
+  }
+
+  /** After a child of [height] nodes went into [from]: [from] and its ancestors are at least one taller than what they hold. */
+  private fun raiseHeights(from: ProtocolNode<W>, height: Int) {
+    var at: ProtocolNode<W>? = from
+    var below = height
+    while (at != null && at.height < below + 1) {
+      at.height = below + 1
+      below = at.height
+      at = at.parent
+    }
+  }
+
+  /** After children left [from]: its height and its ancestors' again, from the children each holds now. */
+  private fun lowerHeights(from: ProtocolNode<W>) {
+    var at: ProtocolNode<W>? = from
+    while (at != null) {
+      // The root's tag is no widget's (a protocol may throw on it), and nothing sits above it: it keeps its height, never
+      // less than the truth. Every other node was made from its tag, so the protocol knows that tag.
+      if (at is RootProtocolNode<*>) return
+      val tags = protocol.widget(at.widgetTag)?.childrenTags ?: return
+      var tallest = 0
+      for (tag in tags) {
+        at.children(ChildrenTag(tag))?.nodes?.forEach { if (it.height > tallest) tallest = it.height }
+      }
+      if (tallest + 1 == at.height) return
+      at.height = tallest + 1
+      at = at.parent
     }
   }
 
@@ -523,3 +587,11 @@ public class HostedWidget<W : Any>(
  * for a match.
  */
 internal const val POOL_SIZE = 16
+
+/**
+ * The deepest widget tree a guest may build, in nodes from the root. Real screens nest a few dozen widgets (a lazy list's item
+ * inside a scaffold inside a navigation host stays under 60); Compose spends several stack frames on each level it composes,
+ * measures and draws, so a limit tens of times that still leaves the UI thread's stack room (iOS gives its main thread 1 MB;
+ * the simulator test of a 5,000-deep guest draws the refused tree's first 511 levels).
+ */
+internal const val MAX_TREE_DEPTH = 512

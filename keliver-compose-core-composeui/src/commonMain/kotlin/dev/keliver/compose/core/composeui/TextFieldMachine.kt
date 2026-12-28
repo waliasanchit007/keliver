@@ -641,7 +641,18 @@ internal class TextFieldMachine(
     }
     // What the rule of a late guest made of the event before.
     if (moved) {
-      events[answered]?.let { e -> align(e.text, text) { base, i -> if (ids[i] == NONE && e.ids[base] !in ids) ids[i] = e.ids[base] } }
+      events[answered]?.let { e ->
+        // The identities already given, as a set: a scan of `ids` for each character is quadratic in a long text, on the UI thread.
+        val given = HashSet<Int>(ids.size * 2)
+        for (id in ids) if (id != NONE) given += id
+        align(e.text, text) { base, i ->
+          val id = e.ids[base]
+          if (ids[i] == NONE && id !in given) {
+            ids[i] = id
+            given += id
+          }
+        }
+      }
     }
     for (i in ids.indices) if (ids[i] == NONE) ids[i] = nextId++
     return Doc(value, ids)

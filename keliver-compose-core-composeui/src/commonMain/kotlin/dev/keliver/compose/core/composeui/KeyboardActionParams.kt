@@ -100,7 +100,7 @@ internal fun rememberHostKeyboardActionHandler(wire: KeyboardActionsWire?, send:
 }
 
 /** What the field passed its last action's handler: Compose's defaults run on it (focus, keyboard). */
-private class LastScope {
+internal class LastScope {
   var scope: KeyboardActionScope? = null
   var performDefault: (() -> Unit)? = null
 
@@ -109,7 +109,7 @@ private class LastScope {
 }
 
 @Composable
-private fun RunDefaultRequests(wire: KeyboardActionsWire?, last: LastScope, run: (code: Int) -> Unit) {
+internal fun RunDefaultRequests(wire: KeyboardActionsWire?, last: LastScope, run: (code: Int) -> Unit) {
   val requests = wire?.defaultRequests ?: 0
   val action = wire?.defaultAction ?: ImeActionCode.NONE
   SideEffect {
@@ -117,10 +117,18 @@ private fun RunDefaultRequests(wire: KeyboardActionsWire?, last: LastScope, run:
     last.seen = requests
     if (before < 0 || requests <= before) return@SideEffect
     // One run per unseen request. The wire names the last requested action only, so requests of one guest frame
-    // for different actions all run that one (design §30).
-    repeat(requests - before) { run(action) }
+    // for different actions all run that one (design §30). At most MAX_DEFAULT_REQUESTS a frame: the count is the
+    // guest's, and each run is real focus or keyboard work on the UI thread, where the guest's time limit does not reach.
+    val unseen = requests - before
+    if (unseen > MAX_DEFAULT_REQUESTS) {
+      reportMismatchOnce("more keyboard default actions in one frame than a user can ask for; $MAX_DEFAULT_REQUESTS are run")
+    }
+    repeat(minOf(unseen, MAX_DEFAULT_REQUESTS)) { run(action) }
   }
 }
+
+/** A user presses a keyboard's action key a few times a second at most, and a guest frame is one host frame or a few. */
+internal const val MAX_DEFAULT_REQUESTS = 8
 
 /** The Compose action of a wire code, or null for one with no default behaviour. */
 internal fun imeActionOf(code: Int): ImeAction? = when (code) {

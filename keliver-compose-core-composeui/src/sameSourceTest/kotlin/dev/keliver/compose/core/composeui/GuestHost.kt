@@ -96,6 +96,11 @@ internal class GuestOnHost(
     hostAdapter.sendChanges(batch)
   }
 
+  /** Applies [changes] no guest composed, as a faulty one could send them (HostLimitsTest). */
+  fun applyRaw(changes: List<Change>) {
+    applyBatch(changes.mapNotNull { UiChange.fromProtocol(protocol, it) })
+  }
+
   fun clickFirst(test: androidx.compose.ui.test.ComposeUiTest) {
     // The card row is the one clickable inside the guest box.
     test.onAllNodes(

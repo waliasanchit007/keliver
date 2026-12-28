@@ -119,7 +119,7 @@ internal class ComposeUiHorizontalPager : HorizontalPager<@Composable (Modifier)
     Column(modifier = m) {
       M3HorizontalPager(
         state = state,
-        contentPadding = PaddingValues(horizontal = contentPaddingDp.dp),
+        contentPadding = PaddingValues(horizontal = contentPaddingDp.guestDistance),
         modifier = Modifier.fillMaxWidth(),
       ) { page ->
         if (page < count) kids.widgets[page].let { w -> key(w) { w.value(Modifier) } }
