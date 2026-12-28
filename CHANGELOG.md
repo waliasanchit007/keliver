@@ -1450,6 +1450,23 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   the limit up to three times sooner there.
 - **On Android a batch that SQLite undoes itself fails with its statement's own error,** and one whose commit fails (a deferred
   foreign key) is undone. Before, its transaction stayed open, so later writes could be lost.
+- **Scaffolded hosts, the last reviews before 0.5.0** (both lines where the text does not say otherwise; docs/DEVICE_HOST.md):
+  - **Android: no link opens this app**, by any route: the address that is opened in the end is checked, the fallback of an `intent:` link
+    included. An `https` address the app takes itself opens in the device's browser. A link that cannot be opened is refused; one that was too long
+    ended the app.
+  - A stored release that ends the app before the update lookup has answered no longer keeps its own fix out: the next start asks the server first.
+  - An update that fails to load no longer restarts the crash count of the release that runs.
+  - A rollback floor or a set-aside release that could not be written is written again at the next chance.
+  - Android: a crash is counted after the phone's clock was set back, too.
+  - **Behaviour change on Android: a `KeliverHost` runs in the app's main process only** and throws in another. An app with a second process
+    starts its host behind `KeliverHost.isMainProcess(this)`; a newly scaffolded `HostApp` does.
+  - **The guest's database grows to 256 MiB and no further**, and a guest's `PRAGMA max_page_count`, `page_size` and `wal_autocheckpoint` are refused.
+  - `wipeGuestData()` (0.5): the wipe counts as finished only when the database, images and saved pictures are all deleted; a start finishes a
+    wipe that was cut short before a guest loads; one that could not be recorded still deletes, and answers `false`. A release that was
+    loading during a wipe is never shown.
+  - iOS: `checkForUpdate()` during a wipe answers `failed` and no longer updates the new guest (0.5); the app switcher's cover also covers content
+    that came after it (0.5); the guests' images on disk have the file protection of the guest's other files (0.5); the body of the answer to a
+    report is not read.
 
 ## Keliver 0.4.1 - 2026-10-27
 

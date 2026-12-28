@@ -254,3 +254,10 @@ Changes since:
 - All four, deliberately (emulator run of the fourth security round). `BundleIndex.kt`: the rollback floor is checked before the index's
   sequence, so an old release offered under a new sequence is refused as a rollback again. Test: `BundleIndexTest.kt` in `portal-relay`.
   Rewritten with `--write-manifests`.
+- All four, deliberately (the last reviews before 0.5.0). `StartPolicy.kt`: a start after one that ended before its lookup asks the server first.
+  `CrashRollback.kt`: a failed update leaves the running release's count alone. `KeliverHost.kt` and `MainViewController.kt` use both, and write a
+  floor or a set-aside release that could not be written again. `GuestSql.kt`, `AndroidSqlHost.kt` and `IosSqlHost.kt`: the guest's database has a size limit.
+  Android only: `ExternalLinkPolicy.kt` checks the address that is finally opened, and a link that cannot be opened is refused; `KeliverHost.kt`
+  runs in the app's main process only (`HostApp.kt` asks) and finds the crashed process's exit after the clock was set back. iOS only: `IosHttp.kt` does
+  not read the body of the report's answer. Tests: `StartPolicyTest.kt`, `CrashRollbackTest.kt`, `GuestSqlTest.kt` and `HostClaimTest.kt` (none in the
+  Android library module), `IosSqlHostTest.kt`, and `AndroidSqlHostTest.kt` in `portal-relay`. Rewritten with `--write-manifests`.

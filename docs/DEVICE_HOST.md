@@ -551,6 +551,9 @@ What each start does, whatever the policy, and why none weakens a check:
   sha256 recorded when it last loaded.
 - **A stored release that has not run here** (it loaded late, for this start, so its sequence is above the floor): `network-first`,
   also when a later check named an older release again. The server may have withdrawn it, so it is asked first.
+- **The last start ended before its lookup did**, while it ran a stored release: `network-first`, and nothing is shown before the lookup
+  has answered or failed. That release may have ended the app itself, and a start that ran it first again would never hear of the one that
+  mends it. A person who closed the app early, or a system short of memory, looks the same: that costs one start's wait.
 - **No lookup recorded for this channel** (the first start after this host version, or after the
   channel changed): `cache-first` starts `network-first`, so it never shows another channel's
   cached code without a lookup. `parallel` needs no record: its lookup decides.
@@ -852,6 +855,11 @@ The 60 s start with the load, so up to 10 s of lookup come first. A module that 
 The host's record of the good bundle does not say that its files are still in the cache, so the
 fall-back to it has 60 s of its own: what it has to fetch again must arrive within them, or the
 host says the bundle did not load, and what did arrive stays cached for the next try.
+
+**The signature is the security boundary.** A host runs what your key signed and nothing else. Whoever holds the signing key can run
+code in your app, so guard it as you guard the key you sign the app with. The guest runs in a sandbox, which keeps a screen's code to what the host
+gives it: its bridges, the requests your `RequestPolicy` allows, its own database. That limits mistakes in your own screens. It does not protect
+from a stolen key; do not count on it for that. If a key may have leaked, replace it (`KEY_ROTATION.md`).
 
 **Rollback protection.** Every bundle `keliver-publish` or the relay publishes
 carries its sequence inside the signed manifest (`metadata.keliver.sequence`).
@@ -2149,6 +2157,11 @@ Measured on an Android 7 emulator: the largest allowed result, 8 Mi characters t
 The first limit counts what a statement returns: a sort (`ORDER BY` without an index) or `group_concat` builds its data inside SQLite before
 the first row is counted, and only the time ends that.
 
+**The database's size.** The guest's database, with `HostStorage` in it, grows to 256 MiB (`MAX_DATABASE_BYTES` in `GuestSql.kt`) and no further, on
+both platforms: a write past that fails with SQLite's "database or disk is full", and what was stored stays and can be read and deleted. A
+guest cannot raise it: `PRAGMA max_page_count`, `page_size` and `wal_autocheckpoint` are refused. One that is larger already keeps its size and does
+not grow. Not counted: the journals, and temporary tables, which end with the connection.
+
 On iOS an argument over 64 MiB fails the call. A statement with more arguments than it has parameters fails on both hosts (iOS used to
 ignore the surplus). On both platforms `SELECT *` has the columns its table has now, also right after the guest's
 own `ALTER TABLE`.
@@ -2207,8 +2220,13 @@ the other's bundles. Not a file per key, because a key changes (a rotation, a mo
 each change would leave the person's data in a file no guest reads. An app that needs two keys has one host, with both (`KeliverConfig`'s
 next key, `KEY_ROTATION.md`). The iOS host is one object, `Keliver.shared`, so it has one key set already.
 
-**iOS: file protection** (hosts scaffolded from these templates). The guest's database with its journals, Zipline's bundle cache and
-the saved first pictures are given the class `NSFileProtectionCompleteUntilFirstUserAuthentication` at each start, the files already
+**Android: the main process only.** A `KeliverHost` made in another process of your app (`android:process` in the manifest) throws, and the
+message says so: two processes would write the same database and records. Android calls `Application.onCreate` in each process of the app, so make the
+host there behind `if (KeliverHost.isMainProcess(this))`. The main process is the one your manifest's `<application>` names, the package name
+if it names none.
+
+**iOS: file protection** (hosts scaffolded from these templates). The guest's database with its journals, Zipline's bundle cache,
+the saved first pictures and the images guests loaded (not your own loader's, with `shareAppImageLoader`) are given the class `NSFileProtectionCompleteUntilFirstUserAuthentication` at each start, the files already
 there too, and a folder's new files take its class. They cannot be read after a restart until the person unlocks the phone once. A
 stronger class is never lowered. An app that must not let anything read them while the phone is locked chooses
 `NSFileProtectionComplete`: `FILE_PROTECTION_COMPLETE = true` in `HostConfig.kt` (the 0.5 line), or the entitlement
@@ -2259,9 +2277,10 @@ let gone = try await Keliver.shared.wipeGuestData()
   already received is the server's: end the session there too. A bridge function that is running on your side goes on to its next
   suspension point and is cancelled there.
 - **Call it at any time**, from any thread: while a bundle loads, during an update, twice in a row, with no screen on show, before the first start.
-  It finishes even when the caller is cancelled. When the app is ended in the middle, the next start deletes the rest first.
-- **`true`** when all of it is gone. **`false`** when a file could not be deleted; the log says so. Call it again. A database that is still there
-  is given to no guest: a load deletes it first, or fails.
+  It finishes even when the caller is cancelled. When the app is ended in the middle, the next start deletes the rest before a guest loads.
+- **`true`** when all of it is gone. **`false`** when a file could not be deleted, or when the phone could not record the wipe (a full disk): then
+  everything is deleted all the same, but a start would not have finished a wipe that was cut short. The log says so. Call it again. A database that is still there
+  is given to no guest: a load deletes it first, or fails. Images or saved pictures that are still there are deleted by a later start.
 - The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The guest starts from the
   phone: the release that ran, or a newer one that was complete and waited for the next start (this is one). When the last check did not
   name that newer one or one after it, it may have been withdrawn, and the release that ran starts again:
@@ -2727,7 +2746,10 @@ for byte):
   `javascript:`, `data:` or `intent:` data; an https `browser_fallback_url` when nothing
   handles it. Otherwise it reaches any app with a BROWSABLE activity for it,
   custom schemes included. Everything else, `http` included, is refused and
-  logged.
+  logged. The address that is opened in the end is checked, a fallback and a page
+  an `intent:` link names included: an https address that this app takes itself (its
+  own app link) opens in the device's browser. A link that cannot be
+  opened, one that is too long for Android for example, is refused (`false`); it does not end the app.
 - **A screen's own links (the 0.5 line's hosts: Android, embed, iOS).**
   `LocalUriHandler.current.openUri(uri)` (and a tapped link) goes through the
   handler KeliverLine.kt installs around the guest (design §45.8). The list
@@ -2749,10 +2771,12 @@ for byte):
   schemes are refused. Compose's own platform handler does not count as yours.
   **A link never opens this app.** On Android the VIEW intent declares
   `BROWSABLE`, names no component, and is refused when an activity of this app
-  would take it (an `https` app link too); on iOS a scheme this app declares
+  would take it; an `https` address this app takes opens in the device's browser. On iOS a scheme this app declares
   (`CFBundleURLTypes`) is refused, and the app's own universal links go to
   Safari. Only a well-formed scheme is ever logged. The 0.4 line's hosts install
   no handler.
+  **A link can carry data out.** A guest can put what it knows into the address of a link it opens, and `RequestPolicy` does not see links. If that
+  matters in your app, set a `LocalUriHandler` around the Keliver content: it is asked first and decides which addresses open.
 - **Tests**: the standalone host carries the kit's JVM tests
   (`./gradlew -p host-android testDebugUnitTest`): your own client behind the
   policy (allowed with your token, refused before your client, wrong origin,
