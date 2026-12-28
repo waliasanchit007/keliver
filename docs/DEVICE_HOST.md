@@ -3002,7 +3002,9 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   Info.plist.
 - `EMBED.md` has the Xcode edits: the Run Script phase (`embedAndSignAppleFrameworkForXcode`)
   before Compile Sources, `ENABLE_USER_SCRIPT_SANDBOXING = NO`, `-lsqlite3`,
-  `-Wl,-stack_size,0x800000`, `CADisableMinimumFrameDurationOnPhone`, and
+  `-Wl,-stack_size,0x800000` with `ENABLE_DEBUG_DYLIB = NO` (the linker
+  refuses a stack size in the library that Xcode otherwise makes of a Debug
+  build's code), `CADisableMinimumFrameDurationOnPhone`, and
   adding `KeliverScreen.swift`. The stack flag is for deeply nested screens:
   an iPhone gives the main thread 1,032,192 bytes (measured on an iPhone 13),
   the simulator and Android 8 MB; with the flag the iPhone gives 8 MB too. The

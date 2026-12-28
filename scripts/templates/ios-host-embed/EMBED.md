@@ -23,6 +23,11 @@ standalone host `keliver-new-ios-host.sh` writes). Its settings are in
      the main thread. An iPhone gives about 1 MB without it (the simulator
      8 MB), and a deeply nested screen can need more. App target only: the
      linker refuses it for a framework or a test bundle;
+   - `ENABLE_DEBUG_DYLIB = NO`, for that flag: by default Xcode links a Debug
+     build's code as a library, where the linker refuses a stack size too (`ld:
+     -stack_size option can only be used when linking a main executable`). To
+     keep Xcode's default, which its SwiftUI previews need, set the flag for
+     Release only; a Debug build on an iPhone then has the 1 MB stack;
    - your `PRODUCT_NAME` must not be `KeliverHost`, the framework's module name.
 3. **Info.plist:** add `CADisableMinimumFrameDurationOnPhone = YES` (Compose
    Multiplatform needs it on ProMotion devices). For an `http://` development

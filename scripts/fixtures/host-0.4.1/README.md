@@ -269,4 +269,5 @@ Changes since:
   again really writes. `AndroidSqlHost.kt` and `IosSqlHost.kt`: a database that cannot be opened fails the guest's statements, not the start, and
   gets its size limit before the next one runs. Tests: `CrashRollbackTest.kt` and `StartPolicyTest.kt` (not in the Android library module),
   `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`. iOS only: `project.pbxproj` and `EMBED.md` ask for an
-  8 MB main stack, which an iPhone does not give by itself. Rewritten with `--write-manifests`.
+  8 MB main stack, which an iPhone does not give by itself, and for `ENABLE_DEBUG_DYLIB = NO`, without which a Debug build does not link with it.
+  Rewritten with `--write-manifests`.

@@ -651,7 +651,8 @@ Xcode project is not changed. `EMBED.md` lists the edits:
 - a Run Script phase before Compile Sources that builds the framework;
 - `ENABLE_USER_SCRIPT_SANDBOXING = NO`, `-lsqlite3`, and
   `-Wl,-stack_size,0x800000` (an 8 MB main stack; an iPhone gives about 1 MB
-  without it);
+  without it) with `ENABLE_DEBUG_DYLIB = NO` (a Debug build does not link
+  with the flag otherwise);
 - `CADisableMinimumFrameDurationOnPhone` in your Info.plist;
 - adding `KeliverScreen.swift` to your target.
 

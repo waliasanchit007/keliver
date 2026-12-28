@@ -1474,7 +1474,7 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
     report is not read.
   - **iOS: the scaffolded app asks for an 8 MB main stack** (`-Wl,-stack_size,0x800000`), as the simulator and Android have; an iPhone gives 1,032,192
     bytes by itself, which a deeply nested screen can use up. An app with an embedded host, or one scaffolded before, adds the flag to its app
-    target's Other Linker Flags (`EMBED.md`).
+    target's Other Linker Flags, and `ENABLE_DEBUG_DYLIB = NO` beside it: a Debug build does not link with the flag alone (`EMBED.md`).
 
 ## Keliver 0.4.1 - 2026-10-27
 

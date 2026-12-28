@@ -280,7 +280,8 @@ grep -qx 'DEVELOPMENT_TEAM=$(TEAM_ID)' "$H/Configuration/Config.xcconfig" \
   && ok "U32: TEAM_ID sets DEVELOPMENT_TEAM; Config.local.xcconfig (gitignored) is included last" \
   || bad "U32: Config.xcconfig does not wire TEAM_ID to DEVELOPMENT_TEAM or include Config.local.xcconfig"
 [ "$(grep -c 'OTHER_LDFLAGS = "-lsqlite3 -Wl,-stack_size,0x800000";' "$H/iosApp.xcodeproj/project.pbxproj")" = 3 ] \
-  && ok "every configuration of the app asks for an 8 MB main stack (an iPhone gives about 1 MB)" || bad "a configuration of the Xcode project lacks -Wl,-stack_size"
+  && [ "$(grep -c 'ENABLE_DEBUG_DYLIB = NO;' "$H/iosApp.xcodeproj/project.pbxproj")" = 3 ] \
+  && ok "every configuration of the app asks for an 8 MB main stack (an iPhone gives about 1 MB), and links its code into the executable, where the linker takes it" || bad "a configuration of the Xcode project lacks -Wl,-stack_size or ENABLE_DEBUG_DYLIB = NO"
 grep -q 'gradlew -p host-ios --console=plain embedAndSignAppleFrameworkForXcode' "$H/iosApp.xcodeproj/project.pbxproj" \
   && ok "the Xcode build phase builds the framework with the app's ./gradlew -p host-ios" || bad "the build phase"
 grep -v '^[[:space:]]*//' "$H/settings.gradle" "$H/build.gradle" | grepq -q "mavenLocal\|includeBuild\|project(\|maven {" && bad "the host build reaches beyond Maven Central/Google" \
@@ -711,7 +712,7 @@ key_advice "$out" "--embed"
   && [ -f "$L/KeliverScreen.swift" ] && [ -f "$L/EMBED.md" ] && [ ! -e "$L/iosApp" ] && [ ! -e "$L/iosApp.xcodeproj" ] \
   && ok "a framework build with its own wrapper, KeliverScreen.swift and EMBED.md; no Xcode app" || bad "the embedded framework's files"
 grep -q 'Keliver.shared.viewController(safeArea: safeArea, onUnavailable: onUnavailable, route: route, onClose: onClose)' "$L/KeliverScreen.swift" && grep -q 'cd "$SRCROOT/keliver-host-ios"' "$L/EMBED.md" \
-  && ! grep -q '@@' "$L/EMBED.md" && grep -q -- '-Wl,-stack_size,0x800000' "$L/EMBED.md" \
+  && ! grep -q '@@' "$L/EMBED.md" && grep -q -- '-Wl,-stack_size,0x800000' "$L/EMBED.md" && grep -q 'ENABLE_DEBUG_DYLIB = NO' "$L/EMBED.md" \
   && ok "KeliverScreen shows Keliver.shared; EMBED.md names the build phase with this layout's path, and the stack flag" || bad "KeliverScreen.swift / EMBED.md"
 grep -q 'CHANNEL: String = "beta"' "$LK/HostConfig.kt" && grep -q 'BUNDLE_SERVER: String = "https://bundles.example.com"' "$LK/HostConfig.kt" \
   && ok "the settings are in HostConfig.kt, as for the standalone host" || bad "HostConfig.kt"
