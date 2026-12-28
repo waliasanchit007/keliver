@@ -16,11 +16,15 @@
 package com.example.redwood.testapp.treehouse
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import app.cash.zipline.ZiplineException
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.LocalHostFeatures
@@ -28,16 +32,20 @@ import dev.keliver.treehouse.TreehouseUi
 import com.example.redwood.testapp.compose.Button
 import com.example.redwood.testapp.compose.TextInput
 
+private val LocalHostApi = staticCompositionLocalOf<HostApi> { error("no host") }
+
 class TesterTreehouseUi(
   private val hostApi: HostApi,
 ) : TreehouseUi {
   @Composable
   override fun Show() {
     var content by remember { mutableStateOf(Content.InitialValue) }
-    content.Show(
-      changeContent = { newContent -> content = newContent },
-      log = { message -> hostApi.log(message) },
-    )
+    CompositionLocalProvider(LocalHostApi provides hostApi) {
+      content.Show(
+        changeContent = { newContent -> content = newContent },
+        log = { message -> hostApi.log(message) },
+      )
+    }
   }
 
   enum class Content {
@@ -121,6 +129,24 @@ class TesterTreehouseUi(
           customType = null,
           onChange = { log(it) },
         )
+      }
+    },
+
+    /** Calls the host once, and logs the type and the whole message of what the call failed with. */
+    HostRefusalTestLog {
+      @Composable
+      override fun Show(
+        changeContent: (Content) -> Unit,
+        log: (String) -> Unit,
+      ) {
+        val hostApi = LocalHostApi.current
+        LaunchedEffect(hostApi) {
+          try {
+            hostApi.httpCall("http://example.com/", mapOf())
+          } catch (e: ZiplineException) {
+            log("ZiplineException: ${e.message}")
+          }
+        }
       }
     },
 

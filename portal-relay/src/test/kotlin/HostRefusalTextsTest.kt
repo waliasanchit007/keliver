@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 /**
  * How the messages begin with which a host refuses, or ends, a guest's storage and SQL calls (docs/COMPATIBILITY_RULES.md, "The
  * protocol"). A published bundle can only tell them from a database that failed by this text, so each is written out here on purpose.
+ * What the guest gets of it is HostRefusalInGuestTest's (keliver-treehouse-host).
  */
 class HostRefusalTextsTest {
   private val templates = File("../scripts/templates")
@@ -43,6 +44,7 @@ class HostRefusalTextsTest {
     for (path in listOf("production-host/src/main/kotlin/GuestSql.kt", "ios-host/src/commonMain/kotlin/GuestSql.kt")) {
       begins(path, "HostSqlDriver refused:", "HostSqlDriver ended the statement:")
     }
+    begins("production-host/src/main/kotlin/AndroidSqlHost.kt", "HostSqlDriver refused:")
   }
 
   @Test fun aRefusedStatementSaysSo() {
