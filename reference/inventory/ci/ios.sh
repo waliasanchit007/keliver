@@ -357,6 +357,13 @@ else
   grep -oE 'dev\.keliver:[a-z0-9-]+:[0-9.]+' "$EV/host-dependencies.txt" | sort -u > "$EV/host-keliver-artifacts.txt"
 fi
 echo "    $(wc -l < "$EV/host-keliver-artifacts.txt" | tr -d ' ') dev.keliver artifacts: $(cut -d: -f3 "$EV/host-keliver-artifacts.txt" | sort -u | tr '\n' ' ')"
+# The 0.5 line's iOS tests (scripts/templates/production-host/src/line-0.5/test-ios/) need a scaffolded 0.5 host, and this
+# route builds the only one in CI: they run here.
+if [ "$LIBRARIES" = local-maven ]; then
+  ( cd "$APP/host-ios" && gradle_retry ../gradlew --console=plain iosSimulatorArm64Test ) > "$EV/host-ios-tests.log" 2>&1 \
+    && ok "local-maven: the scaffolded host's simulator tests pass (iosSimulatorArm64Test, $(ls "$APP/host-ios/build/test-results/iosSimulatorArm64Test" | grep -c '^TEST-.*\.xml$') suites)" \
+    || { bad "local-maven: the scaffolded host's simulator tests failed"; grep -E 'FAILED|What went wrong' -A3 "$EV/host-ios-tests.log" | head -30; }
+fi
 
 phase "the simulator and the tap driver"
 # A simulator of our own: the newest iOS runtime, an iPhone it supports.

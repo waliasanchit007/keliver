@@ -757,10 +757,14 @@ if [ "$BUILD" = 1 ]; then
       find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + | grepq -q 'KELIVER_UPDATES = "live"' \
         && ok "the debug build, keliver.updates empty, takes live updates" || bad "the debug build's KELIVER_UPDATES is not live"
       find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + > "$DISP/debug-buildconfig.txt"
-      grep -q "KELIVER_PUBLIC_KEY_HEX = \"$DEVHEX\"" "$DISP/debug-buildconfig.txt" && ! grep -q "$KEYHEX" "$DISP/debug-buildconfig.txt" \
+      # KELIVER_RELEASE_PUBLIC_KEY_HEX keeps the app's key on purpose: a debug variant of this module in an app that is
+      # not debuggable reads it, never the development key (KeliverHost.kt, buildValue). No other field may hold it.
+      grep -q "KELIVER_PUBLIC_KEY_HEX = \"$DEVHEX\"" "$DISP/debug-buildconfig.txt" \
+        && grep -q "KELIVER_RELEASE_PUBLIC_KEY_HEX = \"$KEYHEX\"" "$DISP/debug-buildconfig.txt" \
+        && ! grep -v 'KELIVER_RELEASE_PUBLIC_KEY_HEX' "$DISP/debug-buildconfig.txt" | grep -q "$KEYHEX" \
         && grep -q 'KELIVER_DEBUG_KEY = true' "$DISP/debug-buildconfig.txt" \
         && ok "debug key: the debug build trusts src/debug/keliver/portal_ed25519.pub, not the app's key, and packages no asset of it" \
-        || bad "debug key: the debug BuildConfig: $(grep -E 'KELIVER_(NEXT_)?PUBLIC|KELIVER_DEBUG' "$DISP/debug-buildconfig.txt" | tr '\n' ' ')"
+        || bad "debug key: the debug BuildConfig: $(grep -E 'KELIVER_(RELEASE_)?(NEXT_)?PUBLIC|KELIVER_DEBUG' "$DISP/debug-buildconfig.txt" | tr '\n' ' ')"
     else
       bad "assembleDebug failed (rc=$rc): $(grep -E '^e: |What went wrong' -A2 "$DISP/assemble.log" | head -6 | tr '\n' ' ')"
     fi
