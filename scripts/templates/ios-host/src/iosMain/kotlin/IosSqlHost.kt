@@ -243,8 +243,8 @@ class IosSqlHost(
               (0 until sqlite3_column_count(stmt)).map { c ->
                 // The text first, then its length: SQLite's own order for the two.
                 val text = if (sqlite3_column_type(stmt, c) == SQLITE_NULL) null else sqlite3_column_text(stmt, c)
-                size.addValue(if (text == null) 0 else sqlite3_column_bytes(stmt, c))
-                text?.reinterpret<ByteVar>()?.toKString()
+                if (text != null) size.checkFits(sqlite3_column_bytes(stmt, c))
+                text?.reinterpret<ByteVar>()?.toKString().also { size.addValue(it?.length ?: 0) }
               },
             )
           }

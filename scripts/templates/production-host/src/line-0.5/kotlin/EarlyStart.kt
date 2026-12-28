@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 
 /** Why the stored release shows although nothing confirmed it: the report's detail ([reportReason]: `slow-lookup`, `slow-download`). */
@@ -38,6 +39,25 @@ internal fun mayShowStoredEarly(policy: KeliverStartPolicy, mode: KeliverStartPo
  */
 internal fun storedMayShowBefore(stored: Long?, named: Long?): Boolean = named != null && named > (stored ?: 0)
 
+/**
+ * Whether the stored release is the one the lookup named ([named]: its sequence), when the two have the same URL and sha256. Those
+ * are the recorded release's, and Zipline's cache may hand over an older one that has run here (the one at [floor]) in its place: a
+ * recorded release that loaded late and never ran is the usual case. So what loaded is compared ([sequence]; [loaded] null: not yet).
+ * At the floor or below, nothing older than the named one could have loaded; a load that failed shows nothing older either.
+ */
+internal fun storedIsTheNamed(named: Long?, floor: Long, loaded: Boolean?, sequence: Long?): Boolean = when {
+  named == null || named <= floor || loaded == false -> true
+  loaded == null -> false
+  else -> sequence == null || sequence >= named
+}
+
+/**
+ * Whether an update check finds nothing to do because the running release is at the URL the lookup named ([sameUrl]). After a start
+ * from the cache ([fromCache]) that URL is the recorded release's, and what runs may be older ([running], [named]: the sequences).
+ */
+internal fun alreadyRuns(sameUrl: Boolean, fromCache: Boolean, running: Long?, named: Long): Boolean =
+  sameUrl && !(fromCache && running != null && running < named)
+
 /** What becomes of a release that loaded beside the stored one, after that one showed. */
 internal enum class LateLoad { FAILED, BELOW_FLOOR, SWAP_IN, KEEP }
 
@@ -55,6 +75,12 @@ internal fun afterLateLoad(loaded: Boolean, sequence: Long?, floor: Long, waits:
 
 /** What the host does when [showStoredInTime] says so. Main thread. [A]: the lookup's answer; [L]: a load held in an app of its own. */
 internal interface EarlyStart<A : Any, L : Any> {
+  /**
+   * Whether [storedIsRight] can only be said once the stored release has loaded: [answer] names the recorded one, and that one has
+   * never run here, so that Zipline's cache may hand over an older one ([storedIsTheNamed]).
+   */
+  fun waitsForStored(answer: A): Boolean
+
   /** Whether the stored release is what [answer] names, or the lookup failed (null): it is the one to show. Logs what the lookup said. */
   fun storedIsRight(answer: A?): Boolean
 
@@ -86,7 +112,8 @@ internal interface EarlyStart<A : Any, L : Any> {
 /**
  * One start with a stored release loading in an app of its own ([storedLoaded]: whether it loaded). The answer and the named
  * release have until [afterMillis] from now, and until a screen is on show ([onShow]: nobody waits before that); then the stored
- * release shows, if it loaded and is older than the named one ([storedMayShowBefore]). An answer that is there at that very moment wins. Returns when nothing is left to wait for.
+ * release shows, if it loaded and is older than the named one ([storedMayShowBefore]). An answer that names a recorded release which
+ * never ran here waits for the stored one's load first, [afterMillis] at most ([EarlyStart.waitsForStored]). An answer that is there at that very moment wins. Returns when nothing is left to wait for.
  */
 internal suspend fun <A : Any, L : Any> showStoredInTime(
   host: EarlyStart<A, L>,
@@ -118,6 +145,7 @@ internal suspend fun <A : Any, L : Any> showStoredInTime(
       return@coroutineScope
     }
     val named = answer.await()
+    if (named != null && host.waitsForStored(named)) withTimeoutOrNull(afterMillis) { storedLoaded.await() }
     if (host.storedIsRight(named) || named == null) {
       host.showStored(named)
       return@coroutineScope

@@ -15,6 +15,7 @@
  */
 package android.database.sqlite
 
+import android.database.DatabaseUtils
 import android.os.CancellationSignal
 import java.io.Closeable
 import java.io.File
@@ -44,7 +45,14 @@ internal class SQLiteDatabase private constructor(private val connection: Connec
 
   fun rawQueryWithFactory(factory: CursorFactory, sql: String, args: Array<String>, editTable: String, signal: CancellationSignal): SQLiteCursor {
     check(owner == null || owner == Thread.currentThread()) { "another thread's transaction: Android would wait for it" }
-    val text = sql.trim()
+    var text = sql.trim { it <= ' ' }
+    // Android runs what it takes for one of these itself, and SQLite never sees the text.
+    when (DatabaseUtils.getSqlStatementType(text)) {
+      DatabaseUtils.STATEMENT_BEGIN -> beginTransaction()
+      DatabaseUtils.STATEMENT_COMMIT -> setTransactionSuccessful().also { endTransaction() }
+      DatabaseUtils.STATEMENT_ABORT -> endTransaction()
+      else -> null
+    }?.let { text = "DROP TABLE IF EXISTS there_is_none" }
     val query = SQLiteQuery(prepared.getOrPut(text) { PreparedSql(connection.prepareStatement(text)) { prepared -= text } }, signal)
     args.forEachIndexed { i, arg -> query.bindString(i + 1, arg) }
     return factory.newCursor(this, object : SQLiteCursorDriver {}, editTable, query)
@@ -68,8 +76,16 @@ internal class SQLiteDatabase private constructor(private val connection: Connec
       // Throws when SQLite has undone the transaction itself, as it does when a write in it is interrupted; it is over all the same.
       if (successful) connection.commit() else connection.rollback()
     } finally {
+      // After a commit that failed, SQLite still has the transaction open, here as on Android.
       runCatching { connection.autoCommit = true }
     }
+  }
+
+  /** Android runs a statement that begins with one of these words as [endTransaction], which needs a transaction it began itself. */
+  fun execSQL(sql: String) {
+    val type = DatabaseUtils.getSqlStatementType(sql.trim { it <= ' ' })
+    check(type !in DatabaseUtils.STATEMENT_BEGIN..DatabaseUtils.STATEMENT_ABORT) { "no transaction of this thread" }
+    connection.createStatement().use { it.execute(sql) }
   }
 
   companion object {

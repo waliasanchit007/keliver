@@ -29,7 +29,7 @@ class HostPermanentNamesTest {
   private val templates = File("../scripts/templates")
   private val android = "production-host/src/main/kotlin"
   private val ios = "ios-host/src/iosMain/kotlin"
-  private val androidHost by lazy { host("$android/KeliverHost.kt") }
+  private val androidHost by lazy { host("$android/KeliverHost.kt") + host("$android/LastGoodStore.kt") }
   private val iosHost by lazy { host("$ios/MainViewController.kt") }
   private val rules by lazy { File("../docs/COMPATIBILITY_RULES.md").readText() }
 
@@ -86,23 +86,30 @@ class HostPermanentNamesTest {
   fun theKeysOfTheHostsOwnRecords() {
     val perKey = Regex(""""([A-Za-z0-9.]+)-\$(?:cacheName|\{cacheName\()""")
     fun keys(vararg texts: String) = texts.flatMap { text -> perKey.findAll(text).map { it.groupValues[1] } }.toSet()
-    val own = setOf(
+    val lastGood = setOf(
       "lastGoodManifestUrl",
       "lastGoodManifestSha256",
       "lastGoodEngine",
       "lastGoodSequence",
       "lastGoodModuleDigest",
+    )
+    val start = setOf(
       "startPolicyOverride",
       "newestSeenSequence",
       "checkedChannel",
     )
+    val own = lastGood + start
     val crash = setOf("crashLedger", "crashCandidate", "crashLate", "crashHealthy")
     val floor = "highestSequence"
-    assertEquals(own + floor + crash, keys(androidHost, host("$android/CrashRollback.kt")), "the Android host's keys ($PAGE)")
-    // iOS writes its floor's key out (below), and its crash store puts the prefix before crash rollback's own keys.
-    assertEquals(own.map { "keliver.$it" }.toSet(), keys(iosHost), "the iOS host's keys ($PAGE)")
+    assertEquals(own + "lastGoodRecordUrl" + floor + crash, keys(androidHost, host("$android/CrashRollback.kt")), "the Android host's keys ($PAGE)")
+    // iOS writes its floor's key out (below), and its crash store puts the prefix before crash rollback's own keys and the last good
+    // release's: one record there, beside the parts that hosts before it wrote, which it still reads.
+    assertEquals(start.map { "keliver.$it" }.toSet(), keys(iosHost), "the iOS host's keys ($PAGE)")
+    val iosRecord = host("ios-host/src/commonMain/kotlin/LastGoodRecord.kt")
+    assertEquals(lastGood + "lastGoodRecord", keys(iosRecord), "the last good release's keys on iOS ($PAGE)")
+    holds("LastGoodRecord.kt", iosRecord, """private const val FORMAT = "1"""", "limit = 6", names = listOf("lastGoodRecord"))
     assertEquals(crash, keys(host("ios-host/src/commonMain/kotlin/CrashRollback.kt")), "crash rollback's keys on iOS ($PAGE)")
-    holds("the Android host", androidHost, """PREFS = "keliver-host"""", """INSTALL_ID = "installId"""")
+    holds("the Android host", androidHost, """PREFS = "keliver-host"""", """INSTALL_ID = "installId"""", names = listOf("lastGoodRecordUrl"))
     holds(
       "the iOS host",
       iosHost,
@@ -126,21 +133,13 @@ class HostPermanentNamesTest {
    */
   @Test
   fun everyRecordIsUnderOneOfThoseKeys() {
-    val perKey = setOf(
-      "lastGoodKey",
-      "lastGoodShaKey",
-      "lastGoodEngineKey",
-      "lastGoodSequenceKey",
-      "lastGoodModuleDigestKey",
-      "startOverrideKey",
-      "newestSeenKey",
-      "checkedChannelKey",
-      "floorKey",
-    )
-    fun check(where: String, text: String, access: Regex, helpers: Set<String>, keyOf: Regex) {
+    // On iOS the last good release's are LastGoodRecord.kt's, through crash rollback's store.
+    val lastGood = setOf("lastGoodKey", "lastGoodRecordUrlKey", "lastGoodShaKey", "lastGoodEngineKey", "lastGoodSequenceKey", "lastGoodModuleDigestKey")
+    val both = setOf("startOverrideKey", "newestSeenKey", "checkedChannelKey", "floorKey")
+    fun check(where: String, text: String, perKey: Set<String>, access: Regex, helpers: Set<String>, keyOf: Regex) {
       assertEquals(perKey + "INSTALL_ID" + helpers, access.findAll(text).map { it.groupValues[1] }.toSet(), "the keys $where uses ($PAGE)")
       for (name in perKey) {
-        val made = Regex("""private fun $name\([^)]*\) = (.+)""").find(text)?.groupValues?.get(1)
+        val made = Regex("""(?:private|internal) fun $name\([^)]*\) = (.+)""").find(text)?.groupValues?.get(1)
         assertTrue(made != null && keyOf.matches(made), "$where: $name is $made ($PAGE)")
       }
     }
@@ -148,6 +147,7 @@ class HostPermanentNamesTest {
     check(
       "the Android host",
       androidHost,
+      lastGood + both,
       Regex("""\b(?:(?:get|put)(?:String|StringSet|Long|Int|Boolean|Float)|(?:string|long)OrNull)\(("[^"]*"|\w+)"""),
       setOf("key", "k", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED"),
       Regex(""""\w+-\${'$'}cacheName""""),
@@ -155,6 +155,7 @@ class HostPermanentNamesTest {
     check(
       "the iOS host",
       iosHost,
+      both,
       Regex("""(?:ForKey\(|forKey = )("[^"]*"|\w+)"""),
       setOf(""""keliver.${'$'}key"""", """"keliver.${'$'}k"""", """"keliver.${'$'}GUEST_WIPES"""", """"keliver.${'$'}GUEST_WIPE_UNFINISHED""""),
       Regex(""""keliver\.\w+-(?:\${'$'}cacheName|\${'$'}\{cacheName\(trust\)}|keliver-production-\${'$'}\{publicKeyHex\.lowercase\(\)\.take\(16\)})""""),

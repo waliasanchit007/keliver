@@ -46,3 +46,35 @@ scaffolder refuses.
       if (late != null && late.sequence <= sequence) extra[lateKey] = null
       save(l.marked(false), extra)
 @@@END
+
+During crash rollback, a named release that does not load leaves the kept one, not the recorded one that was set aside.
+
+@@@FIND
+  /** The newest bundle that proved healthy on this install, with its kept manifest, whether or not a newer one is set aside; null when none is kept. */
+@@@WITH
+  /**
+   * The bundle a start goes back to when the newer one the server named does not load: [rollbackTo]'s, unless the recorded release
+   * can still be tried and is newer than the one set aside ([recorded]: its sequence; null: there is none, or it was tried). The
+   * recorded one is mostly the very one that was set aside, which nothing may run again.
+   */
+  fun fallBackTo(floor: Long, recorded: Long?): KeptBundle? =
+    rollbackTo(floor)?.takeIf { (recorded ?: 0) <= setAside() }
+
+  /** The newest bundle that proved healthy on this install, with its kept manifest, whether or not a newer one is set aside; null when none is kept. */
+@@@END
+
+A stored copy that cannot be used is told as a failed load too, and the load goes on.
+
+@@@FIND
+  /** Whether the bundle's code began to evaluate in this load. */
+@@@WITH
+  /**
+   * Whether a failure told to this load's listener, made for [manifestUrl] (null: for a stored copy), ends the load. Zipline tells
+   * of each stored manifest it cannot use (damaged, or not signed as it must be) through a listener of that copy's own, with no URL
+   * and before any [manifestReady], and goes on to the next one or to the server. After [manifestReady] the failure is the load's:
+   * stored code that threw as it evaluated, say.
+   */
+  fun endsTheLoad(manifestUrl: String?): Boolean = manifestUrl != null || modules >= 0
+
+  /** Whether the bundle's code began to evaluate in this load. */
+@@@END

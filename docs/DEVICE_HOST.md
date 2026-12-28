@@ -330,9 +330,10 @@ manifest it stored last, so when that is another release, which never ran here,
 it is refused, and the recorded one starts from its own manifest ("Start
 policy", "The release that starts from the phone"). Only when no
 bundle has loaded before for this key and server, or the cached one fails too,
-does it show "Bundle did not load". The host then looks up and loads again in
-the same process (both hosts; the first three from the release after tools
-0.3.18, the others from 0.3.16):
+does it show "Bundle did not load". During crash rollback a 0.5 host first goes
+back to the kept bundle ("Crash rollback"). The host then looks up and loads
+again in the same process (both hosts; the first three from the release after
+tools 0.3.18, the others from 0.3.16):
 - the default screen's **Try again** button, or the app's own call to `start()`;
 - a Keliver screen that opens later, or comes back to the front;
 - on iOS, also the app's return to the front;
@@ -568,6 +569,25 @@ What each start does, whatever the policy, and why none weakens a check:
   from the cache, its manifest was too large to keep, or crash rollback is off) it comes from the server by its URL, and
   offline the bundle did not load, and is tried again as after any failed load. An install whose record has no sequence (from an older host) starts what the
   cache holds, as before, until its next load from the network.
+- **An older release from the cache is not the one the lookup named** (0.5 line). The recorded release may never have run here (it
+  loaded late), and Zipline's cache may hand over the older one that did. A lookup that names the recorded release then confirms nothing:
+  the host compares the sequence that loaded with the named one, and loads the named one from the network (`Zipline's cache handed over
+  sequence 5, not sequence 6` in the log). For that comparison, and only when the named release has never run here, the start waits
+  until the stored one has loaded, at most the time below. An update check compares in the same way: it does not say `up to date` while
+  an older release than the named one runs.
+- **A stored copy that cannot be used** (damaged, or not signed by a key the app trusts) does not end the start on a 0.5 host: the log
+  says `a stored copy cannot be used, and the load goes on`, and the next stored one or the server's loads. Nothing is reported and
+  crash rollback counts nothing. Stored code that fails as it runs does end the load, and counts.
+- **The record of the last good release** (its URL, sha256, engine, sequence and module digest) is written in one step on both
+  platforms, so a process that is killed meanwhile leaves the old record or the new one, whole.
+- **An app that goes back to a version with an older host** starts from the last good release there too, on both platforms, when both hosts
+  run the same engine (the 0.4 line among itself): this host leaves the release's URL under the name that older hosts read. What the older
+  host then loads it writes under that name. After the next update this host sees that the URL is not the one it recorded, takes that
+  release for the last good one, and uses nothing it recorded of the other (sha256, engine, sequence, digest). Until it loads one from the
+  network it has no sequence for it, as after a first update, and the rollback floor alone decides.
+  Between a 0.5 host (engine `quickjs-2026`) and a 0.4 host (`quickjs-2021`) this does not help, since neither runs the other's releases:
+  the first start after going back needs the server, and so does the first one after the next update. By then the older host's URL
+  hides the record of the 0.5 release, which is not used even though it might have started without a network.
 - **The index's sha256:** `parallel` confirms the cached release only when the lookup names its
   manifest URL **and** holds it to the sha256 of the manifest bytes that release last loaded from
   (recorded with the last good bundle). When the index holds that URL to another sha256 (the
@@ -964,6 +984,12 @@ this install, in the same process when it can, or, with none (a first install,
 or an install from before crash rollback), shows the app's own view
 (`onUnavailable`, outcome `crash-rollback`).
 
+When a newer sequence is published and does not load (a 0.5 host; its download
+fails, say), the start goes back to that healthy bundle too, from its kept
+manifest, and reports `fell-back`: the last bundle the host recorded is then
+the one that was set aside, which nothing may run. When the recorded one is
+newer than the one set aside, it is tried first.
+
 The bundle the host goes back to gets **a trial of its own**: what the set-aside
 bundle left behind (data it migrated, say) can make it fail too. If it reaches
 the threshold, it is forgotten along with its kept manifest, and the host shows
@@ -1036,8 +1062,13 @@ release builds have the same defaults.
   running out of memory, and then goes on.
 - The memory is the engine's: images and what the host draws are not in it.
 
-**What a guest prints** (`println()`, `console.log()`) goes to the platform's log, in release builds too, on both lines. On the 0.5 line a host can drop
-it or send it elsewhere: override `EventListener.guestLog` and do not call the base function.
+**What a guest prints** (`println()`, `console.log()`) goes to the platform's log
+in a debug build. A release build of a 0.5 host drops it: others may read that
+log. So does an Android build that is not debuggable but uses the host's debug
+variant (a staging build type, say). To keep it there, set `guestLogInRelease = true` (`KeliverConfig`) or
+`GUEST_LOG_IN_RELEASE = true` (`HostConfig.kt`). Your own code can also send it
+elsewhere: `EventListener.guestLog` gets it. The host's own lines are not
+affected. A host of the 0.4 line writes it to the log in release builds too.
 
 A failure in a guest's timer, or in handing it the host's answer to a call, ends
 its screen in the same way on this line. Hosts of the 0.4 line have neither
@@ -1466,7 +1497,8 @@ line goes on with the guest's own time in two parts:
     check. A host whose `KeliverTrace` has no `composed()` (the templates of tools 0.3.10 to
     0.3.18) fails the first call, and the guest does not call it again. Any other failure of
     the call also turns the profile off, and the guest prints why once (`Keliver: the guest
-    frame profile is off; …`), which reaches the host's console.
+    frame profile is off; …`), which reaches the host's console (in a release or benchmark
+    build of a 0.5 host only with the setting of "What a guest prints", §2).
   - **On:** one more call from the guest to the host per frame and per screen start. It falls
     inside `guest`, and the time it takes to arrive is counted as composition.
 - **Output:** the same as the marks' (logcat tag `KeliverTiming`, the iOS console, and
@@ -2059,11 +2091,18 @@ statements. The call fails with a message that begins with `HostSqlDriver refuse
 texts with these names are not affected, nor is any other pragma: `journal_mode`, `user_version` and `foreign_keys` work as before.
 The check is `GuestSql.kt`, the same file in both hosts.
 
+**Transactions.** Send the statements that belong together with `executeBatch`: it runs them in one transaction, all of them or none.
+`BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and `RELEASE` are refused as statements, alone and in a batch, with a message that names
+`executeBatch`. A guest that left its own transaction open would stop every later statement of every screen on Android, and on iOS would lose what
+is written after it when the app ends. Android looks for a statement's first word in its own way, so there a statement that Android itself takes for one
+of the first four is refused too. A comment that ends in `**/` before the statement can make it so: leave that comment out. `ON CONFLICT ROLLBACK`, `INSERT OR ROLLBACK` and a trigger's `RAISE(ROLLBACK, …)` work: in a batch they undo the
+whole batch, and the call fails with that statement's error.
+
 **How much, and how long.** The same file holds two limits, which are the host's, not the guest's to change:
 
 | | Limit | Past it |
 |---|---|---|
-| One result (of a call, or of a statement in a batch) | 8 Mi (8,388,608) characters, all rows together; each row and each value counts 16 more. On iOS: bytes of UTF-8 | the statement is ended, the call fails, and a batch is undone |
+| One result (of a call, or of a statement in a batch) | 8 Mi (8,388,608) characters, all rows together; each row and each value counts 16 more. The same on both platforms and for every script: a letter is one character, most emoji are two (UTF-16 units) | the statement is ended, the call fails, and a batch is undone |
 | One read (`SELECT`, `VALUES`, `PRAGMA`, `EXPLAIN`) | 30 seconds | the same |
 | One write, or one batch | 2 minutes | the same |
 
@@ -2418,7 +2457,8 @@ bundle shows). An app the user sends to the background, or swipes away from
 the switcher, is not counted: the background clears the marker first. Reports
 reach `Keliver.onReport`. The limits of a guest that does not answer or needs
 too much memory (§2) are `GUEST_TURN_LIMIT_MILLIS` and `GUEST_MEMORY_LIMIT_BYTES`
-in `HostConfig.kt`.
+in `HostConfig.kt`; `GUEST_LOG_IN_RELEASE` there keeps what a guest prints in a
+release build's log (off, §2).
 
 
 ## 4. Embedding the host in an existing app

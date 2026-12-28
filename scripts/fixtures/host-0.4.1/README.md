@@ -223,3 +223,22 @@ Changes since:
   Rewritten with `--write-manifests`.
 - `ios.sha256` and `ios-embed.sha256`, deliberately (the same change): `build.gradle` declares kotlinx-coroutines for `commonMain` too, because
   the shared `GuestSql.kt` uses it. Without it the host built for iOS, but its JVM tests (`jvmTest`) did not compile on the 0.4 line.
+- `ios.sha256` and `ios-embed.sha256`, deliberately (the record of the last good release is one value). A process killed while `MainViewController.kt`
+  recorded a release could leave its URL without its sequence, and the next start went by the rollback floor alone. The new `LastGoodRecord.kt`
+  writes one value, and reads what a host before it wrote until then. Test: `LastGoodRecordTest.kt`. The Android hosts write it in one edit
+  already and are unchanged. Rewritten with `--write-manifests`.
+- All four, deliberately (a guest has no transaction of its own). `GuestSql.kt` refuses `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and
+  `RELEASE`, and names `executeBatch`: one left open held Android's only connection for its thread, and on iOS later writes were lost.
+  `AndroidSqlHost.kt`: a batch that SQLite undoes itself fails with its statement's error, and one whose commit fails is undone. Tests:
+  `GuestSqlTest.kt` (not in the Android library module) and, on iOS, `IosSqlHostTest.kt`. Rewritten with `--write-manifests`.
+- All four, deliberately (review of the same change, and what a real iPhone showed). `AndroidSqlHost.kt` asks Android what it takes a statement for:
+  its rules are not SQLite's, and it ran its own transaction for some texts that `GuestSql.kt` lets through. `GuestSql.kt` and `IosSqlHost.kt`: iOS
+  counts a result in characters, as Android does, no longer in bytes. `LastGoodRecord.kt` (iOS) keeps the URL under the older name too, and
+  believes the older names when an older host wrote them later. Tests: `GuestSqlTest.kt` (not in the Android library module), `LastGoodRecordTest.kt`
+  and `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`. Rewritten with `--write-manifests`.
+- All four, deliberately (second review of the same change). `GuestSql.kt`: a comment only, and the one file that moves on iOS. On Android the
+  record of the last good release moves from `KeliverHost.kt` to the new `LastGoodStore.kt`: when a host from before the record wrote
+  another URL since, what is recorded beside it is another release's and is removed. `AndroidSqlHost.kt`: the refusal of what Android takes for
+  a transaction names the comment. Test: `LastGoodStoreTest.kt` (not in the Android library module). Rewritten with `--write-manifests`.
+- `android.sha256` and `android-embed.sha256` (third review of the same change). `LastGoodStore.kt`: a comment only, on a record without its URL; `LastGoodStoreTest.kt`:
+  a test of it.
