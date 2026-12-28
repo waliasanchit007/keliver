@@ -57,6 +57,12 @@ public class HostProtocolAdapter<W : Any>(
   widgetSystem: WidgetSystem<W>,
   eventSink: UiEventSink,
   private val leakDetector: LeakDetector,
+  /**
+   * The heaviest path from the root this guest may build, in [TreeWeights] units: a change past it is refused and ends the
+   * guest's session. By default what a small UI thread stack (1 MB) holds three times over; a host whose UI thread has a large
+   * stack passes [TreeWeights.LARGE_STACK_LIMIT] (Treehouse reads the stack: `TreehouseApp.Spec.maxTreeWeight`).
+   */
+  private val maxTreeWeight: Int = TreeWeights.SMALL_STACK_LIMIT,
 ) : UiChangesSink {
   private val eventSink: UiEventSink = ReportingUiEventSink(eventSink)
 
@@ -70,6 +76,12 @@ public class HostProtocolAdapter<W : Any>(
   private val removeNodeById = IdVisitor { nodes.remove(it.value) }
 
   private val changedWidgets = mutableScatterSetOf<ChangeListener>()
+
+  /** The parents a Remove of this batch took children from: their heights are lowered once, at the batch's end. */
+  private val lowered = mutableScatterSetOf<ProtocolNode<W>>()
+
+  /** Children read by [lowerHeights] and [exactHeight], for the tests that hold them linear. */
+  internal var heightSteps: Long = 0
 
   /** Nodes available for reuse. */
   private val pool = ArrayDeque<ProtocolNode<W>>()
@@ -102,6 +114,9 @@ public class HostProtocolAdapter<W : Any>(
     startsIn?.guestStarting()
     startsIn = null
 
+    // Left by a batch that a refusal ended.
+    lowered.clear()
+
     @Suppress("NAME_SHADOWING")
     val changes = applyReuse(changes)
 
@@ -123,6 +138,10 @@ public class HostProtocolAdapter<W : Any>(
             continue
           }
           val widgetSystem = this.widgetSystem ?: return
+          // The root is in [nodes] too.
+          require(nodes.size <= TreeWeights.MAX_NODES) {
+            "Insert attempted to hold more than ${TreeWeights.MAX_NODES} widgets (widget ${change.id.value})"
+          }
           val node = widgetProtocol.createNode(id, widgetSystem)
           val old = nodes.put(change.id.value, node)
           require(old == null) {
@@ -138,6 +157,9 @@ public class HostProtocolAdapter<W : Any>(
             is Add -> {
               val child = node(change.childId)
               refuseCycleOrDepth(node, child)
+              require(children.nodes.size < TreeWeights.MAX_CHILDREN) {
+                "Add attempted to give widget ${node.id.value} more than ${TreeWeights.MAX_CHILDREN} children under one tag"
+              }
               children.insert(change.index, child)
               child.parent = node
               raiseHeights(node, child.height)
@@ -150,6 +172,8 @@ public class HostProtocolAdapter<W : Any>(
             is Remove ->
               @Suppress("DEPRECATION") // For compatibility with old guests.
               {
+                // A count of zero removes nothing: no node to lower.
+                if (change.count == 0) continue
                 for (childIndex in change.index until change.index + change.count) {
                   val child = children.nodes[childIndex]
                   child.parent = null
@@ -159,7 +183,9 @@ public class HostProtocolAdapter<W : Any>(
                   }
                 }
                 children.remove(change.index, change.count)
-                lowerHeights(node)
+                // Lowered once per parent at the end of the batch: a scan of the children per Remove would make many removes
+                // under one parent quadratic. Until then a height is an upper bound, which a check that would refuse makes exact.
+                lowered += node
               }
           }
 
@@ -199,6 +225,12 @@ public class HostProtocolAdapter<W : Any>(
       }
     }
 
+    if (lowered.isNotEmpty()) {
+      // A parent removed later in the batch is no node of this tree any more; its height does not matter.
+      lowered.forEach { parent -> if (nodes[parent.id.value] === parent) lowerHeights(parent) }
+      lowered.clear()
+    }
+
     if (changedWidgets.isNotEmpty()) {
       changedWidgets.forEach { widget ->
         widget.onEndChanges()
@@ -226,33 +258,38 @@ public class HostProtocolAdapter<W : Any>(
       above += at.weight
       at = at.parent
     }
-    require(above + child.height <= MAX_PATH_WEIGHT) {
-      "Add attempted to nest widgets and modifiers heavier than $MAX_PATH_WEIGHT (widget ${child.id.value} into ${parent.id.value})"
+    if (above + child.height <= maxTreeWeight) return
+    val weight = above + exactHeight(child)
+    require(weight <= maxTreeWeight) {
+      "Add attempted to nest widget ${child.id.value} into ${parent.id.value}: its heaviest path would weigh $weight, " +
+        "past this host's limit of $maxTreeWeight ($LIMIT_SETTING)"
     }
   }
 
   /**
-   * Refuses a modifier change that would make a path through [node] heavier than [MAX_PATH_WEIGHT], before any element reaches a
+   * Refuses a modifier change that would make a path through [node] heavier than [maxTreeWeight], before any element reaches a
    * widget; otherwise [node] weighs its new elements. The count walks the chain in a loop (`Modifier` walks it so), once: linear.
    */
   private fun refuseOrWeigh(node: ProtocolNode<W>, modifier: Modifier) {
     var elements = 0
     modifier.forEach { elements++ }
     // Against the root, which holds no modifier, an element count that no sum below could reach: so the sums cannot overflow.
-    require(elements <= MAX_PATH_WEIGHT) {
-      "Modifier change attempted to give widget ${node.id.value} $elements modifier elements, heavier than $MAX_PATH_WEIGHT alone"
+    require(elements.toLong() * ELEMENT_WEIGHT <= maxTreeWeight) {
+      "Modifier change attempted to give widget ${node.id.value} $elements modifier elements, weighing " +
+        "${elements.toLong() * ELEMENT_WEIGHT}, past this host's limit of $maxTreeWeight alone ($LIMIT_SETTING)"
     }
-    val weight = NODE_WEIGHT + elements
-    val heaviestBelow = node.height - node.weight
+    val weight = NODE_WEIGHT + elements * ELEMENT_WEIGHT
     var above = 0
     var at = node.parent
     while (at != null) {
       above += at.weight
       at = at.parent
     }
-    require(above + weight + heaviestBelow <= MAX_PATH_WEIGHT) {
-      "Modifier change attempted to nest widgets and modifiers heavier than $MAX_PATH_WEIGHT (widget ${node.id.value}, " +
-        "$elements elements)"
+    var heaviestBelow = node.height - node.weight
+    if (above + weight + heaviestBelow > maxTreeWeight) heaviestBelow = exactHeight(node) - node.weight
+    require(above + weight + heaviestBelow <= maxTreeWeight) {
+      "Modifier change attempted to give widget ${node.id.value} $elements modifier elements: its heaviest path would weigh " +
+        "${above + weight + heaviestBelow}, past this host's limit of $maxTreeWeight ($LIMIT_SETTING)"
     }
     val wasHeight = node.height
     node.weight = weight
@@ -280,15 +317,52 @@ public class HostProtocolAdapter<W : Any>(
       // The root's tag is no widget's (a protocol may throw on it), and nothing sits above it: it keeps its height, never
       // less than the truth. Every other node was made from its tag, so the protocol knows that tag.
       if (at is RootProtocolNode<*>) return
-      val tags = protocol.widget(at.widgetTag)?.childrenTags ?: return
-      var tallest = 0
-      for (tag in tags) {
-        at.children(ChildrenTag(tag))?.nodes?.forEach { if (it.height > tallest) tallest = it.height }
-      }
+      val tallest = tallestChild(at)
       if (tallest + at.weight == at.height) return
       at.height = tallest + at.weight
       at = at.parent
     }
+  }
+
+  /** The greatest height among [node]'s children, 0 for none. */
+  private fun tallestChild(node: ProtocolNode<W>): Int {
+    var tallest = 0
+    forEachChild(node) {
+      heightSteps++
+      if (it.height > tallest) tallest = it.height
+    }
+    return tallest
+  }
+
+  private inline fun forEachChild(node: ProtocolNode<W>, block: (ProtocolNode<W>) -> Unit) {
+    if (node is RootProtocolNode<*>) {
+      node.children(ChildrenTag.Root)?.nodes?.forEach(block)
+      return
+    }
+    // Every node but the root was made from its tag, so the protocol knows that tag.
+    val tags = protocol.widget(node.widgetTag)?.childrenTags ?: return
+    for (tag in tags) node.children(ChildrenTag(tag))?.nodes?.forEach(block)
+  }
+
+  /**
+   * The exact height of [top], stored on it and on every node under it. A height is an upper bound (a Remove lowers them at the
+   * end of its batch, a lighter modifier never), so a check that would refuse asks this before it refuses: a path refused is one
+   * that is really too heavy. It reads [top]'s subtree once, in a list rather than by recursion.
+   */
+  private fun exactHeight(top: ProtocolNode<W>): Int {
+    // Parents before their children; read backwards, children before their parents.
+    val order = ArrayList<ProtocolNode<W>>()
+    order += top
+    var i = 0
+    while (i < order.size) {
+      forEachChild(order[i]) { order += it }
+      i++
+    }
+    for (j in order.indices.reversed()) {
+      val node = order[j]
+      node.height = node.weight + tallestChild(node)
+    }
+    return top.height
   }
 
   internal fun node(id: Id): ProtocolNode<W> {
@@ -484,8 +558,9 @@ public class HostProtocolAdapter<W : Any>(
         // an ineligible node), so the batch runs as sent.
         if (change.childId.value in addedTwice) parent.eligibleForReuse = false
         if (change.childId.value in idToNode) return@forEach // Child already collected.
-        require(parent.depth < MAX_TREE_DEPTH) {
-          "Add attempted to nest widgets deeper than $MAX_TREE_DEPTH (widget ${change.childId.value} into ${change.id.value})"
+        require(parent.depth < maxTreeWeight / NODE_WEIGHT) {
+          "Add attempted to nest widgets deeper than ${maxTreeWeight / NODE_WEIGHT}, what this host's limit of $maxTreeWeight " +
+            "holds ($LIMIT_SETTING; widget ${change.childId.value} into ${change.id.value})"
         }
         val child = ReuseNode<W>(
           widgetId = change.childId,
@@ -642,23 +717,20 @@ public class HostedWidget<W : Any>(
  */
 internal const val POOL_SIZE = 16
 
-/**
- * What one widget weighs on a path, in the stack one layout modifier element costs Compose to measure, place and draw. Measured
- * on the iOS simulator's main thread in a release build: one widget held 9,082 paddings, a path held 1,378 widgets without
- * modifiers, 566 with 16 paddings each and 150 with 64 each. Weighed as 7 per widget and 1 per element, every one of these
- * shapes held at least 9,082 units in 8 MB.
- */
-internal const val NODE_WEIGHT = 7
+/** Where an app sets the tree-weight limit, named by every refusal of a path. */
+internal const val LIMIT_SETTING = "set by HostProtocolAdapter's maxTreeWeight, in Treehouse TreehouseApp.Spec.maxTreeWeight"
+
+/** What one widget weighs on a path, the root too: [TreeWeights.WIDGET_WEIGHT], where the measurements are. */
+internal const val NODE_WEIGHT = TreeWeights.WIDGET_WEIGHT
+
+/** What one modifier element weighs on a path: [TreeWeights.ELEMENT_WEIGHT]. */
+internal const val ELEMENT_WEIGHT = TreeWeights.ELEMENT_WEIGHT
+
+/** The default limit of the heaviest path from the root (the small stack's), the root's own weight included. */
+internal const val MAX_PATH_WEIGHT = TreeWeights.SMALL_STACK_LIMIT
 
 /**
- * The heaviest path from the root a guest may build: the sum of its widgets' [NODE_WEIGHT] and their modifier elements. A
- * third of what the measured shapes held, scaled to a 1 MB stack (9,082 / 8 / 3): a guest at the limit uses a third of a 1 MB
- * UI thread's stack. The heaviest path of the repository's sample and reference screens weighs 51 (7 widgets), a seventh of it.
- */
-internal const val MAX_PATH_WEIGHT = 378
-
-/**
- * The deepest widget tree a guest may build, in nodes from the root: as many widgets without modifiers as [MAX_PATH_WEIGHT]
- * holds. The reuse pass, which walks subtrees before their weights are known, counts nodes against it.
+ * The deepest widget tree the default limit holds, in nodes from the root, the root included: 27. The reuse pass, which walks
+ * subtrees before their weights are known, counts nodes against `maxTreeWeight / NODE_WEIGHT`.
  */
 internal const val MAX_TREE_DEPTH = MAX_PATH_WEIGHT / NODE_WEIGHT

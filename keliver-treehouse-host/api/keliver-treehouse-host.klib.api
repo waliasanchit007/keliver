@@ -397,6 +397,8 @@ abstract class <#A: dev.keliver.treehouse/AppService> dev.keliver.treehouse/Tree
             open fun <get-hostFeatures>(): kotlin.collections/Set<kotlin/String> // dev.keliver.treehouse/TreehouseApp.Spec.hostFeatures.<get-hostFeatures>|<get-hostFeatures>(){}[0]
         open val loadCodeFromNetworkOnly // dev.keliver.treehouse/TreehouseApp.Spec.loadCodeFromNetworkOnly|{}loadCodeFromNetworkOnly[0]
             open fun <get-loadCodeFromNetworkOnly>(): kotlin/Boolean // dev.keliver.treehouse/TreehouseApp.Spec.loadCodeFromNetworkOnly.<get-loadCodeFromNetworkOnly>|<get-loadCodeFromNetworkOnly>(){}[0]
+        open val maxTreeWeight // dev.keliver.treehouse/TreehouseApp.Spec.maxTreeWeight|{}maxTreeWeight[0]
+            open fun <get-maxTreeWeight>(): kotlin/Int // dev.keliver.treehouse/TreehouseApp.Spec.maxTreeWeight.<get-maxTreeWeight>|<get-maxTreeWeight>(){}[0]
         open val serializersModule // dev.keliver.treehouse/TreehouseApp.Spec.serializersModule|{}serializersModule[0]
             open fun <get-serializersModule>(): kotlinx.serialization.modules/SerializersModule // dev.keliver.treehouse/TreehouseApp.Spec.serializersModule.<get-serializersModule>|<get-serializersModule>(){}[0]
 
@@ -416,7 +418,7 @@ final class <#A: kotlin/Any> dev.keliver.treehouse/ChangeListRenderer { // dev.k
 }
 
 final class dev.keliver.treehouse/ChangeFolder { // dev.keliver.treehouse/ChangeFolder|null[0]
-    constructor <init>(dev.keliver.treehouse/FrameFoldRules, dev.keliver.treehouse/HiddenEntryPolicy, dev.keliver.treehouse/TextLineShapes, dev.keliver.treehouse/LaidOutRows = ...) // dev.keliver.treehouse/ChangeFolder.<init>|<init>(dev.keliver.treehouse.FrameFoldRules;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.TextLineShapes;dev.keliver.treehouse.LaidOutRows){}[0]
+    constructor <init>(dev.keliver.treehouse/FrameFoldRules, dev.keliver.treehouse/HiddenEntryPolicy, dev.keliver.treehouse/TextLineShapes, dev.keliver.treehouse/LaidOutRows = ..., kotlin/Int = ...) // dev.keliver.treehouse/ChangeFolder.<init>|<init>(dev.keliver.treehouse.FrameFoldRules;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.TextLineShapes;dev.keliver.treehouse.LaidOutRows;kotlin.Int){}[0]
 
     final val isInconsistent // dev.keliver.treehouse/ChangeFolder.isInconsistent|{}isInconsistent[0]
         final fun <get-isInconsistent>(): kotlin/Boolean // dev.keliver.treehouse/ChangeFolder.isInconsistent.<get-isInconsistent>|<get-isInconsistent>(){}[0]
@@ -504,7 +506,7 @@ final class dev.keliver.treehouse/FrameKey { // dev.keliver.treehouse/FrameKey|n
 }
 
 final class dev.keliver.treehouse/FrameRecorder : dev.keliver.treehouse/FrameObserver { // dev.keliver.treehouse/FrameRecorder|null[0]
-    constructor <init>(dev.keliver.treehouse/RecordingRules, dev.keliver.treehouse/FrameStore, kotlin/String, kotlin/Function0<dev.keliver.treehouse/FrameKey>, dev.keliver.treehouse/HostedWidgets, dev.keliver.treehouse/HiddenEntryPolicy, dev.keliver.treehouse/RetainedNavigation, kotlin/Function0<kotlin/Boolean>, dev.keliver.treehouse/FrameWriteExecutor, kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., dev.keliver.treehouse/FrameRecorderListener = ..., kotlin/Function0<kotlin/Boolean> = ...) // dev.keliver.treehouse/FrameRecorder.<init>|<init>(dev.keliver.treehouse.RecordingRules;dev.keliver.treehouse.FrameStore;kotlin.String;kotlin.Function0<dev.keliver.treehouse.FrameKey>;dev.keliver.treehouse.HostedWidgets;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.RetainedNavigation;kotlin.Function0<kotlin.Boolean>;dev.keliver.treehouse.FrameWriteExecutor;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;dev.keliver.treehouse.FrameRecorderListener;kotlin.Function0<kotlin.Boolean>){}[0]
+    constructor <init>(dev.keliver.treehouse/RecordingRules, dev.keliver.treehouse/FrameStore, kotlin/String, kotlin/Function0<dev.keliver.treehouse/FrameKey>, dev.keliver.treehouse/HostedWidgets, dev.keliver.treehouse/HiddenEntryPolicy, dev.keliver.treehouse/RetainedNavigation, kotlin/Function0<kotlin/Boolean>, dev.keliver.treehouse/FrameWriteExecutor, kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., dev.keliver.treehouse/FrameRecorderListener = ..., kotlin/Function0<kotlin/Boolean> = ..., kotlin/Int = ...) // dev.keliver.treehouse/FrameRecorder.<init>|<init>(dev.keliver.treehouse.RecordingRules;dev.keliver.treehouse.FrameStore;kotlin.String;kotlin.Function0<dev.keliver.treehouse.FrameKey>;dev.keliver.treehouse.HostedWidgets;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.RetainedNavigation;kotlin.Function0<kotlin.Boolean>;dev.keliver.treehouse.FrameWriteExecutor;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;dev.keliver.treehouse.FrameRecorderListener;kotlin.Function0<kotlin.Boolean>;kotlin.Int){}[0]
 
     final val finished // dev.keliver.treehouse/FrameRecorder.finished|{}finished[0]
         final fun <get-finished>(): kotlin/Boolean // dev.keliver.treehouse/FrameRecorder.finished.<get-finished>|<get-finished>(){}[0]

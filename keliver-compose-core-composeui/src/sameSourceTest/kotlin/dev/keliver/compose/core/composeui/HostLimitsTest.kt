@@ -39,7 +39,7 @@ class HostLimitsTest {
     for ((depth, perNode) in listOf(5_000 to 0, 0 to 100_000, 500 to 64)) {
       val refused = DeepModifiers.draw(depth, perNode)
       assertTrue(
-        refused is IllegalArgumentException && "heavier than" in refused.message.orEmpty(),
+        refused is IllegalArgumentException && "past this host's limit of" in refused.message.orEmpty(),
         "$depth boxes with $perNode paddings each: refused with $refused",
       )
     }

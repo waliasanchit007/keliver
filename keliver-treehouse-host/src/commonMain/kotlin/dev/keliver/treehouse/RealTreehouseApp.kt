@@ -49,6 +49,9 @@ internal class RealTreehouseApp<A : AppService> private constructor(
 ) : TreehouseApp<A>() {
   private val guestLimits = GuestLimits(turnMillis = spec.guestTurnLimitMillis, memoryBytes = spec.guestMemoryLimitBytes)
 
+  /** Read once: [Spec.maxTreeWeight]. */
+  private val maxTreeWeight: Int = spec.maxTreeWeight
+
   private val turns = GuestTurns()
 
   private val ziplineThread: CoroutineDispatcher = platformDispatchers.zipline
@@ -124,6 +127,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       dispatchers = dispatchers,
       source = source,
       leakDetector = leakDetector,
+      maxTreeWeight = maxTreeWeight,
     )
   }
 

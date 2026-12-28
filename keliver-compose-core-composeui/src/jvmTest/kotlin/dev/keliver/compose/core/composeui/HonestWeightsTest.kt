@@ -28,6 +28,7 @@ import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.Id
 import dev.keliver.protocol.ModifierChange
+import dev.keliver.protocol.host.TreeWeights
 import inventory.screens.InventoryScreen
 import inventory.screens.InventoryScreenBindings
 import inventory.screens.ItemScreen
@@ -39,10 +40,10 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
- * The heaviest path the honest screens of this repository send, in the weight the protocol host limits (`MAX_PATH_WEIGHT` in
- * HostProtocolAdapter: each node weighs `NODE_WEIGHT` and one more per modifier element): the generated corpus, Google's samples
- * and the reference app's screens, as their guests send them. The limit must stay far above all of them; this test fails when a
- * screen comes within a quarter of it.
+ * The heaviest path the honest screens of this repository send, in the weight the protocol host limits ([TreeWeights]: each node
+ * weighs `WIDGET_WEIGHT` and `ELEMENT_WEIGHT` more per modifier element): the generated corpus, Google's samples and the reference
+ * app's screens, as their guests send them. The limit must stay far above all of them; this test fails when a screen comes within
+ * a third of the small stack's limit.
  */
 @OptIn(ExperimentalTestApi::class)
 class HonestWeightsTest {
@@ -60,7 +61,10 @@ class HonestWeightsTest {
         "${heaviest.weight}); deepest ${deepest.id} (${deepest.nodes} nodes); most elements on a path ${mostElements.id} (${mostElements.elements})",
     )
     weights.sortedByDescending { it.weight }.take(5).forEach { println("honest weights:   ${it.id}: ${it.nodes} nodes, ${it.elements} elements, ${it.weight}") }
-    assertTrue(heaviest.weight * 4 <= MAX_PATH_WEIGHT_MIRROR, "the heaviest honest path (${heaviest.id}, ${heaviest.weight}) is within a quarter of the limit")
+    assertTrue(
+      heaviest.weight * 3 <= TreeWeights.SMALL_STACK_LIMIT,
+      "the heaviest honest path (${heaviest.id}, ${heaviest.weight}) is within a third of the small stack's limit",
+    )
   }
 
   /** The heaviest path in the tree [content]'s guest sends: (nodes, their elements, weight) of the heaviest node chain. */
@@ -93,7 +97,7 @@ class HonestWeightsTest {
             count += elements[at] ?: 0
             at = parent[at]
           }
-          val weight = nodes * NODE_WEIGHT_MIRROR + count
+          val weight = nodes * TreeWeights.WIDGET_WEIGHT + count * TreeWeights.ELEMENT_WEIGHT
           if (weight > best.weight) best = Weight(id, nodes, count, weight)
         }
         result = best
@@ -141,7 +145,3 @@ class HonestWeightsTest {
     }
   }
 }
-
-/** HostProtocolAdapter's `NODE_WEIGHT` and `MAX_PATH_WEIGHT` (internal to keliver-protocol-host): change them together. */
-internal const val NODE_WEIGHT_MIRROR = 7
-internal const val MAX_PATH_WEIGHT_MIRROR = 378

@@ -108,7 +108,7 @@ class ChangeFolderTreeShapeTest {
 
   @Test fun modifiersAddUpAlongAPathAsTheAdaptersRuleCountsThem() {
     // The adapter's limit, to the element: the root and one widget, whose modifiers take the rest; then one more is too many.
-    folder.apply(listOf(create(1, TestSchema.BOX), addRoot(1), modifiers(1, MAX_FOLD_PATH_WEIGHT - 2 * FOLD_NODE_WEIGHT)))
+    folder.apply(listOf(create(1, TestSchema.BOX), addRoot(1), modifiers(1, (MAX_FOLD_PATH_WEIGHT - 2 * FOLD_NODE_WEIGHT) / FOLD_ELEMENT_WEIGHT)))
     assertThat(folder.isInconsistent).isFalse()
     folder.apply(listOf(create(2, TestSchema.BOX)))
     assertThat(folder.isInconsistent).isFalse()
@@ -123,7 +123,7 @@ class ChangeFolderTreeShapeTest {
       changes += create(id, TestSchema.BOX)
       changes += add(id - 1, 1, id, 0)
     }
-    changes += modifiers(nodes, MAX_FOLD_PATH_WEIGHT - (nodes + 1) * FOLD_NODE_WEIGHT)
+    changes += modifiers(nodes, (MAX_FOLD_PATH_WEIGHT - (nodes + 1) * FOLD_NODE_WEIGHT) / FOLD_ELEMENT_WEIGHT)
     folder.apply(changes)
     assertThat(folder.isInconsistent).isFalse()
     folder.apply(listOf(modifiers(2, 1)))

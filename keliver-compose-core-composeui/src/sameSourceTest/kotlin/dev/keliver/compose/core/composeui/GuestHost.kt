@@ -177,6 +177,8 @@ internal fun guestOnHost(
   productionRoot: Boolean = false,
   /** A container that is on screen already, with another guest's widgets: this guest takes their place in its first batch, as an update in place does. */
   into: dev.keliver.widget.compose.ComposeWidgetChildren? = null,
+  /** The adapter's tree weight limit (StackLevelsIosTest lifts it to measure what a stack holds). */
+  maxTreeWeight: Int = dev.keliver.protocol.host.TreeWeights.SMALL_STACK_LIMIT,
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
@@ -208,6 +210,7 @@ internal fun guestOnHost(
     widgetSystem = coreWidgetSystem(fault),
     eventSink = { event -> tap?.send(event) ?: guestAdapter.sendEvent(event.toProtocol()) },
     leakDetector = LeakDetector.none(),
+    maxTreeWeight = maxTreeWeight,
   )
   tap?.deliver = guestAdapter::sendEvent
   // A guest that throws while it composes (PerFrameTest's debug build) is cancelled here, as its caller never gets it to close:

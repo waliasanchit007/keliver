@@ -1436,11 +1436,15 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   ratios, divider thickness, grid cells, line counts, durations and selections, to core's limits (sizes up to 50,000 dp, the
   axis beside a very large one limited to what a layout holds).
 - The host refuses a change that would make a cycle in the widget tree (a node under itself, its descendant, the root, or
-  two parents) or a path from the root heavier than 378 (7 per widget, 1 per modifier element of each widget on it: 54 widgets
-  without modifiers, fewer with modifiers), counted when widgets are added and when a widget's modifiers change, also through a
-  reused widget's subtree, in time linear in the change; one modifier change with very many elements is refused before any
-  reaches the widget. The weights are measured on the iOS simulator's main thread (release build) so that a guest at the
-  limit uses a third of a 1 MB UI thread's stack; the limits are in `docs/DEVICE_HOST.md`. The refusal ends the guest's
+  two parents) or a path from the root too heavy (14 per widget, the root too, and 3 per modifier element of each widget on it),
+  counted when widgets are added and when a widget's modifiers change, also through a reused widget's subtree, in time linear in
+  the change (a stored height that is only an upper bound is made exact before it refuses; removes lower heights once per parent
+  at the end of a batch); one modifier change with very many elements is refused before any reaches the widget. The limit
+  follows the UI thread's stack: 1,134 (81 widgets without modifiers) with 4 MB or more, as the main thread of iOS and Android,
+  378 (27) when smaller or unknown; an app sets its own with `TreehouseApp.Spec.maxTreeWeight` (new; the protocol host's
+  `maxTreeWeight`, new `TreeWeights`), and the refusal names the weight, the limit and the setting. The weights are measured per
+  kind on the iOS simulator's main thread (release build), every widget charged as the heaviest kind (Scaffold), so that a guest
+  at the limit uses at most a quarter of a 4 MB stack, or a third of 1 MB; the table is in `docs/DEVICE_HOST.md`. The refusal ends the guest's
   session. The root refuses a property, a modifier or a children tag it does not have with an `IllegalArgumentException`, as
   the other nodes do (it threw `AssertionError`). A refusal of any kind while a preloaded tree is bound goes to the session's
   exception handler, not to the caller of `bind()`, a stack overflow included; only a cancellation and the JVM's other
@@ -1452,6 +1456,15 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   100 levels.
 - A widget added twice in one batch (moved within it) makes the reused subtrees it is part of ineligible for the pool, so the
   batch runs as sent.
+- Numbers from the wire are read in one place (`WireNumbers`): a value that is not finite (NaN, Infinity, 1e999) is refused, or
+  falls back by the decoder's existing rule and is reported once, wherever a decoder passes a number to layout or drawing:
+  animation ends and keyframes, per-frame inputs and results (a NaN result uses the form's fallback), slider and other ranges,
+  alignments and arrangements, gradient coordinates (also kept within ±1e9 px), strokes, shadows, insets and remote command
+  arguments. An animated size is kept within what a layout can hold (each frame, so an easing that overshoots too).
+- Sticky headers (10,000) and pinned positions are capped before any run is expanded; a text holds at most 10,000 annotations,
+  and its paragraph styles are checked against a set; a recording holds at most 10,000 draw commands and 100,000 arrays or
+  objects.
+- A session holds at most 100,000 widgets, and a widget at most 10,000 children under one tag, refused like the other shapes.
 - A keyboard action replays at most 8 default actions per frame, however large the count the guest sends.
 - An unknown widget tag is logged once per tag, not on every change.
 - A text field's id assignment no longer takes time quadratic in the text's length.

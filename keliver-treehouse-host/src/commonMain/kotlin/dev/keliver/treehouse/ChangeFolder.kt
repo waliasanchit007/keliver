@@ -30,6 +30,7 @@ import dev.keliver.protocol.PropertyChange
 import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.SnapshotChangeList
 import dev.keliver.protocol.WidgetTag
+import dev.keliver.protocol.host.TreeWeights
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.PlaceholderText
 import kotlinx.serialization.SerializationException
@@ -87,10 +88,15 @@ public class ChangeFolder(
   private val entryPolicy: HiddenEntryPolicy,
   private val textShapes: TextLineShapes,
   private val laidOutRows: LaidOutRows = LaidOutRows.All,
+  /** The host adapter's `maxTreeWeight`: the fold is never more lenient than the host that draws the batches. */
+  private val maxTreeWeight: Int = TreeWeights.SMALL_STACK_LIMIT,
 ) {
   private val nodes = mutableMapOf<Int, Node>()
   private val root = Node(Id.Root, WidgetTag(-1), attached = true)
   private var inconsistent = false
+
+  /** The parents a Remove of this batch took children from: their heights are lowered once, at the batch's end. */
+  private val lowered = LinkedHashSet<Node>()
 
   init {
     nodes[Id.Root.value] = root
@@ -102,15 +108,19 @@ public class ChangeFolder(
     for (change in changes) {
       if (!applyOne(change)) {
         inconsistent = true
+        lowered.clear()
         return
       }
     }
+    // A parent forgotten later in the batch is no node any more; its height does not matter.
+    for (parent in lowered) if (parent === root || nodes[parent.id.value] === parent) lowerHeights(parent)
+    lowered.clear()
   }
 
   private fun applyOne(change: Change): Boolean {
     when (change) {
       is Create -> {
-        if (nodes.containsKey(change.id.value)) return false
+        if (nodes.containsKey(change.id.value) || nodes.size > TreeWeights.MAX_NODES) return false
         nodes[change.id.value] = Node(change.id, change.tag, attached = false)
       }
 
@@ -127,16 +137,17 @@ public class ChangeFolder(
         // it; every other element is counted, so the fold is never more lenient than the adapter.
         var elements = 0
         for (element in change.elements) if (!FrameCacheTags.isReserved(element.tag.value)) elements++
-        if (elements > MAX_FOLD_PATH_WEIGHT) return false
-        val weight = FOLD_NODE_WEIGHT + elements
-        val heaviestBelow = node.height - node.weight
+        if (elements.toLong() * FOLD_ELEMENT_WEIGHT > maxTreeWeight) return false
+        val weight = FOLD_NODE_WEIGHT + elements * FOLD_ELEMENT_WEIGHT
         var above = 0
         var at = node.parent
         while (at != null) {
           above += at.weight
           at = at.parent
         }
-        if (above + weight + heaviestBelow > MAX_FOLD_PATH_WEIGHT) return false
+        var heaviestBelow = node.height - node.weight
+        if (above + weight + heaviestBelow > maxTreeWeight) heaviestBelow = exactHeight(node) - node.weight
+        if (above + weight + heaviestBelow > maxTreeWeight) return false
         val wasHeight = node.height
         node.weight = weight
         node.height = weight + heaviestBelow
@@ -157,9 +168,9 @@ public class ChangeFolder(
           above += at.weight
           at = at.parent
         }
-        if (above + child.height > MAX_FOLD_PATH_WEIGHT) return false
+        if (above + child.height > maxTreeWeight && above + exactHeight(child) > maxTreeWeight) return false
         val list = parent.children.getOrPut(change.tag.value) { mutableListOf() }
-        if (change.index !in 0..list.size) return false
+        if (change.index !in 0..list.size || list.size >= TreeWeights.MAX_CHILDREN) return false
         list.add(change.index, child)
         child.attached = true
         child.parent = parent
@@ -183,7 +194,9 @@ public class ChangeFolder(
 
         @Suppress("DEPRECATION") // Old guests send counts above one.
         val count = change.count
-        if (count < 1 || change.index < 0 || change.index + count > list.size) return false
+        if (count < 0 || change.index < 0 || change.index + count > list.size) return false
+        // A count of zero removes nothing, as on the host.
+        if (count == 0) return true
         val removed = list.subList(change.index, change.index + count).toList()
         list.subList(change.index, change.index + count).clear()
         for (node in removed) {
@@ -191,7 +204,8 @@ public class ChangeFolder(
           node.parent = null
           if (!change.detach) forget(node)
         }
-        lowerHeights(parent)
+        // Lowered once per parent at the end of the batch: one scan of its children per removal would make many removes quadratic.
+        lowered += parent
       }
     }
     return true
@@ -248,6 +262,28 @@ public class ChangeFolder(
       at.height = tallest + at.weight
       at = at.parent
     }
+  }
+
+  /**
+   * The exact height of [top], stored on it and on every node under it: a height is an upper bound (a Remove lowers them at the
+   * end of its batch, a lighter modifier not at all), so a check that would refuse asks this first, as the host adapter does.
+   */
+  private fun exactHeight(top: Node): Int {
+    // Parents before their children; read backwards, children before their parents. An explicit list, not recursion.
+    val order = ArrayList<Node>()
+    order += top
+    var i = 0
+    while (i < order.size) {
+      for (list in order[i].children.values) order.addAll(list)
+      i++
+    }
+    for (j in order.indices.reversed()) {
+      val node = order[j]
+      var tallest = 0
+      for (list in node.children.values) for (child in list) if (child.height > tallest) tallest = child.height
+      node.height = node.weight + tallest
+    }
+    return top.height
   }
 
   /** True once a batch could not be followed: [fold] blocks from then on. */
@@ -490,12 +526,13 @@ public class ChangeFolder(
 }
 
 /**
- * The heaviest path the fold follows, the root included, and what one node weighs on it: the host adapter's `MAX_PATH_WEIGHT` and
- * `NODE_WEIGHT` (keliver-protocol-host, internal there). Heavier, the adapter refuses the batch and ends the guest's session; the
- * fold marks itself inconsistent.
+ * The fold's default limit of the heaviest path, the root included, and what one node and one modifier element weigh on it: the
+ * host adapter's ([TreeWeights]). Heavier, the adapter refuses the batch and ends the guest's session; the fold marks itself
+ * inconsistent.
  */
-internal const val MAX_FOLD_PATH_WEIGHT = 378
-internal const val FOLD_NODE_WEIGHT = 7
+internal const val MAX_FOLD_PATH_WEIGHT = TreeWeights.SMALL_STACK_LIMIT
+internal const val FOLD_NODE_WEIGHT = TreeWeights.WIDGET_WEIGHT
+internal const val FOLD_ELEMENT_WEIGHT = TreeWeights.ELEMENT_WEIGHT
 
 /** The host adapter's widget-reuse modifier; a recycling hint, not part of the drawn tree. */
 private const val REUSE_MODIFIER_TAG = -4_543_827

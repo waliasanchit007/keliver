@@ -21,6 +21,7 @@ import dev.keliver.protocol.Change
 import dev.keliver.protocol.Id
 import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.SnapshotChangeList
+import dev.keliver.protocol.host.TreeWeights
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.widget.FrameOrigin
@@ -294,9 +295,11 @@ public class FrameRecorder(
    * before the frame goes to disk. False: the content is another user's now, and nothing is recorded (`sessionChanged`).
    */
   private val sessionCurrent: () -> Boolean = { true },
+  /** The content's `HostProtocolAdapter` limit (`TreehouseApp.Spec.maxTreeWeight`): the fold follows the same paths. */
+  maxTreeWeight: Int = TreeWeights.SMALL_STACK_LIMIT,
 ) : FrameObserver {
   private val measured = MeasuredText()
-  private var folder: ChangeFolder? = ChangeFolder(rules.foldRules(), entryPolicy, measured, measured)
+  private var folder: ChangeFolder? = ChangeFolder(rules.foldRules(), entryPolicy, measured, measured, maxTreeWeight)
   private var receivedAny = false
   private var pending = false
   private var awaitingLayout = false

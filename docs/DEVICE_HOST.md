@@ -1054,26 +1054,61 @@ does not answer keeps its thread, but does not prove healthy.
 
 **A tree or a value too deep for the UI thread** (the 0.5 line's hosts). Compose
 recurses once per widget and once per layout modifier when it measures, places
-and draws, on the UI thread, whose stack is the smallest the app has (we count
-1 MB, iOS's documented main thread). The host refuses, before any of it
-reaches a widget, a change that would make a path from the root too heavy, and
-the refusal ends the guest's session as the time and memory limits do
+and draws, on the UI thread. The host refuses, before any of it reaches a
+widget, a change that would make a path from the root too heavy, and the
+refusal ends the guest's session as the time and memory limits do
 (`screen-failed`); what the guest sent before draws.
 
 | What | Limit |
 |---|---|
-| A path's weight: 7 per widget, 1 per modifier element of each widget on it | 378 (54 widgets without modifiers) |
+| A path's weight: 14 per widget (the root too), 3 per modifier element of each widget on it | UI thread with 4 MB of stack or more (the main thread of iOS and Android: 8 MB): 1,134, 81 widgets without modifiers. Smaller or unknown (the JVM): 378, 27 widgets |
+| Widgets one session holds | 100,000 |
+| Children of one widget under one tag | 10,000 |
 | JSON nested in a value the host decodes further (remote objects and their commands, animation specs, recorded drawing, shapes, brushes, paths, styled text, icons, insets) | 100 levels (icons: 32) |
 | JSON nested anywhere in what the guest sends (the wire's reader) | 400 levels |
+| Sticky headers of a lazy list | 10,000 (checked before any run is expanded) |
+| Pinned positions | 1,000,000 |
+| Annotations of one text | 10,000 |
+| Draw commands of one recording | 10,000 |
+| Arrays and objects of one recording | 100,000 |
+| A gradient's coordinate or radius | ±1e9 px |
+| An animated size | what a layout holds (a width up to 262,142 px), each frame |
+| A number from the wire | finite, else the decoder's fallback (reported once) or a refusal of the value |
 
-The weights are measured: a release build on the iOS simulator's main thread
-held at least 9,082 of these units in its 8 MB in every shape tried (one widget
-with many paddings, paths with 0, 16 and 64 per widget), so a guest at the
-limit uses a third of a 1 MB stack. The heaviest path of the repository's sample
-and reference screens weighs 51 (7 widgets), a seventh of the limit. A debug build's
-frames are about three times larger: there a guest at the limit could need a
-little more than a 1 MB stack (an 8 MB main thread, as the simulator's, holds it
-about seven times).
+The host reads the stack of the UI thread (`pthread_get_stacksize_np` on iOS's
+main thread; Android's main thread is taken as 8 MB, its documented size). An
+app sets its own limit with `TreehouseApp.Spec.maxTreeWeight` (the protocol
+host's `maxTreeWeight`; a cached-frame wiring's `maxTreeWeight`); the frame
+recorder uses the same value. Every refusal names the path's weight, the limit
+and that setting, for example "its heaviest path would weigh 1148, past this
+host's limit of 1134". An app near the limit sees exactly that: the screen
+whose change crossed it ends (`screen-failed`, with that message in the log and
+`onUnavailable`), and the screens before it are unchanged; the limit does not
+cut a tree short or draw part of it.
+
+The weights are measured in a release build on the iOS simulator's main thread
+(8,372,224 bytes), nesting one kind per process until it ended; one unit is
+what one padding element took (922 bytes):
+
+| Kind, per level | Bytes |
+|---|---|
+| Box, AnimatedContent, Box with clickable or graphicsLayer | 5,615 |
+| BoxWithConstraints | 4,404 |
+| Surface | 8,685 |
+| AnimatedVisibility | 9,557 |
+| Card | 10,027 |
+| Box with verticalScroll (3 elements) | 12,151 |
+| Scaffold | 12,743 |
+
+The host sees tag numbers, not kinds, so every widget weighs as the heaviest
+kind (Scaffold: 14 units, 12,908 bytes) and every element as the heaviest per
+element (3). A guest at the small limit uses at most 348,516 bytes, a third of a
+1 MB stack; at the large limit 1,045,548, a quarter of 4 MB. A debug build's
+frames are about three times larger (about 3.2 MB at the large limit, under half
+of 8 MB). Nested lazy lists and pagers end differently: 33 levels did not
+overflow, but the frame took longer than a minute. The heaviest path of the
+repository's sample and reference screens weighs 104 (7 widgets), under a third
+of the small limit. Pointer input is not measured: the guest API has none.
 The 0.4 line's hosts have no such limit.
 
 **How it keeps the floor.** The floor is unchanged: it still rises as soon as a

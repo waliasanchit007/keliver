@@ -23,6 +23,7 @@ import dev.keliver.protocol.Change
 import dev.keliver.protocol.EventSink
 import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.host.HostProtocolAdapter
+import dev.keliver.protocol.host.TreeWeights
 import dev.keliver.protocol.host.UiChange
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
@@ -103,6 +104,8 @@ internal class TreehouseAppContent<A : AppService>(
   private val dispatchers: TreehouseDispatchers,
   private val source: TreehouseContentSource<A>,
   private val leakDetector: LeakDetector,
+  /** `TreehouseApp.Spec.maxTreeWeight`. */
+  private val maxTreeWeight: Int = TreeWeights.SMALL_STACK_LIMIT,
 ) : Content,
   CodeHost.Listener<A>,
   CodeSession.Listener<A> {
@@ -325,6 +328,7 @@ internal class TreehouseAppContent<A : AppService>(
       firstUiConfiguration = firstUiConfiguration,
       leakDetector = leakDetector,
       guestStateKeeper = guestStateKeeper,
+      maxTreeWeight = maxTreeWeight,
     ).apply {
       start()
     }
@@ -355,6 +359,7 @@ private class ViewContentCodeBinding<A : AppService>(
   private val leakDetector: LeakDetector,
   /** Only accessed on [TreehouseDispatchers.ui]. Null after [cancel]. */
   private var guestStateKeeper: GuestStateKeeper?,
+  private val maxTreeWeight: Int,
 ) : ChangesSinkService,
   TreehouseView.SaveCallback,
   ZiplineTreehouseUi.Host {
@@ -543,6 +548,7 @@ private class ViewContentCodeBinding<A : AppService>(
       // popup windows reach the guest only through it (A4b).
       eventSink = tap?.eventSink(eventBridge) ?: eventBridge,
       leakDetector = leakDetector,
+      maxTreeWeight = maxTreeWeight,
     )
     tap?.adapterCreated { id -> adapter.widgetsUnder(id).associate { it.id.value to it.widget } }
     return adapter
