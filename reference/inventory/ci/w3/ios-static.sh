@@ -172,7 +172,7 @@ w3_signed_sequence 2 && ok "W4.1: v2's manifest is signed for sequence 2 (metada
   || bad "W4.1: v2's manifest does not carry signed sequence 2"
 launch S4-static
 C="$EV/S4-static.console.txt"
-grep -q "loading https://localhost:8443/bundles/v2/manifest.zipline.json (index sequence 2" "$C" && grep -q "codeLoadSuccess" "$C" \
+loaded_new "$C" "https://localhost:8443/bundles/v2/manifest.zipline.json" 2 \
   && ok "S4: the host loaded v2" || bad "S4: v2 did not load"
 reads S4-static Warehouse && ok "S4: the screen reads 'Warehouse'" || bad "S4: 'Warehouse' is not on the screen"
 
@@ -211,7 +211,7 @@ cp "$W3/index.good" "$W3/site/bundles/index.json"
 # newest entry (a replayed or rolled-back index). v1's manifest is validly
 # signed, but for sequence 1: the host refuses it on the network and does not
 # run it; it falls back to the cached v2 (W5).
-grep -q "rollback floor raised: 1 -> 2" "$EV/S4-static.console.txt" \
+floor_raised "$EV/S4-static.console.txt" 1 2 \
   && ok "S8: running v2 raised the host's rollback floor from 1 to 2" || bad "S8: no floor raise logged at v2"
 python3 -c 'import json,sys; p=sys.argv[1]; i=json.load(open(p)); v1=[e for e in i["entries"] if e["version"]==1][0]; i["entries"].append(dict(v1, sequence=max(e["sequence"] for e in i["entries"])+1)); json.dump(i, open(p,"w"))' \
   "$W3/site/bundles/index.json"
@@ -242,10 +242,10 @@ w3_signed_sequence 3 && ok "W4.3: v3's manifest is signed for sequence 3" || bad
 w3_same_modules 1 3 && ok "S10: v3's modules are v1's, byte for byte" || bad "S10: v3's modules differ from v1's"
 launch S10-republish
 C="$EV/S10-republish.console.txt"
-grep -q "loading https://localhost:8443/bundles/v3/manifest.zipline.json (index sequence 3" "$C" && grep -q "codeLoadSuccess" "$C" \
+loaded_new "$C" "https://localhost:8443/bundles/v3/manifest.zipline.json" 3 \
   && ok "S10: the host that had run v2 (floor 2) loaded the republished v1 as v3" \
   || bad "S10: v3 did not load: $(grep -E 'codeLoad|loading|refused' "$C" | head -3 | tr '\n' ' ')"
-grep -q "rollback floor raised: 2 -> 3" "$C" && ok "S10: running v3 raised the floor from 2 to 3" || bad "S10: no floor raise logged at v3"
+floor_raised "$C" 2 3 && ok "S10: running v3 raised the floor from 2 to 3" || bad "S10: no floor raise logged at v3"
 reads S10-republish Depot && ok "S10: v1's code is back: the screen reads 'Depot'" || bad "S10: 'Depot' is not on the screen"
 
 # S11 (W4.4): channels. An edit published to beta only ("Backroom", v4 at
@@ -272,9 +272,9 @@ cp "$W3/site/bundles/index.json" "$EV/w3-index-promoted.json" 2>/dev/null
 [ "$(ls "$W3/site/bundles" | grep -c '^v')" = 4 ] && ok "S12: the promotion wrote no new v<N>/" || bad "S12: the bundle directories changed"
 launch S12-promoted
 C="$EV/S12-promoted.console.txt"
-grep -q "loading https://localhost:8443/bundles/v4/manifest.zipline.json (index sequence 4, channel stable" "$C" && grep -q "codeLoadSuccess" "$C" \
+loaded_new "$C" "https://localhost:8443/bundles/v4/manifest.zipline.json" 4 ", channel stable" \
   && ok "S12: the stable host loaded the promoted v4" || bad "S12: v4 did not load: $(grep -E 'loading|codeLoad|refused' "$C" | head -3 | tr '\n' ' ')"
-grep -q "rollback floor raised: 3 -> 4" "$C" && ok "S12: running v4 raised the floor from 3 to 4" || bad "S12: no floor raise logged at v4"
+floor_raised "$C" 3 4 && ok "S12: running v4 raised the floor from 3 to 4" || bad "S12: no floor raise logged at v4"
 reads S12-promoted Backroom && ok "S12: after the promotion the screen reads 'Backroom'" || bad "S12: 'Backroom' is not on the screen"
 # S13 (W4.5): a staged rollout at 0%. v5 ("Loft") is in the index on stable,
 # but no install's bucket is below 0, so this host stays on v4.
@@ -294,9 +294,9 @@ reads rollout0 Backroom && ok "S13: the screen still reads Backroom" || bad "S13
   || { bad "S14: set the rollout"; tail -10 "$EV/w3-rollout-100.log"; }
 launch rollout100
 C="$EV/rollout100.console.txt"
-grep -q "loading https://localhost:8443/bundles/v5/manifest.zipline.json (index sequence 5," "$C" && grep -q "codeLoadSuccess" "$C" \
+loaded_new "$C" "https://localhost:8443/bundles/v5/manifest.zipline.json" 5 "," \
   && ok "S14: at rollout 100 the host loaded v5" || bad "S14: at rollout 100 the host loaded v5: $(grep -E 'loading|codeLoad|refused|index' "$C" | head -3 | tr '\n' ' ')"
-grep -q "rollback floor raised: 4 -> 5" "$C" && ok "S14: running v5 raised the floor from 4 to 5" || bad "S14: no floor raise logged at v5"
+floor_raised "$C" 4 5 && ok "S14: running v5 raised the floor from 4 to 5" || bad "S14: no floor raise logged at v5"
 reads rollout100 Loft && ok "S14: the screen reads Loft" || bad "S14: the screen reads Loft: 'Loft' is not on the screen"
 
 # S14b (W4.5): halting the rollout (back to 0) stops new installs, but this host
@@ -348,7 +348,7 @@ w3_caps HostSqlDriver@1 && cp "$W3/site/bundles/index.json" "$EV/w3-index-s16-me
   && ok "S16b: v6's entry now requires HostSqlDriver@1 and nothing else gates it" || bad "S16b: could not edit the index"
 launch caps-met
 C="$EV/caps-met.console.txt"
-grep -q "loading https://localhost:8443/bundles/v6/manifest.zipline.json (index sequence 6," "$C" && grep -q "codeLoadSuccess" "$C" \
+loaded_new "$C" "https://localhost:8443/bundles/v6/manifest.zipline.json" 6 "," \
   && ok "S16b: v6 needs a capability this host provides: loaded" || bad "S16b: v6 needs a capability this host provides: $(grep -E 'loading|codeLoad|refused|index' "$C" | head -3 | tr '\n' ' ')"
 reads caps-met Attic && ok "S16b: the screen reads Attic" || bad "S16b: the screen reads Attic: 'Attic' is not on the screen"
 cp "$W3/index.s15" "$W3/site/bundles/index.json"

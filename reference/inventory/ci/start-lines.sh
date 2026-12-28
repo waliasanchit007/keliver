@@ -20,6 +20,13 @@ has(){
 
 # showed_early FILE: the server was slower than the 3 s a parallel start waits, so the stored release showed (EarlyStart.kt).
 showed_early(){ grep -qF "the stored release shows now" "$1"; }
+# start_again FILE: may the launch helpers start the app once more? Only after an early start in which nothing failed: a crash
+# must stay in the log its step reads (one that proved healthy before counts nothing), and another start would count another.
+start_again(){
+  showed_early "$1" && ! grep -qE "crash rollback: sequence [0-9]+ (failed on this install|SET ASIDE|set aside after)|KeliverHost: uncaughtException|Uncaught Kotlin exception|FATAL EXCEPTION|Fatal signal" "$1"
+}
+# slow_log FILE: where the launch helpers keep the log of an early start they repeated.
+slow_log(){ case "$1" in *.console.txt) echo "${1%.console.txt}.slow.console.txt" ;; *) echo "${1%.txt}.slow.txt" ;; esac; }
 
 # took_release FILE URL N [EXTRA]: the lookup named URL, at index sequence N (then EXTRA, e.g.
 # ", channel stable"), and that release is what this start runs.
@@ -38,6 +45,22 @@ took_release(){
   else
     return 1
   fi
+}
+
+# loaded_new FILE URL N [EXTRA]: as took_release, for a release this install had not run: it came from the network, in this
+# start or in the slow one just before it (slow_log), which stored it for this one.
+loaded_new(){
+  local net="codeLoadSuccess modules=[0-9]+ sequence=$3 source=network" slow
+  slow="$(slow_log "$1")"
+  took_release "$@" || return 1
+  grep -qE "$net" "$1" || { [ -f "$slow" ] && showed_early "$slow" && grep -qE "$net" "$slow"; }
+}
+
+# floor_raised FILE FROM TO: this start, or the slow one just before it, raised the rollback floor.
+floor_raised(){
+  local line="rollback floor raised: $2 -> $3([^0-9]|$)" slow
+  slow="$(slow_log "$1")"
+  grep -qE "$line" "$1" || { [ -f "$slow" ] && grep -qE "$line" "$slow"; }
 }
 
 # took_release_floor FILE URL N FLOOR: as took_release (no EXTRA), and the start ran with rollback
