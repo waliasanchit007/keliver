@@ -205,7 +205,8 @@ one Android app share the path, which Android's packaging would refuse) and `MET
   (evaluate, compile, an inbound call or disconnect) returns, and after `gc()`; never in the
   middle of freeing something. `JS_RunGC` does not start a collection inside another
   (BACKPORTS.md, "Finalization callbacks at a safe point"). A callback that the `interruptHandler`
-  stops ends that run; the others run at the next safe point.
+  stops ends that run; the others run at the next safe point. Callbacks waiting to run count
+  against the memory limit.
 - **The `interruptHandler` ends a call.** Once it says stop, the guest cannot catch that, also when
   a finalization callback runs or an iterator is closed on the way out, and the handler is asked
   again at the next opportunity, so guest code around it is stopped too. More native loops ask it

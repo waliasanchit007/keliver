@@ -217,8 +217,9 @@ nothing twice and leaks nothing.
 
 ### Map and Set (from `1.28.0-keliver.3`)
 
-Freeing a key or a value can run JavaScript at once: Zipline's `FinalizationRegistry` calls back
-when an object is freed, and that callback can use the same Map or Set. It can also free an
+Before the queue below, freeing a key or a value could run JavaScript at once: Zipline's
+`FinalizationRegistry` called back when an object was freed, and that callback could use the same
+Map or Set. It can also free an
 iterator that holds the next record. Upstream rewrote this code (`8922f5a`, with two follow-ups
 by 2026-12-27) and has no such registry; the fork keeps the release's code and orders its steps:
 
@@ -244,13 +245,14 @@ shrunk, a collection. Now:
 |---|---|
 | `JS_EnqueueDeferredJob`, `JS_RunDeferredJobs`, `JS_HasDeferredJobs` (new, `quickjs.c`, `quickjs.h`) | a job lives in a list the runtime owns, linked through memory its owner gave, so queuing allocates nothing. Jobs run oldest first, and only at a safe point: no JavaScript on the stack, no collection under way, the runtime not being freed, the queue not already running. A job that reports an interruption ends the run and the rest wait for the next safe point. Jobs left when the runtime is freed are given back after every finalizer has run, and run no JavaScript |
 | `JS_RunGC` | returns at once when a collection is already under way |
-| `finalization-registry.c` | the free routine queues the callback; `runFinalizationCallbacks()` runs the queue. A pending or uncatchable exception stays as it was, what a callback throws or returns is dropped, and an interrupted callback keeps the guest interrupted. As before, an interrupted callback is not run again: if the interruption came before the registry forgot it, its entry stays |
+| `finalization-registry.c` | the free routine queues the callback; `runFinalizationCallbacks()` runs the queue. The queue entry comes from the engine's allocator with the finalizer, so callbacks waiting to run count against the memory limit. A pending or uncatchable exception stays as it was, what a callback throws or returns is dropped, and an interrupted callback keeps the guest interrupted. As before, an interrupted callback is not run again: if the interruption came before the registry forgot it, its entry stays |
 | `quickjs-jni.cpp`, `QuickJs.kt`, `InboundCallChannel.kt` | run the queue when a host call returns: evaluate, compile, every inbound call and disconnect, the channels' setup, and `gc()`. On the JVM a pending Java exception is held while it runs and thrown again after |
 
 The callbacks run in the order the old code ran them. `QuickJsHardeningTest` runs the cases on
 every host: a callback that reads a value being replaced, one that collects garbage, one that
 allocates past the threshold, an interrupted one, and callbacks after an evaluate, an inbound call,
-a failed inbound call, a disconnect and `gc()`.
+a failed inbound call, a disconnect and `gc()`. `MemoryLimitTest` fills the queue past a small
+limit and expects out of memory.
 
 ### Compiling without the memory limit (from `1.28.0-keliver.3`)
 

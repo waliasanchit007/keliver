@@ -4325,10 +4325,10 @@ index ba1d5b9..9205e67 100644
    return jsContext;
  }
 diff --git a/zipline/native/common/finalization-registry.c b/zipline/native/common/finalization-registry.c
-index c8456b1..d682efa 100644
+index c8456b1..3f7faac 100644
 --- a/zipline/native/common/finalization-registry.c
 +++ b/zipline/native/common/finalization-registry.c
-@@ -12,6 +12,12 @@
+@@ -12,6 +12,13 @@
   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   * See the License for the specific language governing permissions and
   * limitations under the License.
@@ -4337,11 +4337,12 @@ index c8456b1..d682efa 100644
 + * what a callback returns or throws is freed, a callback that has run is forgotten, an exception
 + * under way stays the one that is pending, and stays uncatchable if it was, and no callback runs once
 + * the engine is being freed; callbacks are queued when their object is freed and run at a safe point,
-+ * runFinalizationCallbacks(), never inside the engine's free routine).
++ * runFinalizationCallbacks(), never inside the engine's free routine, and the queue counts against the
++ * engine's memory limit).
   */
  #include "../quickjs/quickjs.h"
  #include "finalization-registry.h"
-@@ -32,47 +38,111 @@
+@@ -32,47 +39,113 @@
  // It might be simpler for the finalizer object to hold the function directly! Unfortunately that
  // function either gets collected before we can execute it (if it's a regular member of the
  // finalizer), or is considered a leak itself (if it's an opaque member).
@@ -4353,6 +4354,8 @@ index c8456b1..d682efa 100644
 +// only queues the callback (JS_EnqueueDeferredJob(), which allocates nothing), and the host runs the
 +// queue with runFinalizationCallbacks() when its outermost call into the engine has returned, and
 +// after a garbage collection it asked for. Callbacks run in the order their objects were freed.
++// The queue entry is allocated with the finalizer, by the engine's allocator, so callbacks waiting in
++// the queue count against the engine's memory limit.
  
  JSClassID finalizerClassId = 0;
  
@@ -4386,7 +4389,7 @@ index c8456b1..d682efa 100644
 +  int interrupted = 0;
 +  if (!run || JS_IsFreeingRuntime(jsRuntime)) {
 +    // The host is closing the engine: what the callback could use is going away.
-+    free(finalizerOpaque);
++    js_free_rt(jsRuntime, finalizerOpaque);
 +    return 0;
 +  }
  
@@ -4427,7 +4430,8 @@ index c8456b1..d682efa 100644
      JS_FreeAtom(jsContext, enqueueFinalizerName);
    }
  
-   free(finalizerOpaque);
+-  free(finalizerOpaque);
++  js_free_rt(jsRuntime, finalizerOpaque);
    JS_FreeValue(jsContext, global);
 +  return interrupted ? -1 : 0;
 +}
@@ -4445,7 +4449,7 @@ index c8456b1..d682efa 100644
 +  JS_SetOpaque(val, NULL);
 +  if (JS_IsFreeingRuntime(jsRuntime)) {
 +    // The host is closing the engine: what the callback could use is going away.
-+    free(finalizerOpaque);
++    js_free_rt(jsRuntime, finalizerOpaque);
 +    return;
 +  }
 +  JS_EnqueueDeferredJob(jsRuntime, &finalizerOpaque->job);
@@ -4464,20 +4468,23 @@ index c8456b1..d682efa 100644
  }
  
  /*
-@@ -102,6 +172,12 @@ static JSValue jsNewFinalizer(JSContext* jsContext, JSValueConst this_val, int a
+@@ -101,7 +174,14 @@ static JSValue jsNewFinalizer(JSContext* jsContext, JSValueConst this_val, int a
+     return result;
    }
  
-   FinalizerOpaque* finalizerOpaque = malloc(sizeof(FinalizerOpaque));
+-  FinalizerOpaque* finalizerOpaque = malloc(sizeof(FinalizerOpaque));
++  // The engine's allocator: a job waiting in the queue counts against the memory limit.
++  FinalizerOpaque* finalizerOpaque = js_malloc(jsContext, sizeof(FinalizerOpaque));
 +  if (!finalizerOpaque) {
-+    JS_FreeValue(jsContext, result);
-+    return JS_ThrowOutOfMemory(jsContext);
++    JS_FreeValue(jsContext, result); // js_malloc() threw out of memory.
++    return JS_EXCEPTION;
 +  }
 +  finalizerOpaque->job.next = NULL;
 +  finalizerOpaque->job.func = runFinalizer;
    finalizerOpaque->jsContext = jsContext;
    finalizerOpaque->id = id;
    JS_SetOpaque(result, finalizerOpaque);
-@@ -208,6 +284,7 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
+@@ -208,6 +288,7 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
      "\n"
      "function app_cash_zipline_enqueueFinalizer(id) {\n"
      "  const f = FinalizationRegistry.idToFunction[id];\n"
@@ -4485,7 +4492,7 @@ index c8456b1..d682efa 100644
      "  f();\n"
      "}\n";
    if (compileAndExecuteJs(jsContext, jsContextForCompiling, bootstrapJs) < 0) {
-@@ -228,8 +305,10 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
+@@ -228,8 +309,10 @@ int installFinalizationRegistry(JSContext *jsContext, JSContext *jsContextForCom
    const JSAtom newFinalizerName = JS_NewAtom(jsContext, "app_cash_zipline_newFinalizer");
    JSValue newFinalizerFunction = JS_NewCFunction(jsContext, jsNewFinalizer,
                                                   "app_cash_zipline_newFinalizer", 1);
@@ -4958,10 +4965,10 @@ index 0000000..acafb0e
 +}
 diff --git a/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt b/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt
 new file mode 100644
-index 0000000..4c2f3e8
+index 0000000..eb484ba
 --- /dev/null
 +++ b/zipline/src/hostTest/kotlin/app/cash/zipline/MemoryLimitTest.kt
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,178 @@
 +/*
 + * Copyright (C) 2026 Keliver contributors
 + *
@@ -4984,6 +4991,7 @@ index 0000000..4c2f3e8
 +import app.cash.zipline.internal.bridge.OUTBOUND_CHANNEL_NAME
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
 +import kotlin.test.assertTrue
 +
 +/**
@@ -5094,6 +5102,26 @@ index 0000000..4c2f3e8
 +  @Test fun filledWhileCodeCompiles() {
 +    for (i in 0 until STEPS) {
 +      assertTrue(fillAndClose(i * STEP_BYTES, "") { it.evaluate("$fill\nfill();") }, "step $i")
++    }
++  }
++
++  /**
++   * A finalizer's callback waits in a queue from the moment its object is freed until the host's call
++   * returns. What waits there counts against the limit, so a guest can't fill memory with it.
++   */
++  @Test fun finalizersWaitingToRunCountAgainstTheLimit() {
++    val quickJs = QuickJs.create()
++    try {
++      quickJs.memoryLimit = quickJs.memoryUsage.memoryAllocatedSize + 1_000_000
++      // Each finalizer is freed at once, and only its queued callback stays. Out of memory, the
++      // exception can come without a message, so only its type is checked.
++      assertFailsWith<QuickJsException> {
++        quickJs.evaluate("for (var i = 0; i < 1000000; i++) app_cash_zipline_newFinalizer(1);")
++      }
++      quickJs.memoryLimit = -1L
++      assertEquals(42, quickJs.evaluate("6 * 7"))
++    } finally {
++      quickJs.close()
 +    }
 +  }
 +
