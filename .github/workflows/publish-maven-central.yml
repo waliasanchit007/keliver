@@ -78,7 +78,8 @@ jobs:
   preflight:
     name: Preflight (gates the publish)
     needs: guard
-    runs-on: ${{ vars.CI_RUNNER || 'macos-latest' }}
+    # Hosted, never CI_RUNNER: no self-hosted machine takes part in a release.
+    runs-on: macos-latest
     # 300: the full preflight (build + publishToMavenLocal + tests + apiCheck +
     # portal multiplatform + wasm host + zero-checkout consumer proof) runs one
     # after another on one Mac. It took 60m29s when the graph was much smaller,
@@ -109,9 +110,9 @@ jobs:
   publish:
     name: Upload to Maven Central (review mode)
     needs: [guard, preflight]
-    # macOS needed to publish iOS klibs. Falls back to cloud `macos-latest`
-    # if no `CI_RUNNER` repo variable is set.
-    runs-on: ${{ vars.CI_RUNNER || 'macos-latest' }}
+    # macOS needed to publish iOS klibs. Always GitHub's hosted runner, never
+    # CI_RUNNER: a self-hosted Mac must never hold publishing secrets.
+    runs-on: macos-latest
     timeout-minutes: 180
     # The owner's required reviewers and the secrets belong to this environment
     # (docs/MAVEN_CENTRAL_SETUP.md). Repository-wide secrets still work.
