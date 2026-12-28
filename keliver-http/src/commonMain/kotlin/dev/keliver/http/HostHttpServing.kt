@@ -53,7 +53,8 @@ public fun HttpRequest.servingRefusal(maxBodyBytes: Int = HOST_HTTP_MAX_BODY_BYT
   }
   bodyOver(minOf(maxBodyBytes, HOST_HTTP_MAX_BODY_BYTES))?.let { return HostHttpFailed(HostHttpFailureKind.TooLarge, it) }
   return when {
-    path.split('/').any { it == "." || it == ".." || '\\' in it } ->
+    // "..;x" and ".;x" too: a server that drops what follows a ';' reads them as ".." and ".".
+    path.split('/').any { it == "." || it == ".." || it.startsWith(".;") || it.startsWith("..;") || '\\' in it } ->
       refused("the path is not a plain relative path under the API base")
     !METHOD.matches(method) -> refused("the method is not an HTTP method")
     headerPairs().any { (name, value) -> !TOKEN.matches(name) || value.any { it != '\t' && it !in ' '..'~' } } ->

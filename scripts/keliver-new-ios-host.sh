@@ -67,6 +67,12 @@
 #                      resolves. Refused: a .priv file, the key in an ed25519.priv
 #                      beside it or in the store (compared, never printed), and the
 #                      store's own key.
+#   --release-trusts-development-key
+#                      Keliver 0.5 and later: a release build fails when it trusts
+#                      the development key (recorded in keliver-development-key.pub)
+#                      unless HostConfig.kt's RELEASE_TRUSTS_DEVELOPMENT_KEY is true,
+#                      which this writes: for builds you do not release. Before 0.5
+#                      nothing refuses, and this does nothing.
 #
 # The host is production-ONLY: it verifies every bundle's signature, has no
 # development path and no unverified fallback. Build for a simulator with
@@ -100,7 +106,7 @@ done
 HERE="$(cd "$(dirname "$SELF")" && pwd -P)"
 
 BUNDLE_SERVER=""; API_BASE_URL=""; APPLICATION_ID=""; KEY_FILE=""; PRODUCTION_KEY=false; PUBLIC_KEY_FLAG=false; CHANNEL="stable"
-EMBED=false; INTO=""; MODULE="keliver-host-ios"; PICKERS=false; OVERLAYS=false
+EMBED=false; INTO=""; MODULE="keliver-host-ios"; PICKERS=false; OVERLAYS=false; TRUSTS_DEV_KEY=false
 need() { [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -113,9 +119,10 @@ while [ $# -gt 0 ]; do
     --embed)           EMBED=true; shift ;;
     --pickers)         PICKERS=true; shift ;;
     --overlays)        OVERLAYS=true; shift ;;
+    --release-trusts-development-key) TRUSTS_DEV_KEY=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,91p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,97p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -380,21 +387,31 @@ LINE_HOST_CONFIG=""; ROOT_SAFE_AREA="true"; HOST_SCREEN_ALWAYS=""
 MIN_SEQUENCE=0; LINE_SEQUENCE_CHECK=""; LINE_SEQUENCE_NOTE=""
 # The app's own name (the 0.5 line): the host refuses a bundle signed for another app (keliver.app; docs/DEVICE_HOST.md, "The signed app").
 APP_NAME=""; LINE_CONFIG_CHECKS=""
+# The 0.5 line's release build does not trust the development key unless HostConfig.kt says it may.
+RECORDS_DEV_KEY=false
 AT_NONE="at 0 a new install runs any bundle your key ever signed"
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_HOST_CONFIG=$'\n\n// The screen is edge to edge: the screens handle the window insets (docs/DEVICE_HOST.md, "Edge to edge").\n// true pads the whole screen to the safe area instead, for an app whose screens do not handle them.\ninternal const val PAD_ROOT: Boolean = false\n\n// The host\'s own screens (loading, unavailable) keep clear of the bars either way.\ninternal const val HOST_SCREENS_KEEP_CLEAR: Boolean = true'
   # What the guest may use before it is ended: the 0.5 line's Treehouse has the limits.
   LINE_HOST_CONFIG+=$'\n\n// What the guest\'s code may use before it is ended as a failure of its screen (docs/DEVICE_HOST.md, "A guest that does not\n// answer, or needs too much memory"): the milliseconds one task (a frame, an event, a timer) may keep the guest\'s thread, and\n// the bytes its engine may use. 0 is no limit.\ninternal const val GUEST_TURN_LIMIT_MILLIS: Long = 10_000L\ninternal const val GUEST_MEMORY_LIMIT_BYTES: Long = 268_435_456L'
+  # What the guest prints: the 0.5 line's Treehouse hands it to the host.
+  LINE_HOST_CONFIG+=$'\n\n// Whether a release build writes what the guest prints (println, console.log) to the device\'s log, where others may read it.\n// A debug build always does (docs/DEVICE_HOST.md, "What a guest prints").\ninternal const val GUEST_LOG_IN_RELEASE: Boolean = false'
   ROOT_SAFE_AREA="PAD_ROOT"
   HOST_SCREEN_ALWAYS=" || HOST_SCREENS_KEEP_CLEAR"
   MIN_SEQUENCE=1
   LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// true: a release build may have MIN_SEQUENCE 0 and run any bundle your key signed, one with no signed\n// sequence too. false (the default): the build refuses 0.\ninternal const val ALLOW_ANY_SEQUENCE: Boolean = false'
-  LINE_SEQUENCE_CHECK=$'\n    def anySequence = (hostConfig.text =~ /const val ALLOW_ANY_SEQUENCE: Boolean = true(?![A-Za-z0-9_])/).find()\n    if (!lowest && !anySequence) {\n      throw new GradleException(\'HostConfig.kt: MIN_SEQUENCE is 0, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write `internal const val MIN_SEQUENCE: Long = 1L` before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, write `internal const val ALLOW_ANY_SEQUENCE: Boolean = true`.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: MIN_SEQUENCE is still 1 (HostConfig.kt), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }\n    // A policy is set in code, which this build does not see: a note, not a warning.\n    def api = (hostConfig.text =~ /const val API_BASE_URL: String = "([^"]+)"/)\n    if (api.find()) {\n      logger.lifecycle("keliver: note: without a requestPolicy (Keliver.shared) a guest may call every path under ${api.group(1)}. " +\n        \'This build cannot see whether your app sets one; docs/DEVICE_HOST.md, "RequestPolicy".\')\n    }'
+  LINE_SEQUENCE_CHECK=$'\n    def anySequence = (hostConfig.text =~ /(?m)^[ \\t]*(?:internal )?const val ALLOW_ANY_SEQUENCE: Boolean = true(?![A-Za-z0-9_])/).find()\n    if (!lowest && !anySequence) {\n      throw new GradleException(\'HostConfig.kt: MIN_SEQUENCE is 0, so a new install of this build would run any bundle your key ever signed. \' +\n        \'Write `internal const val MIN_SEQUENCE: Long = 1L` before your first release, and before each later one the newest sequence you have published to every host \' +\n        \'(bundles/index.json). For a build that must run bundles with no signed sequence, write `internal const val ALLOW_ANY_SEQUENCE: Boolean = true`.\')\n    }\n    if (lowest == 1) {\n      logger.warn(\'keliver: warning: MIN_SEQUENCE is still 1 (HostConfig.kt), so a new install runs any bundle your key signed with a sequence. \' +\n        \'Before each store release after the first, set it to the newest sequence you have published to every host (bundles/index.json).\')\n    }\n    // A policy is set in code, which this build does not see: a note, not a warning.\n    def api = (hostConfig.text =~ /(?m)^[ \\t]*(?:internal )?const val API_BASE_URL: String = "([^"]+)"/)\n    if (api.find()) {\n      logger.lifecycle("keliver: note: without a requestPolicy (Keliver.shared) a guest may call every path under ${api.group(1)}. " +\n        \'This build cannot see whether your app sets one; docs/DEVICE_HOST.md, "RequestPolicy".\')\n    }'
+  # The development key: checked in the same release-only task (LINE_HOST_CONFIG holds the setting, below).
+  RECORDS_DEV_KEY=true
+  LINE_SEQUENCE_CHECK+=$'\n    // A release build that trusts the development key runs every bundle a development portal signs. The key is the one\n    // the scaffolder recorded (keliver-development-key.pub, one a line) or HostConfig.kt\'s debug key.\n    def recorded = file(\'keliver-development-key.pub\')\n    def development = ((recorded.isFile() ? recorded.readLines() : []) + configValue(\'PORTAL_DEBUG_PUBLIC_KEY_HEX\'))\n      .findAll { it?.trim() }.collect { it.trim().toLowerCase() }\n    def trusted = [\'PORTAL_PUBLIC_KEY_HEX\', \'PORTAL_NEXT_PUBLIC_KEY_HEX\'].findAll { configValue(it)?.toLowerCase() in development }\n    if (trusted && !(hostConfig.text =~ /(?m)^[ \\t]*(?:internal )?const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true(?![A-Za-z0-9_])/).find()) {\n      throw new GradleException("HostConfig.kt: ${trusted.join(\' and \')} is the development key of this app, so this release build would run every bundle " +\n        \'a development portal signs. Give it a key of its own (scaffold with --production-key <dir>/ed25519.pub), or, for a build you do not release, \' +\n        \'write `internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true` (--release-trusts-development-key).\')\n    }'
   LINE_SEQUENCE_NOTE=$'\n// It starts at 1: a bundle with no signed sequence is refused. At 0 a release\n// build fails, unless ALLOW_ANY_SEQUENCE (below) is true.'
   AT_NONE="it is 1 now, so until you raise it a new install runs any bundle your key signed with a sequence; a release build at 0 fails"
   APP_NAME="$(keliver_app_name "$APP")" \
     || fail "appName in keliver.portal.json must be letters, digits, '.', '_' and '-', at most 64, a letter or digit first (got '$APP_NAME')."
   LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// This app\'s name, as its bundles are signed for it: "appName" in keliver.portal.json, which must be the\n// same. A bundle signed for another app is refused, so two apps that share a signing key do not run each\n// other\'s; one that names no app is not. Empty: the name is not looked at.\ninternal const val APP_NAME: String = "'"$APP_NAME"'"'
+  LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// false (the default): a release build that trusts the development key (keliver-development-key.pub, or\n// PORTAL_DEBUG_PUBLIC_KEY_HEX) fails. true only for a build you do not release.\ninternal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = '"$TRUSTS_DEV_KEY"
+  # File protection (IosSqlHost.kt: FILE_PROTECTION).
+  LINE_HOST_CONFIG+=$'\n\n// The data protection of the guest\'s database, the bundle cache and the saved frames. false: they can be read after\n// the first unlock since a restart, also while the phone is locked. true: only while it is unlocked, so nothing that\n// runs the guest or downloads bundles while it is locked can read or write them.\ninternal const val FILE_PROTECTION_COMPLETE: Boolean = false'
   LINE_CONFIG_CHECKS=$'\n    def appName = configValue(\'APP_NAME\')\n    if (appName == null || (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/))) {\n      throw new GradleException("HostConfig.kt: APP_NAME must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }'
 fi
 # The line's own settings of the framework (the 0.5 line: a smaller release build). The 0.4 line has none, and its output is unchanged.
@@ -470,7 +487,7 @@ PY
   rm -f "$STAGE/gradle/libs.versions.toml"
 else
   for f in settings.gradle gradle.properties build.gradle iosApp/iOSApp.swift iosApp/ContentView.swift \
-           iosApp/Info.plist iosApp/Info-Debug.plist iosApp.xcodeproj/project.pbxproj Configuration/Config.xcconfig \
+           iosApp/Info.plist iosApp/Info-Debug.plist iosApp/PrivacyInfo.xcprivacy iosApp.xcodeproj/project.pbxproj Configuration/Config.xcconfig \
            src/nativeInterop/cinterop/sqlite3.def; do
     src="$TEMPLATES/$f"
     # NF5 A5: the app's Swift comment names session(id:) on the 0.5 line (patches/iOSApp.swift.edits); the 0.4 line has none.
@@ -533,11 +550,21 @@ done
 subst "$PH_SRC/main/kotlin/ReleaseIdentity.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/ReleaseIdentity.kt"
 # Pure Kotlin shared with the JVM target that runs its checks (K2: RequestPolicy), and the
 # simulator tests of HostHttp (B2: iosTest).
+# A line's edits apply to commonMain too: the 0.5 line's to CrashRollback.kt, which the Android host has. Not to the tests: the edits
+# to a test are to the Android host's copy of it.
+mkdir -p "$EDIT_TMP"
 for set in commonMain jvmTest iosTest; do
   for f in "$TEMPLATES"/src/$set/kotlin/*.kt; do
-    subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    src="$f"
+    if [ "$set" = commonMain ] && [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+      src="$EDIT_TMP/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
   done
 done
+rm -rf "$EDIT_TMP"
 # The line's own simulator tests (the 0.5 line's HostHttp and storage). The 0.4 line has no test-ios/.
 if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
   for f in "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin"/*.kt; do
@@ -546,6 +573,11 @@ if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
 fi
 # NF5 H0: the line's host features (pure Kotlin) and their test (checked above).
 subst "$LINE_SRC/HostFeatures.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/HostFeatures.kt"
+# The origins guests' images may come from (pure Kotlin, so its test runs on the JVM too). The 0.4 line has none.
+if [ -f "$LINE_SRC/GuestImageOrigins.kt" ]; then
+  subst "$LINE_SRC/GuestImageOrigins.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/GuestImageOrigins.kt"
+  subst "$PH_SRC/line-$KELIVER_LINE/test/kotlin/GuestImageOriginsTest.kt" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/GuestImageOriginsTest.kt"
+fi
 # MS4-32 slice 2: a line with its own HostFeaturesTest (the 0.5 line's: it accepts a generated level's name) uses it.
 HOST_FEATURES_TEST="$PH_SRC/test/kotlin/HostFeaturesTest.kt"
 [ -f "$PH_SRC/line-$KELIVER_LINE/test/kotlin/HostFeaturesTest.kt" ] && HOST_FEATURES_TEST="$PH_SRC/line-$KELIVER_LINE/test/kotlin/HostFeaturesTest.kt"
@@ -634,6 +666,12 @@ assert s.count(line % '') == 1, 'no empty PORTAL_DEBUG_PUBLIC_KEY_HEX in ' + pat
 open(path, 'w', encoding='utf-8').write(s.replace(line % '', line % key))
 PY
 fi
+# The development store's PUBLIC key, when it is known: what the 0.5 line's release build refuses to trust.
+if $RECORDS_DEV_KEY && [ -n "$STORE_PUB" ]; then
+  dev="$(keliver_key_of "$STORE_PUB")"
+  [[ "$dev" =~ ^[0-9a-f]{64}$ ]] || fail "this app's development key ($STORE_PUB) is not a 64-hex-digit Ed25519 public key."
+  printf '%s\n' "$dev" > "$STAGE/keliver-development-key.pub"
+fi
 # mkdir is atomic: if the target appeared since the check above, this fails
 # instead of moving the stage INSIDE it.
 mkdir "$TARGET" 2>/dev/null || fail "$TARGET appeared while scaffolding — refusing to overwrite."
@@ -655,6 +693,11 @@ if [ -n "${KELIVER_COMPOSE_GROUPS_ACTION:-}" ]; then
   [ -z "$KELIVER_COMPOSE_GROUPS_NOTE" ] || echo "$KELIVER_COMPOSE_GROUPS_NOTE" >&2
 fi
 keliver_key_warning
+if ! $RECORDS_DEV_KEY; then
+  ! $TRUSTS_DEV_KEY || echo "note: --release-trusts-development-key does nothing before Keliver 0.5: a $KELIVER_LINE release build does not refuse the development key." >&2
+elif ! $PRODUCTION_KEY && [ -n "$STORE_PUB" ] && ! $TRUSTS_DEV_KEY; then
+  echo "         Its release build fails until then, or until RELEASE_TRUSTS_DEVELOPMENT_KEY is true (--release-trusts-development-key, for a build you do not release)." >&2
+fi
 
 if $EMBED; then
   echo "created $MODULE/ in $INTO — this app's Keliver host framework (KeliverHost), for your Xcode app"

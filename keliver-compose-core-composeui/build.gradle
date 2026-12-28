@@ -34,6 +34,8 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/KeliverReveal.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/jvm/KeliverPlatformReveal.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/jvm/KeliverPlatformLinks.kt'))
+  // The guests' image origins, which KeliverLine.kt's image loader reads (their tests run in keliver-treehouse-host-composeui).
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/GuestImageOrigins.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
     include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
   }
@@ -186,6 +188,8 @@ kotlin {
         implementation projects.keliverComposeCoilComposeui
         implementation projects.keliverComposeCallsComposeui
         implementation libs.coil.compose.full
+        // The line's guest image loader (KeliverLine.kt: KeliverImage.guestImageLoader with the image origins).
+        implementation projects.keliverImage
         // WindowsAndDatesTest sends back to a window through the dispatcher Compose's windows listen on.
         implementation libs.androidx.navigationevent.compose
         // The native copies' @Preview (the guest copies' is a stand-in).

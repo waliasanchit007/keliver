@@ -9,7 +9,37 @@ The blocks that name storage and HostHttp are the 0.5 line's services: storage b
 @file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.treehouse.KeliverFrameFoldApi::class)
 @@@END
 
-The guest's images: a loader of the host's own with Keliver's limits, or the app's (KeliverLine.kt, lineImageLoader).
+The guest's images: a loader of the host's own with Keliver's limits and the image origins (GuestImageOrigins.kt), or the app's
+(KeliverLine.kt, lineImageLoader). The image origins are set beside the request policy: KeliverConfig.imageOrigins.
+
+@@@FIND
+  val requestPolicy: RequestPolicy? = null,
+@@@WITH
+  val requestPolicy: RequestPolicy? = null,
+  /**
+   * Where guests' images may come from (GuestImageOrigins.kt). Null follows [requestPolicy]: with a
+   * policy, only its origin and the bundle server's; without one, any https address, as before.
+   * [ImageOrigins.Also] names more origins, [ImageOrigins.AnyHttps] allows any address with a policy
+   * too. Without a list a guest can put what it read into an image's address and send it to any
+   * server. It does not hold with [shareAppImageLoader]: your app's loader serves the images then.
+   */
+  val imageOrigins: ImageOrigins? = null,
+@@@END
+
+@@@FIND
+      requestPolicy: RequestPolicy? = null,
+@@@WITH
+      requestPolicy: RequestPolicy? = null,
+      /** Where guests' images may come from (KeliverConfig.imageOrigins); null follows [requestPolicy]. */
+      imageOrigins: ImageOrigins? = null,
+@@@END
+
+@@@FIND
+      requestPolicy = requestPolicy,
+@@@WITH
+      requestPolicy = requestPolicy,
+      imageOrigins = imageOrigins,
+@@@END
 
 @@@FIND
   val minSequence: Long = 0,
@@ -18,17 +48,19 @@ The guest's images: a loader of the host's own with Keliver's limits, or the app
   /**
    * An `--embed` host only: true loads the guests' images through your app's own Coil loader (its
    * `SingletonImageLoader`), with its cache, interceptors and cookies. Keliver's limits on an image's
-   * download and size do not hold there, and an interceptor that adds login headers must look at the
-   * request's host first: the addresses come from the guest's data. False, the default: a loader of
-   * the host's own, which sends nothing of your app's. A standalone host has only its own.
+   * download and size, and the image origins ([imageOrigins]), do not hold there: a guest can then
+   * load an image from any address your loader reaches. An interceptor that adds login headers must
+   * look at the request's host first: the addresses come from the guest's data. What still holds: the
+   * request policy on HostHttp, and everything else the host checks. False, the default: a loader of
+   * the host's own, which sends nothing of your app's and keeps the list. A standalone host has only its own.
    */
   val shareAppImageLoader: Boolean = false,
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       /** Guests' images through your app's Coil loader (KeliverConfig.shareAppImageLoader). */
       shareAppImageLoader: Boolean = false,
 @@@END
@@ -44,7 +76,11 @@ The guest's images: a loader of the host's own with Keliver's limits, or the app
   internal val imageLoader: ImageLoader by lazy { ImageLoader.Builder(this.context).build() }
 @@@WITH
   internal val imageLoader: ImageLoader? by lazy {
-    lineImageLoader(config.shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(this.context, besideAppLoader = beside) }
+    val origins = guestImageOriginList(config.imageOrigins, config.requestPolicy?.origin?.toString(), config.bundleServer) {
+      Log.w(TAG, "$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
+    }
+    // The refused host is named only where showsDeveloperText holds: a debug build of a debuggable app.
+    lineGuestImageLoader(this.context, config.shareAppImageLoader, origins, showsDeveloperText) { Log.w(TAG, it) }
   }
 @@@END
 
@@ -148,6 +184,11 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
   val guestTurnLimitMillis: Long = 10_000,
   /** How much memory the guest's engine may use before its code fails, in bytes; 0: no limit. */
   val guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
+  /**
+   * Whether a release build writes what the guest prints (`println`, `console.log`) to the device's log, where others may read it.
+   * A debug build ([KeliverHost.showsDeveloperText]) always does (docs/DEVICE_HOST.md, "What a guest prints").
+   */
+  val guestLogInRelease: Boolean = false,
 @@@END
 
 @@@FIND
@@ -159,11 +200,12 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       guestTurnLimitMillis: Long = 10_000,
       guestMemoryLimitBytes: Long = 256L * 1024 * 1024,
+      guestLogInRelease: Boolean = false,
 @@@END
 
 @@@FIND
@@ -172,6 +214,51 @@ What the guest may use before it is ended: this line's Treehouse has the limits.
       minSequence = minSequence,
       guestTurnLimitMillis = guestTurnLimitMillis,
       guestMemoryLimitBytes = guestMemoryLimitBytes,
+      guestLogInRelease = guestLogInRelease,
+@@@END
+
+What the guest prints: in a debug build's log (showsDeveloperText's rule), dropped in any other unless the setting keeps it. The listener's base function
+writes to the platform's log in every build.
+
+@@@FIND
+        bridgeBinds = bridgeBinds,
+        fence = fence,
+@@@WITH
+        bridgeBinds = bridgeBinds,
+        guestPrints = showsDeveloperText || config.guestLogInRelease,
+        fence = fence,
+@@@END
+
+@@@FIND
+  private val reportMismatch: (sequence: Long?, source: String, detail: String) -> Unit,
+) : EventListener.Factory {
+@@@WITH
+  private val reportMismatch: (sequence: Long?, source: String, detail: String) -> Unit,
+  /** Whether what the guest prints goes to the platform's log. */
+  private val guestPrints: Boolean,
+) : EventListener.Factory {
+@@@END
+
+@@@FIND
+crash, bridgeBinds, fence, reportMismatch,
+@@@WITH
+crash, bridgeBinds, fence, reportMismatch, guestPrints,
+@@@END
+
+@@@FIND
+  private val reportMismatch: (sequence: Long?, source: String, detail: String) -> Unit,
+) : KeliverEventListener() {
+@@@WITH
+  private val reportMismatch: (sequence: Long?, source: String, detail: String) -> Unit,
+  private val guestPrints: Boolean,
+) : KeliverEventListener() {
+  override fun guestLog(level: String, message: String, throwable: Throwable?) {
+    if (guestPrints) writeGuestLog(level, message, throwable)
+  }
+
+  /** To the platform's log. Open for GuestLogTest. */
+  protected open fun writeGuestLog(level: String, message: String, throwable: Throwable?) = super.guestLog(level, message, throwable)
+
 @@@END
 
 @@@FIND
@@ -244,6 +331,7 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
       )
       val latest = lookUp()
+      latest?.let { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
       // What the lookup named and why it may run here (index sequence, channel, host version), as
       // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
@@ -272,24 +360,46 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
       // The cached release loads now, in an app of its own, shown once the lookup confirms it or fails (with no fall-back, as
       // network-first's start from the cache has none), and after SHOW_STORED_AFTER_MILLIS at the latest (EarlyStart.kt).
       val storedLoaded = CompletableDeferred<Boolean>()
+      var storedOutcome: Boolean? = null // whether it loaded (null: not yet), and the sequence of what Zipline's cache handed over
+      var handedOver: Long? = null
       val stored = checkNotNull(
         startTreehouse(
           prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true,
-          onKept = { storedLoaded.complete(it) }, loadInNewApp = loadInNewApp,
+          onKept = {
+            if (storedOutcome == null) storedOutcome = it
+            storedLoaded.complete(it)
+          },
+          loadInNewApp = loadInNewApp,
           // Known to be old already: what it would write to the guests' database waits until it shows.
           gateDatabase = networkFirst,
+          onHeldSequence = { handedOver = it },
         ),
       )
-      val storedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName)) ?: 0
+      val recordedSequence = prefs.longOrNull(lastGoodSequenceKey(cacheName)) ?: 0
       val steps = object : EarlyStart<Lookup, AppLoad> {
         private var named: Lookup? = null // the release that loads beside the stored one
 
+        /** The stored release's own once it has loaded, else the recorded one: Zipline's cache may hand over an older one. */
+        private val storedSequence: Long get() = handedOver ?: recordedSequence
+
+        override fun waitsForStored(answer: Lookup): Boolean =
+          afterParallelLookup(answer.manifestUrl, answer.manifestSha256, lastGood, recordedSha256).first == ParallelStep.SHOW_CACHED && (answer.sequence ?: 0) > floor()
+
         override fun storedIsRight(answer: Lookup?): Boolean {
           val (step, why) = afterParallelLookup(answer?.manifestUrl, answer?.manifestSha256, lastGood, recordedSha256)
-          val right = step == ParallelStep.SHOW_CACHED
+          val same = step == ParallelStep.SHOW_CACHED
+          val right = same && (answer == null || storedIsTheNamed(answer.sequence, floor(), storedOutcome, handedOver))
           // What the lookup named and why it may run here (index sequence, channel, host version), as
           // network-first's "loading" line says it: a confirmed cache loads nothing more to say it.
-          Log.i(TAG, "start policy: ${choice.mode.wireName}: $why" + if (right && answer != null) ": ${answer.manifestUrl} (${answer.source})" else "")
+          Log.i(
+            TAG,
+            "start policy: ${choice.mode.wireName}: " + when {
+              same && !right && storedOutcome == null -> "the stored release has not loaded yet, so that it is the one the lookup named cannot be said: loading that one"
+              same && !right -> "Zipline's cache handed over sequence $handedOver, not sequence ${answer?.sequence}, which the lookup named: loading that one"
+              right && answer != null -> "$why: ${answer.manifestUrl} (${answer.source})"
+              else -> why
+            },
+          )
           if (answer == null && networkFirst) Log.d(TAG, "lookup failed; starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
           // NF5 A5: what the lookup said, before the held app shows (the frame goes the moment it names another release).
           when {
@@ -410,7 +520,10 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
           waitingUpdate = null
         }
       }
-      showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) { lookUp() }
+      // What the lookup names is held to its sequence with its sha256, however it then loads.
+      showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) {
+        lookUp()?.also { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
+      }
       return
     }
 @@@END
@@ -434,14 +547,8 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
   /** Records [release], loaded from [url] with the manifest bytes [sha256] names, as the last good one: what the next start has stored. */
   private fun recordLastGood(prefs: SharedPreferences, cacheName: String, url: String, sha256: String?, release: LoadedRelease) {
     // NF2: with the engine that loaded it; NF5 H0: with the release's identity as this load saw it
-    // (its sequence and module digest, ReleaseIdentity.kt). One edit, so written together, and
-    // committed before this returns, as the crash ledger is: a record lost to a kill would name
-    // the previous release (docs/SHOW_BEFORE_COMPUTE.md 2.8).
-    val written = prefs.edit().putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)
-      .apply { if (sha256 != null) putString(lastGoodShaKey(cacheName), sha256) else remove(lastGoodShaKey(cacheName)) }
-      .apply { if (release.sequence != null) putLong(lastGoodSequenceKey(cacheName), release.sequence) else remove(lastGoodSequenceKey(cacheName)) }
-      .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)
-      .commit()
+    // (its sequence and module digest, ReleaseIdentity.kt), in one committed edit (LastGoodStore.kt).
+    val written = prefs.writeLastGood(cacheName, url, sha256, hostEngine, release)
     if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
   }
 
@@ -497,9 +604,9 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
 @@@END
 
 @@@FIND
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
 @@@WITH
-      minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,
+      minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       bundleHttp: KeliverBundleHttp? = null,
       hideContent: Boolean = false,
 @@@END
@@ -638,7 +745,54 @@ detail = listOfNotNull("the lookup failed and nothing is cached", lookupStopped)
     loadInNewApp: ((String, String?) -> Unit)? = null,
     /** A held app's statements to the guests' database wait until it shows too, and are not run when it is dropped (GatedHostSqlDriver.kt). */
     gateDatabase: Boolean = false,
+    /** A held app's code has loaded: its sequence (null: it signs none), before [onKept] is told. Main thread. */
+    onHeldSequence: ((Long?) -> Unit)? = null,
   ): AppLoad? {
+@@@END
+
+@@@FIND
+            if (fence.live) hold.onOutcome(loaded = true) { codeLoaded(sequence, url) }
+@@@WITH
+            if (!fence.live) return@launch
+            if (hold.active) onHeldSequence?.invoke(sequence)
+            hold.onOutcome(loaded = true) { codeLoaded(sequence, url) }
+@@@END
+
+During crash rollback, a named release that does not load leaves the kept one (CrashRollback.kt.edits, fallBackTo).
+
+@@@FIND
+    // A code load failed (main thread; for a PARALLEL start's first load, once released).
+@@@WITH
+    // WS6: whether the start goes back to the kept bundle, because the release the lookup named did not load and the recorded one is
+    // the one set aside (or was tried). Not from a load of the kept bundle itself.
+    fun fellBackToKept(reason: String, step: CrashStep): Boolean {
+      val recorded = if (fallback != null && !fellBack) prefs.longOrNull(lastGoodSequenceKey(cacheName)) else null
+      val kept = keptForEngine(crash.fallBackTo(floor(), recorded), hostEngine, audience) { Log.w(TAG, it) }?.takeIf { it.manifestUrl != flow.value } ?: return false
+      fellBack = true
+      reportSetAside(step, crashGoingBackTo(kept.sequence))
+      mutableEvents.tryEmit(KeliverUpdateEvent.FellBack(reason))
+      report("fell-back", detail = reason)
+      Log.i(TAG, "crash rollback: the bundle did not load${reasonForLog(reason, BuildConfig.DEBUG)}; going back to sequence ${kept.sequence}, which proved healthy here")
+      rollBack(kept)
+      return true
+    }
+    // A code load failed (main thread; for a PARALLEL start's first load, once released).
+@@@END
+
+@@@FIND
+      } else if (fallback != null && !fellBack) {
+@@@WITH
+      } else if (fellBackToKept(reason, step)) {
+        return
+      } else if (fallback != null && !fellBack) {
+@@@END
+
+Zipline's cache may hand over an older release than the recorded one, whose URL the session has: that is not the named one.
+
+@@@FIND
+    if ((current != null && sequence <= current) || latest.manifestUrl == s.manifestUrls.value) {
+@@@WITH
+    if ((current != null && sequence <= current) || alreadyRuns(latest.manifestUrl == s.manifestUrls.value, s.fromCache, current, sequence)) {
 @@@END
 
 @@@FIND
@@ -708,14 +862,8 @@ import kotlinx.coroutines.CoroutineScope
 
 @@@FIND
           // NF2: with the engine that loaded it; NF5 H0: with the release's identity as this load saw it
-          // (its sequence and module digest, ReleaseIdentity.kt). One edit, so written together, and
-          // committed before this returns, as the crash ledger is: a record lost to a kill would name
-          // the previous release (docs/SHOW_BEFORE_COMPUTE.md 2.8).
-          val written = prefs.edit().putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)
-            .apply { if (sha256 != null) putString(lastGoodShaKey(cacheName), sha256) else remove(lastGoodShaKey(cacheName)) }
-            .apply { if (release.sequence != null) putLong(lastGoodSequenceKey(cacheName), release.sequence) else remove(lastGoodSequenceKey(cacheName)) }
-            .putString(lastGoodModuleDigestKey(cacheName), release.moduleDigest)
-            .commit()
+          // (its sequence and module digest, ReleaseIdentity.kt), in one committed edit (LastGoodStore.kt).
+          val written = prefs.writeLastGood(cacheName, url, sha256, hostEngine, release)
           if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
 @@@WITH
           recordLastGood(prefs, cacheName, url, sha256, release)
@@ -750,6 +898,25 @@ import kotlinx.coroutines.CoroutineScope
   }
 
   // WS6: the manifest verified; its modules download next, and then evaluate.
+@@@END
+
+A stored copy that Zipline cannot use is not the end of the load (CodeLoadProgress.endsTheLoad). The listener is internal for
+StoredCopyListenerTest.
+
+@@@FIND
+private class LoggingEventListener(
+@@@WITH
+internal open class LoggingEventListener(
+@@@END
+
+@@@FIND
+    logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))
+@@@WITH
+    if (!progress.endsTheLoad(manifestUrl)) {
+      logFailure("a stored copy cannot be used, and the load goes on", exception, loadFailureForLog(exception, BuildConfig.DEBUG))
+      return
+    }
+    logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))
 @@@END
 
 @@@FIND
@@ -1123,4 +1290,45 @@ loadInNewApp = loadInNewApp, fence = fence,
         // It began to load before a wipe, and shows after it: what it read may be the old session's, so it starts again.
         if (seat.stale) scope.launch { wiping.withLock { if (session?.seat?.stale == true) endGuest()?.invoke() } }
       },
+@@@END
+
+The development key outside a debuggable app: an app build type that is not debuggable and falls back to this module's debug variant
+(matchingFallbacks) has no checkKeliver<Variant> task, and reads the release values at run time (buildValue). When those trust the
+development store's key (keliver-development-key.pub, as BuildConfig.KELIVER_REFUSED_DEVELOPMENT_KEYS; empty with
+keliver.releaseTrustsDevelopmentKey=true), the host loads nothing, as a release build that trusts it fails to build.
+
+@@@FIND
+    val trust = decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex)
+@@@WITH
+    val trust = developmentKeyRefusal(
+      keys = listOf(config.publicKeyHex, config.nextPublicKeyHex),
+      refusedKeys = BuildConfig.KELIVER_REFUSED_DEVELOPMENT_KEYS,
+      debugVariantOutsideDebuggableApp = debugVariantOutsideDebuggableApp(
+        BuildConfig.DEBUG,
+        (this.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+      ),
+    ) ?: decideProductionTrust(config.publicKeyHex, config.nextPublicKeyHex)
+@@@END
+
+@@@FIND
+internal fun debugVariantOutsideDebuggableApp(debugVariant: Boolean, debuggableApp: Boolean): Boolean = debugVariant && !debuggableApp
+@@@WITH
+internal fun debugVariantOutsideDebuggableApp(debugVariant: Boolean, debuggableApp: Boolean): Boolean = debugVariant && !debuggableApp
+
+/**
+ * Refused when this module's debug variant runs in an app that is not debuggable ([debugVariantOutsideDebuggableApp]) and one of
+ * [keys] is in [refusedKeys] (the development store's keys, comma-separated, as the build recorded them; empty when
+ * keliver.releaseTrustsDevelopmentKey=true). Such an app build type has no checkKeliver<Variant> task: this is its check. Null otherwise.
+ */
+internal fun developmentKeyRefusal(keys: List<String?>, refusedKeys: String, debugVariantOutsideDebuggableApp: Boolean): ProductionTrust.Refused? {
+  if (!debugVariantOutsideDebuggableApp) return null
+  val refused = refusedKeys.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+  val key = keys.mapNotNull { it?.trim()?.lowercase() }.firstOrNull { it in refused } ?: return null
+  return ProductionTrust.Refused(
+    "This app build type is not debuggable but uses this module's debug variant, and it trusts the development store's key " +
+      "(${key.take(8)}...), which signs whatever the development portal publishes. Give the host a production key of its own " +
+      "(keliver-new-production-host.sh --production-key), or write keliver.releaseTrustsDevelopmentKey=true for a build that is " +
+      "never released. Nothing was loaded.",
+  )
+}
 @@@END

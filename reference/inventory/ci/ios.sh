@@ -309,7 +309,14 @@ case "${KELIVER_SCAFFOLD_FROM:-zip}" in
   repo) IOS_SCAFFOLD="$REPO/scripts/keliver-new-ios-host.sh"; WHICH="this repository's scripts/ (W3, unreleased)" ;;
   *) bad "KELIVER_SCAFFOLD_FROM must be zip or repo, not ${KELIVER_SCAFFOLD_FROM}"; exit 1 ;;
 esac
-( cd "$APP" && "$IOS_SCAFFOLD" --bundle-server http://localhost:$RELAY_PORT --bundle-id "$BID" ) \
+# These hosts are never released, and their Release and Benchmark builds trust this app's development key: a scaffolder
+# of the 0.5 line that checks it is told so (RELEASE_TRUSTS_DEVELOPMENT_KEY); an older one has no such flag.
+TRUST_DEV_KEY=""
+# The help is captured first: under pipefail, `--help | grep -q` stopping early can end the writer with SIGPIPE, read as "no flag".
+IOS_HELP="$("$IOS_SCAFFOLD" --help 2>/dev/null || true)"
+case "$IOS_HELP" in *--release-trusts-development-key*) TRUST_DEV_KEY=--release-trusts-development-key ;; esac
+# shellcheck disable=SC2086 # empty, or one word
+( cd "$APP" && "$IOS_SCAFFOLD" --bundle-server http://localhost:$RELAY_PORT --bundle-id "$BID" $TRUST_DEV_KEY ) \
   > "$EV/ios-host-scaffold.log" 2>&1 && ok "P1: keliver-new-ios-host.sh ($WHICH) scaffolded host-ios/" \
   || { bad "P1: the iOS host was not scaffolded"; cat "$EV/ios-host-scaffold.log"; exit 1; }
 if [ "$LIBRARIES" = local-maven ]; then
@@ -350,6 +357,14 @@ else
   grep -oE 'dev\.keliver:[a-z0-9-]+:[0-9.]+' "$EV/host-dependencies.txt" | sort -u > "$EV/host-keliver-artifacts.txt"
 fi
 echo "    $(wc -l < "$EV/host-keliver-artifacts.txt" | tr -d ' ') dev.keliver artifacts: $(cut -d: -f3 "$EV/host-keliver-artifacts.txt" | sort -u | tr '\n' ' ')"
+# The 0.5 line's iOS tests (scripts/templates/production-host/src/line-0.5/test-ios/) need a scaffolded 0.5 host, and this
+# route builds the only one in CI: they run here.
+if [ "$LIBRARIES" = local-maven ]; then
+  ( cd "$APP/host-ios" && gradle_retry ../gradlew --console=plain iosSimulatorArm64Test ) > "$EV/host-ios-tests.log" 2>&1 \
+    && suites="$(find "$APP/host-ios/build/test-results/iosSimulatorArm64Test" -name 'TEST-*.xml' | grep -c .)" && [ "$suites" -gt 0 ] \
+    && ok "local-maven: the scaffolded host's simulator tests pass (iosSimulatorArm64Test, $suites suites)" \
+    || { bad "local-maven: the scaffolded host's simulator tests failed"; grep -E 'FAILED|What went wrong' -A3 "$EV/host-ios-tests.log" | head -30; }
+fi
 
 phase "the simulator and the tap driver"
 # A simulator of our own: the newest iOS runtime, an iPhone it supports.
@@ -407,6 +422,7 @@ banner(){ ocr "$1" 2>/dev/null | head -4 | grep -qx now; }
 # screenshot taken while it runs, and what that screenshot reads.
 launch(){  # $1 = label; any further arguments go to the app (`-key value`: its UserDefaults)
   local label="$1" pid; shift
+  rm -f "$(slow_log "$EV/$label.console.txt")"
   xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
   xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
   pid=$!
@@ -419,6 +435,17 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
     echo "    $label: the app printed nothing in 30 s; launching it once more" | tee -a "$EV/ios.retries"
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
     mv "$EV/$label.console.txt" "$EV/$label.first.console.txt"
+    xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
+    xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
+    pid=$!
+    wait_settled "$label" "$EV/$label.console.txt"
+  fi
+  # A lookup or a download slower than 3 s shows the stored release for that start, and the newer one at the next
+  # (docs/DEVICE_HOST.md, "Start policy"). On a busy Mac that is not what a step tests: one more start, noted.
+  if start_again "$EV/$label.console.txt"; then
+    echo "    $label: the server was slower than 3 s, so this start showed the stored release; starting once more" | tee -a "$EV/ios.retries"
+    kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    mv "$EV/$label.console.txt" "$(slow_log "$EV/$label.console.txt")"
     xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
     xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
     pid=$!
@@ -556,7 +583,8 @@ curl -s -m 900 -X POST http://localhost:$RELAY_PORT/publish > "$EV/publish-v2.lo
 grep -q 'publish OK: bundle v2' "$EV/publish-v2.log" && ok "P4: publish v2" || bad "P4: publish v2 failed"
 cp "$STORE/bundles/v2/manifest.zipline.json" "$EV/manifest-v2.zipline.json" 2>/dev/null
 launch P4-v2
-grep -q "loading http://localhost:$RELAY_PORT/bundles/v2/manifest.zipline.json" "$EV/P4-v2.console.txt" && grep -q "codeLoadSuccess" "$EV/P4-v2.console.txt" \
+{ { grep -q "loading http://localhost:$RELAY_PORT/bundles/v2/manifest.zipline.json" "$EV/P4-v2.console.txt" && grep -q "codeLoadSuccess" "$EV/P4-v2.console.txt"; } \
+  || loaded_new "$EV/P4-v2.console.txt" "http://localhost:$RELAY_PORT/bundles/v2/manifest.zipline.json" 2; } \
   && ok "P4: the host loaded v2" || bad "P4: v2 did not load"
 reads P4-v2 Stockroom && ok "P4: the screen reads 'Stockroom'" || bad "P4: 'Stockroom' is not on the screen"
 # V2 (W6): this host reports to the relay. A relay that collects reports
@@ -650,7 +678,7 @@ if [ "$LIBRARIES" = local-maven ]; then
   echo "  SKIP  W2, W5's rows, WS6 and W8: not on the local-maven route; the repo-scaffold job runs them"
   phase "the screenshots"
   shots
-  [ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) printed nothing and were relaunched (ios.retries):" && cat "$EV/ios.retries"
+  [ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) were repeated or looked at again (ios.retries):" && cat "$EV/ios.retries"
   echo "ios: passed $pass, failed $fail"
   [ "$fail" -eq 0 ]; exit $?
 fi
@@ -677,6 +705,6 @@ phase "W8: key rotation"
 phase "the screenshots"
 shots
 # A relaunch can hide a first launch that printed nothing: say how many there were.
-[ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) printed nothing and were relaunched (ios.retries):" && cat "$EV/ios.retries"
+[ -s "$EV/ios.retries" ] && echo "ios: $(grep -c . "$EV/ios.retries") launch(es) were repeated or looked at again (ios.retries):" && cat "$EV/ios.retries"
 echo "ios: passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

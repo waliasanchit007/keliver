@@ -20,6 +20,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback as AndroidOnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher as AndroidOnBackPressedDispatcher
 import androidx.core.view.children as viewGroupChildren
@@ -60,15 +61,21 @@ public open class RedwoodLayout(
   override val onBackPressedDispatcher: RedwoodOnBackPressedDispatcher =
     object : RedwoodOnBackPressedDispatcher {
       override fun addCallback(onBackPressedCallback: RedwoodOnBackPressedCallback): Cancellable {
-        val androidOnBackPressedCallback = onBackPressedCallback.toAndroid()
-        onBackPressedCallback.enabledChangedCallback = {
-          androidOnBackPressedCallback.isEnabled = onBackPressedCallback.isEnabled
+        // On any thread (a Treehouse guest's is the Zipline thread); androidx's dispatcher sees the main thread only.
+        val callback = AndroidCallback(onBackPressedCallback, androidOnBackPressedDispatcher)
+        onBackPressedCallback.enabledChangedCallback = { MainThreadChanges.run(callback::update) }
+        MainThreadChanges.run {
+          callback.update()
+          if (!callback.removed) androidOnBackPressedDispatcher.addCallback(callback)
         }
-        androidOnBackPressedDispatcher.addCallback(androidOnBackPressedCallback)
         return object : Cancellable {
           override fun cancel() {
             onBackPressedCallback.enabledChangedCallback = null
-            androidOnBackPressedCallback.remove()
+            callback.removed = true
+            MainThreadChanges.run {
+              callback.update()
+              callback.remove()
+            }
           }
         }
       }
@@ -142,9 +149,36 @@ public open class RedwoodLayout(
   }
 }
 
-private fun RedwoodOnBackPressedCallback.toAndroid(): AndroidOnBackPressedCallback =
-  object : AndroidOnBackPressedCallback(this@toAndroid.isEnabled) {
-    override fun handleOnBackPressed() {
-      this@toAndroid.handleOnBackPressed()
-    }
+/** What androidx's [dispatcher] holds for [guest]. Main thread, but for [removed]. */
+private class AndroidCallback(
+  private val guest: RedwoodOnBackPressedCallback,
+  private val dispatcher: AndroidOnBackPressedDispatcher,
+) : AndroidOnBackPressedCallback(false) {
+  /** True from the moment the guest took its callback back, on any thread: no back is its own any more. */
+  @Volatile
+  var removed = false
+
+  /** androidx gave this callback a gesture before it knew of all changes. */
+  private var misrouted = false
+
+  /** As the guest has it now. */
+  fun update() {
+    val enabled = !removed && guest.isEnabled
+    if (isEnabled != enabled) isEnabled = enabled
   }
+
+  /**
+   * If changes still waited for the main thread when androidx chose this callback, or it was disabled or removed since (from API 34
+   * androidx chooses when the gesture starts), the back is whoever's it is now: androidx is asked again.
+   */
+  override fun handleOnBackPressed() {
+    val outdated = MainThreadChanges.runWaiting() || misrouted
+    misrouted = false
+    update()
+    if (outdated || !isEnabled) dispatcher.onBackPressed() else guest.handleOnBackPressed()
+  }
+
+  override fun handleOnBackStarted(backEvent: BackEventCompat) {
+    misrouted = MainThreadChanges.runWaiting()
+  }
+}

@@ -1,0 +1,24 @@
+# The 0.5 line's tests (test/kotlin/) that keliver-treehouse-host-composeui's jvmTest does NOT compile, each with where it runs
+# and why. Every other file in test/kotlin/ is compiled and run there (build.gradle, hostTemplateLineSource), so a new test that
+# needs what that module lacks fails its compile until it is listed here: none is skipped silently. Every test here runs in each
+# scaffolded 0.5 Android host (its testDebugUnitTest). In CI that is the reference app's local-maven route
+# (reference/inventory/ci/prepare.sh), the only one that builds a 0.5 host: the self-test's --build host is on 0.4.1.
+# The module's build fails when a name below has no file.
+#
+# <file>  <also runs in>  <why not in the module>
+OkHttpHostHttpLevel2Test.kt     portal-relay:test   needs the Android host's OkHttpHostHttp.kt and a local server
+OkHttpHostHttpProgressTest.kt   portal-relay:test   the same
+CallGatesProgressTest.kt        portal-relay:test   needs the hosts' CallGates.kt
+OwnStorageRefusedTest.kt        portal-relay:test   needs the host's BundleIndex.kt, which the module does not compile
+EarlyStartTest.kt               portal-relay:test   needs EarlyStart.kt
+CrashLateReleaseTest.kt         portal-relay:test   needs the host's CrashRollback.kt with the line's edits
+StoredCopyFailureTest.kt        portal-relay:test   the same
+BundleHttpTest.kt               portal-relay:test   needs BundleHttpRules.kt and the Android host's KeliverBundleHttp.kt
+GatedHostSqlDriverTest.kt       portal-relay:test   needs GatedHostSqlDriver.kt
+GuestWipeTest.kt                portal-relay:test   needs GuestWipe.kt
+HideContentTest.kt              portal-relay:test   needs the Android host's KeliverHideContent.kt
+StoredCopyListenerTest.kt       -                   needs the host's own listener (KeliverHost.kt)
+GuestLogTest.kt                 -                   the same
+DevelopmentKeyRefusalTest.kt    -                   needs the Android host's KeliverHost.kt (its key refusal, ProductionTrust)
+GuestImageLoadTest.kt           -                   needs Robolectric (Coil's Android fetcher) and mockwebserver; its iOS twin,
+                                                    test-ios/kotlin/GuestImageLoadIosTest.kt, runs in each scaffolded 0.5 iOS host (ci/ios.sh)

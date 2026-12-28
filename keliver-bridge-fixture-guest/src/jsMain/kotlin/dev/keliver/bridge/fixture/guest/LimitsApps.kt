@@ -41,6 +41,16 @@ private fun growForEver() {
   while (true) kept.push(js("({ a: 1, b: [1, 2, 3] })"))
 }
 
+private fun growUntilNothingFits() {
+  val kept = kept
+  js("for (var size = 1048576; size >= 1; size = size / 2) { try { while (true) kept.push(new Uint8Array(size)); } catch (e) {} }")
+}
+
+/** What Zipline calls the host with, without Zipline's own code around it. */
+private fun callHost(text: String) {
+  js("globalThis.app_cash_zipline_outboundChannel.call(text)")
+}
+
 private fun workFor(millis: Int) {
   js("var end = Date.now() + millis; while (Date.now() < end) {}")
 }
@@ -53,6 +63,7 @@ private fun workFor(millis: Int) {
 internal fun bindLimitsApps(zipline: Zipline) {
   // Set by a test's host in the new engine: main() runs while this module loads.
   if (js("typeof globalThis.loopsWhileItLoads !== 'undefined'")) loopForEver()
+  if (js("typeof globalThis.printsWhileItLoads !== 'undefined'")) js("console.warn('loading')")
   val host = zipline.take<RoundTripDriver>("limitsHost")
   fun app(name: String, onFrame: (Int) -> Unit) = zipline.bind<AppService>("limits.$name", FramesApp(onFrame))
 
@@ -89,6 +100,22 @@ internal fun bindLimitsApps(zipline: Zipline) {
       }
     }
   }
+  // With nothing left, not even for an error's message. The host cannot read the call, and nothing in the guest catches what that throws.
+  app("failsWithNoMemoryLeft") {
+    if (it == 2) {
+      val text = "é".repeat(500_000)
+      growUntilNothingFits()
+      callHost(text)
+    }
+  }
+  app("sendsWhatIsNoCall") { if (it == 2) callHost("not a call") }
+  app("prints") {
+    if (it == 1) {
+      js("console.info('one')")
+      js("console.error('two', new Error('boom'))")
+    }
+  }
+  app("printsForEver") { if (it == 2) js("while (true) console.log('more')") }
   app("keepsLargeAnswers") {
     if (it == 1) GlobalScope.launch { while (true) kept.push(host.run("objects")) }
   }

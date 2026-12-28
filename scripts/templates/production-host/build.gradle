@@ -103,7 +103,7 @@ def portalKeysOk = portalKeyLines.size() in 1..2 && portalKeyLines.every { it ==
 def debugPortalKey = file('src/debug/keliver/portal_ed25519.pub')
 def debugKeyLines = debugPortalKey.isFile() ? debugPortalKey.readLines().collect { it.trim().toLowerCase() }.findAll { it } : []
 def debugKeysOk = debugKeyLines.size() in 1..2 && debugKeyLines.every { it ==~ /[0-9a-f]{64}/ } &&
-  debugKeyLines.toSet().size() == debugKeyLines.size()
+  debugKeyLines.toSet().size() == debugKeyLines.size()@@LINE_RELEASE_KEY@@
 
 android {
   namespace '@@PACKAGE@@'
@@ -130,6 +130,11 @@ android {
     buildConfigField 'String', 'KELIVER_PUBLIC_KEY_HEX', "\"${portalKeysOk ? portalKeyLines[0] : ''}\""
     buildConfigField 'String', 'KELIVER_NEXT_PUBLIC_KEY_HEX', "\"${portalKeysOk && portalKeyLines.size() == 2 ? portalKeyLines[1] : ''}\""
     buildConfigField 'boolean', 'KELIVER_DEBUG_KEY', 'false'
+    // The release values again, which no build type changes: this module's debug variant in an app that is not
+    // debuggable reads these, never the debug type's minimum 0 and development key (KeliverHost.kt, buildValue).
+    buildConfigField 'long', 'KELIVER_RELEASE_MIN_SEQUENCE', "${(minSequence ?: '0').toLong()}L"
+    buildConfigField 'String', 'KELIVER_RELEASE_PUBLIC_KEY_HEX', "\"${portalKeysOk ? portalKeyLines[0] : ''}\""
+    buildConfigField 'String', 'KELIVER_RELEASE_NEXT_PUBLIC_KEY_HEX', "\"${portalKeysOk && portalKeyLines.size() == 2 ? portalKeyLines[1] : ''}\""
   }
   buildTypes {
     // Cleartext (app-wide on Android) only in DEBUG builds, and only when a
@@ -240,7 +245,7 @@ androidComponents {
   onVariants(selector().all()) { variant ->
     if (variant.buildType != 'debug') {
       def pre = "pre${variant.name.capitalize()}Build"
-      tasks.configureEach { t -> if (t.name == pre) t.dependsOn checkReleaseUrls, sayMinSequence }
+      tasks.configureEach { t -> if (t.name == pre) t.dependsOn checkReleaseUrls, sayMinSequence }@@LINE_VARIANT_CHECK@@
     }
   }
 }

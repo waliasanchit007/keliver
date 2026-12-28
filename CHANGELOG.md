@@ -352,11 +352,11 @@ negative padding, zero weight, `maxLines = 0`, negative `steps`, a negative line
 gradient, a reversed slider range) are clamped, replaced or left out; the canvas says what it could not read (§46).
 
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
-1.28.0-keliver.2; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
+1.28.0-keliver.3; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
 (#234, #300). An app on 0.5.0 needs:
 
 - **Kotlin 2.4 or later**: the libraries are Kotlin 2.4 klibs. Zipline comes in as **the
-  Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline` 1.28.0-keliver.2)**: same artifact names
+  Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline` 1.28.0-keliver.3)**: same artifact names
   and packages, Gradle plugin id `dev.keliver.zipline`. Use it instead of `app.cash.zipline`, never
   both: the fork's modules declare upstream's capabilities, so Gradle refuses a classpath with both
   (#294).
@@ -1445,7 +1445,7 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   (released wire strings are read back by the host's own readers), #640 and #642 (the nightly runs), #641 (a retried
   download), #647 (golden pictures of two machines) and #649 (Android lint on pull requests).
 
-### The security round (#652 to #665, merged from 2026-12-27)
+### The security round (#652 to #675, merged from 2026-12-27)
 
 Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came in through #660.
 
@@ -1521,8 +1521,64 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
   error message. A report names the argument, the kind of error and the host's own limit; a name from the bundle is shown only
   when it is written as a name in code is, else as `(not a name)`. A host tells at most 256 different
   reports in all, then says once that it tells no more.
-- Until the Zipline fork `1.28.0-keliver.3`, on iOS: after a guest's engine ran out of memory without a message, the app loads no
-  new Keliver code until its next start (#654).
+- **Zipline fork 1.28.0-keliver.3: a guest's `FinalizationRegistry` callback runs at a safe point,** when the host's call
+  returns or after `gc()`, not while the engine is freeing a value.
+- **A guest's images can be kept to a list of origins.** `KeliverImage.guestImageLoader(…, allowedImageOrigins = setOf("https://images.example.com"))`:
+  an `http(s)` image address outside the list is refused before any connection, and so is a redirect out of it (the loader
+  then follows redirects itself, at most 5, and checks each address first). Without the list nothing changes. Images are outside
+  `RequestPolicy`: without the list a guest can put what it read into an image's address and send it to any server, so a host
+  that sets a `RequestPolicy` should set the list too (docs/DEVICE_HOST.md, "Images"). The limits and the guest's disk cache
+  are the same either way. The 0.5 host templates set it (next entry).
+- **Behaviour change: with a `RequestPolicy`, a 0.5 host loads a guest's images only from the policy's origin and the
+  bundle server's (#671).** The setting sits beside the policy: `KeliverConfig.imageOrigins` on Android,
+  `Keliver.shared.imageOrigins` on iOS. Left unset it follows the policy (no policy: any address, as before);
+  `ImageOrigins.Also(setOf(…))` names more origins, `ImageOrigins.AnyHttps` allows any address with a policy too. A refused
+  image gets the guest the fixed `refused` text, and the first refusal in a process is logged once, naming the setting (the
+  host name only in a debug build). A host that shares the app's own image loader (`shareAppImageLoader`) gets no list. A
+  host that loads images from another service and sets a policy must name that service, or its images stop showing
+  (docs/DEVICE_HOST.md, "Images").
+- **Behaviour change: a guest learns only the kind of a failed image.** The message of `onError`/`onState`'s error state
+  (`ImageStateWire.message`) is now one of `refused`, `not found`, `too large`, `network` or `not an image`. Before, it was the
+  exception's own message, which names addresses and ports. A screen that read that text gets the kind instead; the host app's own
+  code still sees the exception. The kind alone does not stop a guest probing the device's network: `not found` or `not an image`
+  against `network` still tells whether something answers at a local address. Only the list of origins above closes that.
+- CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
+  (released wire strings are read back by the host's own readers) and #640 (the nightly runs).
+- **Keliver builds on its Zipline fork 1.28.0-keliver.3** (`dev.keliver.zipline`), which hardens the engine. An engine with no
+  memory left can now be closed on iOS too, so an app goes on loading Keliver code after such a guest. A call from a guest that
+  the host cannot read fails in that guest; on iOS it ended the app.
+- **`EventListener.guestLog` gets what a guest prints**, so a host can drop it in a release app or send it elsewhere. A host that
+  does not override it has it in the platform's log, as before.
+- **Android: a screen's back callbacks change androidx's back dispatcher on the main thread only.** Before, the guest's thread
+  did, while a back press could be reading the same list. The changes of one kind of view (`TreehouseContent`, or
+  `RedwoodLayout`) keep their order; between the two kinds there is none. A press that comes to a Keliver callback first makes
+  the changes that wait, so a closed screen does not take it. A screen that opened just before the press can still miss it:
+  until the main thread has made its change, another enabled callback of the app, or the activity, can take the press first.
+- **`stop()` then `start()` while an update loads: the stopped load's code is closed, never run.** Before, code that arrived
+  late could replace the code of the new start.
+- **An exception from `TreehouseApp.Spec.create()` is a failed load.** The engine is closed and `EventListener.codeLoadFailed`
+  is called, after `codeLoadSuccess` of the same load. Before, the app ended. An `Error` still ends it.
+- **A content bound after its app's code crashed shows the crashed state** with its restart and the newest crash, also when the
+  code was only loaded in advance or crashed with another content. Before, it showed the loading state for ever, or an older crash.
+- **`HostSignalHub.Listener`'s functions do nothing by default:** a listener overrides those it needs.
+- **Scaffolded 0.5 hosts, for the next tools release:**
+  - A stored release that Zipline cannot use no longer ends the load: the host logs it and goes on to the server's.
+  - A build that is not a debug build drops what a guest prints. `guestLogInRelease` (iOS: `GUEST_LOG_IN_RELEASE`) keeps it in the log.
+  - When the release that the lookup named does not load during crash rollback, the host falls back to the kept release.
+  - An older release out of Zipline's cache is no longer taken for the newer one that the lookup named, so the update is offered.
+  - An iOS host keeps the manifest of a release that has loaded, so a later start can go back to it. Only the Android host did.
+- **iOS hosts of both lines keep the record of the last good release when the app is stopped as they write it.** Before, its
+  sequence could be missing at the next start. An app that goes back to a version with an older host still finds its last release when
+  both hosts run the same engine. Between 0.5 and 0.4 they do not: the first start after going back, and after the next update, needs the server.
+- **Android hosts of both lines do not mix two releases in that record.** After an app had gone back to a version with an older host and was
+  updated again, the older host's release was taken with the sha256, engine and sequence of the one before.
+- **Hosts of both lines refuse a guest's own `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` and `RELEASE`** and name
+  `executeBatch` instead. A transaction that a guest left open stopped every later statement on Android; on iOS, writes were lost.
+  What Android itself takes for one of these is refused there too.
+- **The limit of one SQL result counts characters on iOS, as on Android.** iOS counted bytes, so text that is not Latin reached
+  the limit up to three times sooner there.
+- **On Android a batch that SQLite undoes itself fails with its statement's own error,** and one whose commit fails (a deferred
+  foreign key) is undone. Before, its transaction stayed open, so later writes could be lost.
 
 ## Keliver 0.4.1 - 2026-10-27
 

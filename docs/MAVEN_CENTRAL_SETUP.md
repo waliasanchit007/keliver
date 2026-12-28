@@ -118,8 +118,9 @@ below):
    [`com.vanniktech.maven.publish`](https://github.com/vanniktech/gradle-maven-publish-plugin)
    (`0.34.0`) to every published module. It calls
    `publishToMavenCentral(automaticRelease = …)` (uploads a single
-   deployment bundle; the workflow passes `-PkeliverAutoRelease=false`, which
-   holds it for review, while a local upload without it releases at once)
+   deployment bundle, held for review by default, in a local upload as in the
+   workflow, which also passes `-PkeliverAutoRelease=false`; only
+   `-PkeliverAutoRelease=true` releases it at once)
    and `signAllPublications()`,
    gated behind the `RELEASE_SIGNING_ENABLED` system property
    (default `true`; CI's GitHub-Packages job turns it off).

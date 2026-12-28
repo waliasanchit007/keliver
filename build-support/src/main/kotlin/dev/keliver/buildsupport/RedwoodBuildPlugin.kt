@@ -668,13 +668,12 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
 
     val mavenPublishing = project.extensions.getByName("mavenPublishing") as MavenPublishBaseExtension
     mavenPublishing.apply {
-      // Auto-publish the Central deployment once it validates (default).
-      // Pass `-PkeliverAutoRelease=false` to upload in "review" mode: the
-      // deployment lands in the Sonatype portal as VALIDATED-but-unpublished
-      // so a human can inspect it and click Publish (or Drop). Useful for a
-      // first release / dry run before committing to an immutable publish.
+      // By default a Central upload is held in "review" mode: the deployment
+      // lands in the Central Portal as VALIDATED-but-unpublished until a person
+      // inspects it and presses Publish (or Drop). A published version cannot be
+      // withdrawn; `-PkeliverAutoRelease=true` releases it once it validates.
       val autoRelease = project.providers.gradleProperty("keliverAutoRelease")
-        .map { it.toBoolean() }.getOrElse(true)
+        .map { it.toBoolean() }.getOrElse(false)
       publishToMavenCentral(automaticRelease = autoRelease)
       if (project.providers.systemProperty("RELEASE_SIGNING_ENABLED").getOrElse("true").toBoolean()) {
         signAllPublications()

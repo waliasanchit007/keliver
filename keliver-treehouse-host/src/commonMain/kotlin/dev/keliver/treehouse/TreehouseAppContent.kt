@@ -153,6 +153,12 @@ internal class TreehouseAppContent<A : AppService>(
         )
       }
 
+      // The code crashed, perhaps with another content: no code comes, and this one's state says why.
+      previousState.codeState is CodeState.Idle -> CodeState.Idle(
+        loadCount = previousState.codeState.loadCount,
+        lastUncaughtException = codeHost.crash ?: previousState.codeState.lastUncaughtException,
+      )
+
       else -> previousState.codeState
     }
 
@@ -183,7 +189,12 @@ internal class TreehouseAppContent<A : AppService>(
     // Make sure we're showing something in the view; either loaded code or a spinner to show that
     // code is coming.
     when (previousCodeState) {
-      is CodeState.Idle -> view.showLoading()
+      is CodeState.Idle -> {
+        // The code may have failed while there was no view to tell, or with another content of the same app.
+        val crash = codeHost.crash
+        if (crash != null) view.showCrashed(crash, codeHost) else view.showLoading()
+      }
+
       is CodeState.Running -> {
         previousCodeState.viewContentCodeBinding.initView(view, mustUpdateView = true)
       }
@@ -408,16 +419,7 @@ private class ViewContentCodeBinding<A : AppService>(
     override val bundle: GuestBundle? get() = codeSession.eventPublisher.guestBundle
 
     override fun requestSnapshot(): Deferred<StateSnapshot?> =
-      bindingScope.async(dispatchers.zipline) {
-        try {
-          treehouseUiOrNull?.snapshotState()
-        } catch (e: Exception) {
-          // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-          // Whoever asked goes on without the answer, and is not the one to say that the guest is over.
-          codeSession.eventPublisher.failureCaught(e)
-          throw e
-        }
-      }
+      bindingScope.async(dispatchers.zipline) { treehouseUiOrNull?.snapshotState() }
 
     override fun stateNotSaved(reason: String) = codeSession.eventPublisher.guestStateNotSaved(reason)
 

@@ -176,8 +176,8 @@ PY
 # W3: the lookup reads bundles/index.json, holds the manifest to its sha256,
 # and falls back to the relay's bundles/latest only on a 404.
 grep -q '/bundles/index.json"' "$K/MainViewController.kt" && grep -q 'status == 404' "$K/MainViewController.kt" \
-  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience)' "$K/MainViewController.kt" \
-  && ok "the lookup reads bundles/index.json, pins the manifest's sha256, and falls back only on a 404" \
+  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience, indexSequence = indexSequence)' "$K/MainViewController.kt" \
+  && ok "the lookup reads bundles/index.json, pins the manifest's sha256 with its sequence, and falls back only on a 404" \
   || bad "the host does not look up through bundles/index.json"
 # What the bundle server may send: every Zipline download is counted as it arrives (bytes after gzip), and the shared
 # pinning client holds each to its time and a manifest to less.
@@ -426,8 +426,10 @@ if [ -n "$PH" ] && [ -f "$DT" ]; then
     && grep -q '  val spec = object : KeliverSpec<PortalPresenter>() {' "$V" && ! grep -q 'TreehouseApp.Spec<' "$V" \
     && grep -q '        backEnabled = !hidden,' "$V" && ! grep -q 'composeui.TreehouseContent' "$V" \
     && grep -q '      manifestUrl?.let { onLoaded(it, release) }' "$V" \
-    && grep -q 'defaults.setObject(release.moduleDigest, forKey = lastGoodModuleDigestKey(trust))' "$V" \
-    && grep -q "if (!defaults.synchronize()) log(\"the last good bundle's record was not written" "$V" \
+    && grep -q 'val written = lastGoodRecords(trust).write(LastGoodRecord(url, sha256, hostEngine, release.sequence, release.moduleDigest))' "$V" \
+    && grep -q "if (!written) log(\"the last good bundle's record was not written" "$V" \
+    && grep -q 'return store.write(mapOf(urlKey to null, recordKey to record.encode()) + older) && store.write(mapOf(urlKey to record.manifestUrl))$' "$KC/LastGoodRecord.kt" \
+    && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/LastGoodRecordTest.kt" ] \
     && ok "NF5 H0: the 0.4 line's KeliverLine.kt and HostFeatures.kt (none declared), the host features' test and ReleaseIdentity.kt are the Android host's; the swap's hidden app with backEnabled = false; the last good record with the release's identity, written through" \
     || bad "NF5 H0: host features, ReleaseIdentity.kt, the line's KeliverLine.kt, the hidden app's back or the last good record"
 else
@@ -549,7 +551,7 @@ grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$K/BundleIndex.k
 # NF2: as on Android, the host's engine gates every lookup and every load.
 grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewController.kt" \
   && [ "$(grep -c 'HostFacts(' "$K/MainViewController.kt")" = "$(grep -c 'engine = hostEngine)' "$K/MainViewController.kt")" ] \
-  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience)' "$K/MainViewController.kt" \
+  && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine, audience = hostAudience, indexSequence = indexSequence)' "$K/MainViewController.kt" \
   && ! grep -q 'AcceptCachedBundle(floor, crash, [A-Za-z.]*served)' "$K/MainViewController.kt" \
   && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grepq -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience, expected = expected())' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$K/BundleIndex.kt" \
@@ -558,9 +560,9 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewC
   && ok "NF2: the host's engine gates every lookup, and the network load, the kept copy and the cache start refuse another engine's bundle" \
   || bad "NF2: the engine gate is not wired"
 # NF2 (M1): as on Android, another engine's last good or kept bundle is nothing cached.
-grep -A5 'val lastGood = lastGoodForMinimum(' "$K/MainViewController.kt" | grepq -q 'stringForKey(lastGoodEngineKey(trust))' \
-  && [ "$(grep -c 'stringForKey(lastGoodKey(trust))' "$K/MainViewController.kt")" = 1 ] \
-  && grep -q 'defaults.setObject(hostEngine, forKey = lastGoodEngineKey(trust))' "$K/MainViewController.kt" \
+grep -A5 'val lastGood = lastGoodForMinimum(' "$K/MainViewController.kt" | grepq -q '^      recorded?.engine,$' \
+  && [ "$(grep -c 'recorded?.manifestUrl' "$K/MainViewController.kt")" = 1 ] \
+  && grep -q 'write(LastGoodRecord(url, sha256, hostEngine, ' "$K/MainViewController.kt" \
   && [ "$(grep -c 'crash.rollbackTo(' "$K/MainViewController.kt")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine, hostAudience)' "$K/MainViewController.kt")" ] \
   && ok "NF2: a last good or kept bundle for another engine is nothing cached (network-first), and lastGood records its engine" \
   || bad "NF2: the start still counts another engine's cache"
@@ -898,8 +900,8 @@ bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPF"
 keliver_require_isolated_store "$DISP" "$APPF" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
 out="$( cd "$APPF" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
 HF="$APPF/host-ios/build.gradle"
-[ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' version '1.28.0-keliver.2'$" "$HF" \
-  && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.2'" "$HF" && grep -q "implementation 'dev.keliver.zipline:zipline-loader:1.28.0-keliver.2'" "$HF" \
+[ "$rc" = 0 ] && grep -q "^  id 'dev.keliver.zipline' version '1.28.0-keliver.3'$" "$HF" \
+  && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.3'" "$HF" && grep -q "implementation 'dev.keliver.zipline:zipline-loader:1.28.0-keliver.3'" "$HF" \
   && grep -q "id 'org.jetbrains.kotlin.multiplatform' version '2.4.21'" "$HF" && grep -q "id 'org.jetbrains.compose' version '1.12.2'" "$HF" \
   && grep -q "implementation 'dev.keliver:keliver-treehouse-host:0.5.0'" "$HF" && ! grep -qE "['\"]app\.cash\.zipline['\":]" "$HF" \
   && ok "NF2: an app on 0.5.0 gets an iOS host on Keliver's Zipline fork (plugin dev.keliver.zipline, its libraries), Kotlin 2.4.21, Compose 1.12.2" \
@@ -930,9 +932,14 @@ small_line "$E5/build.gradle" && ok "C9: an embedded one too" || bad "C9: no sma
   || bad "the Coil singleton of an iOS --embed host on 0.5.0 (rc=$rc): $(diff -r "$APPF/host-ios/src" "$E5/src" 2>&1 | head -6 | tr '\n' ' ')"
 # The guest's images: a loader of the host's own with Keliver's limits; the app's own is shared only when Keliver.shareAppImageLoader says so.
 MV="$E5/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt"
-grep -q 'lineImageLoader(shareAppImageLoader) { beside -> dev.keliver.image.KeliverImage.guestImageLoader(PlatformContext.INSTANCE, besideAppLoader = beside) }$' "$MV" \
+grep -q '^      lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }$' "$MV" \
+  && grep -q '^      val origins = guestImageOriginList(imageOrigins, requestPolicy?.origin, bundleServerSetting().first) {$' "$MV" \
+  && grep -q '^  private val images = GuestImageLoaderSlot($' "$MV" && grep -q '^  private fun clearImages(): Boolean = runCatching { images.clear() }' "$MV" \
+  && ! grep -q 'imageLoader?.run\|by lazy {$' <(grep -A2 'fun clearImages' "$MV") \
+  && grep -q '^  public var imageOrigins: ImageOrigins? = null$' "$MV" && [ -f "$E5/src/commonMain/kotlin/com/example/demo/host/GuestImageOrigins.kt" ] \
+  && [ -f "$E5/src/jvmTest/kotlin/com/example/demo/host/GuestImageOriginsTest.kt" ] && [ -f "$E5/src/iosTest/kotlin/com/example/demo/host/GuestImageLoadIosTest.kt" ] \
   && grep -q '^  public var shareAppImageLoader: Boolean = false$' "$MV" && ! grep -q 'ImageLoader.Builder\|KtorNetworkFetcherFactory' "$MV" \
-  && ok "the guest's images load through the iOS host's own limited loader, or the app's when shareAppImageLoader is set" \
+  && ok "the guest's images load through the iOS host's own limited loader with the image origins (imageOrigins, following requestPolicy), made at the first screen and never by a wipe, or the app's when shareAppImageLoader is set" \
   || bad "the image loader of an iOS host on 0.5.0: $(grep -n 'mageLoader' "$MV" | tr '\n' '|')"
 grep -q '^## Images' "$E5/EMBED.md" && grep -q 'shareAppImageLoader' "$E5/EMBED.md" && grep -q '^## Not covered here' "$E5/EMBED.md" && ! grep -q '@@' "$E5/EMBED.md" \
   && ok "its EMBED.md says what the app's image loader must do" || bad "EMBED.md of an iOS --embed host on 0.5.0 says nothing of images"
@@ -950,7 +957,7 @@ grep -q '^## Images' "$E5/EMBED.md" && grep -q 'shareAppImageLoader' "$E5/EMBED.
 # screen's frame and the route; every one a no-op while HostFeatures.cachedFrames is off. The 0.4 line's file is byte for byte (below).
 MV="${KF%/*}/MainViewController.kt"
 [ -n "$PH" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$MV" \
-  && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor($' "$MV" && grep -q 'if (Keliver.showsDeveloperText) log("cachedFrame: $it")' "$MV" \
+  && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(recordedSequence(trust), floor()),$' "$MV" && grep -q 'if (Keliver.showsDeveloperText) log("cachedFrame: $it")' "$MV" \
   && grep -q 'else -> KeliverCachedFrames.lookupNamed(answer.manifestSha256)' "$MV" \
   && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$MV" \
   && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$MV" \
@@ -986,6 +993,20 @@ done
   && [ "$(grep -c '^      *gateDatabase = ' "$MV")" = 2 ] && grep -q 'if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql' "$MV" \
   && ok "early start: an app on 0.5.0 shows its stored release after 3 s in its iOS host, and a release that has not shown reaches no database; the 0.4 line has neither" \
   || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt or their use in the iOS host of an app on 0.5.0"
+# What a start does with the stored releases, as in the Android host. CrashRollback.kt is in the shared source set here, and gets the
+# line's edits there: a release that loaded late keeps its manifest (crashLate), too.
+KR="$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
+[ -n "$PH" ] && grep -A3 '^    if (!progress.endsTheLoad(manifestUrl)) {$' "$MV" | grepq -q '^      return$' \
+  && grep -q '^  fun endsTheLoad(manifestUrl: String?): Boolean = manifestUrl != null || modules >= 0$' "$KR" && grep -q 'crashLate-' "$KR" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/StoredCopyListenerTest.kt" ] \
+  && grep -q '^    } else if (fellBackToKept(reason, step)) {$' "$MV" && grep -q 'keptForEngine(crash.fallBackTo(floor(), recorded), hostEngine, hostAudience)' "$MV" \
+  && grep -q '^  fun fallBackTo(floor: Long, recorded: Long?): KeptBundle? =$' "$KR" \
+  && grep -q 'storedIsTheNamed(answer.sequence, floor(), storedOutcome, handedOver)' "$MV" && grep -q '^      onHeldSequence = { handedOver = it },$' "$MV" \
+  && grep -q 'if (hold.active) onHeldSequence?.invoke(sequence)$' "$MV" \
+  && grep -q 'alreadyRuns(latest.manifestUrl == s.manifestUrls.value, s.fromCache, running.sequence.takeIf { it >= 0 }, sequence)) {$' "$MV" \
+  && ! grep -rq 'endsTheLoad\|fallBackTo\|storedIsTheNamed\|alreadyRuns\|crashLate' "$H/src" \
+  && ok "stored releases: the iOS host of an app on 0.5.0 goes on after one that cannot be used, falls back to the kept one during crash rollback, and does not take an older one for the named one; the 0.4 line's files have none of it" \
+  || bad "stored releases: endsTheLoad, fallBackTo, storedIsTheNamed, alreadyRuns, their use, crashLate or the test, in the iOS host of an app on 0.5.0"
 # wipeGuestData(), for a sign-out, as in the Android host.
 [ -n "$PH" ] && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/GuestWipe.kt" | cmp -s - "${KF%/*}/GuestWipe.kt" \
   && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/GuestWipeIosTest.kt" ] && grep -q '^  public suspend fun wipeGuestData(): Boolean = ' "$MV" \
@@ -1089,9 +1110,12 @@ if [ "$BUILD" = 1 ]; then
   # By Gradle: the host's own check block, in a build with nothing else in it.
   SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
   { echo "def hostConfig = file('HostConfig.kt')"; echo "def checkHostConfig = tasks.register('checkHostConfig')"
+    sed -n "/^def configValue = /,/^}/p" "$HF"
     sed -n "/^def sayMinSequence = /,/^}/p" "$HF"; } > "$SEQ/build.gradle"
-  say_sequence() { # <minimum> <any>
-    sed -e "s/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = $1L/" -e "s/ ALLOW_ANY_SEQUENCE: Boolean = false/ ALLOW_ANY_SEQUENCE: Boolean = $2/" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+  cp "$APPF/host-ios/keliver-development-key.pub" "$SEQ/" 2>/dev/null
+  say_sequence() { # <minimum> <any>; this app trusts its development key, allowed here (checked below)
+    sed -e "s/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = $1L/" -e "s/ ALLOW_ANY_SEQUENCE: Boolean = false/ ALLOW_ANY_SEQUENCE: Boolean = $2/" \
+      -e "s/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true/" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
     ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
   }
   say_sequence 1 false; one=$?; grep -q 'warning: MIN_SEQUENCE is still 1' "$DISP/say-sequence.log" || one=warning
@@ -1102,7 +1126,8 @@ if [ "$BUILD" = 1 ]; then
     && ok "lowest sequence, run: 1 builds and warns, 42 builds, 0 fails, 0 with ALLOW_ANY_SEQUENCE builds and warns" \
     || bad "lowest sequence, run: 1: $one, 42: $more, 0: $none, opt-out: $any"
   say_policy() { # <API base>
-    sed -e 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 42L/' -e "s|\\(const val API_BASE_URL: String = \\)\"[^\"]*\"|\\1\"$1\"|" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+    sed -e 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 42L/' -e "s/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true/" \
+      -e "s|\\(const val API_BASE_URL: String = \\)\"[^\"]*\"|\\1\"$1\"|" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
     ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
   }
   say_policy https://api.example.com/v1; api=$?
@@ -1110,7 +1135,74 @@ if [ "$BUILD" = 1 ]; then
   say_policy ''; noapi=$?; ! grep -q 'requestPolicy' "$DISP/say-sequence.log" || noapi=note
   [ "$api $noapi" = "0 0" ] && ok "request policy, run: a release build with an API base says what a guest may call without one; with none it says nothing" \
     || bad "request policy, run: with an API base: $api, without: $noapi"
+  # A line that is commented out is not read: the real one says false, or 0.
+  commented_run() { # <commented line> <sed expression>
+    { printf '%s\n' "$1"; sed -e "$2" -e "s/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true/" "$IH/HostConfig.kt"; } > "$SEQ/HostConfig.kt"
+    ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
+  }
+  commented_run '// const val ALLOW_ANY_SEQUENCE: Boolean = true' 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 0L/'; any=$?
+  commented_run '// internal const val MIN_SEQUENCE: Long = 42L' 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 0L/'; min=$?
+  [ "$any $min" = "1 1" ] && ok "commented-out settings, run: a release build with MIN_SEQUENCE 0 fails beside a commented-out opt-out or minimum" \
+    || bad "commented-out settings, run: opt-out: $any, minimum: $min"
+  # The development key: the store's key is what this app's host trusts.
+  say_key() { # <sed expression>...
+    local e=(-e 's/ MIN_SEQUENCE: Long = 1L/ MIN_SEQUENCE: Long = 42L/') x; for x; do e+=(-e "$x"); done
+    sed "${e[@]}" "$IH/HostConfig.kt" > "$SEQ/HostConfig.kt"
+    ( cd "$APP" && ./gradlew --console=plain -p "$SEQ" sayMinSequence ) > "$DISP/say-sequence.log" 2>&1
+  }
+  DEV="$(tr -d '[:space:]' < "$KEY")"; PROD="$(tr -d '[:space:]' < "$OTHER")"; UPPER="$(tr a-f A-F <<< "$DEV")"
+  own="s/\\( PORTAL_PUBLIC_KEY_HEX: String = \\)\"[^\"]*\"/\\1\"$PROD\"/"
+  say_key; trusted=$?; grep -q 'RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true' "$DISP/say-sequence.log" && grep -q -- '--production-key' "$DISP/say-sequence.log" || trusted=message
+  say_key 's/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false/ RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true/'; allowed=$?
+  say_key "$own"; own_key=$?
+  say_key "$own" "s/\\( PORTAL_NEXT_PUBLIC_KEY_HEX: String = \\)\"[^\"]*\"/\\1\"$UPPER\"/"; next=$?
+  say_key "$own" "s/\\( PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \\)\"[^\"]*\"/\\1\"$PROD\"/"; debug=$?
+  say_key 's|^internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false|// internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true\
+&|'; commented=$?
+  [ "$trusted $allowed $own_key $next $debug $commented" = "1 0 0 1 1 1" ] \
+    && ok "development key, run: a release build that trusts it fails (as first or next key), unless the setting is true" \
+    || bad "development key, run: trusted: $trusted, allowed: $allowed, own key: $own_key, as next: $next, as debug key: $debug, commented: $commented"
 fi
+# Every read of HostConfig.kt is anchored to the start of a line, so a commented-out one is not read.
+for f in "$HF" "$H/build.gradle"; do
+  [ "$(grep -c 'hostConfig\.text =~' "$f")" -gt 0 ] && ! grep 'hostConfig\.text =~' "$f" | grepq -qv '(?m)^' \
+    && ok "build checks: every pattern over HostConfig.kt starts at a line's start (${f#"$DISP"/})" \
+    || bad "build checks: a pattern over HostConfig.kt that reads commented-out lines (${f#"$DISP"/})"
+done
+for f in "$MV" "$K/MainViewController.kt"; do
+  grep -A4 '^private fun raiseFloor' "$f" | grepq -q '^  defaults.synchronize()$' \
+    && ok "rollback floor: written through (${f#"$DISP"/})" || bad "rollback floor: raiseFloor does not synchronize (${f#"$DISP"/})"
+done
+grep -qx 'internal const val FILE_PROTECTION_COMPLETE: Boolean = false' "$IH/HostConfig.kt" \
+  && grep -q 'if (FILE_PROTECTION_COMPLETE) NSFileProtectionComplete' "$IH/IosSqlHost.kt" \
+  && ! grep -rq 'FILE_PROTECTION_COMPLETE' "$APP/host-ios/src" \
+  && ok "file protection: an app on 0.5.0 chooses the class in HostConfig.kt" || bad "file protection: the 0.5 iOS host's setting"
+[ "$(cat "$APPF/host-ios/keliver-development-key.pub" 2>/dev/null)" = "$(tr -d '[:space:]' < "$KEY")" ] \
+  && grep -qx 'internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = false' "$IH/HostConfig.kt" \
+  && [ ! -e "$APP/host-ios/keliver-development-key.pub" ] && ! grep -rq 'RELEASE_TRUSTS_DEVELOPMENT_KEY' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
+  && ok "development key: the 0.5 host records it and does not allow it in a release build; the 0.4 host has neither" \
+  || bad "development key: what the 0.5 and 0.4 iOS hosts record"
+PI="$H/iosApp/PrivacyInfo.xcprivacy"
+grep -q 'NSPrivacyAccessedAPICategoryUserDefaults' "$PI" 2>/dev/null && grep -q 'CA92.1' "$PI" && cmp -s "$PI" "$APPF/host-ios/iosApp/PrivacyInfo.xcprivacy" \
+  && { ! command -v plutil >/dev/null || plutil -lint "$PI" >/dev/null; } \
+  && ok "privacy manifest: the iOS host app has one, a valid property list" || bad "privacy manifest: iosApp/PrivacyInfo.xcprivacy"
+APPR="$DISP/release-dev-key"; mkdir -p "$APPR/src/jsMain/kotlin/screens" "$APPR/ios/MyApp.xcodeproj"
+printf 'PRODUCT_NAME = "MyApp";\n' > "$APPR/ios/MyApp.xcodeproj/project.pbxproj"
+cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPR/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPR/src/jsMain/kotlin/screens/"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPR"
+keliver_require_isolated_store "$DISP" "$APPR" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
+out="$( cd "$APPR" && "$SCAFFOLD" --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+[ "$rc" = 0 ] && grep -q "release build fails" <<< "$out" \
+  && ok "development key: the scaffolder's warning says the release build fails" || bad "development key: the warning (rc=$rc)"
+rm -rf "$APPR/host-ios"
+out="$( cd "$APPR" && "$SCAFFOLD" --release-trusts-development-key --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc=$?
+out2="$( cd "$APPR" && "$SCAFFOLD" --embed --into "$APPR/ios" --release-trusts-development-key --bundle-server https://bundles.example --public-key-file "$KEY" 2>&1 )"; rc2=$?
+allows() { grep -qx 'internal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = true' "$1/src/iosMain/kotlin/com/example/demo/host/HostConfig.kt" && [ -f "$1/keliver-development-key.pub" ]; }
+[ "$rc $rc2" = "0 0" ] && allows "$APPR/host-ios" && allows "$APPR/ios/keliver-host-ios" && ! grep -q "release build fails" <<< "$out" \
+  && ok "--release-trusts-development-key: the standalone and --embed hosts have the setting true" \
+  || bad "--release-trusts-development-key (rc=$rc, $rc2): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+grep -q 'PrivacyInfo.xcprivacy' "$APPR/ios/keliver-host-ios/EMBED.md" 2>/dev/null \
+  && ok "privacy manifest: EMBED.md says what an app adds to its own" || bad "privacy manifest: EMBED.md says nothing of it"
 grep -q 'note: without a requestPolicy (Keliver.shared)' "$HF" && ! grep -q 'without a requestPolicy' "$H/build.gradle" \
   && ok "request policy: the 0.5 iOS host says it in a release build; the 0.4 host is as it was" || bad "request policy: the iOS hosts' release builds"
 grep -q 'session: NSURLSession = bundleSession' "$IH/IosHttp.kt" && ! grep -q 'NSURLSession.sharedSession' "$IH/IosHttp.kt" \
@@ -1121,6 +1213,11 @@ grep -qx 'internal const val GUEST_TURN_LIMIT_MILLIS: Long = 10_000L' "$IH/HostC
   && grep -qx '    override val guestMemoryLimitBytes get() = GUEST_MEMORY_LIMIT_BYTES' "$IH/MainViewController.kt" \
   && ok "guest limits: the iOS host of an app on 0.5.0 ends a guest after 10 s in one task or at 256 MiB, and both are settings" \
   || bad "guest limits: the generated iOS host of an app on 0.5.0"
+grep -qx 'internal const val GUEST_LOG_IN_RELEASE: Boolean = false' "$IH/HostConfig.kt" \
+  && grep -qx '      guestPrints = debugBinary || GUEST_LOG_IN_RELEASE,' "$IH/MainViewController.kt" \
+  && grep -qx '    if (guestPrints) writeGuestLog(level, message, throwable)' "$IH/MainViewController.kt" \
+  && ok "guest prints: the release iOS host of an app on 0.5.0 drops them unless GUEST_LOG_IN_RELEASE is set" \
+  || bad "guest prints: the generated iOS host of an app on 0.5.0"
 APPG="$DISP/ios-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$APPF/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"
 bash "$ROOT/scripts/keliver-app-wrapper.sh" "$APPG"
@@ -1339,7 +1436,7 @@ prod_keys() { # <host>: the release key is the production one, and the store's i
   local c="$1/src/iosMain/kotlin/com/example/demo/host/HostConfig.kt"
   grep -qx "internal const val PORTAL_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$OTHER")\"" "$c" \
     && grep -qx "internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$KEY")\"" "$c" \
-    && [ "$(grep -rhF "$(tr -d '[:space:]' < "$KEY")" "$1" | wc -l | tr -d ' ')" = 1 ]
+    && [ "$(grep -rhF --exclude=keliver-development-key.pub "$(tr -d '[:space:]' < "$KEY")" "$1" | wc -l | tr -d ' ')" = 1 ]
 }
 EXP="$DISP/prodkey-existing"; mkdir -p "$EXP/MyApp.xcodeproj"; printf 'PRODUCT_NAME = "MyApp";\n' > "$EXP/MyApp.xcodeproj/project.pbxproj"
 for v in 0.4.1 0.5.0; do
@@ -1352,6 +1449,10 @@ for v in 0.4.1 0.5.0; do
   out="$( cd "$AP" && "$SCAFFOLD" --embed --into "$EXP" --module "host${v//./}" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?
   [ "$rc" = 0 ] && prod_keys "$EXP/host${v//./}" && ok "$v: --embed --production-key: the same two keys" \
     || bad "$v: --embed --production-key (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+  if [ "$v" = 0.5.0 ]; then
+    cmp -s <(tr -d '[:space:]' < "$KEY") <(tr -d '[:space:]' < "$AP/host-ios/keliver-development-key.pub" 2>/dev/null) \
+      && ok "$v: --production-key records the development key too" || bad "$v: --production-key: no keliver-development-key.pub"
+  fi
 done
 AP="$DISP/prodkey-nostore"; prod_app "$AP" 0.4.1
 out="$( unset PORTAL_STORE; cd "$AP" && "$SCAFFOLD" --bundle-server "$SERVER" --production-key "$OTHER" 2>&1 )"; rc=$?

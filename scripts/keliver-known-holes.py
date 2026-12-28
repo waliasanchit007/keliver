@@ -304,7 +304,7 @@ def self_test():
 
         for key, _, _ in MAVEN_LISTS:
             write("lists/%s.txt" % key, "org.example:%s:1.0\ndev.keliver:ours:0.5.0\n" % key)
-        write("lists/ios-host.txt", "dev.keliver.zipline:zipline:1.28.0-keliver.2\n")
+        write("lists/ios-host.txt", "dev.keliver.zipline:zipline:1.28.0-keliver.3\n")
         for lock in YARN_LOCKS:
             write(lock, '# yarn lockfile v1\n\n"@scope/pkg@^1", "@scope/pkg@^1.1":\n'
                         '  version "1.2.0"\n  resolved "https://registry.yarnpkg.com/x.tgz"\n\n'

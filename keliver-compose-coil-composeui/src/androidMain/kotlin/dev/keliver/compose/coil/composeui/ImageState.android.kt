@@ -13,7 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.treehouse
+package dev.keliver.compose.coil.composeui
 
-// Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-internal actual val exceptionsSkipTheEnginesFrames: Boolean get() = false
+import android.graphics.ImageDecoder
+import android.os.Build
+
+internal actual fun isPlatformDecodeFailure(throwable: Throwable): Boolean =
+  Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && throwable is ImageDecoder.DecodeException

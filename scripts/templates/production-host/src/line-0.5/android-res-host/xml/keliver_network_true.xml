@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The host's network in a DEBUG build whose server is plain http (an emulator reaching a relay): http is
+     allowed, as usesCleartextTraffic says, and still only the certificate authorities that come with Android
+     are trusted. No release build uses this file: a release build with an http server is refused
+     (checkReleaseUrls, build.gradle). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

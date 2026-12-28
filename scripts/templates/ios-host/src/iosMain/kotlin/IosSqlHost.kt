@@ -33,7 +33,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileProtectionComplete
+import platform.Foundation.NSFileProtectionCompleteUnlessOpen
+import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
+import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
@@ -71,6 +76,71 @@ import cnames.structs.sqlite3_stmt
 
 private fun applicationSupport(): String =
   NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
+
+private fun cachesDirectory(): String =
+  NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
+
+/**
+ * The data protection class of what the host keeps: the guest's database, Zipline's cache and the saved frames.
+ * Until the first unlock after a restart they cannot be read; afterwards they can, also while the phone is locked.
+ * [protectFiles] never lowers a class, so an app with the entitlement com.apple.developer.default-data-protection
+ * keeps the stronger one.
+ */
+internal val FILE_PROTECTION: String? = NSFileProtectionCompleteUntilFirstUserAuthentication
+
+/** Whether this line's Zipline cache is in Application Support ([protectZiplineCache]). */
+internal const val ZIPLINE_CACHE_IN_APPLICATION_SUPPORT = false
+
+private fun strength(protection: Any?): Int = when (protection) {
+  NSFileProtectionComplete -> 3
+  NSFileProtectionCompleteUnlessOpen -> 2
+  NSFileProtectionCompleteUntilFirstUserAuthentication -> 1
+  else -> 0
+}
+
+/**
+ * Gives [path], and what is in it when it is a folder, at least [protection]. A file made in a folder later takes the
+ * folder's class. One that cannot be changed is left, and said so.
+ */
+internal fun protectFiles(
+  path: String,
+  protection: String? = FILE_PROTECTION,
+  log: (String) -> Unit = { consoleLine("KeliverHost: $it") },
+  /** The class a file has now (a test gives its own: the simulator reports none). */
+  read: (String) -> Any? = { NSFileManager.defaultManager.attributesOfItemAtPath(it, error = null)?.get(NSFileProtectionKey) },
+  /** Gives a file the class; false when it could not. */
+  write: (String, String?) -> Boolean = { each, p ->
+    NSFileManager.defaultManager.setAttributes(mapOf<Any?, Any?>(NSFileProtectionKey to p), ofItemAtPath = each, error = null)
+  },
+) {
+  val files = NSFileManager.defaultManager
+  if (!files.fileExistsAtPath(path)) return
+  val below = files.subpathsAtPath(path).orEmpty().map { "$path/$it" }
+  val failed = (listOf(path) + below).count { each -> strength(read(each)) < strength(protection) && !write(each, protection) }
+  if (failed > 0) log("the file protection of $failed file(s) under ${path.substringAfterLast('/')} could not be set")
+}
+
+/**
+ * Zipline's cache for [name]: in Application Support, or, with the 0.4 line's library, in Caches. The library makes its
+ * folder at the first load, so with [make] it is made here before that, but never while an earlier one in Caches waits
+ * to be moved: the library moves that one only to a folder that is not there, and the class moves with it.
+ */
+internal fun protectZiplineCache(
+  name: String,
+  support: String = applicationSupport(),
+  caches: String = cachesDirectory(),
+  make: Boolean = ZIPLINE_CACHE_IN_APPLICATION_SUPPORT,
+  protect: (String) -> Unit = { protectFiles(it) },
+) {
+  val files = NSFileManager.defaultManager
+  val kept = "$support/$name"
+  val earlier = "$caches/$name"
+  if (make && !files.fileExistsAtPath(earlier)) {
+    files.createDirectoryAtPath(kept, withIntermediateDirectories = true, attributes = null, error = null)
+  }
+  protect(kept)
+  protect(earlier)
+}
 
 /** The directory, in Application Support, that holds the guest's database when it is not backed up. */
 internal const val NOT_BACKED_UP = "keliver-not-backed-up"
@@ -151,6 +221,16 @@ private fun finishMove(from: String, to: String, disk: MoveDisk) {
   deleteSidecars(from, disk)
 }
 
+/**
+ * Both places a database can be ([guestDatabasePath]), with its journals. The folder that is not backed up is the host's,
+ * so all of it, and its new files take the class; beside the app's own files, the database and its journals alone (a new
+ * journal there takes the app's default class).
+ */
+internal fun protectGuestDatabase(directory: String, fileName: String, protect: (String) -> Unit = { protectFiles(it) }) {
+  protect("$directory/$NOT_BACKED_UP")
+  (listOf("") + SIDECARS).forEach { protect("$directory/$fileName$it") }
+}
+
 private fun sidecars(database: String): List<String> =
   SIDECARS.map { database + it }.filter { NSFileManager.defaultManager.fileExistsAtPath(it) }
 
@@ -189,7 +269,10 @@ class IosSqlHost(
   // One connection, one statement at a time: calls are serialized here.
   private val lock = Mutex()
   private val endable = EndableStatements()
-  private val db: CPointer<sqlite3> = open(guestDatabasePath(directory, fileName, backUp))
+  private val db: CPointer<sqlite3> = guestDatabasePath(directory, fileName, backUp).let { path ->
+    protectGuestDatabase(directory, fileName) // The folder first: a new database and its journals take its class.
+    open(path).also { protectGuestDatabase(directory, fileName) }
+  }
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows =
     withContext(Dispatchers.Default) {
@@ -243,8 +326,8 @@ class IosSqlHost(
               (0 until sqlite3_column_count(stmt)).map { c ->
                 // The text first, then its length: SQLite's own order for the two.
                 val text = if (sqlite3_column_type(stmt, c) == SQLITE_NULL) null else sqlite3_column_text(stmt, c)
-                size.addValue(if (text == null) 0 else sqlite3_column_bytes(stmt, c))
-                text?.reinterpret<ByteVar>()?.toKString()
+                if (text != null) size.checkFits(sqlite3_column_bytes(stmt, c))
+                text?.reinterpret<ByteVar>()?.toKString().also { size.addValue(it?.length ?: 0) }
               },
             )
           }

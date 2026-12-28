@@ -13,7 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.treehouse
+package dev.keliver.compose.coil.composeui
 
-// Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-internal actual val exceptionsSkipTheEnginesFrames: Boolean get() = false
+// No platform decoder of its own here: Coil's Skia decoder fails with an exception guestImageError reads already (GuestImageErrorTest
+// checks the JVM's).
+internal actual fun isPlatformDecodeFailure(throwable: Throwable): Boolean = false

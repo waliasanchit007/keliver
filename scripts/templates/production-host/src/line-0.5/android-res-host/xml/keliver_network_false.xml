@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The host's network (AndroidManifest.xml, networkSecurityConfig): https only, and only the certificate
+     authorities that come with Android. A certificate authority a person or a device policy installed is not
+     trusted, in a debug build either. The manifest picks this file when usesCleartextTraffic is false (every
+     build type but a debug build whose server is http). Android 6 (API 23) does not read this file: there
+     usesCleartextTraffic still refuses http, but installed certificate authorities are trusted
+     (docs/DEVICE_HOST.md, "Not protected"). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

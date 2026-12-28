@@ -8,6 +8,7 @@
 package @@PACKAGE@@
 
 import android.content.Context
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteCursor
 import android.database.sqlite.SQLiteDatabase
 import android.os.CancellationSignal
@@ -48,13 +49,13 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
   private var schema = 0
 
   override suspend fun execute(sql: String, args: List<String?>): SqlRows = withContext(Dispatchers.IO) {
-    checkGuestSql(sql)
+    checkStatement(sql)
     val end = CancellationSignal()
     turn.withLock { endable.run(guestSqlReads(sql), end::cancel) { run(sql, args, end) } }
   }
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = withContext(Dispatchers.IO) {
-    statements.forEach { checkGuestSql(it.sql) } // All of them, before any of them runs.
+    statements.forEach { checkStatement(it.sql) } // All of them, before any of them runs.
     val end = CancellationSignal()
     turn.withLock {
       endable.run(reads = false, end::cancel) {
@@ -64,13 +65,44 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
         try {
           statements.forEach { affected += run(it.sql, it.args, end).rowsAffected }
           db.setTransactionSuccessful()
-        } finally {
-          if (schema != before) schema++ // If it is undone, its changes are too.
+        } catch (e: Throwable) {
+          if (schema != before) schema++ // Its changes are undone too.
+          // SQLite has undone it itself after ON CONFLICT ROLLBACK, a trigger's RAISE(ROLLBACK) or on a full disk. Android's own ROLLBACK then
+          // fails, and its error would take the place of the statement's.
+          runCatching { db.endTransaction() }
+          throw e
+        }
+        try {
           db.endTransaction()
+        } catch (e: Throwable) {
+          if (schema != before) schema++
+          // The commit failed (a deferred foreign key, say): Android is done with the transaction, but SQLite keeps it open, and what is written
+          // next would be in it. Android takes a statement that begins with ROLLBACK for its own; after a `;` SQLite gets it.
+          runCatching { db.execSQL(";ROLLBACK") }
+          throw e
         }
         SqlRows(rowsAffected = affected)
       }
     }
+  }
+
+  /**
+   * [checkGuestSql], and what Android itself takes for BEGIN, COMMIT or ROLLBACK: it runs its own transaction then, and SQLite never sees the
+   * text. Android finds the first word by rules that are not SQLite's and differ between API levels, so it is asked, about the text as
+   * SQLiteProgram cuts it. The comment that [run] may add changes no answer: it follows only a text that begins with SELECT or PRAGMA.
+   */
+  private fun checkStatement(sql: String) {
+    checkGuestSql(sql)
+    val word = when (DatabaseUtils.getSqlStatementType(sql.trim { it <= ' ' })) {
+      DatabaseUtils.STATEMENT_BEGIN -> "BEGIN"
+      DatabaseUtils.STATEMENT_COMMIT -> "COMMIT"
+      DatabaseUtils.STATEMENT_ABORT -> "ROLLBACK"
+      else -> return
+    }
+    throw IllegalArgumentException(
+      "HostSqlDriver refused: Android takes this statement for $word, which is refused: $NO_TRANSACTION " +
+        "If it is another statement, rewrite or leave out the comment before it.",
+    )
   }
 
   private fun run(sql: String, args: List<String?>, end: CancellationSignal): SqlRows {
@@ -98,17 +130,11 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
       args.forEachIndexed { i, a -> if (a == null) query.bindNull(i + 1) else query.bindString(i + 1, a) }
       SQLiteCursor(driver, table, query)
     }
-    var ran = false
-    try {
-      db.rawQueryWithFactory(bind, sql, emptyArray<String>(), "", end).use { c ->
-        check(c.columnCount == 0) { "HostSqlDriver: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
-        c.moveToNext() // Runs it.
-      }
-      ran = true
-    } finally {
-      // One that fails may have undone the guest's own transaction, with the changes in it.
-      if (!ran || guestSqlChangesSchema(sql)) schema++
+    db.rawQueryWithFactory(bind, sql, emptyArray<String>(), "", end).use { c ->
+      check(c.columnCount == 0) { "HostSqlDriver: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
+      c.moveToNext() // Runs it.
     }
+    if (guestSqlChangesSchema(sql)) schema++
     return SqlRows(
       rowsAffected = when {
         begins("INSERT") -> minOf(changes(), 1L)

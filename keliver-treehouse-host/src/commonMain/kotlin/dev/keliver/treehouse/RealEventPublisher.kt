@@ -39,6 +39,19 @@ import kotlin.concurrent.Volatile
  */
 internal const val FIRST_GC_BYTES: Long = 32L * 1024 * 1024
 
+/**
+ * The platform's log as Zipline writes it: the base function of its listener, which needs a [Zipline] and does not use it. Kept apart from
+ * the publisher, and [zipline] only while it is open, because a host's listener may live as long as the process and holds this.
+ */
+internal class PlatformLog : app.cash.zipline.EventListener() {
+  @Volatile
+  var zipline: Zipline? = null
+
+  fun write(level: String, message: String, throwable: Throwable?) {
+    guestLog(zipline ?: return, level, message, throwable)
+  }
+}
+
 @OptIn(KeliverSchemaMismatchApi::class, KeliverGuestStateApi::class)
 internal class RealEventPublisher(
   listener: EventListener,
@@ -58,6 +71,15 @@ internal class RealEventPublisher(
   override var guestBundle: GuestBundle? = null
     private set
 
+  /** What [EventListener.codeLoadStart] returned for this load, until [onCreateFailed] or [close]. Zipline dispatcher. */
+  private var loadStartValue: Any? = null
+
+  /** The code loaded, and the app's own [TreehouseApp.Spec.create] then failed with [exception]: the load failed. */
+  fun onCreateFailed(exception: Exception) {
+    listener?.codeLoadFailed(guard.failureToTell(exception) as? Exception ?: exception, loadStartValue)
+    loadStartValue = null
+  }
+
   override val ziplineEventListener: app.cash.zipline.EventListener = ZiplineEventListener()
 
   inner class ZiplineEventListener : app.cash.zipline.EventListener() {
@@ -67,7 +89,7 @@ internal class RealEventPublisher(
       applicationName: String,
       manifestUrl: String?,
     ): Any? {
-      return listener!!.codeLoadStart()
+      return listener!!.codeLoadStart().also { loadStartValue = it }
     }
 
     @OptIn(EngineApi::class)
@@ -112,7 +134,7 @@ internal class RealEventPublisher(
       exception: Exception,
       startValue: Any?,
     ) {
-      listener!!.codeLoadFailed(guard.loadFailureToTell(exception) as? Exception ?: exception, startValue)
+      listener!!.codeLoadFailed(guard.failureToTell(exception) as? Exception ?: exception, startValue)
     }
 
     override fun bindService(
@@ -166,14 +188,10 @@ internal class RealEventPublisher(
       manifestUrl: String?,
       manifest: ZiplineManifest,
     ) {
-      // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-      // Before the engine is made: the load fails with this, and none of the bundle's code has run.
-      guard.refuseIfAnEngineIsLeft()
       listener!!.manifestReady(manifest)
     }
 
     override fun moduleLoadStart(zipline: Zipline, moduleId: String): Any? {
-      guard.guestCodeLoads = true
       return listener!!.moduleLoadStart(moduleId)
     }
 
@@ -182,7 +200,6 @@ internal class RealEventPublisher(
     }
 
     override fun initializerStart(zipline: Zipline, applicationName: String): Any? {
-      guard.guestCodeLoads = false // The initializer is the app's bindServices.
       return listener!!.initializerStart(applicationName)
     }
 
@@ -191,7 +208,6 @@ internal class RealEventPublisher(
     }
 
     override fun mainFunctionStart(zipline: Zipline, applicationName: String): Any? {
-      guard.guestCodeLoads = true
       return listener!!.mainFunctionStart(applicationName)
     }
 
@@ -212,11 +228,32 @@ internal class RealEventPublisher(
       listener?.serviceLeaked(name)
     }
 
+    override fun guestLog(zipline: Zipline, level: String, message: String, throwable: Throwable?) {
+      // After close() nobody can say whether this host wants the guest's output in the platform's log: dropped.
+      val listener = listener ?: return
+      platformLog.zipline = zipline
+      listener.platformLog = platformLog
+      try {
+        listener.guestLog(level, message, throwable)
+      } catch (e: Exception) {
+        // Zipline would give it to the guest, whose print never fails otherwise.
+        if (guestLogFailed) return
+        guestLogFailed = true
+        platformLog.write("error", "EventListener.guestLog failed with ${e::class.simpleName}: what the guest printed is lost", null)
+      }
+    }
+
     override fun ziplineClosed(zipline: Zipline) {
       onZiplineClosed(zipline)
+      platformLog.zipline = null
       listener!!.codeUnloaded()
     }
   }
+
+  private val platformLog = PlatformLog()
+
+  /** Told once: a guest may print in every frame. */
+  private var guestLogFailed = false
 
   override val widgetProtocolMismatchHandler = RealProtocolMismatchHandler()
 
@@ -270,12 +307,6 @@ internal class RealEventPublisher(
 
   override fun failureToTell(exception: Throwable): Throwable? = guard.failureToTell(exception)
 
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  override fun failureCaught(exception: Throwable) = guard.failureCaught(exception)
-
-  // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-  override val engineIsLost: Boolean get() = guard.engineIsLost
-
   override fun onSessionStart(tell: (Throwable) -> Unit) = guard.start(tell)
 
   // After close() there is nobody to tell.
@@ -288,6 +319,8 @@ internal class RealEventPublisher(
   }
 
   override fun close() {
+    platformLog.zipline = null
+    loadStartValue = null
     listener = null
   }
 }

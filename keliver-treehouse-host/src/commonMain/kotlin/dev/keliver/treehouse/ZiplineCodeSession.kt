@@ -85,11 +85,9 @@ internal class ZiplineCodeSession<A : AppService>(
       tellFailure(e)
     }
     try {
-      zipline.closeUnlessLost()
+      zipline.close()
     } finally {
-      // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-      // An engine that could not be closed keeps its Zipline, which is no leak of the app's.
-      if (!eventPublisher.engineIsLost) leakDetector.watchReference(zipline, "code session stopped")
+      leakDetector.watchReference(zipline, "code session stopped")
     }
   }
 

@@ -1,5 +1,19 @@
-The 0.5 line's edits to IosSqlHost.kt: the guest's database can be closed and deleted while the host runs (wipeGuestData(), GuestWipe.kt).
+The 0.5 line's edits to IosSqlHost.kt: the guest's database can be closed and deleted while the host runs (wipeGuestData(), GuestWipe.kt);
+the file protection class is HostConfig.kt's choice, and Zipline's cache is in Application Support.
 See scripts/keliver-line-edits.py; each FIND text occurs exactly once in ios-host/src/iosMain/kotlin/IosSqlHost.kt, or the scaffolder refuses.
+
+@@@FIND
+internal val FILE_PROTECTION: String? = NSFileProtectionCompleteUntilFirstUserAuthentication
+@@@WITH
+internal val FILE_PROTECTION: String? =
+  if (FILE_PROTECTION_COMPLETE) NSFileProtectionComplete else NSFileProtectionCompleteUntilFirstUserAuthentication
+@@@END
+
+@@@FIND
+internal const val ZIPLINE_CACHE_IN_APPLICATION_SUPPORT = false
+@@@WITH
+internal const val ZIPLINE_CACHE_IN_APPLICATION_SUPPORT = true
+@@@END
 
 @@@FIND
 import keliver.sqlite3.sqlite3_changes
