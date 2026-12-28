@@ -20,13 +20,13 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.floatOrNull
-import kotlinx.serialization.json.intOrNull
 
 /**
  * The one place a host decoder reads a number from the wire. kotlinx's own `float` and `double` take `NaN`, `"Infinity"` and `1e999`
  * (which is infinite), and a guest's own types never send them: a host that passed one on would round it while it lays out or draws,
  * where nothing can catch the throw. Each reader here takes what kotlinx's reader of the same name takes (a JSON number, or a quoted
- * one), and refuses a number that is not finite, or an `Int` outside what the value can mean.
+ * one), and refuses a number that is not finite. An `Int` outside what the value can mean is refused by its decoder, against its
+ * own range.
  *
  * The `OrNull` readers answer null, so that a decoder uses its own fallback for a missing value; the others throw
  * [IllegalArgumentException], which a codec's `decodeOrElse`, a transition's part or an animation spec already turns into its
@@ -57,17 +57,6 @@ public object WireNumbers {
   /** [json] as a finite `Double`; throws [IllegalArgumentException] naming [what] when it is not one. */
   public fun finiteDouble(json: JsonElement?, what: String): Double =
     finiteDoubleOrNull(json) ?: throw IllegalArgumentException("Keliver: $what is not a finite number")
-
-  /** [json] as an `Int` within [range], or null (not an integer, beyond an `Int`, or outside [range]). */
-  public fun intOrNull(json: JsonElement?, range: IntRange): Int? {
-    val p = json as? JsonPrimitive ?: return null
-    if (p is JsonNull) return null
-    return p.intOrNull?.takeIf { it in range }
-  }
-
-  /** [json] as an `Int` within [range]; throws [IllegalArgumentException] naming [what] when it is not one. */
-  public fun int(json: JsonElement?, range: IntRange, what: String): Int =
-    intOrNull(json, range) ?: throw IllegalArgumentException("Keliver: $what is not an integer in $range")
 
   /** [value] when it is finite, else [fallback]: a value a host computed from wire numbers (an animation's frame, a form's result). */
   public fun finiteOr(value: Float, fallback: Float): Float = if (value.isFinite()) value else fallback

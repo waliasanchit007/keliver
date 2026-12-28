@@ -85,15 +85,21 @@ class WireDepthTest {
     assertEquals(Json.parseToJsonElement("""{"c":9999}"""), kept.last())
     assertEquals(1, left)
 
-    // One command whose nested block holds more than a recording may: left out whole, the commands after it are kept.
+    // One command whose nested block holds more than a recording may: left out, and with it the smaller commands after it.
     val block = """{"c":1,"b":{"block":[""" + List(WireDepth.MAX_COMMAND_VALUES) { "{\"c\":2}" }.joinToString(",") + "]}}"
-    assertEquals(Json.parseToJsonElement("""[{"c":3}]"""), commands("[$block,{\"c\":3}]"))
+    assertEquals(Json.parseToJsonElement("""[{"c":0},{"c":0}]"""), commands("[{\"c\":0},{\"c\":0},$block,{\"c\":3}]"))
     assertEquals(2, left)
 
-    // Values add up across commands: the command that would pass the cap is left out.
+    // Values add up across commands: the command that would pass the cap is left out, and every one after it.
     val half = """{"c":1,"b":{"block":[""" + List(WireDepth.MAX_COMMAND_VALUES / 2 - 3) { "{\"c\":2}" }.joinToString(",") + "]}}"
-    assertEquals(2, commands("[$half,$half,$half]").size)
+    val leftAt = commands("[$half,$half,$half,{\"c\":4}]")
+    assertEquals(2, leftAt.size)
     assertEquals(3, left)
+
+    // A command left out for its depth takes nothing from the budget: the commands after it are kept.
+    val deep = "{\"c\":5,\"b\":" + arrays(WireDepth.MAX + 1) + "}"
+    assertEquals(Json.parseToJsonElement("""[{"c":6}]"""), commands("[$deep,{\"c\":6}]"))
+    assertEquals(4, left)
   }
 
   @Test fun aTextThatIsNotJsonIsRefused() {

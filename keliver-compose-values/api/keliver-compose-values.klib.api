@@ -3667,6 +3667,7 @@ final class dev.keliver.compose.wire/LazyRuns { // dev.keliver.compose.wire/Lazy
 
         final fun positionsText(kotlin/IntArray): kotlin/String // dev.keliver.compose.wire/LazyRuns.Companion.positionsText|positionsText(kotlin.IntArray){}[0]
         final fun read(kotlin/String): dev.keliver.compose.wire/LazyRuns? // dev.keliver.compose.wire/LazyRuns.Companion.read|read(kotlin.String){}[0]
+        final fun readFirstPositions(kotlin/String, kotlin/Int, kotlin/Function0<kotlin/Unit>): kotlin/IntArray? // dev.keliver.compose.wire/LazyRuns.Companion.readFirstPositions|readFirstPositions(kotlin.String;kotlin.Int;kotlin.Function0<kotlin.Unit>){}[0]
         final fun readPositions(kotlin/String): kotlin/IntArray? // dev.keliver.compose.wire/LazyRuns.Companion.readPositions|readPositions(kotlin.String){}[0]
         final fun readPositions(kotlin/String, kotlin/Int): kotlin/IntArray? // dev.keliver.compose.wire/LazyRuns.Companion.readPositions|readPositions(kotlin.String;kotlin.Int){}[0]
     }
@@ -6522,8 +6523,6 @@ final object dev.keliver.compose.wire/WireNumbers { // dev.keliver.compose.wire/
     final fun finiteFloat(kotlinx.serialization.json/JsonElement?, kotlin/String): kotlin/Float // dev.keliver.compose.wire/WireNumbers.finiteFloat|finiteFloat(kotlinx.serialization.json.JsonElement?;kotlin.String){}[0]
     final fun finiteFloatOrNull(kotlinx.serialization.json/JsonElement?): kotlin/Float? // dev.keliver.compose.wire/WireNumbers.finiteFloatOrNull|finiteFloatOrNull(kotlinx.serialization.json.JsonElement?){}[0]
     final fun finiteOr(kotlin/Float, kotlin/Float): kotlin/Float // dev.keliver.compose.wire/WireNumbers.finiteOr|finiteOr(kotlin.Float;kotlin.Float){}[0]
-    final fun int(kotlinx.serialization.json/JsonElement?, kotlin.ranges/IntRange, kotlin/String): kotlin/Int // dev.keliver.compose.wire/WireNumbers.int|int(kotlinx.serialization.json.JsonElement?;kotlin.ranges.IntRange;kotlin.String){}[0]
-    final fun intOrNull(kotlinx.serialization.json/JsonElement?, kotlin.ranges/IntRange): kotlin/Int? // dev.keliver.compose.wire/WireNumbers.intOrNull|intOrNull(kotlinx.serialization.json.JsonElement?;kotlin.ranges.IntRange){}[0]
 }
 
 final const val dev.keliver.compose.foundation.text/INLINE_CONTENT_TAG // dev.keliver.compose.foundation.text/INLINE_CONTENT_TAG|{}INLINE_CONTENT_TAG[0]

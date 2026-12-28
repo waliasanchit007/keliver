@@ -6144,6 +6144,7 @@ public final class dev/keliver/compose/wire/LazyRuns$Companion {
 	public final fun getNone ()Ldev/keliver/compose/wire/LazyRuns;
 	public final fun positionsText ([I)Ljava/lang/String;
 	public final fun read (Ljava/lang/String;)Ldev/keliver/compose/wire/LazyRuns;
+	public final fun readFirstPositions (Ljava/lang/String;ILkotlin/jvm/functions/Function0;)[I
 	public final fun readPositions (Ljava/lang/String;)[I
 	public final fun readPositions (Ljava/lang/String;I)[I
 }
@@ -6546,7 +6547,5 @@ public final class dev/keliver/compose/wire/WireNumbers {
 	public final fun finiteFloat (Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;)F
 	public final fun finiteFloatOrNull (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Float;
 	public final fun finiteOr (FF)F
-	public final fun int (Lkotlinx/serialization/json/JsonElement;Lkotlin/ranges/IntRange;Ljava/lang/String;)I
-	public final fun intOrNull (Lkotlinx/serialization/json/JsonElement;Lkotlin/ranges/IntRange;)Ljava/lang/Integer;
 }
 

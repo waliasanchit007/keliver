@@ -72,7 +72,8 @@ public object WireDepth {
 
   /**
    * [text], a JSON array of commands, without the commands that are nested deeper than [MAX], and without those after the first
-   * [MAX_COMMANDS] or past [MAX_COMMAND_VALUES] arrays and objects in all; [leftOut] is called when there are any.
+   * [MAX_COMMANDS]; from the first command that would take the kept ones past [MAX_COMMAND_VALUES] arrays and objects in all, it
+   * and every command after it are left out. [leftOut] is called when any is.
    * Throws an [IllegalArgumentException] for text that is not JSON.
    */
   public fun parseCommands(text: String, leftOut: () -> Unit): JsonElement {
@@ -84,8 +85,11 @@ public object WireDepth {
     var commands = 0
     var values = 0
     var keptValues = 0
+    // Set by the first command past MAX_COMMAND_VALUES: it and every command after it are left out, smaller ones too.
+    var full = false
     fun endCommand(at: Int) {
-      if (deepest > MAX || commands >= MAX_COMMANDS || keptValues + values > MAX_COMMAND_VALUES) {
+      if (deepest <= MAX && keptValues + values > MAX_COMMAND_VALUES) full = true
+      if (full || deepest > MAX || commands >= MAX_COMMANDS) {
         tooDeep++
       } else {
         if (kept.length > 1) kept.append(',')

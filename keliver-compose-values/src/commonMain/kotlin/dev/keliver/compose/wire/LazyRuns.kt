@@ -132,7 +132,8 @@ public class LazyRuns private constructor(
 
     /**
      * The most sticky headers a host reads: each is a key, a lambda and an interval of its own at every rebuild of the list's content,
-     * so a few bytes such as `0,1*999999` must not make a million of them. An honest list has far fewer headers than this.
+     * so a few bytes such as `0,1*999999` must not make a million of them. An honest list has far fewer headers than this; past it
+     * the first ones stick and the rest scroll as plain items ([readFirstPositions]).
      */
     public const val MAX_STICKY_POSITIONS: Int = 10_000
 
@@ -146,6 +147,23 @@ public class LazyRuns private constructor(
     public fun readPositions(text: String, limit: Int): IntArray? {
       val runs = read(text) ?: return null
       if (runs.size > minOf(limit, MAX_POSITIONS)) return null
+      return expand(runs, runs.size)
+    }
+
+    /**
+     * The first [limit] ascending positions of [text] (at most [MAX_POSITIONS]), or null when it is not this form or does not
+     * ascend; [cut] is called when it holds more. Only the positions kept are expanded, so a few bytes cost no more than [limit].
+     */
+    public fun readFirstPositions(text: String, limit: Int, cut: () -> Unit): IntArray? {
+      val runs = read(text) ?: return null
+      val kept = minOf(runs.size, limit, MAX_POSITIONS)
+      val out = expand(runs, kept) ?: return null
+      if (kept < runs.size) cut()
+      return out
+    }
+
+    /** The first [kept] positions of [runs], or null when the runs do not ascend or pass the last index. */
+    private fun expand(runs: LazyRuns, kept: Int): IntArray? {
       var start = 0
       var reach = 0L
       for (r in runs.ends.indices) {
@@ -157,12 +175,12 @@ public class LazyRuns private constructor(
         if (reach > Int.MAX_VALUE) return null
         start = runs.ends[r]
       }
-      val out = IntArray(runs.size)
+      val out = IntArray(kept)
       var n = 0
       var last = 0
       for (r in runs.ends.indices) {
         val gap = runs.values[r]
-        val until = runs.ends[r]
+        val until = minOf(runs.ends[r], kept)
         while (n < until) {
           if (n > 0 && gap == 0 || last > Int.MAX_VALUE - gap) return null
           last += gap

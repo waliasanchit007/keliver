@@ -50,7 +50,10 @@ internal class LazyShape {
   val spans: Boolean get() = runs.size > 0
 
   fun sticky(text: String) {
-    stickyItems = positions(text, "which items stick", LazyRuns.MAX_STICKY_POSITIONS)
+    // Past the cap the first headers stick and the rest scroll as plain items: never none for a long list.
+    stickyItems = LazyRuns.readFirstPositions(text, LazyRuns.MAX_STICKY_POSITIONS) {
+      reportMismatchOnce("a lazy list: more than ${LazyRuns.MAX_STICKY_POSITIONS} sticky headers; the first ones stick, the rest scroll")
+    } ?: NONE.also { unreadable("which items stick") }
   }
 
   fun pinned(text: String) {

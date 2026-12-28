@@ -79,4 +79,22 @@ class LazyRunsTest {
     assertContentEquals(intArrayOf(0), LazyRuns.readPositions("0", sticky))
     assertContentEquals(intArrayOf(3, 13, 23), LazyRuns.readPositions("3,10*2", sticky))
   }
+
+  /** Past the cap the first headers are kept, never none: 30 years of daily headers (10,950) keeps its first 10,000. */
+  @Test fun pastTheStickyCapTheFirstHeadersAreKept() {
+    val sticky = LazyRuns.MAX_STICKY_POSITIONS
+    var cuts = 0
+    val daily = LazyRuns.readFirstPositions("0,5*10949", sticky) { cuts++ }!!
+    assertEquals(sticky, daily.size)
+    assertEquals(5 * (sticky - 1), daily.last())
+    assertEquals(1, cuts)
+    // A million headers in a dozen bytes expands only the ones kept.
+    assertEquals(sticky, LazyRuns.readFirstPositions("0,1*999999999", sticky) { cuts++ }?.size)
+    assertEquals(2, cuts)
+    // Within the cap nothing is cut; a text that does not ascend is still refused whole.
+    assertContentEquals(intArrayOf(3, 13, 23), LazyRuns.readFirstPositions("3,10*2", sticky) { cuts++ })
+    assertNull(LazyRuns.readFirstPositions("5,0*3", sticky) { cuts++ })
+    assertNull(LazyRuns.readFirstPositions("3000*900000", sticky) { cuts++ }, "past the last index, on the run")
+    assertEquals(2, cuts)
+  }
 }

@@ -61,12 +61,6 @@ class WireNumbersTest {
     assertEquals(-2.5f, WireNumbers.finiteFloat(Json.parseToJsonElement("-2.5"), "a test's number"))
     assertEquals(1e300, WireNumbers.finiteDoubleOrNull(Json.parseToJsonElement("1e300")))
 
-    assertEquals(5, WireNumbers.intOrNull(JsonPrimitive(5), 0..10))
-    assertNull(WireNumbers.intOrNull(JsonPrimitive(11), 0..10))
-    assertNull(WireNumbers.intOrNull(JsonPrimitive(1.5), 0..10))
-    assertNull(WireNumbers.intOrNull(Json.parseToJsonElement("3000000000"), Int.MIN_VALUE..Int.MAX_VALUE))
-    assertFailsWith<IllegalArgumentException> { WireNumbers.int(JsonPrimitive(-1), 0..10, "a test's index") }
-
     assertEquals(2f, WireNumbers.finiteOr(Float.NaN, 2f))
     assertEquals(2f, WireNumbers.finiteOr(Float.NEGATIVE_INFINITY, 2f))
     assertEquals(0.5f, WireNumbers.finiteOr(0.5f, 2f))
