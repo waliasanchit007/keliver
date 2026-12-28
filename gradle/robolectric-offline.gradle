@@ -16,16 +16,21 @@
 
 def robolectricSdks = [
   26: '8.0.0_r4-robolectric-r1-i7',
+  // Android 13: ImageDecoder, which Coil decodes an image in its disk cache with from Android 9 on.
+  33: '13-robolectric-9030017-i7',
 ]
 
-def sdkConfiguration = configurations.create('robolectricSdk') {
-  canBeConsumed = false
-  canBeResolved = true
-  description = "Robolectric's android-all-instrumented jars (see gradle/robolectric-offline.gradle)."
+// One configuration per SDK: in one, Gradle would resolve the two versions of the same module to the newest only.
+def sdkConfigurations = robolectricSdks.collect { sdk, version ->
+  def configuration = configurations.create("robolectricSdk$sdk") {
+    canBeConsumed = false
+    canBeResolved = true
+    description = "Robolectric's android-all-instrumented jar for SDK $sdk (see gradle/robolectric-offline.gradle)."
+  }
+  dependencies.add(configuration.name, "org.robolectric:android-all-instrumented:$version")
+  configuration
 }
-robolectricSdks.each { sdk, version ->
-  dependencies.add('robolectricSdk', "org.robolectric:android-all-instrumented:$version")
-}
+def sdkConfiguration = files(sdkConfigurations)
 
 def sdkDir = layout.buildDirectory.dir('robolectric-sdk')
 def syncRobolectricSdk = tasks.register('syncRobolectricSdk', Sync) {
