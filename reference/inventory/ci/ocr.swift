@@ -17,7 +17,19 @@ guard CommandLine.arguments.count == 2 || CommandLine.arguments.count == 3,
 let request = VNRecognizeTextRequest()
 request.recognitionLevel = .accurate
 request.usesLanguageCorrection = false
-try VNImageRequestHandler(cgImage: cg, options: [:]).perform([request])
+do {
+  try VNImageRequestHandler(cgImage: cg, options: [:]).perform([request])
+} catch {
+  // On a busy Mac, Vision's accelerated path sometimes refuses the work whatever the screenshot shows
+  // (CRImageReaderError.e5rtError 13, run 52259842940): read it once more on the CPU.
+  FileHandle.standardError.write("ocr: \(error); reading on the CPU\n".data(using: .utf8)!)
+  for (stage, devices) in try request.supportedComputeStageDevices {
+    if let cpu = devices.first(where: { if case .cpu = $0 { return true } else { return false } }) {
+      request.setComputeDevice(cpu, for: stage)
+    }
+  }
+  try VNImageRequestHandler(cgImage: cg, options: [:]).perform([request])
+}
 let sorted = (request.results ?? []).sorted { $0.boundingBox.minY > $1.boundingBox.minY }
 let lines = sorted.compactMap { $0.topCandidates(1).first?.string }
 print(lines.joined(separator: "\n"))
