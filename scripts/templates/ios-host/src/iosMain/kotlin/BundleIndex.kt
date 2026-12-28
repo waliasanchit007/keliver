@@ -1018,11 +1018,12 @@ internal class ManifestPinningHttpClient(
       // Before anything parses it, here or in Zipline.
       jsonDepthProblem(json)?.let { throw IOException("the manifest $url is $it") }
       val sequence = manifestSequence(json)
+      // The floor first: an old release offered again under a new sequence is refused as the rollback it is.
+      rollbackProblem(sequence, floor())?.let { throw IOException(it) }
       // The index's entry is its hash and its sequence together. A manifest with no signed sequence is the floor's to refuse.
       if (indexSequence != null && sequence != null && sequence != indexSequence) {
         throw IOException("manifest sha256 mismatch: $url has signed sequence $sequence, and the index names $indexSequence for it")
       }
-      rollbackProblem(sequence, floor())?.let { throw IOException(it) }
       crash?.setAsideProblem(sequence)?.let { throw IOException(it) }
       audienceProblem(manifestMetadata(json), audience)?.let { throw IOException(it) }
       manifestBridgeProblem(manifestBridges(json), bridges())?.let { throw IOException(it) }

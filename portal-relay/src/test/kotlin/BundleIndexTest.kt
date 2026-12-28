@@ -291,6 +291,12 @@ class BundleIndexTest {
     }
     assertTrue("signed sequence 6, and the index names 99" in e.message!!, e.message)
     assertEquals("sha256-mismatch", reportReason("update-failed", e.message!!))
+    // Below the floor the same trick is a rollback, and is refused and reported as one.
+    val below = assertFailsWith<IOException> {
+      ManifestPinningHttpClient(Fake(mapOf(url to m6)), url, m6.sha256().hex(), floor = { 7 }, indexSequence = 99).download(url, emptyList())
+    }
+    assertTrue("rollback refused: sequence 6 is below 7" in below.message!!, below.message)
+    assertEquals("below-floor", reportReason("update-failed", below.message!!))
     // The same through pin(), and a later pin without a hash keeps the sequence with the hash.
     val client = ManifestPinningHttpClient(Fake(mapOf(url to m6)), "https://cdn.example/bundles/v6/manifest.zipline.json", null, floor = { 6 })
     client.pin(url, m6.sha256().hex(), 99)

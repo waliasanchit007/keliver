@@ -251,3 +251,6 @@ Changes since:
   read no commented-out line; the iOS app has `PrivacyInfo.xcprivacy` and `EMBED.md` names its entries. Tests: `HostClaimTest.kt` (new, not in
   the Android library module), `RequestPolicyTest.kt`, `IosSqlHostTest.kt`, `ProcessHostHttpTest.kt`, and `BundleIndexTest.kt` in `portal-relay`.
   Rewritten with `--write-manifests`.
+- All four, deliberately (emulator run of the fourth security round). `BundleIndex.kt`: the rollback floor is checked before the index's
+  sequence, so an old release offered under a new sequence is refused as a rollback again. Test: `BundleIndexTest.kt` in `portal-relay`.
+  Rewritten with `--write-manifests`.

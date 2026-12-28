@@ -382,6 +382,13 @@ grep -q 'publish OK: bundle v2' "$EV/publish-v2.log" && ok "P4: $(grep 'publish 
 sha256 "$STORE/bundles/v2/manifest.zipline.json" | tee "$EV/manifest-v2.sha256"
 cp "$STORE/bundles/v2/manifest.zipline.json" "$EV/manifest-v2.zipline.json"
 launch prod "$EV/logcat-prod-v2.txt"
+# A download slower than 3 s shows the stored v1 for that start, and v2 at the next one (docs/DEVICE_HOST.md, "Start policy").
+# A slow emulator gets that next start, once; v2 must show then.
+if grep -qF "has not loaded after 3000 ms: the stored release shows now" "$EV/logcat-prod-v2.txt"; then
+  echo "  NOTE  P4: v2 took longer than 3 s to load, so this start showed the stored v1; starting once more (logcat-prod-v2-slow.txt)"
+  mv "$EV/logcat-prod-v2.txt" "$EV/logcat-prod-v2-slow.txt"
+  launch prod "$EV/logcat-prod-v2.txt"
+fi
 grep -q "$HOST_TAG: codeLoadSuccess" "$EV/logcat-prod-v2.txt" && ok "P4: the signed v2 loaded" || bad "P4: v2 did not load"
 drive title Stockroom P4; fold "P4: the second signed version shows Stockroom" $?
 shot P4-stockroom-production
