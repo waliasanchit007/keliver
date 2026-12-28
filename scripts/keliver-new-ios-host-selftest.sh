@@ -989,7 +989,7 @@ for f in EarlyStart.kt GatedHostSqlDriver.kt; do
   sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/$f" | cmp -s - "${KF%/*}/$f" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/$f" ] && early=$((early+1))
 done
 [ -n "$PH" ] && [ "$early" = 2 ] && grep -q '^    showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {' "$MV" \
-  && grep -q 'mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null)' "$MV" \
+  && grep -q 'mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null || unfinished)' "$MV" \
   && [ "$(grep -c '^      *gateDatabase = ' "$MV")" = 2 ] && grep -q 'if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql' "$MV" \
   && ok "early start: an app on 0.5.0 shows its stored release after 3 s in its iOS host, and a release that has not shown reaches no database; the 0.4 line has neither" \
   || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt or their use in the iOS host of an app on 0.5.0"

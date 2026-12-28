@@ -549,7 +549,7 @@ C="${M%/*}/CrashRollback.kt"
   && grep -q 'fence.run { onUncaught(count(CrashKind.EXCEPTION)) }' "$M" && grep -q 'val startStep = crash.atStart(::lastExitCrashed)' "$M" \
   && grep -q 'crash?.screens(true)' "$M" && grep -q 'crash?.screens(screensShown > 0)' "$M" \
   && grep -q 'android.app.ApplicationExitInfo.REASON_CRASH_NATIVE,' "$M" \
-  && grep -q '.firstOrNull { it.pid == pid && it.processName == me && it.timestamp >= markedAt }' "$M" \
+  && grep -qF '.filter { it.pid == pid && it.processName == me }' "$M" && grep -qF 'exitOfTheMarked(exits, markedAt) { it.timestamp } ?: return null' "$M" \
   && grep -q 'report = setAsideNow != null)' "$M" \
   && grep -q 'CrashGuard(PrefsCrashStore(prefs), cacheName, config.crashThreshold, android.os.Process.myPid(), System::currentTimeMillis)' "$M" \
   && grep -q 'if (v == null) remove(k) else putString(k, v) } }.commit()' "$M" \
