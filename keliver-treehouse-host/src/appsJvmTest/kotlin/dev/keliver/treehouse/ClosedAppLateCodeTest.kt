@@ -21,9 +21,11 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.example.redwood.testapp.treehouse.TestAppPresenter
+import dev.keliver.treehouse.leaks.LeakWatcher
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlinx.coroutines.CompletableDeferred
@@ -75,6 +77,8 @@ class ClosedAppLateCodeTest {
     var onLoadSuccess: () -> Unit = {}
 
     override fun create(app: TreehouseApp<*>, manifestUrl: String?) = object : EventListener() {
+      override fun codeLoadStart() = "started"
+
       override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {
         this@Recorder.zipline = zipline
         events += "loaded"
@@ -82,7 +86,7 @@ class ClosedAppLateCodeTest {
       }
 
       override fun codeLoadFailed(exception: Exception, startValue: Any?) {
-        events += "failed $exception"
+        events += "failed $exception with $startValue"
       }
 
       override fun uncaughtException(exception: Throwable) {
@@ -181,10 +185,57 @@ class ClosedAppLateCodeTest {
     testScheduler.advanceUntilIdle()
 
     assertThat(recorder.events)
-      .containsExactly("unloaded", "failed java.lang.IllegalStateException: boom")
+      .containsExactly("unloaded", "failed java.lang.IllegalStateException: boom with started")
     assertThat(app.unclaimedZiplines).isEmpty()
     app.close()
     testScheduler.advanceUntilIdle()
+  }
+
+  /** The app's own `Spec.create` fails: the load failed, nothing is kept of it, and the next one runs. */
+  @Test
+  fun anExceptionFromCreateIsAFailedLoad() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    tester.onCreate = { throw IllegalStateException("boom") }
+    val app = tester.loadApp() as RealTreehouseApp<TestAppPresenter>
+    app.start()
+    testScheduler.advanceUntilIdle()
+
+    // Zipline's own order for a load that failed: unloaded, then failed.
+    assertThat(recorder.events)
+      .containsExactly("loaded", "unloaded", "failed java.lang.IllegalStateException: boom with started")
+    assertThat(app.unclaimedZiplines).isEmpty()
+    assertThat(app.zipline.value).isNull()
+    LeakWatcher { recorder.zipline!!.also { recorder.zipline = null } }.assertCollected()
+
+    tester.onCreate = {}
+    app.stop()
+    app.start()
+    testScheduler.advanceUntilIdle()
+    assertThat(app.zipline.value).isNotNull()
+
+    app.close()
+    testScheduler.advanceUntilIdle()
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  /** Closed meanwhile: dropped without being told as a failure, as any code that was still loading. */
+  @Test
+  fun aFailureOfCreateInAnAppThatWasClosedIsDropped() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    val app = tester.loadApp()
+    tester.onCreate = {
+      app.close()
+      throw IllegalStateException("boom")
+    }
+    app.start()
+    testScheduler.advanceUntilIdle()
+
+    recorder.assertDroppedQuietly()
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
   }
 
   @Test
