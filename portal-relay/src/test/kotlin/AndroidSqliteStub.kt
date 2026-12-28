@@ -36,6 +36,15 @@ internal class SQLiteDatabase private constructor(private val connection: Connec
   private var successful = false
   private var owner: Thread? = null
 
+  /** Android sets it as this does: SQLite counts it in the database's pages. */
+  var maximumSize: Long
+    get() = pragma("max_page_count") * pragma("page_size")
+    set(bytes) {
+      pragma("max_page_count = ${bytes / pragma("page_size")}")
+    }
+
+  private fun pragma(text: String): Long = connection.createStatement().use { it.executeQuery("PRAGMA $text").getLong(1) }
+
   fun interface CursorFactory {
     fun newCursor(db: SQLiteDatabase, driver: SQLiteCursorDriver, editTable: String?, query: SQLiteQuery): SQLiteCursor
   }

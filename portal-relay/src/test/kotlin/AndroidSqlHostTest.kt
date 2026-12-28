@@ -257,6 +257,21 @@ class AndroidSqlHostTest {
     assertEquals(3L, host.executeBatch(batch).rowsAffected)
   }
 
+  /** Its twin is in IosSqlHostTest.kt. */
+  @Test fun theDatabaseGrowsToItsLimitAndNoFurther(): Unit = runBlocking {
+    host.execute("CREATE TABLE t(v BLOB)", emptyList())
+    val fifth = "INSERT INTO t VALUES (zeroblob(${MAX_DATABASE_BYTES / 5}))" // With SQLite's own pages, four fit.
+    repeat(4) { host.execute(fifth, emptyList()) }
+    for (sql in listOf("PRAGMA max_page_count = 4294967294", "PRAGMA page_size = 65536")) {
+      assertFailsWith<IllegalArgumentException>(sql) { host.execute(sql, emptyList()) }
+    }
+    val full = assertFailsWith<Exception> { host.execute(fifth, emptyList()) }
+    assertTrue("full" in full.message!!, full.message)
+    assertEquals(listOf<String?>("4"), first("SELECT count(*) FROM t"))
+    host.execute("DELETE FROM t", emptyList())
+    host.execute(fifth, emptyList()) // The space of what was deleted is used again.
+  }
+
   @Test fun theAppsOtherDatabasesAreNotOpened(): Unit = runBlocking {
     val copy = File(root, "copy.db")
     for (sql in listOf("ATTACH DATABASE '$other' AS other", " ;/* */ attach '$other' as other", "/**/ \u000BATTACH '$other' AS other", "PRAGMA \u000Bsoft_heap_limit=0", "PRAGMA writable_schema=ON", "VACUUM INTO '$copy'", "DETACH DATABASE other")) {

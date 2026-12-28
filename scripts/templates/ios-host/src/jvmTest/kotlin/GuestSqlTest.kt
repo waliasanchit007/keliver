@@ -58,8 +58,8 @@ class GuestSqlTest {
     assertNull(guestSqlRefusal("EXPLAIN SELECT 1"))
   }
 
-  @Test fun pragmasThatReachOutsideAreRefused() {
-    for (name in listOf("temp_store_directory", "data_store_directory", "lock_proxy_file", "soft_heap_limit", "hard_heap_limit", "writable_schema")) {
+  @Test fun pragmasThatReachOutsideOrLiftTheSizeLimitAreRefused() {
+    for (name in listOf("temp_store_directory", "data_store_directory", "lock_proxy_file", "soft_heap_limit", "hard_heap_limit", "writable_schema", "max_page_count", "page_size", "wal_autocheckpoint")) {
       assertRefused("PRAGMA $name", "PRAGMA $name = 'x'")
       assertRefused("PRAGMA $name", "pragma ${name.uppercase()}('x')")
       assertRefused("PRAGMA $name", "PRAGMA main.$name")

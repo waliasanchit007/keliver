@@ -35,7 +35,7 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
       disk = AndroidMoveDisk,
     ) { Log.w(TAG, it) },
     null,
-  )
+  ).apply { maximumSize = MAX_DATABASE_BYTES }
 
   // One connection, one statement at a time, so that the wait for another one is not counted as this one's time.
   private val turn = Mutex()

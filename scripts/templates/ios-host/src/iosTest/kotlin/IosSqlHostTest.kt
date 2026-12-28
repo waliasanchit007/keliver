@@ -235,6 +235,20 @@ class IosSqlHostTest {
     assertEquals(emptyList<String>(), said)
   }
 
+  @Test
+  fun theDatabaseGrowsToItsLimitAndNoFurther() = runBlocking {
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.execute("CREATE TABLE t(v BLOB)", emptyList())
+    val fifth = "INSERT INTO t VALUES (zeroblob(${MAX_DATABASE_BYTES / 5}))" // With SQLite's own pages, four fit.
+    repeat(4) { host.execute(fifth, emptyList()) }
+    for (text in listOf("PRAGMA max_page_count = 4294967294", "PRAGMA page_size = 65536")) {
+      assertFailsWith<IllegalArgumentException>(text) { host.execute(text, emptyList()) }
+    }
+    val full = assertFailsWith<IllegalStateException> { host.execute(fifth, emptyList()) }
+    assertTrue("full" in full.message!!, full.message)
+    assertEquals(listOf(SqlRow(listOf("4"))), host.execute("SELECT count(*) FROM t", emptyList()).rows)
+  }
+
   /** The guest's SQL opens no other database file of the app and writes none. Keliver's AndroidSqlHostTest is the Android host's twin. */
   @Test
   fun theAppsOtherDatabasesAreNotOpened() {

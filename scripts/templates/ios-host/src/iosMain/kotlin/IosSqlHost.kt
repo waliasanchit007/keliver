@@ -274,6 +274,11 @@ class IosSqlHost(
     open(path).also { protectGuestDatabase(directory, fileName) }
   }
 
+  init {
+    val pageBytes = run("PRAGMA page_size", emptyList()).rows.single().values.single()!!.toLong()
+    run("PRAGMA max_page_count = ${MAX_DATABASE_BYTES / pageBytes}", emptyList())
+  }
+
   override suspend fun execute(sql: String, args: List<String?>): SqlRows =
     withContext(Dispatchers.Default) {
       checkGuestSql(sql)
