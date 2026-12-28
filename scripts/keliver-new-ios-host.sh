@@ -714,7 +714,7 @@ if $EMBED; then
   echo "next, in YOUR Xcode project (nothing of it was changed): $MODULE/EMBED.md"
   keliver_key_next_step
   echo "  a Run Script phase before Compile Sources: cd \"\$SRCROOT/$REL\" && ./gradlew --console=plain embedAndSignAppleFrameworkForXcode"
-  echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
+  echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3 -Wl,-stack_size,0x800000; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
   echo "  add $MODULE/KeliverScreen.swift to your target; then KeliverScreen() in any SwiftUI view"
   [ -n "$ATS_BLOCK" ] && echo "  an http:// server needs an App Transport Security exception in YOUR Info.plist (development only)"
   echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); $AT_NONE"

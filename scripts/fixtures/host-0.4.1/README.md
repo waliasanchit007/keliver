@@ -268,4 +268,5 @@ Changes since:
   `KeliverHost.kt` and `MainViewController.kt`, which record what the lookup answered off the main thread. `KeliverHost.kt`: a write that is tried
   again really writes. `AndroidSqlHost.kt` and `IosSqlHost.kt`: a database that cannot be opened fails the guest's statements, not the start, and
   gets its size limit before the next one runs. Tests: `CrashRollbackTest.kt` and `StartPolicyTest.kt` (not in the Android library module),
-  `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`.
+  `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`. iOS only: `project.pbxproj` and `EMBED.md` ask for an
+  8 MB main stack, which an iPhone does not give by itself. Rewritten with `--write-manifests`.

@@ -3002,7 +3002,11 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   Info.plist.
 - `EMBED.md` has the Xcode edits: the Run Script phase (`embedAndSignAppleFrameworkForXcode`)
   before Compile Sources, `ENABLE_USER_SCRIPT_SANDBOXING = NO`, `-lsqlite3`,
-  `CADisableMinimumFrameDurationOnPhone`, and adding `KeliverScreen.swift`.
+  `-Wl,-stack_size,0x800000`, `CADisableMinimumFrameDurationOnPhone`, and
+  adding `KeliverScreen.swift`. The stack flag is for deeply nested screens:
+  an iPhone gives the main thread 1,032,192 bytes (measured on an iPhone 13),
+  the simulator and Android 8 MB; with the flag the iPhone gives 8 MB too. The
+  scaffolded app in `host-ios/` has it.
 - The scaffolder refuses an Xcode project that already names a product or
   module `KeliverHost`: Swift would then ignore `import KeliverHost`.
 

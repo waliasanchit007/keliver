@@ -1472,6 +1472,9 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   - iOS: `checkForUpdate()` during a wipe answers `failed` and no longer updates the new guest (0.5); the app switcher's cover also covers content
     that came after it (0.5); the guests' images on disk have the file protection of the guest's other files (0.5); the body of the answer to a
     report is not read.
+  - **iOS: the scaffolded app asks for an 8 MB main stack** (`-Wl,-stack_size,0x800000`), as the simulator and Android have; an iPhone gives 1,032,192
+    bytes by itself, which a deeply nested screen can use up. An app with an embedded host, or one scaffolded before, adds the flag to its app
+    target's Other Linker Flags (`EMBED.md`).
 
 ## Keliver 0.4.1 - 2026-10-27
 

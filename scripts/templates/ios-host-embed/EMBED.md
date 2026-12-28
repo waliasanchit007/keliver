@@ -19,6 +19,10 @@ standalone host `keliver-new-ios-host.sh` writes). Its settings are in
 2. **Build settings** of your app target:
    - `ENABLE_USER_SCRIPT_SANDBOXING = NO` (the phase runs Gradle);
    - `OTHER_LDFLAGS` gains `-lsqlite3` (Zipline's cache and the host's SQL);
+   - `OTHER_LDFLAGS` also gains `-Wl,-stack_size,0x800000`: an 8 MB stack for
+     the main thread. An iPhone gives about 1 MB without it (the simulator
+     8 MB), and a deeply nested screen can need more. App target only: the
+     linker refuses it for a framework or a test bundle;
    - your `PRODUCT_NAME` must not be `KeliverHost`, the framework's module name.
 3. **Info.plist:** add `CADisableMinimumFrameDurationOnPhone = YES` (Compose
    Multiplatform needs it on ProMotion devices). For an `http://` development

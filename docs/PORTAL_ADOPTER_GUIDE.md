@@ -649,7 +649,9 @@ It writes `../MyApp/keliver-host-ios/`, the `KeliverHost` framework's Gradle
 build with its own wrapper, plus `KeliverScreen.swift` and `EMBED.md`. Your
 Xcode project is not changed. `EMBED.md` lists the edits:
 - a Run Script phase before Compile Sources that builds the framework;
-- `ENABLE_USER_SCRIPT_SANDBOXING = NO` and `-lsqlite3`;
+- `ENABLE_USER_SCRIPT_SANDBOXING = NO`, `-lsqlite3`, and
+  `-Wl,-stack_size,0x800000` (an 8 MB main stack; an iPhone gives about 1 MB
+  without it);
 - `CADisableMinimumFrameDurationOnPhone` in your Info.plist;
 - adding `KeliverScreen.swift` to your target.
 
