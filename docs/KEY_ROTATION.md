@@ -30,7 +30,10 @@ key; they keep working throughout, as described below.
   - `<dir>/ed25519.priv`, owner-only, created and never replaced;
   - `<dir>/ed25519.pub`.
 
-  It prints only the public half.
+  It prints only the public half. `<dir>` and the directory holding it must be
+  yours, and nobody else may be able to replace what is in them (the rules of the
+  store's own keys): a directory others can write, or a filesystem that ignores
+  permissions, is refused and no key is made.
 
 ### How signatures are named, and why
 

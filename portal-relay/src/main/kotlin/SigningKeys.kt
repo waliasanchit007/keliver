@@ -135,6 +135,42 @@ internal fun ensureSigningKeys(keysDir: File): Boolean {
 }
 
 /**
+ * W8: a new key pair in [dir], a directory the caller names
+ * (`--new-signing-key`), under the rules of the store's own keys: the directory
+ * and the one holding it are this user's and nobody else can replace what is in
+ * them, the filesystem applies the modes, and nothing existing is replaced.
+ * [dir] is created owner-only when missing.
+ */
+internal fun generateKeyPairIn(dir: File) {
+  val keys = dir.toPath().toAbsolutePath()
+  val createdDir = createKeysDir(keys)
+  require(
+    !Files.exists(keys.resolve(PRIVATE_KEY_FILE), LinkOption.NOFOLLOW_LINKS) &&
+      !Files.exists(keys.resolve(PUBLIC_KEY_FILE), LinkOption.NOFOLLOW_LINKS),
+  ) { "$dir already holds a key ($PRIVATE_KEY_FILE or $PUBLIC_KEY_FILE); nothing was replaced" }
+  val holder = keys.parent
+  if (holder != null && supportsPosix(holder)) {
+    val owner = Files.getOwner(holder)
+    val others = PosixFilePermission.OTHERS_WRITE in Files.getPosixFilePermissions(holder)
+    if (owner != currentUser() || others) {
+      throw SigningKeyException(
+        "will not create a signing key in $keys: $holder " +
+          (if (others) "is writable by every user" else "is owned by ${owner.name}, not by ${currentUser().name}") +
+          ", so $keys could be replaced. No key was created. Choose a directory inside one of your own.",
+      )
+    }
+  }
+  try {
+    generate(keys, createdDir)
+  } catch (e: SigningKeyException) {
+    // The store's advice does not help someone who named a directory.
+    throw SigningKeyException(
+      e.message.orEmpty().replace(NO_KEY_CREATED, "No key was created. Choose a directory on a filesystem that enforces permissions."),
+    )
+  }
+}
+
+/**
  * The identity's protection as the filesystem reports it now, or null when
  * [keysDir] holds neither file (a store with no identity; its publish is, as it
  * always was, unsigned). Modes that cannot be read are [KeyProtection.Unverified]

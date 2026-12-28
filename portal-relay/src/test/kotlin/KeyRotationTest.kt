@@ -314,4 +314,25 @@ class KeyRotationTest {
     assertFailsWith<IllegalArgumentException> { writeNewSigningKey(dir) }
     assertEquals(before, Files.readString(priv))
   }
+
+  @Test
+  fun noKeyIsMadeWhereOtherUsersCouldReplaceIt() {
+    fun chmod(file: File, mode: String) = Files.setPosixFilePermissions(file.toPath(), PosixFilePermissions.fromString(mode))
+    fun refused(dir: File, why: String) {
+      val e = assertFailsWith<SigningKeyException> { writeNewSigningKey(dir) }
+      assertTrue(why in e.message!!, e.message)
+      assertEquals(emptyList(), dir.list()!!.toList(), "nothing was written")
+    }
+    val open = File(tmp, "open").apply { mkdirs() }
+    chmod(open, "rwxrwxr-x")
+    refused(open, "rwxrwxr-x")
+
+    val shared = File(tmp, "shared").apply { mkdirs() }
+    chmod(shared, "rwxrwxrwx")
+    refused(File(shared, "key").apply { mkdirs() }, "writable by every user")
+
+    val file = File(tmp, "a-file").apply { writeText("x") }
+    assertFailsWith<SigningKeyException> { writeNewSigningKey(file) }
+    assertEquals("x", file.readText())
+  }
 }
