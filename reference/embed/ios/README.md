@@ -4,8 +4,8 @@ A plain SwiftUI app (`ExistingApp`, bundle id `com.example.existingios`) standin
 in for an adopter's. The lines marked `KELIVER EMBED` are what
 `keliver-host-ios/EMBED.md` tells an adopter to do: the *Compile Kotlin
 Framework* Run Script phase (`cd "$SRCROOT/keliver-host-ios" && ./gradlew
-embedAndSignAppleFrameworkForXcode`), `ENABLE_USER_SCRIPT_SANDBOXING = NO` and
-`-lsqlite3`, `CADisableMinimumFrameDurationOnPhone`, `Keliver.shared.start()`
+embedAndSignAppleFrameworkForXcode`), `ENABLE_USER_SCRIPT_SANDBOXING = NO`,
+`-lsqlite3` and `-Wl,-stack_size,0x800000`, `CADisableMinimumFrameDurationOnPhone`, `Keliver.shared.start()`
 and a `KeliverScreen` in the layout. Its route, `onClose` and `onUnavailable`
 are the host kit's optional part (K4): the reference CI passes a deep link as
 a launch argument (`-k4link <uri>`), and a native text takes the screen's place

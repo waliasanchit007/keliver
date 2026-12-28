@@ -968,7 +968,9 @@ private fun guestDatabase(context: Context, deleteRest: () -> Boolean): Wipeable
     deleteRest = deleteRest,
     log = { Log.w(TAG, it) },
     record = { restGone ->
-      prefs.edit().run { if (restGone) remove(GUEST_WIPE_UNFINISHED).remove(GUEST_WIPE_DATABASE_GONE) else putBoolean(GUEST_WIPE_DATABASE_GONE, true) }.commit()
+      // With a value that changes: a commit() with nothing new may write nothing, and answer true for a write that failed before.
+      prefs.edit().putLong(WRITTEN_AT, System.nanoTime())
+        .run { if (restGone) remove(GUEST_WIPE_UNFINISHED).remove(GUEST_WIPE_DATABASE_GONE) else putBoolean(GUEST_WIPE_DATABASE_GONE, true) }.commit()
     },
   ).also { guestDatabase = it }
 }
