@@ -94,6 +94,7 @@ class ImageOriginsTest {
     assertEquals("https://a.example/images/two.png#at:1", resolve("two.png#at:1"))
     assertEquals("https://a.example/images/one.png?next=https://b.example/", resolve("?next=https://b.example/"))
     assertEquals("https://a.example/x.png?t=1:2", resolve("/x.png?t=1:2"))
+    assertEquals("https://a.example/images/one.png?x=1#top", resolve("#top"))
   }
 
   /** What each hop is asked with: the credentials stay with their origin, the other headers go on. */

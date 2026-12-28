@@ -64,7 +64,7 @@ internal fun guestImageError(throwable: Throwable): String {
 
 /**
  * Whether [throwable] is the platform decoder's own failure to read an image: Android's `ImageDecoder.DecodeException` (an
- * `IOException`, which Coil's decoder for an image in the disk cache throws on Android 9 and later). None elsewhere.
+ * `IOException`, which Coil's decoder for an image in the disk cache throws on Android 10 and later). None elsewhere.
  */
 internal expect fun isPlatformDecodeFailure(throwable: Throwable): Boolean
 

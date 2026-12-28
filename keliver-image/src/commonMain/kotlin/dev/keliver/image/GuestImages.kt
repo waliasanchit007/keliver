@@ -249,6 +249,8 @@ internal class OriginCheckedNetworkClient(private val client: NetworkClient, pri
       return when {
         location.startsWith("//") -> base.substring(0, base.indexOf("://") + 1) + location
         location.startsWith("/") -> base.substring(0, authorityEnd) + location
+        // Only a fragment: the same file and query, not the directory.
+        location.startsWith("#") -> base.substringBefore('#') + location
         else -> {
           val path = baseOrigin.rest.substringBefore('#').substringBefore('?')
           if (location.startsWith("?")) {
