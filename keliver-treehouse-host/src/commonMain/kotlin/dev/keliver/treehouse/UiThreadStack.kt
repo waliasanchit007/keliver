@@ -15,14 +15,9 @@
  */
 package dev.keliver.treehouse
 
-import dev.keliver.protocol.host.TreeWeights
-
 /**
- * The size in bytes of the stack of the thread that draws the guest's widgets (the main thread), or null where it cannot be read
- * reliably. iOS reads the main thread's; Android answers the main thread's documented size (the process's 8 MB stack limit);
- * the JVM answers null (a desktop UI thread has the JVM's default thread stack, which an app may change, about 1 MB).
+ * The size in bytes of the calling thread's stack when it is the thread that draws the guest's widgets (the main thread), or null:
+ * called on another thread, or where the size cannot be read reliably. iOS reads it (`pthread_get_stacksize_np`); Android answers
+ * the main thread's size (the process's 8 MB stack limit) on the main thread only; the JVM answers null.
  */
 internal expect fun uiThreadStackBytes(): Long?
-
-/** The default `TreehouseApp.Spec.maxTreeWeight`: what the UI thread's stack holds ([TreeWeights.forStackBytes]). */
-internal fun defaultMaxTreeWeight(): Int = TreeWeights.forStackBytes(uiThreadStackBytes())

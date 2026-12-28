@@ -17,6 +17,6 @@ package dev.keliver.treehouse
 
 /**
  * The JVM gives no reading of a thread's stack size. A desktop UI thread has the JVM's default (`-Xss`, about 1 MB): unknown,
- * which [defaultMaxTreeWeight] treats as small.
+ * which [TreeWeightLimit] takes as a stack that cannot be read.
  */
 internal actual fun uiThreadStackBytes(): Long? = null

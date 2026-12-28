@@ -59,11 +59,16 @@ public class HostProtocolAdapter<W : Any>(
   private val leakDetector: LeakDetector,
   /**
    * The heaviest path from the root this guest may build, in [TreeWeights] units: a change past it is refused and ends the
-   * guest's session. By default what a small UI thread stack (1 MB) holds three times over; a host whose UI thread has a large
-   * stack passes [TreeWeights.LARGE_STACK_LIMIT] (Treehouse reads the stack: `TreehouseApp.Spec.maxTreeWeight`).
+   * guest's session. Positive (0 or less is refused here). By default the limit of a stack that cannot be read,
+   * `TreeWeights.forStackBytes(null)` (559); Treehouse passes the one limit of its process (`TreeWeightLimit`). A value past
+   * what the UI thread's stack holds switches the protection off: the stack overflows and the process ends instead.
    */
-  private val maxTreeWeight: Int = TreeWeights.SMALL_STACK_LIMIT,
+  private val maxTreeWeight: Int = TreeWeights.forStackBytes(null),
 ) : UiChangesSink {
+  init {
+    require(maxTreeWeight > 0) { "maxTreeWeight is $maxTreeWeight; it must be positive (the root alone weighs $NODE_WEIGHT)" }
+  }
+
   private val eventSink: UiEventSink = ReportingUiEventSink(eventSink)
 
   private val protocol = when (protocol) {
@@ -241,7 +246,7 @@ public class HostProtocolAdapter<W : Any>(
 
   /**
    * Refuses an `Add` of [child] under [parent] that would make the tree a cycle (the root, a node already in some children, or
-   * one of [parent]'s ancestors, [parent] itself included) or a path heavier than [MAX_PATH_WEIGHT]. Composition, measuring,
+   * one of [parent]'s ancestors, [parent] itself included) or a path heavier than [maxTreeWeight]. Composition, measuring,
    * drawing, `visitIds` and `detach` recurse down the tree, and Compose recurses once more per modifier element: a cycle, or a
    * path of very many nodes and modifiers, would overflow the UI thread's stack and end the process. Only a faulty guest sends
    * such a change; the refusal throws as the adapter's other refusals do, which ends that guest's session.
@@ -726,11 +731,11 @@ internal const val NODE_WEIGHT = TreeWeights.WIDGET_WEIGHT
 /** What one modifier element weighs on a path: [TreeWeights.ELEMENT_WEIGHT]. */
 internal const val ELEMENT_WEIGHT = TreeWeights.ELEMENT_WEIGHT
 
-/** The default limit of the heaviest path from the root (the small stack's), the root's own weight included. */
-internal const val MAX_PATH_WEIGHT = TreeWeights.SMALL_STACK_LIMIT
+/** The default limit of the heaviest path from the root (a stack that cannot be read: 559), the root's own weight included. */
+internal val MAX_PATH_WEIGHT: Int = TreeWeights.forStackBytes(null)
 
 /**
- * The deepest widget tree the default limit holds, in nodes from the root, the root included: 27. The reuse pass, which walks
+ * The deepest widget tree the default limit holds, in nodes from the root, the root included: 39. The reuse pass, which walks
  * subtrees before their weights are known, counts nodes against `maxTreeWeight / NODE_WEIGHT`.
  */
-internal const val MAX_TREE_DEPTH = MAX_PATH_WEIGHT / NODE_WEIGHT
+internal val MAX_TREE_DEPTH: Int = MAX_PATH_WEIGHT / NODE_WEIGHT

@@ -62,6 +62,7 @@ import dev.keliver.treehouse.FrameStore
 import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.StoredFrame
+import dev.keliver.treehouse.TreeWeightLimit
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.WidgetSystem
 import dev.keliver.widget.compose.ComposeWidgetChildren
@@ -213,6 +214,8 @@ private class PreparedFrame(
         widgetSystem = widgetSystem,
         eventSink = { },
         leakDetector = LeakDetector.none(),
+        // The limit the recorder's fold recorded under (the process has one): a recorded frame is never refused here.
+        maxTreeWeight = TreeWeightLimit.current(),
       )
       val applied = try {
         val changes = frame.snapshot.changes.map { UiChange.fromProtocol(protocol, it) }

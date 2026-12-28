@@ -47,6 +47,7 @@ import dev.keliver.protocol.guest.ProtocolWidgetSystemFactory
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.protocol.host.HostProtocol
 import dev.keliver.protocol.host.HostProtocolAdapter
+import dev.keliver.protocol.host.TreeWeights
 import dev.keliver.protocol.host.UiChange
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.ui.Cancellable
@@ -261,6 +262,9 @@ internal suspend fun <W : Any> CoroutineScope.runGuest(
     widgetSystem = widgetSystem,
     eventSink = UiEventSink { uiEvent -> guestAdapter.sendEvent(uiEvent.toProtocol()) },
     leakDetector = LeakDetector.none(),
+    // A browser's stack is about 1 MB (V8's default is 984 KB), like an iPhone main thread's without a larger stack: the limit of a
+    // stack that cannot be read (559), not the 1,134 of an 8 MB one. A screen between the two is refused here, as on such an iPhone.
+    maxTreeWeight = TreeWeights.forStackBytes(null),
   )
 
   // Guest -> host: every batch of guest Changes is applied to the host tree in

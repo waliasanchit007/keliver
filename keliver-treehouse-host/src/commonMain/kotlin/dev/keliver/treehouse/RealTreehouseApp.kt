@@ -48,8 +48,10 @@ internal class RealTreehouseApp<A : AppService> private constructor(
 ) : TreehouseApp<A>() {
   private val guestLimits = GuestLimits(turnMillis = spec.guestTurnLimitMillis, memoryBytes = spec.guestMemoryLimitBytes)
 
-  /** Read once: [Spec.maxTreeWeight]. */
-  private val maxTreeWeight: Int = spec.maxTreeWeight
+  init {
+    // Read once: the process's one limit (TreeWeightLimit), refused here when it is not positive or differs from the one in use.
+    spec.maxTreeWeight?.let { TreeWeightLimit.setFromSpec(it, spec.name) }
+  }
 
   private val turns = GuestTurns()
 
@@ -126,7 +128,6 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       dispatchers = dispatchers,
       source = source,
       leakDetector = leakDetector,
-      maxTreeWeight = maxTreeWeight,
     )
   }
 

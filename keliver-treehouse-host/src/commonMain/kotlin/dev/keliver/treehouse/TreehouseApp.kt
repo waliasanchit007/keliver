@@ -300,16 +300,20 @@ public abstract class TreehouseApp<A : AppService> : AutoCloseable {
       get() = DEFAULT_GUEST_MEMORY_LIMIT_BYTES
 
     /**
-     * The heaviest path from the root a guest's widget tree may have, in `TreeWeights` units (each widget weighs by its kind, each
-     * modifier element 1): a change past it is refused, with a message that names the weight, this limit and this setting, and
-     * the guest's session ends as for any faulty change; the app goes on. By default what the UI thread's stack holds with a
-     * margin: `TreeWeights.LARGE_STACK_LIMIT` where it has 4 MB or more (Android's and iOS's main threads, 8 MB),
-     * `TreeWeights.SMALL_STACK_LIMIT` where it has less or cannot be read (the JVM). Raise it only for a UI thread whose
-     * stack holds it (docs/DEVICE_HOST.md gives the bytes per unit); the frame recorder uses the same value. Read once, when
-     * the app is created. Added in 0.5.0.
+     * The heaviest path from the root a guest's widget tree may have, in `TreeWeights` units (14 for each widget, 3 for each of
+     * its modifier elements): a change past it is refused, with a message that names the weight, this limit and this setting,
+     * and the guest's session ends as for any faulty change; the app goes on.
+     *
+     * Null (the default): half of what the UI thread's stack holds, read on the UI thread when the first screen is drawn
+     * (`TreeWeights.forStackBytes`): 1,134 on Android's main thread and on an iPhone app linked with an 8 MB main stack, 559 on
+     * an iPhone's default 1,032,192 bytes and wherever the stack cannot be read. A value is the limit of the whole process
+     * ([TreeWeightLimit]): the frame recorder and a cached frame's replay use it too. It must be positive, and the same for every
+     * app of the process; it must be set before any screen or cached frame is drawn: otherwise creating the app throws. A value
+     * past what the stack holds (docs/DEVICE_HOST.md gives the bytes per unit) switches the protection off: a deep tree then
+     * overflows the stack and ends the process. Read once, when the app is created. Added in 0.5.0.
      */
-    public open val maxTreeWeight: Int
-      get() = defaultMaxTreeWeight()
+    public open val maxTreeWeight: Int?
+      get() = null
 
     /**
      * The optional features this host has, by name, which the guest reads at run time

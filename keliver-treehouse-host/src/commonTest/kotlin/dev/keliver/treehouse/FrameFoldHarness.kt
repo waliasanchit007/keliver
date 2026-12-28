@@ -160,7 +160,7 @@ fun testFolder(
   rules: FrameFoldRules = TestSchema.rules,
   policy: HiddenEntryPolicy = HiddenEntryPolicy.NothingHidden,
   shapes: TextLineShapes = TextLineShapes.OwnLines,
-): ChangeFolder = ChangeFolder(rules, policy, shapes)
+): ChangeFolder = ChangeFolder(rules, policy, shapes, LaidOutRows.All, MAX_FOLD_PATH_WEIGHT)
 
 class TestElement(val tag: Int, val value: JsonElement) : Modifier.UnscopedElement {
   override fun toString() = "M$tag=$value"
@@ -249,7 +249,9 @@ private class TagWidgetProtocol(private val tag: Int) : WidgetHostProtocol {
   override fun propertyDeserializer(tag: PropertyTag): DeserializationStrategy<Any?> =
     JsonElement.serializer() as DeserializationStrategy<Any?>
 
-  override val childrenTags: IntArray? = null
+  // As a generated protocol does: the tags TestNode.children answers. Without them the adapter's exact height of a subtree
+  // (which it reads through these tags) would see no children, and a tree built from the bottom up would pass its limit.
+  override val childrenTags: IntArray? = if (tag == TestSchema.BOX) intArrayOf(1, 2) else null
 }
 
 private object TestProtocol : GeneratedHostProtocol {
@@ -265,10 +267,11 @@ private object TestProtocol : GeneratedHostProtocol {
     TestElement(element.tag.value, element.value)
 }
 
-/** The real `HostProtocolAdapter` over the test schema. */
-class TestHost {
+/** The real `HostProtocolAdapter` over the test schema, under [maxTreeWeight] (by default the process's one, as Treehouse makes it). */
+class TestHost(maxTreeWeight: Int = TreeWeightLimit.current()) {
   val root = TestChildren()
   private val adapter = HostProtocolAdapter(
+    maxTreeWeight = maxTreeWeight,
     guestVersion = hostRedwoodVersion,
     container = root,
     protocol = TestProtocol,

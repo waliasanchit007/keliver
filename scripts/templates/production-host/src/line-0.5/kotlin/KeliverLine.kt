@@ -56,7 +56,6 @@ import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as Rules
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.protocol.RedwoodVersion
-import dev.keliver.protocol.host.TreeWeights
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.CompositeFrameTap
 import dev.keliver.treehouse.DynamicContentWidgetFactory
@@ -574,11 +573,6 @@ internal class CachedFrameWiring(
   val writer: FrameWriteExecutor = BackgroundWriter,
   /** The clock of the hand-off's limits (monotonic milliseconds); a test injects its own. */
   val nowMillis: () -> Long = frameMonotonicMillis(),
-  /**
-   * The app's `TreehouseApp.Spec.maxTreeWeight`, which the recorder's fold follows too: by default the large-stack limit, the
-   * Spec's default on Android's and iOS's main threads. An app that sets its own in the Spec passes the same value here.
-   */
-  val maxTreeWeight: Int = TreeWeights.LARGE_STACK_LIMIT,
 ) {
   /**
    * The session counter: raised by [KeliverCachedFrames.session] BEFORE anything else it does (the store's deletion, the mode's clearing) whenever
@@ -1122,7 +1116,6 @@ internal fun CachedFirstFrame(
       navigation = RetainedNavigation.NeverNavigated,
       contentVisible = { !broughtBack && wiring.loadedRelease != null && !wiring.stopped && wiring.contentVisible() },
       writer = wiring.writer,
-      maxTreeWeight = wiring.maxTreeWeight,
       listener = object : FrameRecorderListener {
         override fun written(bytes: Int) = wiring.report("written:$bytes")
 

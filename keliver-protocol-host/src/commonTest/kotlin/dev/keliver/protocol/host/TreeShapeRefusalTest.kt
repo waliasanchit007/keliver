@@ -26,6 +26,7 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isLessThan
 import assertk.assertions.isNotSameInstanceAs
 import assertk.assertions.isSameInstanceAs
+import assertk.assertions.isTrue
 import assertk.assertions.message
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
@@ -345,7 +346,7 @@ class TreeShapeRefusalTest {
     // Root, A (one element), B, C and D: one element past the limit's room.
     val onePast = (MAX_PATH_WEIGHT - 5 * NODE_WEIGHT - ELEMENT_WEIGHT) / ELEMENT_WEIGHT + 1
     val weight = 5 * NODE_WEIGHT + (1 + onePast) * ELEMENT_WEIGHT
-    assertThat(weight).isEqualTo(MAX_PATH_WEIGHT + 1)
+    assertThat(weight > MAX_PATH_WEIGHT && weight - ELEMENT_WEIGHT <= MAX_PATH_WEIGHT).isTrue()
     assertFailure { host.sendChanges(listOf(modifiers(4, onePast))) }
       .isInstanceOf<IllegalArgumentException>().message()
       .containing("would weigh $weight, past this host's limit of $MAX_PATH_WEIGHT (set by")

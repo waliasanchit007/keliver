@@ -83,14 +83,31 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 @KeliverFrameFoldApi
 @OptIn(KeliverFrameMarksApi::class)
-public class ChangeFolder(
+public class ChangeFolder internal constructor(
   private val rules: FrameFoldRules,
   private val entryPolicy: HiddenEntryPolicy,
   private val textShapes: TextLineShapes,
-  private val laidOutRows: LaidOutRows = LaidOutRows.All,
-  /** The host adapter's `maxTreeWeight`: the fold is never more lenient than the host that draws the batches. */
-  private val maxTreeWeight: Int = TreeWeights.SMALL_STACK_LIMIT,
+  private val laidOutRows: LaidOutRows,
+  /**
+   * The host adapter's `maxTreeWeight`, named by this module's tests only. Null: the process's one limit,
+   * [TreeWeightLimit.current], read when the first batch is applied (on the UI thread), the one every adapter of the process
+   * draws with, so the fold is never more lenient or stricter than the host that draws the batches.
+   */
+  private val treeWeightLimit: Int?,
 ) {
+  public constructor(
+    rules: FrameFoldRules,
+    entryPolicy: HiddenEntryPolicy,
+    textShapes: TextLineShapes,
+    laidOutRows: LaidOutRows = LaidOutRows.All,
+  ) : this(rules, entryPolicy, textShapes, laidOutRows, null)
+
+  private val maxTreeWeight: Int by lazy(LazyThreadSafetyMode.NONE) {
+    val limit = treeWeightLimit ?: TreeWeightLimit.current()
+    require(limit > 0) { "maxTreeWeight is $limit; it must be positive" }
+    limit
+  }
+
   private val nodes = mutableMapOf<Int, Node>()
   private val root = Node(Id.Root, WidgetTag(-1), attached = true)
   private var inconsistent = false
@@ -526,11 +543,11 @@ public class ChangeFolder(
 }
 
 /**
- * The fold's default limit of the heaviest path, the root included, and what one node and one modifier element weigh on it: the
- * host adapter's ([TreeWeights]). Heavier, the adapter refuses the batch and ends the guest's session; the fold marks itself
- * inconsistent.
+ * A limit of the heaviest path, the root included (a stack that cannot be read: 559), and what one node and one modifier element
+ * weigh on it: the host adapter's ([TreeWeights]). Heavier, the adapter refuses the batch and ends the guest's session; the fold
+ * marks itself inconsistent.
  */
-internal const val MAX_FOLD_PATH_WEIGHT = TreeWeights.SMALL_STACK_LIMIT
+internal val MAX_FOLD_PATH_WEIGHT: Int = TreeWeights.forStackBytes(null)
 internal const val FOLD_NODE_WEIGHT = TreeWeights.WIDGET_WEIGHT
 internal const val FOLD_ELEMENT_WEIGHT = TreeWeights.ELEMENT_WEIGHT
 

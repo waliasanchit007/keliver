@@ -178,7 +178,7 @@ internal fun guestOnHost(
   /** A container that is on screen already, with another guest's widgets: this guest takes their place in its first batch, as an update in place does. */
   into: dev.keliver.widget.compose.ComposeWidgetChildren? = null,
   /** The adapter's tree weight limit (StackLevelsIosTest lifts it to measure what a stack holds). */
-  maxTreeWeight: Int = dev.keliver.protocol.host.TreeWeights.SMALL_STACK_LIMIT,
+  maxTreeWeight: Int = dev.keliver.protocol.host.TreeWeights.forStackBytes(null),
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
