@@ -27,6 +27,8 @@ kotlin {
         implementation libs.coil.compose.full
         // The factory takes the host's ImageLoader.
         api libs.coil.core
+        // guestImageError reads an HTTP failure's status (coil3.network.HttpException).
+        implementation libs.coil.network.core
         implementation libs.jetbrains.compose.ui
       }
     }
@@ -40,6 +42,8 @@ kotlin {
         implementation libs.coil.core
         // FrameReplayImageTest (NF5 A5): Coil's own NetworkFetcher, over a client that counts requests.
         implementation libs.coil.network.okhttp
+        // GuestImageErrorTest: keliver-image's own refusals, read here as the guest's texts.
+        implementation projects.keliverImage
         implementation libs.kotlinx.coroutines.core
         implementation rootProject.ext.skikoHostRuntime()
         implementation projects.keliverComposeCoilCompose

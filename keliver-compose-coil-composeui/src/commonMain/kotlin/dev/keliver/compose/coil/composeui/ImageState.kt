@@ -26,7 +26,39 @@ internal fun AsyncImagePainter.State.toWire(request: Int?): ImageStateWire = whe
   is AsyncImagePainter.State.Empty -> ImageStateWire(ImageStateWire.EMPTY, request = request)
   is AsyncImagePainter.State.Loading -> ImageStateWire(ImageStateWire.LOADING, request = request)
   is AsyncImagePainter.State.Success -> ImageStateWire(ImageStateWire.SUCCESS, width = result.image.width, height = result.image.height, request = request)
-  is AsyncImagePainter.State.Error -> ImageStateWire(ImageStateWire.ERROR, message = result.throwable.message ?: result.throwable::class.simpleName, request = request)
+  is AsyncImagePainter.State.Error -> ImageStateWire(ImageStateWire.ERROR, message = guestImageError(result.throwable), request = request)
+}
+
+/** The texts a guest is given of a failed image ([guestImageError]). */
+internal object GuestImageErrors {
+  const val REFUSED = "refused"
+  const val NOT_FOUND = "not found"
+  const val TOO_LARGE = "too large"
+  const val NETWORK = "network"
+  const val NOT_AN_IMAGE = "not an image"
+}
+
+/**
+ * What a guest learns of a failed image: a fixed text of its kind ([GuestImageErrors]), never the exception's message, which can name
+ * an address, a port or a library's words (enough to probe the device's network).
+ *
+ * The kinds: an address the host would not load (no data, or keliver-image's `RefusedImages.REFUSED`), an HTTP 404 or 410, an image
+ * above the host's limits (`RefusedImages.TOO_LARGE`), what Coil's decoders and fetchers fail with (an `IllegalStateException` or
+ * `IllegalArgumentException`: no decoder or fetcher for it, a broken image), and anything else: any other HTTP answer, and a failure
+ * of the network, whose type depends on the platform's HTTP library (Ktor's Darwin errors are no okio `IOException`).
+ * keliver-image's messages begin with those two prefixes; this side matches the text, as it does not depend on keliver-image.
+ */
+internal fun guestImageError(throwable: Throwable): String {
+  val message = throwable.message.orEmpty()
+  return when {
+    throwable is coil3.request.NullRequestDataException -> GuestImageErrors.REFUSED
+    message.startsWith("the image is not loaded (refused): ") -> GuestImageErrors.REFUSED
+    message.startsWith("the image is not loaded (too large): ") -> GuestImageErrors.TOO_LARGE
+    throwable is coil3.network.HttpException ->
+      if (throwable.response.code == 404 || throwable.response.code == 410) GuestImageErrors.NOT_FOUND else GuestImageErrors.NETWORK
+    throwable is IllegalStateException || throwable is IllegalArgumentException -> GuestImageErrors.NOT_AN_IMAGE
+    else -> GuestImageErrors.NETWORK
+  }
 }
 
 /** What Coil said about the image a widget shows, and which of the guest's requests ([request], §50) it answers. */
