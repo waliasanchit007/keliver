@@ -42,4 +42,5 @@ internal actual fun imageSizeOf(source: BufferedSource): SourceSize? {
 
 internal actual fun guestImageDirectory(context: PlatformContext): Path = context.cacheDir.resolve("keliver_image_cache").toOkioPath()
 
-internal actual fun guestNetworkClient(): NetworkClient = OkHttpClient().asNetworkClient()
+internal actual fun guestNetworkClient(followRedirects: Boolean): NetworkClient =
+  OkHttpClient.Builder().followRedirects(followRedirects).followSslRedirects(followRedirects).build().asNetworkClient()
