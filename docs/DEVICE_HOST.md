@@ -1111,6 +1111,10 @@ repository's sample and reference screens weighs 104 (7 widgets), under a third
 of the small limit. Pointer input is not measured: the guest API has none.
 The 0.4 line's hosts have no such limit.
 
+Keliver never lowers these limits in a later version. If you set your own, do
+not lower it or take it out in a later release of the app: screens already
+published may need it.
+
 **How it keeps the floor.** The floor is unchanged: it still rises as soon as a
 load succeeded, and nothing below it runs, with **one** exception. The newest
 bundle that proved healthy on this install may run below the floor, and only:
