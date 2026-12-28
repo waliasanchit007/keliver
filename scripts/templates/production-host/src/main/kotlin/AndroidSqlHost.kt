@@ -131,7 +131,7 @@ class AndroidSqlHost(context: Context) : HostSqlDriver {
       SQLiteCursor(driver, table, query)
     }
     db.rawQueryWithFactory(bind, sql, emptyArray<String>(), "", end).use { c ->
-      check(c.columnCount == 0) { "HostSqlDriver: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
+      check(c.columnCount == 0) { "HostSqlDriver refused: a statement that returns rows begins with SELECT or PRAGMA, not: $sql" }
       c.moveToNext() // Runs it.
     }
     if (guestSqlChangesSchema(sql)) schema++

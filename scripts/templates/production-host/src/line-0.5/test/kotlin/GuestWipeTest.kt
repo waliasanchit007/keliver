@@ -218,7 +218,7 @@ class GuestWipeTest {
       },
     )
     // A file that cannot be deleted: nobody reads it.
-    assertTrue(runCatching { sql.ready() }.exceptionOrNull() is IllegalStateException)
+    assertTrue(runCatching { sql.ready() }.exceptionOrNull()?.message.orEmpty().startsWith("HostSqlDriver refused: "))
     assertFalse(sql.wipe())
     stuck = false
     sql.ready()
@@ -291,7 +291,7 @@ class GuestWipeTest {
     }
     val sql = install.start()
     assertFalse(sql.wipe())
-    assertTrue(runCatching { sql.ready() }.exceptionOrNull() is IllegalStateException)
+    assertTrue(runCatching { sql.ready() }.exceptionOrNull()?.message.orEmpty().startsWith("HostSqlDriver refused: "))
     install.writes = true
     sql.ready()
     assertFalse(install.unfinished)

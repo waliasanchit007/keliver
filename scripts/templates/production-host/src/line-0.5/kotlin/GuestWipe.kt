@@ -205,7 +205,7 @@ internal class WipeableSqlHost<H : HostSqlDriver>(
 
   private fun opened(): H = host ?: run {
     if (restLeft) finish(deleteRest())
-    check(!leftover) { "HostSqlDriver: the guest's old data could not be deleted, so its database is not opened" }
+    check(!leftover) { "HostSqlDriver refused: the guest's old data could not be deleted, so its database is not opened" }
     open().also { host = it }
   }
 }

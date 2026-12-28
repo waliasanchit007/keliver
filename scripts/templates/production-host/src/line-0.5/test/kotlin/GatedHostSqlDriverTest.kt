@@ -8,7 +8,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A held app's statements to the guests' database (GatedHostSqlDriver.kt), its key-value storage's among them. */
@@ -46,8 +45,7 @@ class GatedHostSqlDriverTest {
     val batch = async(start = CoroutineStart.UNDISPATCHED) { runCatching { sql.executeBatch(listOf(SqlStatement("CREATE"))) } }
     val stored = async(start = CoroutineStart.UNDISPATCHED) { runCatching { SqlHostStorage(sql).set("name", "value") } }
     fence.drop()
-    listOf(one, batch, stored).forEach { assertTrue(it.await().isFailure) }
-    assertTrue(DROPPED_CALL in one.await().exceptionOrNull()?.message.orEmpty())
+    listOf(one, batch, stored).forEach { assertEquals("HostSqlDriver refused: $DROPPED_CALL", it.await().exceptionOrNull()?.message) }
     assertEquals(emptyList<String>(), ran)
   }
 }
