@@ -260,4 +260,5 @@ Changes since:
   Android only: `ExternalLinkPolicy.kt` checks the address that is finally opened, and a link that cannot be opened is refused; `KeliverHost.kt`
   runs in the app's main process only (`HostApp.kt` asks) and finds the crashed process's exit after the clock was set back. iOS only: `IosHttp.kt` does
   not read the body of the report's answer. Tests: `StartPolicyTest.kt`, `CrashRollbackTest.kt`, `GuestSqlTest.kt` and `HostClaimTest.kt` (none in the
-  Android library module), `IosSqlHostTest.kt`, and `AndroidSqlHostTest.kt` in `portal-relay`. Rewritten with `--write-manifests`.
+  Android library module), `IosSqlHostTest.kt`, and `AndroidSqlHostTest.kt` in `portal-relay`. **Not rewritten yet**: run both selftests with
+  `--write-manifests`, then replace this sentence.
