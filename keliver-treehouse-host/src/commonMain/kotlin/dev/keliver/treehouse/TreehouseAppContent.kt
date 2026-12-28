@@ -415,16 +415,7 @@ private class ViewContentCodeBinding<A : AppService>(
     override val bundle: GuestBundle? get() = codeSession.eventPublisher.guestBundle
 
     override fun requestSnapshot(): Deferred<StateSnapshot?> =
-      bindingScope.async(dispatchers.zipline) {
-        try {
-          treehouseUiOrNull?.snapshotState()
-        } catch (e: Exception) {
-          // Remove once the fork can close such an engine safely (1.28.0-keliver.3).
-          // Whoever asked goes on without the answer, and is not the one to say that the guest is over.
-          codeSession.eventPublisher.failureCaught(e)
-          throw e
-        }
-      }
+      bindingScope.async(dispatchers.zipline) { treehouseUiOrNull?.snapshotState() }
 
     override fun stateNotSaved(reason: String) = codeSession.eventPublisher.guestStateNotSaved(reason)
 

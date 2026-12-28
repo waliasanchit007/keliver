@@ -481,9 +481,9 @@ out="$( cd "$F" && env -u KELIVER_VERSION "$DEV" 2>&1 )"; rc=$?
 for v in 0.5.0 0.5.0-SNAPSHOT 0.5.3; do
   P="$(KELIVER_VERSION=$v scaffold "Fork${v//[.-]/}")"
   ( cd "$P" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
-  if [ "$rc" = 0 ] && grep -q "id 'dev.keliver.zipline' version '1.28.0-keliver.2'" "$P/settings.gradle" \
+  if [ "$rc" = 0 ] && grep -q "id 'dev.keliver.zipline' version '1.28.0-keliver.3'" "$P/settings.gradle" \
     && grep -q "^  id 'dev.keliver.zipline'$" "$P/build.gradle" \
-    && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.2'" "$P/build.gradle" \
+    && grep -q "implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.3'" "$P/build.gradle" \
     && [ "$(nameds "$P/settings.gradle" 'app\.cash\.zipline')$(nameds "$P/build.gradle" 'app\.cash\.zipline')" = 00 ] \
     && [ "$(grep -c "compilerOptions.freeCompilerArgs.add('-Xes-long-as-bigint')" "$P/build.gradle")" = 1 ] \
     && python3 -c 'import re,sys; b=open(sys.argv[1]).read(); m=re.search(r"\n(\s*)js \{\n(.*?)\n\1\}", b, re.S); sys.exit(0 if m and "binaries.executable()" in m.group(2) and "-Xes-long-as-bigint" in m.group(2) else 1)' "$P/build.gradle" \
@@ -500,7 +500,7 @@ p=sys.argv[1]; s=open(p).read()
 s=re.sub(r"(\n(\s*)id .org\.jetbrains\.compose. version .[^\x27]+.)", "\\1\n\\2id \x27dev.keliver.zipline\x27 version \x271.28.0-keliver.1\x27", s, count=1)
 open(p,"w").write(s)' "$W1/settings.gradle"
 out="$( cd "$W1" && env -u KELIVER_VERSION "$DEV" 2>&1 )"
-printf '%s' "$out" | grepq -q "pins dev.keliver.zipline at 1.28.0-keliver.1, and the libraries this adds build on 1.28.0-keliver.2" \
+printf '%s' "$out" | grepq -q "pins dev.keliver.zipline at 1.28.0-keliver.1, and the libraries this adds build on 1.28.0-keliver.3" \
   && grep -q "id 'dev.keliver.zipline' version '1.28.0-keliver.1'" "$W1/settings.gradle" \
   && ok "review-340: an existing plugin line on another version is warned about and left as it was" || bad "review-340: no warning for a stale plugin pin: $(printf '%s' "$out" | tail -2)"
 # An app already on the other line's Zipline is refused, byte-identical.
@@ -514,7 +514,7 @@ before="$(fingerprint "$M1")"
 chk "NF2: an app on 0.5.0 whose settings name app.cash.zipline is refused" 3 "$rc"
 [ "$(fingerprint "$M1")" = "$before" ] && ok "NF2: the refused 0.5.0 app is byte-identical" || bad "NF2: the refused 0.5.0 app was changed"
 M2="$(scaffold MixDown)"
-printf "\n// dependencies { implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.2' }\n" >> "$M2/build.gradle"
+printf "\n// dependencies { implementation 'dev.keliver.zipline:zipline:1.28.0-keliver.3' }\n" >> "$M2/build.gradle"
 before="$(fingerprint "$M2")"
 ( cd "$M2" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
 chk "NF2: an app on 0.4.1 whose build names dev.keliver.zipline is refused" 3 "$rc"

@@ -72,6 +72,37 @@ class CrashLateReleaseTest {
     assertTrue(store.values.keys.none { "crashLate" in it }, "an older one's manifest is not left behind")
   }
 
+  /** 5 ran well from the network and is kept; 6 ran too and was set aside, so the floor is 6. */
+  private fun fiveIsKeptAndSixSetAside() {
+    guard.loadStarting(5)
+    fromNetwork(5)
+    guard.windowOpened(5)
+    assertTrue(guard.healthy(5))
+    isSetAside(6)
+  }
+
+  @Test fun aNamedReleaseThatDoesNotLoadDuringCrashRollbackLeavesTheKeptOne() {
+    fiveIsKeptAndSixSetAside()
+    // The recorded release is the one that was set aside: the floor's checker refuses it.
+    assertEquals(kept(5), guard.fallBackTo(floor = 6, recorded = 6))
+    // Nothing recorded (another engine's, say), or it was tried and failed; or its sequence is not known.
+    assertEquals(kept(5), guard.fallBackTo(floor = 6, recorded = null))
+  }
+
+  @Test fun aRecordedReleaseNewerThanTheOneSetAsideIsTriedFirst() {
+    fiveIsKeptAndSixSetAside()
+    assertNull(guard.fallBackTo(floor = 6, recorded = 7))
+  }
+
+  @Test fun withoutCrashRollbackTheFallBackIsTheRecordedReleaseAsEver() {
+    guard.loadStarting(5)
+    fromNetwork(5)
+    guard.windowOpened(5)
+    assertTrue(guard.healthy(5))
+    assertNull(guard.fallBackTo(floor = 5, recorded = 5))
+    assertNull(guard.fallBackTo(floor = 5, recorded = null))
+  }
+
   @Test fun anOlderReleaseAndOneSetAsideAreNotKept() {
     startsFromTheCache(5)
     assertTrue(guard.healthy(5))

@@ -165,6 +165,9 @@ def hostTemplateTestSource = tasks.register('hostTemplateTestSource', Copy) {
   // The iOS host's own pure Kotlin: whether a screen is on show (crash rollback's marker) and its tests.
   from(rootProject.file('scripts/templates/ios-host/src/commonMain/kotlin/ScreenSignals.kt'))
   from(rootProject.file('scripts/templates/ios-host/src/jvmTest/kotlin/ScreenSignalsTest.kt'))
+  // And its record of the last good release, with its tests.
+  from(rootProject.file('scripts/templates/ios-host/src/commonMain/kotlin/LastGoodRecord.kt'))
+  from(rootProject.file('scripts/templates/ios-host/src/jvmTest/kotlin/LastGoodRecordTest.kt'))
   // ED3: the debug link's check (src/debug; both hosts' debug builds use it) and its vectors;
   // DeviceProxyTest holds the relay's links to what that check accepts.
   from(rootProject.file('scripts/templates/production-host/src/debug/kotlin/DebugBundleLink.kt'))
@@ -254,7 +257,7 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
      // A start that does not wait for a slow server, which reads the line's constant and reasons.
      'line-0.5/kotlin/EarlyStart.kt', 'line-0.5/test/kotlin/EarlyStartTest.kt',
      // Crash rollback with the line's edit (a release that loaded late), under the shared tests and its own.
-     'test/kotlin/CrashRollbackTest.kt', 'line-0.5/test/kotlin/CrashLateReleaseTest.kt',
+     'test/kotlin/CrashRollbackTest.kt', 'line-0.5/test/kotlin/CrashLateReleaseTest.kt', 'line-0.5/test/kotlin/StoredCopyFailureTest.kt',
      // An app's stricter connection to its bundle server, under the host's own download limits; iOS reads a certificate's key itself.
      'line-0.5/kotlin/BundleHttpRules.kt', 'line-0.5/android/KeliverBundleHttp.kt', 'line-0.5/test/kotlin/BundleHttpTest.kt',
      'main/kotlin/BundleDownloads.kt', 'line-0.5/ios/CertificateKey.kt',
@@ -287,7 +290,8 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
       }
       def pkg = source.name in ['BundleIndex.kt', 'CrashRollback.kt', 'StartPolicy.kt', 'OwnStorageRefusedTest.kt', 'EarlyStart.kt', 'EarlyStartTest.kt',
                                 'BundleHttpRules.kt', 'KeliverBundleHttp.kt', 'BundleHttpTest.kt', 'BundleDownloads.kt', 'CertificateKey.kt',
-                                'GuestWipe.kt', 'GuestWipeTest.kt', 'CrashRollbackTest.kt', 'CrashLateReleaseTest.kt'] ? 'hostline_0_5' : 'hosthttptemplate'
+                                'GuestWipe.kt', 'GuestWipeTest.kt', 'CrashRollbackTest.kt', 'CrashLateReleaseTest.kt',
+                                'StoredCopyFailureTest.kt'] ? 'hostline_0_5' : 'hosthttptemplate'
       new File(out, source.name).setText(text.replace('@@PACKAGE@@', pkg), 'UTF-8')
     }
   }

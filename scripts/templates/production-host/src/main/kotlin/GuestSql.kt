@@ -23,8 +23,9 @@ internal fun checkGuestSql(sql: String) {
 
 /**
  * Why [sql] is refused, or null when it may run: ATTACH and DETACH (another database file), VACUUM (it writes
- * the database to another file, and VACUUM INTO leaves one there), the pragmas in [OUTSIDE_PRAGMAS], and
- * PRAGMA writable_schema (it opens SQLite's own schema table to INSERT, UPDATE and DELETE).
+ * the database to another file, and VACUUM INTO leaves one there), the pragmas in [OUTSIDE_PRAGMAS],
+ * PRAGMA writable_schema (it opens SQLite's own schema table to INSERT, UPDATE and DELETE), and what begins or
+ * ends a transaction ([isTransaction]). The hosts' own transaction, a batch's, does not come through here.
  *
  * Only the statement's own first word decides, found as SQLite finds it, so a table or a text with one of
  * these names is not refused. The hosts run the first statement of a text and nothing after it. EXPLAIN is
@@ -56,11 +57,21 @@ internal fun guestSqlRefusal(sql: String): String? {
         else -> null
       }
     }
-    else -> null
+    else -> if (isTransaction(word)) "${word.uppercase()} is refused: $NO_TRANSACTION" else null
   }
 }
 
+/**
+ * BEGIN, COMMIT, END, ROLLBACK, SAVEPOINT and RELEASE. Android ties a transaction to the thread it began on, with the only connection: every
+ * later statement would wait for it and fail. On iOS later writes would be in it, and be lost when the app ends. The first four by three
+ * letters, because Android goes by those, before SQLite reads the text; no other statement of SQLite begins with them. Which three letters
+ * come first Android decides by its own rules, so AndroidSqlHost.kt asks it too.
+ */
+private fun isTransaction(word: String) = word.take(3) in setOf("beg", "com", "end", "rol") || word == "savepoint" || word == "release"
+
 private const val ONE_DATABASE = "a guest has one database, its own, and opens no other file."
+internal const val NO_TRANSACTION = "a transaction left open would stop or lose what every screen writes after it. " +
+  "Send the statements that belong together with executeBatch: it runs them in one transaction."
 
 /**
  * The pragmas that name a file or a directory, or set a limit for every database of the app's process.
@@ -123,14 +134,15 @@ private class SqlWords(val sql: String) {
 }
 
 /**
- * What one result may hold, in characters (UTF-8 bytes on iOS): each value counts its own and [OVERHEAD] more, and each row [OVERHEAD]. A
+ * What one result may hold, in characters (UTF-16 units, on both hosts): each value counts its own and [OVERHEAD] more, and each row [OVERHEAD]. A
  * result is built whole in the app's memory before the guest has any of it, so one without an end would end the app. 8 Mi is far over
  * what a screen reads at once (10,000 rows of ten columns of 20 characters are about 4 Mi).
  *
  * What it takes at its peak, worked out and not measured, for text that is not Latin (two bytes a character): the rows 16 MB, the JSON
  * they are handed over in 32 MB (its buffer doubles as it grows, and holds the old one and the new one for a moment), and the string made
  * of that 16 MB: about 65 MB. Latin text takes about half where a string keeps it in one byte a character. A control character
- * is six characters in JSON, so a result of nothing else would take several times as much.
+ * is six characters in JSON, so a result of nothing else would take several times as much. On iOS one Latin value of the largest size that
+ * is read before it is counted (24 MiB) takes about 72 MiB for a moment, and is then refused.
  */
 internal const val MAX_RESULT_CHARS = 8L * 1024 * 1024
 
@@ -143,12 +155,22 @@ internal class ResultSize(private val most: Long = MAX_RESULT_CHARS) {
 
   fun addRow() = add(0)
 
-  /** Called before the value is copied where the host can, so that one huge value is not copied either. */
+  /** [length]: in UTF-16 units, what a string's length is. */
   fun addValue(length: Int) = add(length.toLong())
+
+  /**
+   * Throws when a value of [utf8Bytes] cannot fit, whatever its letters are: a UTF-16 unit takes at most three bytes. Adds nothing. For a
+   * host that has the bytes before the string (iOS): one huge value is not copied.
+   */
+  fun checkFits(utf8Bytes: Int) = refuseOver(size + (utf8Bytes + 2L) / 3 + OVERHEAD)
 
   private fun add(length: Long) {
     size += length + OVERHEAD
-    require(size <= most) {
+    refuseOver(size)
+  }
+
+  private fun refuseOver(total: Long) {
+    require(total <= most) {
       "HostSqlDriver refused: the result is larger than one call returns ($most characters, all its rows together). Read it in pages, with LIMIT and OFFSET."
     }
   }
@@ -158,10 +180,10 @@ internal class ResultSize(private val most: Long = MAX_RESULT_CHARS) {
 internal fun guestSqlReads(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("select", "values", "pragma", "explain")
 
 /**
- * Whether [sql] may change which columns a table has, by its first word: ROLLBACK undoes a change. No pragma that [checkGuestSql] allows
- * does. The Android host asks (AndroidSqlHost.kt); the iOS host prepares each statement anew.
+ * Whether [sql] may change which columns a table has, by its first word. No pragma that [checkGuestSql] allows does. The Android host
+ * asks (AndroidSqlHost.kt); the iOS host prepares each statement anew.
  */
-internal fun guestSqlChangesSchema(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("create", "alter", "drop", "rollback")
+internal fun guestSqlChangesSchema(sql: String): Boolean = SqlWords(sql).word(first = true) in setOf("create", "alter", "drop")
 
 /**
  * Runs the guest's statements so that each can be ended from outside: SQLite does not stop by itself, and one that never ends would keep
