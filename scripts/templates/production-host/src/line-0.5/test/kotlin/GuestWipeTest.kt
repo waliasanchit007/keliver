@@ -226,6 +226,77 @@ class GuestWipeTest {
     assertEquals(listOf("delete", "delete", "delete", "open", "db:SELECT"), steps)
   }
 
+  /** The record of a wipe on the disk, over process starts: [start] is a new process. */
+  private class Install {
+    val steps = mutableListOf<String>()
+    var unfinished = false
+    var databaseGone = false
+    var restDeletes = true
+    var writes = true
+
+    fun start() = WipeableSqlHost(
+      unfinished = unfinished,
+      open = { Database(steps, "db").also { steps += "open" } },
+      close = {},
+      delete = { steps.add("database") },
+      databaseGone = databaseGone,
+      deleteRest = {
+        steps += "rest"
+        restDeletes
+      },
+      record = { restGone ->
+        if (writes) {
+          unfinished = !restGone
+          databaseGone = !restGone
+        }
+        writes
+      },
+    )
+  }
+
+  @Test
+  fun aStartFinishesAWipeBeforeItOpensTheDatabaseAndOnlyThenIsTheWipeOver() = runBlocking {
+    val install = Install().apply { unfinished = true }
+    install.start().ready()
+    assertEquals(listOf("rest", "database", "open"), install.steps)
+    assertFalse(install.unfinished)
+    install.steps.clear()
+    install.start().ready()
+    assertEquals(listOf("open"), install.steps)
+  }
+
+  @Test
+  fun whatIsLeftBesideTheDatabaseIsDeletedLaterAndTheNewGuestsDatabaseStays() = runBlocking {
+    val install = Install().apply {
+      unfinished = true // as the host marks it before it wipes
+      restDeletes = false
+    }
+    val first = install.start()
+    assertFalse("the images are still there", first.wipe())
+    first.ready() // the new guest gets its database
+    assertTrue(install.unfinished && install.databaseGone)
+    install.steps.clear()
+    install.restDeletes = true
+    install.start().ready()
+    assertEquals(listOf("rest", "open"), install.steps)
+    assertFalse(install.unfinished || install.databaseGone)
+  }
+
+  /** A mark that stays on the disk would delete what the new guest writes, at the next start. */
+  @Test
+  fun aWipeWhoseEndCannotBeRecordedGivesNobodyADatabase() = runBlocking {
+    val install = Install().apply {
+      unfinished = true
+      writes = false
+    }
+    val sql = install.start()
+    assertFalse(sql.wipe())
+    assertTrue(runCatching { sql.ready() }.exceptionOrNull() is IllegalStateException)
+    install.writes = true
+    sql.ready()
+    assertFalse(install.unfinished)
+  }
+
   @Test
   fun anAppThatBindsAsTheWipeBeginsIsOfTheNewEraOrIsSeenAsStale() {
     val old = GuestEra(begun = true)

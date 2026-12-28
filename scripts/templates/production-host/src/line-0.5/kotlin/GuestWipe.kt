@@ -30,9 +30,13 @@ import kotlinx.coroutines.sync.withLock
 /** The report's detail when a guest loaded because the one before it was wiped ([reportReason]: `wiped`). */
 internal const val GUEST_WIPED = "started again after wipeGuestData()"
 
-/** The host's own record of the wipes (its preferences): how many there were, and whether the last one has yet to finish. */
+/**
+ * The host's own record of the wipes (its preferences): how many there were, whether the last one has yet to finish, and whether what it
+ * has left is only images or saved frames ([GUEST_WIPE_DATABASE_GONE]: the database is a new guest's by now, and no start deletes that).
+ */
 internal const val GUEST_WIPES = "guestWipes"
 internal const val GUEST_WIPE_UNFINISHED = "guestWipeUnfinished"
+internal const val GUEST_WIPE_DATABASE_GONE = "guestWipeDatabaseGone"
 
 /** What the guest starts again from after a wipe ([startAfterWipe]). */
 internal enum class AfterWipe {
@@ -153,18 +157,25 @@ internal class EraDispatcher(private val target: CoroutineDispatcher, private va
 
 /**
  * The guests' database, which [wipe] closes and deletes, and the next statement makes again. One statement at a time, so a wipe waits
- * for the one that runs, which the end of its [GuestEra] has cancelled. While files of a wiped database are left ([unfinished]: the process ended during the wipe), nothing opens it:
- * they are deleted first, or the call fails. [delete]: false when a file is still there.
+ * for the one that runs, which the end of its [GuestEra] has cancelled. While files of a wiped database are left ([unfinished]: the process
+ * ended during the wipe), nothing opens it: they are deleted first, or the call fails. [delete]: false when a file is still there.
  */
 internal class WipeableSqlHost<H : HostSqlDriver>(
   unfinished: Boolean,
   private val open: () -> H,
   private val close: (H) -> Unit,
   private val delete: () -> Boolean,
+  /** [GUEST_WIPE_DATABASE_GONE]: of an [unfinished] wipe only the rest is left. */
+  databaseGone: Boolean = false,
+  /** Deletes what guests stored beside the database, their images and saved frames; false when something is still there. */
+  private val deleteRest: () -> Boolean = { true },
+  /** Records that the database is gone, and with it the rest or not (then the wipe is over); false when that could not be written. */
+  private val record: (restGone: Boolean) -> Boolean = { true },
 ) : HostSqlDriver {
   private val turn = Mutex()
   private var host: H? = null
-  private var leftover = unfinished
+  private var leftover = unfinished && !databaseGone
+  private var restLeft = unfinished
 
   /** Opens it now, so that a database that cannot be opened fails the load, not the guest's first statement. */
   suspend fun ready() {
@@ -175,21 +186,26 @@ internal class WipeableSqlHost<H : HostSqlDriver>(
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = turn.withLock { opened().executeBatch(statements) }
 
-  /** False when a file could not be deleted: no guest gets a database until it is. */
+  /** False when something could not be deleted, or that not recorded. No guest gets a database until the old one is deleted. */
   suspend fun wipe(): Boolean = turn.withLock {
+    restLeft = true
+    val restGone = deleteRest()
     host?.let(close)
     host = null
     leftover = true
-    deleted()
+    finish(restGone)
+    !restLeft
   }
 
-  private fun deleted(): Boolean {
-    if (leftover && delete()) leftover = false
-    return !leftover
+  private fun finish(restGone: Boolean) {
+    if ((leftover && !delete()) || !record(restGone)) return
+    leftover = false
+    restLeft = !restGone
   }
 
   private fun opened(): H = host ?: run {
-    check(deleted()) { "HostSqlDriver: the guest's old data could not be deleted, so its database is not opened" }
+    if (restLeft) finish(deleteRest())
+    check(!leftover) { "HostSqlDriver: the guest's old data could not be deleted, so its database is not opened" }
     open().also { host = it }
   }
 }

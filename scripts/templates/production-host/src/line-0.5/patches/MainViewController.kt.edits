@@ -191,6 +191,8 @@ The request policy also gives the guests' images their default list, read when t
         log("$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
       }
       lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }
+        // Null is the app's own loader, whose files are the app's.
+        .also { loader -> appScope.launch(Dispatchers.Default) { loader?.diskCache?.directory?.let { protectGuestImages("$it") } } }
     },
     makeForClearing = {
       lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(PlatformContext.INSTANCE, beside, null, debugBinary, {}) }
@@ -687,6 +689,8 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     pending?.let { return KeliverUpdateCheck("available", it.sequence, true, "") }
 @@@WITH
     pending?.let { return KeliverUpdateCheck("available", it.sequence, applyPending(apply), "") }
+    // wipeGuestData() ended it meanwhile: the guest that starts now is not this check's to update.
+    if (session !== s) return KeliverUpdateCheck("failed", -1, false, "the guest started again while this check looked up")
 @@@END
 
 @@@FIND
@@ -1086,9 +1090,13 @@ import kotlinx.coroutines.sync.withLock
       unfinished = NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_UNFINISHED"),
       open = { IosSqlHost() },
       close = IosSqlHost::closeDatabase,
-      delete = {
-        deleteGuestDatabase() && NSUserDefaults.standardUserDefaults.run {
-          removeObjectForKey("keliver.$GUEST_WIPE_UNFINISHED")
+      delete = { deleteGuestDatabase() },
+      databaseGone = NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_DATABASE_GONE"),
+      deleteRest = { clearImages() && framesWiped },
+      record = { restGone ->
+        NSUserDefaults.standardUserDefaults.run {
+          if (restGone) removeObjectForKey("keliver.$GUEST_WIPE_UNFINISHED")
+          if (restGone) removeObjectForKey("keliver.$GUEST_WIPE_DATABASE_GONE") else setBool(true, forKey = "keliver.$GUEST_WIPE_DATABASE_GONE")
           synchronize()
         }
       },
@@ -1134,6 +1142,7 @@ import kotlinx.coroutines.sync.withLock
     val marked = NSUserDefaults.standardUserDefaults.run {
       setInteger(integerForKey("keliver.$GUEST_WIPES") + 1, forKey = "keliver.$GUEST_WIPES")
       setBool(true, forKey = "keliver.$GUEST_WIPE_UNFINISHED")
+      removeObjectForKey("keliver.$GUEST_WIPE_DATABASE_GONE")
       synchronize()
     }
     if (!marked) log("wipeGuestData(): the wipe could not be recorded; it goes on")
@@ -1149,14 +1158,14 @@ import kotlinx.coroutines.sync.withLock
     waitingUpdate = null
     pending = null
     val startAgain = endGuest()
-    val framesGone = wipeFrames()
-    val filesGone = withContext(Dispatchers.Default) { clearImages() and runCatching { guestSql.wipe() }.getOrDefault(false) }
+    wipeFrames()
+    val filesGone = withContext(Dispatchers.Default) { runCatching { guestSql.wipe() }.getOrDefault(false) }
     guestStates.clear()
     era.begin()
     lastLookup = TimeSource.Monotonic.markNow() - 30.seconds // a return to the app looks for updates again
     if (startAgain != null) startAgain() else if (started) KeliverCachedFrames.beginStart()
-    val gone = framesGone && filesGone
-    log("wipeGuestData(): " + if (gone) "what the guest stored is deleted" else "a file of the guest could not be deleted: call it again (a database that is still there is given to no guest)")
+    val gone = marked && filesGone
+    log("wipeGuestData(): " + if (gone) "what the guest stored is deleted" else "a file of the guest could not be deleted, or the wipe not recorded: call it again (a database that is still there is given to no guest)")
     return gone
   }
 
@@ -1192,10 +1201,13 @@ import kotlinx.coroutines.sync.withLock
     appScope.launch { wiping.withLock { if (session?.seat?.stale == true) endGuest()?.invoke() } }
   }
 
-  private fun wipeFrames(): Boolean {
+  /** Whether the last [wipeFrames] left no saved frame. */
+  @Volatile private var framesWiped = false
+
+  private fun wipeFrames() {
     sessionLock.lock()
     try {
-      return KeliverCachedFrames.wipe(frameStore)
+      framesWiped = KeliverCachedFrames.wipe(frameStore)
     } finally {
       sessionLock.unlock()
     }
@@ -1204,13 +1216,15 @@ import kotlinx.coroutines.sync.withLock
   /** The guests' images, before the first screen too, without making the loader before it (GuestImageLoaderSlot.clear). */
   private fun clearImages(): Boolean = runCatching { images.clear() }.onFailure { log("wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
 
-  /** At every start: goes on with a wipe the last process did not finish. The database is deleted before anything opens it ([guestSql]). */
+  /**
+   * At every start: goes on with a wipe the last process did not finish. The images and the database are deleted before a guest loads,
+   * and the wipe's mark goes with the last of it ([guestSql]).
+   */
   private fun finishWipe() {
     KeliverCachedFrames.wipes = { NSUserDefaults.standardUserDefaults.integerForKey("keliver.$GUEST_WIPES").toInt() }
     if (wiping.isLocked || !NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_UNFINISHED")) return
     log("wipeGuestData() did not finish before this app ended: it goes on now")
     wipeFrames()
-    appScope.launch(Dispatchers.Default) { clearImages() }
   }
 
   /** Called on the main thread when a code load succeeded; [url] is null for a load from the cache. */
@@ -1365,7 +1379,8 @@ loadInNewApp = loadInNewApp, fence = fence,
         fence.goLive()
         hold.release()
 @@@WITH
-        Keliver.show(thisSession)
+        // One from before a wipe is not shown, not for a moment: it starts again, below.
+        if (seat.stale) Keliver.attach(thisSession) else Keliver.show(thisSession)
         fence.goLive()
         hold.release()
         if (seat.stale) Keliver.startStaleAgain()

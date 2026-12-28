@@ -124,7 +124,8 @@ class HostPermanentNamesTest {
       File(templates, "production-host/src/line-0.5/kotlin/GuestWipe.kt").readText(),
       """GUEST_WIPES = "guestWipes"""",
       """GUEST_WIPE_UNFINISHED = "guestWipeUnfinished"""",
-      names = listOf("guestWipes", "guestWipeUnfinished"),
+      """GUEST_WIPE_DATABASE_GONE = "guestWipeDatabaseGone"""",
+      names = listOf("guestWipes", "guestWipeUnfinished", "guestWipeDatabaseGone"),
     )
   }
 
@@ -150,7 +151,7 @@ class HostPermanentNamesTest {
       androidHost,
       lastGood + both,
       Regex("""\b(?:(?:get|put)(?:String|StringSet|Long|Int|Boolean|Float)|(?:string|long)OrNull)\(("[^"]*"|\w+)"""),
-      setOf("key", "k", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED"),
+      setOf("key", "k", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED", "GUEST_WIPE_DATABASE_GONE"),
       Regex(""""\w+-\${'$'}cacheName""""),
     )
     check(
@@ -158,7 +159,7 @@ class HostPermanentNamesTest {
       iosHost,
       both,
       Regex("""(?:ForKey\(|forKey = )("[^"]*"|\w+)"""),
-      setOf(""""keliver.${'$'}key"""", """"keliver.${'$'}k"""", """"keliver.${'$'}GUEST_WIPES"""", """"keliver.${'$'}GUEST_WIPE_UNFINISHED""""),
+      setOf("key", "k", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED", "GUEST_WIPE_DATABASE_GONE").map { """"keliver.${'$'}$it"""" }.toSet(),
       Regex(""""keliver\.\w+-(?:\${'$'}cacheName|\${'$'}\{cacheName\(trust\)}|keliver-production-\${'$'}\{publicKeyHex\.lowercase\(\)\.take\(16\)})""""),
     )
     // And no other file of the hosts has a store of its own.

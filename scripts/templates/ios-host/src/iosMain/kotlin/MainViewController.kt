@@ -782,7 +782,7 @@ public object Keliver {
     // Not the URL: it is the app's.
     log("report: $outcome sequence=${sequence ?: "none"} reason=${r.reason.ifEmpty { "-" }}")
     appScope.launch {
-      runCatching { send(reportSession, postJsonRequest(REPORT_URL, r.toJson(), timeoutSeconds = 10.0)) }
+      runCatching { sendUnread(reportSession,postJsonRequest(REPORT_URL, r.toJson(), timeoutSeconds = 10.0)) }
         .onFailure { log("report not sent: ${loadFailureForLog(it, debugBinary)}") }
     }
   }

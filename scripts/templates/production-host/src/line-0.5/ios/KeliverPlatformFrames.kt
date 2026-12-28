@@ -16,6 +16,7 @@ import kotlinx.cinterop.useContents
 import platform.Foundation.NSBundle
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSLocale
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTimeZone
@@ -45,6 +46,12 @@ internal fun platformFrameStore(): FrameStore? = runCatching { iosFrameStore().a
 private fun protectFrames() {
   val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
   protectFiles("$caches/keliver-frames")
+}
+
+/** The class of [protectFiles] for the folder of the guests' images, made first if need be: what is saved in it later takes its class. */
+internal fun protectGuestImages(folder: String) {
+  NSFileManager.defaultManager.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)
+  protectFiles(folder)
 }
 
 /**

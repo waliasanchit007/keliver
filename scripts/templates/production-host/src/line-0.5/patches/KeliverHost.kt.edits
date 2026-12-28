@@ -88,7 +88,7 @@ The guest's images: a loader of the host's own with Keliver's limits and the ima
   private val sqlHost by lazy { AndroidSqlHost(this.context) }
 @@@WITH
   /** The guests' database; their key-value storage is in it too (SqlHostStorage.kt). [wipeGuestData] deletes it. */
-  private val sqlHost by lazy { guestDatabase(this.context) }
+  private val sqlHost by lazy { guestDatabase(this.context) { clearImages() && framesWiped } }
 
   /** NF5 A5: the cached first frame's store, made on first use and only while [HostFeatures.cachedFrames] is on (KeliverPlatformFrames.kt); null otherwise. */
   private val frameStore by lazy { if (HostFeatures.cachedFrames) platformFrameStore(this.context) else null }
@@ -950,15 +950,20 @@ private const val PREFS = "keliver-host"
 
 private var guestDatabase: WipeableSqlHost<AndroidSqlHost>? = null
 
-/** One for the process: hosts with different keys share the file, and each may wipe it. */
+/** One for the process, as its host is ([claimHost]). */
 @Synchronized
-private fun guestDatabase(context: Context): WipeableSqlHost<AndroidSqlHost> = guestDatabase ?: run {
+private fun guestDatabase(context: Context, deleteRest: () -> Boolean): WipeableSqlHost<AndroidSqlHost> = guestDatabase ?: run {
   val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
   WipeableSqlHost(
     unfinished = prefs.getBoolean(GUEST_WIPE_UNFINISHED, false),
     open = { AndroidSqlHost(context) },
     close = AndroidSqlHost::closeDatabase,
-    delete = { deleteGuestDatabase(context) && prefs.edit().remove(GUEST_WIPE_UNFINISHED).commit() },
+    delete = { deleteGuestDatabase(context) },
+    databaseGone = prefs.getBoolean(GUEST_WIPE_DATABASE_GONE, false),
+    deleteRest = deleteRest,
+    record = { restGone ->
+      prefs.edit().run { if (restGone) remove(GUEST_WIPE_UNFINISHED).remove(GUEST_WIPE_DATABASE_GONE) else putBoolean(GUEST_WIPE_DATABASE_GONE, true) }.commit()
+    },
   ).also { guestDatabase = it }
 }
 
@@ -1124,7 +1129,7 @@ import kotlinx.coroutines.sync.withLock
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     // Before anything is deleted, so that a process that ends here goes on with it at its next start, and shows nothing saved before.
     val marked = withContext(Dispatchers.IO) {
-      prefs.edit().putInt(GUEST_WIPES, prefs.getInt(GUEST_WIPES, 0) + 1).putBoolean(GUEST_WIPE_UNFINISHED, true).commit()
+      prefs.edit().putInt(GUEST_WIPES, prefs.getInt(GUEST_WIPES, 0) + 1).putBoolean(GUEST_WIPE_UNFINISHED, true).remove(GUEST_WIPE_DATABASE_GONE).commit()
     }
     if (!marked) Log.w(TAG, "wipeGuestData(): the wipe could not be recorded; it goes on")
     // From here on nothing of an older guest reaches the host, or gets an answer.
@@ -1140,14 +1145,14 @@ import kotlinx.coroutines.sync.withLock
     pending = null
     mutableResumeCheck.value = false
     val startAgain = endGuest()
-    val framesGone = synchronized(sessionLock) { KeliverCachedFrames.wipe(frameStore) }
-    val filesGone = withContext(Dispatchers.IO) { clearImages() and runCatching { sqlHost.wipe() }.getOrDefault(false) }
+    wipeFrames()
+    val filesGone = withContext(Dispatchers.IO) { runCatching { sqlHost.wipe() }.getOrDefault(false) }
     guestStates.clear()
     era.begin()
     lastLookupAt = 0L // a return to the app looks for updates again
     if (startAgain != null) startAgain() else if (started.get()) KeliverCachedFrames.beginStart()
-    val gone = framesGone && filesGone
-    if (gone) Log.i(TAG, "wipeGuestData(): what the guest stored is deleted") else Log.w(TAG, "wipeGuestData(): a file of the guest could not be deleted: call it again (a database that is still there is given to no guest)")
+    val gone = marked && filesGone
+    if (gone) Log.i(TAG, "wipeGuestData(): what the guest stored is deleted") else Log.w(TAG, "wipeGuestData(): a file of the guest could not be deleted, or the wipe not recorded: call it again (a database that is still there is given to no guest)")
     return gone
   }
 
@@ -1186,14 +1191,23 @@ import kotlinx.coroutines.sync.withLock
     }
   }.onFailure { Log.w(TAG, "wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
 
-  /** At every [start]: goes on with a wipe the last process did not finish. The database is deleted before anything opens it ([sqlHost]). */
+  /** Whether the last [wipeFrames] left no saved frame. */
+  @Volatile private var framesWiped = false
+
+  private fun wipeFrames() {
+    framesWiped = synchronized(sessionLock) { KeliverCachedFrames.wipe(frameStore) }
+  }
+
+  /**
+   * At every [start]: goes on with a wipe the last process did not finish. The images and the database are deleted before a guest loads,
+   * and the wipe's mark goes with the last of it ([sqlHost]).
+   */
   private fun finishWipe() {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     KeliverCachedFrames.wipes = { prefs.getInt(GUEST_WIPES, 0) }
     if (started.get() || !prefs.getBoolean(GUEST_WIPE_UNFINISHED, false)) return
     Log.w(TAG, "wipeGuestData() did not finish before this app ended: it goes on now")
-    synchronized(sessionLock) { KeliverCachedFrames.wipe(frameStore) }
-    scope.launch(Dispatchers.IO) { clearImages() }
+    wipeFrames()
   }
 
   private fun startTreehouse(
@@ -1272,7 +1286,8 @@ loadInNewApp = loadInNewApp, fence = fence,
 @@@FIND
       mutableState.value = KeliverHostState.Running(app)
 @@@WITH
-      mutableState.value = KeliverHostState.Running(app, wipesHere)
+      // One from before a wipe is not shown, not for a moment: it starts again, below.
+      if (!seat.stale) mutableState.value = KeliverHostState.Running(app, wipesHere)
 @@@END
 
 @@@FIND
@@ -1290,7 +1305,7 @@ loadInNewApp = loadInNewApp, fence = fence,
         makeTheHosts()
         fence.goLive()
         hold.release()
-        // It began to load before a wipe, and shows after it: what it read may be the old session's, so it starts again.
+        // It began to load before a wipe, and would show after it: what it read may be the old session's, so it starts again.
         if (seat.stale) scope.launch { wiping.withLock { if (session?.seat?.stale == true) endGuest()?.invoke() } }
       },
 @@@END
