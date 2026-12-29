@@ -99,7 +99,8 @@ keliver-portal .              # the visual editor and live preview: http://local
 
 The [quick start](docs/QUICKSTART_0.5.md) goes on from there: a second screen, your API, your own Android and iPhone
 apps, and signing. Keliver also
-[goes into an app you already have](docs/DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app).
+[goes into an app you already have](docs/DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app). Its libraries are on Maven Central;
+some of the AndroidX libraries they use are only in Google's repository, so list `google()` beside `mavenCentral()`.
 
 ## What is in it
 

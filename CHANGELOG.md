@@ -9,7 +9,7 @@
 
 ## Unreleased (0.5.1)
 
-## Keliver 0.5.0 - 2026-12-29
+## Keliver 0.5.0 - 2026-12-30
 
 *Written for someone who has never seen Keliver. Each claim names the document it comes from. The running log of
 every pull request follows this block under "0.5.0: the running log".*
