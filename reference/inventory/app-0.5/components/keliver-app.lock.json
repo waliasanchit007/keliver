@@ -40,7 +40,8 @@
         "strikethrough": 1,
         "weight": 1,
         "colorRole": 1
-      }
+      },
+      "drawingLayers": 2
     }
   },
   "modifiers": {},
