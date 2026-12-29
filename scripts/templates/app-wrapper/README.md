@@ -4,8 +4,7 @@
 `gradle/wrapper/gradle-wrapper.properties`) names the Gradle that the scaffolder templates'
 toolchain runs on (Kotlin 2.2.0, AGP 8.12.0, Compose Multiplatform 1.8.2:
 `scripts/keliver-init`, `scripts/keliver-new-production-host.sh`,
-`scripts/keliver-new-ios-host.sh`, `scripts/keliver-new-editor.sh`,
-`scripts/fixtures/embed-older-compose`). It is pinned to Gradle 9.0.0 with the
+`scripts/keliver-new-ios-host.sh`, `scripts/keliver-new-editor.sh`). It is pinned to Gradle 9.0.0 with the
 distribution's official sha256.
 
 It is deliberately **independent of this repository's own wrapper**

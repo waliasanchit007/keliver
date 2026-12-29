@@ -6,10 +6,11 @@ your own, the adopter path is
 [PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md); for the app architecture,
 see [SCREEN_ARCHITECTURE.md](SCREEN_ARCHITECTURE.md).)
 
-**This page is the 0.4 line** (published: libraries 0.4.1, tools 0.3.18). For the 0.5 line
-(**0.5.0, not yet published**), screens written in Jetpack Compose's own API, start at the
+**This page is the 0.4 line** (libraries 0.4.1, tools 0.3.18). A new app should start on 0.5.0, with
+screens written in Jetpack Compose's own API: the
 [0.5 quick start](QUICKSTART_0.5.md) and
-[moving a Compose screen](MOVING_A_COMPOSE_SCREEN.md).
+[moving a Compose screen](MOVING_A_COMPOSE_SCREEN.md). Stay on tools 0.3.18 for a 0.4 app: the
+development device host in tools 0.3.19 does not run it.
 
 ## See it before you install anything
 
@@ -43,8 +44,9 @@ cd keliver
 
 **A new app does not start from this repo.** It starts with `keliver-init`
 from the portal tools bundle, which scaffolds a standalone Gradle project on
-the published `dev.keliver:*:0.4.1` libraries (Maven Central) and the
-`keliver-material` widgets, with no Keliver checkout. Download
+the published libraries (Maven Central), with no Keliver checkout. For a 0.5.0
+app that is tools 0.3.19 ([quick start](QUICKSTART_0.5.md)). For the 0.4 line of
+this page (`dev.keliver:*:0.4.1` and the `keliver-material` widgets), download
 `keliver-portal-tools-0.3.18.zip` from the
 [tools 0.3.18 release](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.18),
 unzip it, and follow [PORTAL_ADOPTER_GUIDE.md](PORTAL_ADOPTER_GUIDE.md):
@@ -69,8 +71,7 @@ sample/
 └── host-compose, host-android, iosApp   # the native hosts
 ```
 
-> Adding Keliver to a *new* project instead? Use `keliver-init` (above); the
-> published artifacts are `dev.keliver:*:0.4.1` on Maven Central.
+> Adding Keliver to a *new* project instead? Use `keliver-init` (above).
 
 ## 2. Run it
 

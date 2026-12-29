@@ -50,6 +50,7 @@ import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.rememberKeliverNavController
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToLong
+import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -85,6 +86,13 @@ class ProductsState(private val repository: ProductsRepository) {
 fun Double.dollars(): String {
   val cents = (this * 100).roundToLong()
   return "$" + cents / 100 + "." + (cents % 100).toString().padStart(2, '0')
+}
+
+/** A date picker's millis (UTC) as `29 Dec 2026`: `Instant`'s text is `2026-12-29T00:00:00Z`. */
+fun Long.utcDate(): String {
+  val (year, month, day) = Instant.fromEpochMilliseconds(this).toString().substringBefore('T').split('-')
+  val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+  return "${day.toInt()} ${months[month.toInt() - 1]} $year"
 }
 
 fun List<Product>.matching(query: String): List<Product> = filter { it.name.contains(query.trim(), ignoreCase = true) }

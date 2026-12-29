@@ -96,7 +96,8 @@ lsof -ti ":$ZIPLINE_PORT" | xargs kill 2>/dev/null || true
 pids+=($!)
 
 if $WITH_ANDROID; then
-  step "Installing + launching the Android host (dev overlay mode)"
+  step "Installing + launching the Android host"
+  echo "  (a 0.5 host: it refuses this repository's own legacy guest, and shows a 0.5 app served on :$ZIPLINE_PORT)"
   ./gradlew -q :portal-device-android:installDebug || echo "  (install skipped — no device?)"
   "${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb" shell am start \
     -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity >/dev/null 2>&1 || true

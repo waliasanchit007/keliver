@@ -695,8 +695,8 @@ def report():
     print('  %-22s %-10s %-50s %s' % ('library', 'floor', 'this app declares', ''))
     for name, fv, dv, verdict in rows:
         print('  %-22s %-10s %-50s %s' % (name, fv, dv, verdict))
-    print('  the module needs: Kotlin %s with its Compose plugin, app.cash.zipline %s, compileSdk %s or newer, minSdk %s or newer (built with AGP %s)'
-          % (p['kotlin'], p['zipline'], floor['compileSdk'], floor['minSdk'], p['androidGradlePlugin']))
+    print('  the module needs: Kotlin %s with its Compose plugin, %s %s, compileSdk %s or newer, minSdk %s or newer (built with AGP %s)'
+          % (p['kotlin'], p.get('ziplineId', 'app.cash.zipline'), p['zipline'], floor['compileSdk'], floor['minSdk'], p['androidGradlePlugin']))
     for rel, t in texts.items():
         for m in re.finditer(r'\bminSdk(?:Version)?\s*(?:=|\(|\s)\s*(\d+)', t):
             if int(m.group(1)) < floor['minSdk']:

@@ -93,7 +93,7 @@ export KELIVER_RELAY_HOME="$ROOT/portal-relay/build/install/portal-relay"
 ( cd "$ROOT" && ./gradlew --console=plain -q :portal-relay:installDist ) > "$EV/tools.log" 2>&1 \
   || die "portal-relay's installDist (keliver-publish's JVM) failed: $(tail -5 "$EV/tools.log" | tr '\n' ' ')"
 APP="$RUN/nfprobe"
-( cd "$RUN" && "$ROOT/scripts/keliver-init" NfProbe nfprobe ) > "$EV/init.log" 2>&1 || die "keliver-init failed"
+( cd "$RUN" && KELIVER_VERSION=0.4.1 "$ROOT/scripts/keliver-init" NfProbe nfprobe ) > "$EV/init.log" 2>&1 || die "keliver-init failed"
 keliver_require_isolated_store "$RUN" "$APP" > /dev/null || die "the isolation guard refused"
 ( cd "$APP" && "$ROOT/scripts/keliver-new-device-target.sh" ) > "$EV/device-target.log" 2>&1 || die "keliver-new-device-target.sh failed"
 PKG="$(sed -n 's/^package \(.*\)\.device$/\1/p' "$APP/src/jsMain/kotlin/device/Main.kt")"

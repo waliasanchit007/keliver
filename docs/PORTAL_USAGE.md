@@ -70,12 +70,11 @@ scripts/keliver-dev.sh --android  # …and install + launch the Android host
 Open **http://localhost:8096**. Ctrl-C stops everything. Everything you author
 is saved into the app project (`portal-app-lib/src/commonMain/kotlin/screens/`).
 
-**A development host on `/bundles/latest` and generated guests (MS4-32).** The dev loop's host takes the relay's
-`/bundles/latest`. From the 0.5 line the production hosts are generated-only: a bundle that carries no `keliver.compose`
-(a guest on the legacy schema) is refused, and a development host on the legacy route that is handed a generated guest
-cannot render it. The failure is quiet: the host keeps showing the previous bundle it could load. So once a guest is
-generated (built with `dev.keliver.compose-manifest`), use a 0.5 host for it, and when the screen "does not update", read
-the host's log for `compose refused` before suspecting the build.
+**The Android host and this repository's own guest.** `portal-device-android` is a 0.5 host: it draws the generated groups
+and refuses a bundle that carries no `keliver.compose`. This repository's `portal-device-guest` is still written with the
+legacy widgets, so `--android` opens the host and it says that the bundle is a 0.4 app's. Use the host with a 0.5 app
+(`keliver-init`, then `serveDevelopmentZipline`). In production mode it takes the newest bundle it can run from the
+relay's `/bundles/index.json`; what it refuses is on the screen, and in the log as `compose refused`.
 
 ## Layout / styling / bindings → edit the SCREEN (portal or file — both sync)
 
@@ -84,12 +83,11 @@ to named actions, drop `if`/`forEach` from the Logic palette. Every edit lands
 in `screens/main.kt` (surgically — comments preserved).
 
 - **Web preview:** updates as you type.
-- **Android / iOS dev device:** mirrors the active screen within ~1s — no
-  rebuild, no publish (the interpreter overlay renders the live tree):
+- **iOS dev device:** mirrors the active screen within ~1s — no
+  rebuild, no publish (the interpreter overlay renders the live tree). The
+  Android host does not run this guest (above):
   ```bash
   ./gradlew :portal-device-guest:serveDevelopmentZipline &
-  ./gradlew :portal-device-android:installDebug
-  adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
   ```
 
 ### Generated Compose ingest (MS4-29)

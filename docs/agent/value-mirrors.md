@@ -6,19 +6,19 @@ The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arra
 
 **Depend on:** `dev.keliver:keliver-compose-values`. Always present.
 
-The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties.
+The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties. *Make:* is how one is constructed (long parameter lists, as `TextStyle`'s, are not repeated here). *Members:* is what an interface has.
 
 ## Imports
 
 ### `import dev.keliver.compose.animation.*`
 
-- `Animatable` — function
+- `Animatable` — function. Make: `Animatable(initialValue: Color)`
 - `AnimatedContentTransitionScope` — class: SlideDirection.Left, SlideDirection.Right, SlideDirection.Up, SlideDirection.Down, SlideDirection.Start, SlideDirection.End
-- `ContentTransform` — class
+- `ContentTransform` — class. Make: `ContentTransform(targetContentEnter: EnterTransition, initialContentExit: ExitTransition, targetContentZIndex: Float = 0f, sizeTransform: SizeTransform? = SizeTransform())`
 - `EnterTransition` — class: None
 - `ExitTransition` — class: None
 - `SharedTransitionDefaults` — object
-- `SizeTransform` — function; interface
+- `SizeTransform` — function; interface. Make: `SizeTransform(clip: Boolean = true, sizeAnimationSpec: (initialSize: IntSize, targetSize: IntSize) -> FiniteAnimationSpec<IntSize> = { _, _ -> defaultSizeSpring })`
 - `Transition` — function
 - `VectorConverter` — extension property on `Color.Companion`
 - `animateColor` — extension function on `InfiniteTransition`
@@ -43,40 +43,40 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.animation.core.*`
 
-- `Animatable` — class; function
+- `Animatable` — class; function. Make: `Animatable(initialValue: T, typeConverter: TwoWayConverter<T, V>, visibilityThreshold: T? = null, label: String = "Animatable")`; `Animatable(initialValue: Float, visibilityThreshold: Float = Spring.DefaultDisplacementThreshold)`
 - `AnimatedRef` — class
 - `AnimationConstants` — object: DefaultDurationMillis, UnspecifiedTime
 - `AnimationEndReason` — class: BoundReached, Finished
-- `AnimationResult` — class
+- `AnimationResult` — class. Make: `AnimationResult(endState: AnimationState<T, V>, endReason: AnimationEndReason)`
 - `AnimationSpec` — interface; property
 - `AnimationState` — class
 - `AnimationVector` — class
-- `AnimationVector1D` — class
-- `AnimationVector2D` — class
-- `AnimationVector4D` — class
-- `CubicBezierEasing` — class
+- `AnimationVector1D` — class. Make: `AnimationVector1D(value: Float)`
+- `AnimationVector2D` — class. Make: `AnimationVector2D(v1: Float, v2: Float)`
+- `AnimationVector4D` — class. Make: `AnimationVector4D(v1: Float, v2: Float, v3: Float, v4: Float)`
+- `CubicBezierEasing` — class. Make: `CubicBezierEasing(a: Float, b: Float, c: Float, d: Float)`
 - `DurationBasedAnimationSpec` — interface
-- `Easing` — interface
+- `Easing` — interface. Members: `transform(fraction: Float): Float`. A spec runs on the host, which cannot run an `Easing` of yours (it uses `FastOutSlowInEasing` and the log says so): use `CubicBezierEasing` or a named easing (`LinearEasing`, `FastOutSlowInEasing`).
 - `FastOutLinearInEasing` — property
 - `FastOutSlowInEasing` — property
 - `FiniteAnimationSpec` — interface
-- `InfiniteRepeatableSpec` — class
+- `InfiniteRepeatableSpec` — class. Make: `InfiniteRepeatableSpec(animation: DurationBasedAnimationSpec<T>, repeatMode: RepeatMode = RepeatMode.Restart, initialStartOffset: StartOffset = StartOffset(0))`
 - `InfiniteTransition` — class
 - `KeliverGuestClockedAnimation` — class
 - `KeyframeEntity` — class
-- `KeyframesSpec` — class
+- `KeyframesSpec` — class. Make: `KeyframesSpec(config: KeyframesSpec.KeyframesSpecConfig<T>)`
 - `LinearEasing` — property
 - `LinearOutSlowInEasing` — property
 - `RepeatMode` — class: Restart, Reverse
-- `RepeatableSpec` — class
-- `SnapSpec` — class
+- `RepeatableSpec` — class. Make: `RepeatableSpec(iterations: Int, animation: DurationBasedAnimationSpec<T>, repeatMode: RepeatMode = RepeatMode.Restart, initialStartOffset: StartOffset = StartOffset(0))`
+- `SnapSpec` — class. Make: `SnapSpec(delay: Int = 0)`
 - `Spring` — object: StiffnessHigh, StiffnessMedium, StiffnessMediumLow, StiffnessLow, StiffnessVeryLow, DampingRatioHighBouncy, DampingRatioMediumBouncy, DampingRatioLowBouncy, DampingRatioNoBouncy, DefaultDisplacementThreshold
-- `SpringSpec` — class
-- `StartOffset` — class
+- `SpringSpec` — class. Make: `SpringSpec(dampingRatio: Float = Spring.DampingRatioNoBouncy, stiffness: Float = Spring.StiffnessMedium, visibilityThreshold: T? = null)`
+- `StartOffset` — class. Make: `StartOffset(offsetMillis: Int, offsetType: StartOffsetType = StartOffsetType.Delay)`
 - `StartOffsetType` — class: Delay, FastForward
 - `Transition` — class; function
-- `TweenSpec` — class
-- `TwoWayConverter` — function; interface
+- `TweenSpec` — class. Make: `TweenSpec(durationMillis: Int = AnimationConstants.DefaultDurationMillis, delay: Int = 0, easing: Easing = FastOutSlowInEasing)`
+- `TwoWayConverter` — function; interface. Make: `TwoWayConverter(convertToVector: (T) -> V, convertFromVector: (V) -> T)`
 - `VectorConverter` — extension property on `Dp.Companion`; extension property on `Float.Companion`
 - `VisibilityThreshold` — extension property on `Dp.Companion`; extension property on `IntOffset.Companion`; extension property on `IntSize.Companion`
 - `animateDpAsState` — function
@@ -93,7 +93,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.*`
 
-- `BorderStroke` — class
+- `BorderStroke` — class. Make: `BorderStroke(width: Dp, color: Color)`; `BorderStroke(width: Dp, brush: Brush)`
 - `ExperimentalFoundationApi` — class
 - `Indication` — interface
 - `LocalIndication` — property
@@ -110,7 +110,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.interaction.*`
 
 - `InteractionSource` — interface
-- `MutableInteractionSource` — function; interface
+- `MutableInteractionSource` — function; interface. Make: `MutableInteractionSource()`
 - `collectIsDraggedAsState` — extension function on `InteractionSource`
 - `collectIsFocusedAsState` — extension function on `InteractionSource`
 - `collectIsHoveredAsState` — extension function on `InteractionSource`
@@ -120,8 +120,8 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `Arrangement` — object: Start, End, Top, Bottom, Center, SpaceEvenly, SpaceBetween, SpaceAround, spacedBy(space), spacedBy(space, alignment)
 - `IntrinsicSize` — class: Min, Max
-- `PaddingValues` — class; function
-- `WindowInsets` — class; function
+- `PaddingValues` — class; function. Make: `PaddingValues(all: Dp)`; `PaddingValues(horizontal: Dp = 0.dp, vertical: Dp = 0.dp)`; `PaddingValues(start: Dp = 0.dp, top: Dp = 0.dp, end: Dp = 0.dp, bottom: Dp = 0.dp)`
+- `WindowInsets` — class; function. Make: `WindowInsets(left: Int = 0, top: Int = 0, right: Int = 0, bottom: Int = 0)`; `WindowInsets(left: Dp = Dp(0f), top: Dp = Dp(0f), right: Dp = Dp(0f), bottom: Dp = Dp(0f))`
 - `WindowInsetsSides` — class: Start, End, Top, Bottom, Left, Right, Horizontal, Vertical
 - `add` — extension function on `WindowInsets`
 - `asPaddingValues` — extension function on `WindowInsets`
@@ -167,16 +167,16 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `CircleShape` — property
 - `CornerBasedShape` — class
-- `CornerSize` — class; function
-- `CutCornerShape` — class; function
-- `RoundedCornerShape` — class; function
+- `CornerSize` — class; function. Make: `CornerSize(size: Dp)`; `CornerSize(percent: Int)`
+- `CutCornerShape` — class; function. Make: `CutCornerShape(topStart: CornerSize, topEnd: CornerSize, bottomEnd: CornerSize, bottomStart: CornerSize)`; `CutCornerShape(corner: CornerSize)`; `CutCornerShape(size: Dp)`; `CutCornerShape(percent: Int)`; `CutCornerShape(topStart: Dp = 0.dp, topEnd: Dp = 0.dp, bottomEnd: Dp = 0.dp, bottomStart: Dp = 0.dp)`; `CutCornerShape(topStartPercent: Int = 0, topEndPercent: Int = 0, bottomEndPercent: Int = 0, bottomStartPercent: Int = 0)`
+- `RoundedCornerShape` — class; function. Make: `RoundedCornerShape(topStart: CornerSize, topEnd: CornerSize, bottomEnd: CornerSize, bottomStart: CornerSize)`; `RoundedCornerShape(corner: CornerSize)`; `RoundedCornerShape(size: Dp)`; `RoundedCornerShape(percent: Int)`; `RoundedCornerShape(topStart: Dp = 0.dp, topEnd: Dp = 0.dp, bottomEnd: Dp = 0.dp, bottomStart: Dp = 0.dp)`; `RoundedCornerShape(topStartPercent: Int = 0, topEndPercent: Int = 0, bottomEndPercent: Int = 0, bottomStartPercent: Int = 0)`
 - `ZeroCornerSize` — property
 
 ### `import dev.keliver.compose.foundation.text.*`
 
 - `BasicTextFieldDefaults` — object
 - `INLINE_CONTENT_TAG` — property
-- `InlineTextContent` — class
+- `InlineTextContent` — class. Make: `InlineTextContent(placeholder: Placeholder, children: @Composable (String) -> Unit)`
 - `appendInlineContent` — extension function on `AnnotatedString.Builder`
 
 ### `import dev.keliver.compose.foundation.text.input.*`
@@ -240,10 +240,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `LocalContentColor` — object: current, provides(value)
 - `LocalMinimumInteractiveComponentSize` — object: current, provides(value)
 - `LocalTextStyle` — object: current, provides(value)
-- `MaterialTheme` — object: colorScheme, typography, shapes
+- `MaterialTheme` — object: colorScheme, typography, shapes. Make: `MaterialTheme(colorScheme: ColorScheme = MaterialTheme.colorScheme, shapes: Shapes = MaterialTheme.shapes, typography: Typography = MaterialTheme.typography, content: @Composable () -> Unit)`
 - `MenuDefaults` — object
 - `MenuItemColors` — class
-- `ModalBottomSheetProperties` — class
+- `ModalBottomSheetProperties` — class. Make: `ModalBottomSheetProperties(shouldDismissOnBackPress: Boolean = true, shouldDismissOnClickOutside: Boolean = true)`
 - `NavigationBarDefaults` — object
 - `NavigationBarItemColors` — class
 - `NavigationBarItemDefaults` — object
@@ -265,7 +265,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `SegmentedButtonDefaults` — object
 - `SelectableChipColors` — class
 - `SelectableChipElevation` — class
-- `SelectableDates` — interface
+- `SelectableDates` — interface. Members: `isSelectableDate(utcTimeMillis: Long): Boolean`; `isSelectableYear(year: Int): Boolean`. Yours to implement.
 - `Shapes` — class: extraSmall, small, medium, large, extraLarge
 - `SliderColors` — class
 - `SliderDefaults` — object
@@ -301,15 +301,15 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.*`
 
-- `Alignment` — interface: TopStart, TopCenter, TopEnd, CenterStart, Center, CenterEnd, BottomStart, BottomCenter, BottomEnd, Top, CenterVertically, Bottom, Start, CenterHorizontally, End
-- `BiasAlignment` — class
+- `Alignment` — interface: TopStart, TopCenter, TopEnd, CenterStart, Center, CenterEnd, BottomStart, BottomCenter, BottomEnd, Top, CenterVertically, Bottom, Start, CenterHorizontally, End. Members: `horizontalBias: Float`; `verticalBias: Float`. A class of your own works (the two biases are what the host gets); `BiasAlignment` is the usual way.
+- `BiasAlignment` — class. Make: `BiasAlignment(horizontalBias: Float, verticalBias: Float)`
 - `Modifier` — typealias
 
 ### `import dev.keliver.compose.ui.graphics.*`
 
 - `BlendMode` — class: Clear, Src, Dst, SrcOver, DstOver, SrcIn, DstIn, SrcOut, DstOut, SrcAtop, DstAtop, Xor, Plus, Modulate, Screen, Overlay, Darken, Lighten, ColorDodge, ColorBurn, Hardlight, Softlight, Difference, Exclusion, Multiply, Hue, Saturation, Color, Luminosity
 - `Brush` — class: linearGradient(colorStops, start, end, tileMode), linearGradient(colors, start, end, tileMode), horizontalGradient(colorStops, startX, endX, tileMode), horizontalGradient(colors, startX, endX, tileMode), verticalGradient(colorStops, startY, endY, tileMode), verticalGradient(colors, startY, endY, tileMode), radialGradient(colorStops, center, radius, tileMode), radialGradient(colors, center, radius, tileMode), sweepGradient(colorStops, center), sweepGradient(colors, center)
-- `Color` — class; function: Black, DarkGray, Gray, LightGray, White, Red, Green, Blue, Yellow, Cyan, Magenta, Transparent, Unspecified, reference(name, alpha)
+- `Color` — class; function: Black, DarkGray, Gray, LightGray, White, Red, Green, Blue, Yellow, Cyan, Magenta, Transparent, Unspecified, reference(name, alpha). Make: `Color(value: ULong)`; `Color(color: Long)`; `Color(color: Int)`; `Color(red: Int, green: Int, blue: Int, alpha: Int = 0xFF)`; `Color(red: Float, green: Float, blue: Float, alpha: Float = 1f)`
 - `ColorFilter` — class: tint(color, blendMode)
 - `DefaultAlpha` — property
 - `DefaultShadowColor` — property
@@ -317,9 +317,9 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `PathEffect` — class: cornerPathEffect(radius), dashPathEffect(intervals, phase), chainPathEffect(outer, inner)
 - `PathFillType` — class: NonZero, EvenOdd
 - `RectangleShape` — property
-- `Shadow` — class: None
+- `Shadow` — class: None. Make: `Shadow(color: Color = Color(0xFF000000), offset: Offset = Offset.Zero, blurRadius: Float = 0.0f)`
 - `Shape` — class
-- `SolidColor` — class
+- `SolidColor` — class. Make: `SolidColor(value: Color)`
 - `StrokeCap` — class: Butt, Round, Square
 - `StrokeJoin` — class: Miter, Round, Bevel
 - `TileMode` — class: Clamp, Repeated, Mirror, Decal
@@ -331,11 +331,11 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `DrawStyle` — class
 - `Fill` — object
-- `Stroke` — class: DefaultMiter, DefaultCap, DefaultJoin
+- `Stroke` — class: DefaultMiter, DefaultCap, DefaultJoin. Make: `Stroke(width: Float = 0.0f, miter: Float = DefaultMiter, cap: StrokeCap = DefaultCap, join: StrokeJoin = DefaultJoin, pathEffect: PathEffect? = null)`
 
 ### `import dev.keliver.compose.ui.graphics.painter.*`
 
-- `ColorPainter` — class
+- `ColorPainter` — class. Make: `ColorPainter(color: Color)`
 - `HostPainter` — class
 - `Painter` — class
 - `VectorPainter` — class: of(image)
@@ -363,9 +363,9 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DefaultTrimPathOffset` — property
 - `DefaultTrimPathStart` — property
 - `EmptyPath` — property
-- `ImageVector` — class
+- `ImageVector` — class. Make: `ImageVector(name: String)`. That is an icon the host already has, by name (what `Icons.Filled.…` is); draw your own with `ImageVector.Builder`.
 - `PathBuilder` — class
-- `PathData` — function
+- `PathData` — function. Make: `PathData(block: PathBuilder.() -> Unit)`
 - `PathNode` — class: Close, RelativeMoveTo(dx: Float, dy: Float), MoveTo(x: Float, y: Float), RelativeLineTo(dx: Float, dy: Float), LineTo(x: Float, y: Float), RelativeHorizontalTo(dx: Float), HorizontalTo(x: Float), RelativeVerticalTo(dy: Float), VerticalTo(y: Float), RelativeCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float, dx3: Float, dy3: Float), CurveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float), RelativeReflectiveCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), ReflectiveCurveTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeQuadTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), QuadTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeReflectiveQuadTo(dx: Float, dy: Float), ReflectiveQuadTo(x: Float, y: Float), RelativeArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartDx: Float, arcStartDy: Float), ArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartX: Float, arcStartY: Float)
 - `PathParser` — class
 - `VectorGroup` — class
@@ -390,18 +390,18 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.text.*`
 
-- `AnnotatedString` — class; function
+- `AnnotatedString` — class; function. Make: `AnnotatedString(text: String)`; `AnnotatedString(text: String, spanStyle: SpanStyle, paragraphStyle: ParagraphStyle? = null)`; `AnnotatedString(text: String, paragraphStyle: ParagraphStyle)`
 - `LinkAnnotation` — class: Url(url: String, styles: TextLinkStyles? = null, linkInteractionListener: LinkInteractionListener? = null), Clickable(tag: String, styles: TextLinkStyles? = null, linkInteractionListener: LinkInteractionListener?)
-- `LinkInteractionListener` — interface
+- `LinkInteractionListener` — interface. Members: `onClick(link: LinkAnnotation)`. Yours to implement, or a lambda.
 - `ParagraphStyle` — class
-- `Placeholder` — class
+- `Placeholder` — class. Make: `Placeholder(width: TextUnit, height: TextUnit, placeholderVerticalAlign: PlaceholderVerticalAlign)`
 - `PlaceholderVerticalAlign` — class: AboveBaseline, Top, Bottom, Center, TextTop, TextBottom, TextCenter
 - `PlatformParagraphStyle` — class: Default
 - `PlatformSpanStyle` — class: Default
-- `PlatformTextStyle` — class
+- `PlatformTextStyle` — class. Make: `PlatformTextStyle(spanStyle: PlatformSpanStyle? = null, paragraphStyle: PlatformParagraphStyle? = null)`
 - `SpanStyle` — class
-- `TextLinkStyles` — class
-- `TextRange` — class; function: Zero
+- `TextLinkStyles` — class. Make: `TextLinkStyles(style: SpanStyle? = null, focusedStyle: SpanStyle? = null, hoveredStyle: SpanStyle? = null, pressedStyle: SpanStyle? = null)`
+- `TextRange` — class; function: Zero. Make: `TextRange(index: Int)`; `TextRange(start: Int, end: Int)`
 - `TextStyle` — class: Default, reference(name)
 - `buildAnnotatedString` — function
 - `coerceIn` — extension function on `TextRange`
@@ -413,48 +413,48 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.ui.text.font.*`
 
 - `FontFamily` — class: Default, SansSerif, Serif, Monospace, Cursive, named(name)
-- `FontStyle` — class: Normal, Italic
+- `FontStyle` — class: Normal, Italic. Make: `FontStyle(value: Int)`
 - `FontSynthesis` — class: None, All, Weight, Style
-- `FontWeight` — class: W100, W200, W300, W400, W500, W600, W700, W800, W900, Thin, ExtraLight, Light, Normal, Medium, SemiBold, Bold, ExtraBold, Black
+- `FontWeight` — class: W100, W200, W300, W400, W500, W600, W700, W800, W900, Thin, ExtraLight, Light, Normal, Medium, SemiBold, Bold, ExtraBold, Black. Make: `FontWeight(weight: Int)`
 
 ### `import dev.keliver.compose.ui.text.input.*`
 
-- `OffsetMapping` — interface: Identity
-- `PasswordVisualTransformation` — class
-- `TransformedText` — class
-- `VisualTransformation` — interface: None
+- `OffsetMapping` — interface: Identity. Members: `originalToTransformed(offset: Int): Int`; `transformedToOriginal(offset: Int): Int`. Yours to implement.
+- `PasswordVisualTransformation` — class. Make: `PasswordVisualTransformation(mask: Char = '\u2022')`
+- `TransformedText` — class. Make: `TransformedText(text: AnnotatedString, offsetMapping: OffsetMapping)`
+- `VisualTransformation` — interface: None. Members: `filter(text: AnnotatedString): TransformedText`. Yours to implement, or a lambda.
 
 ### `import dev.keliver.compose.ui.text.intl.*`
 
-- `Locale` — class: current
-- `LocaleList` — class: Empty, current
+- `Locale` — class: current. Make: `Locale(languageTag: String)`
+- `LocaleList` — class: Empty, current. Make: `LocaleList(localeList: List<Locale>)`; `LocaleList(vararg locales: Locale)`; `LocaleList(languageTags: String)`
 
 ### `import dev.keliver.compose.ui.text.style.*`
 
-- `BaselineShift` — class: Superscript, Subscript, None, Unspecified
+- `BaselineShift` — class: Superscript, Subscript, None, Unspecified. Make: `BaselineShift(multiplier: Float)`
 - `Hyphens` — class: None, Auto, Unspecified
 - `LineBreak` — class: Simple, Heading, Paragraph, Unspecified
-- `LineHeightStyle` — class: Default, Alignment.Top, Alignment.Center, Alignment.Proportional, Alignment.Bottom, Trim.FirstLineTop, Trim.LastLineBottom, Trim.Both, Trim.None, Mode.Fixed, Mode.Minimum, Mode.Tight
+- `LineHeightStyle` — class: Default, Alignment.Top, Alignment.Center, Alignment.Proportional, Alignment.Bottom, Trim.FirstLineTop, Trim.LastLineBottom, Trim.Both, Trim.None, Mode.Fixed, Mode.Minimum, Mode.Tight. Make: `LineHeightStyle(alignment: LineHeightStyle.Alignment, trim: LineHeightStyle.Trim, mode: LineHeightStyle.Mode = Mode.Fixed)`
 - `TextAlign` — class: Left, Right, Center, Justify, Start, End, Unspecified
 - `TextDecoration` — class: None, Underline, LineThrough, combine(decorations)
 - `TextDirection` — class: Ltr, Rtl, Content, ContentOrLtr, ContentOrRtl, Unspecified
-- `TextGeometricTransform` — class
-- `TextIndent` — class: None
+- `TextGeometricTransform` — class. Make: `TextGeometricTransform(scaleX: Float = 1.0f, skewX: Float = 0.0f)`
+- `TextIndent` — class: None. Make: `TextIndent(firstLine: TextUnit = 0.sp, restLine: TextUnit = 0.sp)`
 - `TextMotion` — class: Static, Animated
 - `TextOverflow` — class: Clip, Ellipsis, Visible, StartEllipsis, MiddleEllipsis
 - `isUnspecified` — extension property on `LineBreak`
 
 ### `import dev.keliver.compose.ui.unit.*`
 
-- `Density` — interface
-- `Dp` — class: Hairline, Infinity, Unspecified
-- `DpOffset` — class: Zero, Unspecified
-- `DpSize` — class: Zero, Unspecified
-- `IntOffset` — class: Zero
-- `IntSize` — class: Zero
+- `Density` — interface. Members: `density: Float`; `Dp.toPx(): Float`; `Dp.roundToPx(): Int`; `Int.toDp(): Dp`; `Float.toDp(): Dp`; `fontScale: Float`. Not one to implement: the host's is `LocalDensity.current` (`dev.keliver.compose.ui.platform`), and the conversions are called inside `with(LocalDensity.current) { … }`.
+- `Dp` — class: Hairline, Infinity, Unspecified. Make: `Dp(value: Float)`
+- `DpOffset` — class: Zero, Unspecified. Make: `DpOffset(x: Dp, y: Dp)`
+- `DpSize` — class: Zero, Unspecified. Make: `DpSize(width: Dp, height: Dp)`
+- `IntOffset` — class: Zero. Make: `IntOffset(x: Int, y: Int)`
+- `IntSize` — class: Zero. Make: `IntSize(width: Int, height: Int)`
 - `LayoutDirection` — class: Ltr, Rtl
-- `TextUnit` — class; function: Unspecified
-- `TextUnitType` — class: Unspecified, Sp, Em
+- `TextUnit` — class; function: Unspecified. Make: `TextUnit(value: Float, type: TextUnitType)`
+- `TextUnitType` — class: Unspecified, Sp, Em. Make: `TextUnitType(type: Int)`
 - `center` — extension property on `DpSize`; extension property on `IntSize`
 - `coerceAtLeast` — extension function on `Dp`
 - `coerceAtMost` — extension function on `Dp`
@@ -480,6 +480,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.window.*`
 
-- `DialogProperties` — class
+- `DialogProperties` — class. Make: `DialogProperties(dismissOnBackPress: Boolean = true, dismissOnClickOutside: Boolean = true, usePlatformDefaultWidth: Boolean = true)`
 - `PopupPositionProvider` — class
-- `PopupProperties` — class
+- `PopupProperties` — class. Make: `PopupProperties(focusable: Boolean = false, dismissOnBackPress: Boolean = true, dismissOnClickOutside: Boolean = true, clippingEnabled: Boolean = true)`

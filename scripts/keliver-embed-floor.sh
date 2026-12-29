@@ -17,6 +17,9 @@
 # (or a Gradle home that already holds them), and an Android SDK (ANDROID_HOME,
 # or ~/Library/Android/sdk). <work-dir> is created, and must be new or empty.
 # Gradle runs without a daemon.
+# The Keliver version is the one a new app gets (keliver-init's default), or KELIVER_HOST_KELIVER_VERSION.
+# KELIVER_USE_MAVEN_LOCAL=1, as for keliver-init: the local Maven repository first, for a version that
+# is not on Maven Central yet.
 # KELIVER_PRODUCTION_HOST_SCAFFOLD runs another copy of the scaffolder.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -37,9 +40,11 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 # store lookup never reaches a real one.
 APP="$WORK/app"; EX="$WORK/probe"
 mkdir -p "$APP/src/jsMain/kotlin/screens" "$WORK/store" "$WORK/home" "$EX"
-# The app names Keliver 0.4.1, the version the tools bundle's scaffolders wire in (the scaffolder
-# refuses an app that names none); KELIVER_HOST_KELIVER_VERSION overrides it, as it does there.
-printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "0.4.1", "widgetVersion": 1 } }\n' > "$APP/keliver.portal.json"
+# The app names the version keliver-init gives a new app (the scaffolder refuses an app that names
+# none); KELIVER_HOST_KELIVER_VERSION overrides it, as it does there.
+KELIVER_WANTED="${KELIVER_HOST_KELIVER_VERSION:-$(sed -nE 's/^KELIVER_VERSION="\$\{KELIVER_VERSION:-([^}]+)\}"$/\1/p' "$ROOT/scripts/keliver-init")}"
+[ -n "$KELIVER_WANTED" ] || fail "scripts/keliver-init names no default Keliver version."
+printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "%s", "widgetVersion": 1 } }\n' "$KELIVER_WANTED" > "$APP/keliver.portal.json"
 printf 'package dev.keliver.floor.screens\n\nfun HomeScreen() {}\n' > "$APP/src/jsMain/kotlin/screens/home.kt"
 printf '%s\n' "$(printf '00%.0s' $(seq 1 32))" > "$WORK/placeholder.pub"
 
@@ -50,18 +55,20 @@ LINE="$(dirname "$SCAFFOLD")/keliver-runtime-line.sh"
 [ -f "$LINE" ] || fail "keliver-runtime-line.sh is missing beside $SCAFFOLD."
 # shellcheck source=keliver-runtime-line.sh
 . "$LINE"
-keliver_zipline_line "${KELIVER_HOST_KELIVER_VERSION:-0.4.1}" || fail "KELIVER_HOST_KELIVER_VERSION: $KELIVER_LINE_ERROR"
+keliver_zipline_line "$KELIVER_WANTED" || fail "$KELIVER_LINE_ERROR"
+MAVEN_LOCAL=""; WHERE="Maven Central"
+if [ "${KELIVER_USE_MAVEN_LOCAL:-0}" = 1 ]; then MAVEN_LOCAL="mavenLocal(); "; WHERE="the local Maven repository or Maven Central"; fi
 ZIPLINE_VERSION="${KELIVER_HOST_ZIPLINE_VERSION:-$TOOLCHAIN_ZIPLINE}"
 KOTLIN_VERSION="${KELIVER_HOST_KOTLIN_VERSION:-$TOOLCHAIN_KOTLIN}"
 AGP_VERSION="${KELIVER_HOST_AGP_VERSION:-$TOOLCHAIN_AGP}"
 COMPOSE_VERSION="${KELIVER_HOST_COMPOSE_VERSION:-$TOOLCHAIN_COMPOSE}"
 cat > "$EX/settings.gradle" <<EOF
 pluginManagement {
-  repositories { gradlePluginPortal(); google(); mavenCentral() }
+  repositories { ${MAVEN_LOCAL}gradlePluginPortal(); google(); mavenCentral() }
 }
 dependencyResolutionManagement {
   repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
-  repositories { google(); mavenCentral() }
+  repositories { ${MAVEN_LOCAL}google(); mavenCentral() }
 }
 rootProject.name = 'floor-probe'
 EOF
@@ -70,13 +77,13 @@ plugins {
   id 'com.android.library' version '$AGP_VERSION' apply false
   id 'org.jetbrains.kotlin.android' version '$KOTLIN_VERSION' apply false
   id 'org.jetbrains.kotlin.plugin.compose' version '$KOTLIN_VERSION' apply false
-  id 'app.cash.zipline' version '$ZIPLINE_VERSION' apply false
+  id '$ZIPLINE_PLUGIN_ID' version '$ZIPLINE_VERSION' apply false
 }
 EOF
 printf 'android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2g\n' > "$EX/gradle.properties"
 printf 'sdk.dir=%s\n' "$SDK" > "$EX/local.properties"
-# The Gradle the template's AGP runs on, not this repo's (templates/app-wrapper).
-bash "$ROOT/scripts/keliver-app-wrapper.sh" "$EX"
+# The Gradle this version's AGP runs on, not this repo's (templates/app-wrapper).
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$EX" "$KELIVER_WANTED"
 
 ( cd "$APP" && HOME="$WORK/home" PORTAL_STORE="$WORK/store" KELIVER_EMBED_FLOOR=none \
     "$SCAFFOLD" --embed --into "$EX" --module keliver-host \
@@ -113,15 +120,19 @@ allprojects {
 EOF
 ( cd "$EX" && ./gradlew --console=plain --no-daemon --no-configuration-cache -q --init-script "$WORK/floor.init.gradle" \
     :keliver-host:keliverFloor -Pkeliver.floorOut="$WORK/resolved.txt" ) > "$WORK/gradle.log" 2>&1 \
-  || { tail -30 "$WORK/gradle.log" >&2; fail "Gradle could not resolve the embed's classpath (log: $WORK/gradle.log)."; }
+  || { tail -30 "$WORK/gradle.log" >&2
+       if grep -qE "Could not find dev\.keliver:[A-Za-z0-9-]+:" "$WORK/gradle.log"; then
+         fail "Keliver $KELIVER_WANTED's libraries are not in $WHERE, and the floor is resolved from them. Run this after that version is published, or publish it to the local Maven repository and set KELIVER_USE_MAVEN_LOCAL=1 (log: $WORK/gradle.log)."
+       fi
+       fail "Gradle could not resolve the embed's classpath (log: $WORK/gradle.log)."; }
 grep -q ":" "$WORK/resolved.txt" || fail "Gradle resolved nothing."
 
 KELIVER_VERSION="$(sed -nE "s/.*'dev\.keliver:keliver-treehouse-host:([^']+)'.*/\1/p" "$EX/keliver-host/build.gradle")"
 python3 - "$WORK/resolved.txt" "$OUT" "$KELIVER_VERSION" "$KOTLIN_VERSION" "$ZIPLINE_VERSION" "$AGP_VERSION" "$COMPOSE_VERSION" \
   "$(sed -nE 's/^[[:space:]]*compileSdk[[:space:]]+([0-9]+).*/\1/p' "$EX/keliver-host/build.gradle")" \
-  "$(sed -nE 's/^[[:space:]]*minSdk[[:space:]]+([0-9]+).*/\1/p' "$EX/keliver-host/build.gradle")" <<'PY'
+  "$(sed -nE 's/^[[:space:]]*minSdk[[:space:]]+([0-9]+).*/\1/p' "$EX/keliver-host/build.gradle")" "$ZIPLINE_GROUP" <<'PY'
 import json, sys
-resolved_file, out, keliver, kotlin, zipline, agp, compose, compile_sdk, min_sdk = sys.argv[1:10]
+resolved_file, out, keliver, kotlin, zipline, agp, compose, compile_sdk, min_sdk, zipline_group = sys.argv[1:11]
 resolved = {}
 for line in open(resolved_file):
     if not line.strip():
@@ -152,8 +163,11 @@ ROWS = [
     ('Okio', ['com.squareup.okio:okio'], ['com.squareup.okio:okio']),
     ('Coil', ['io.coil-kt.coil3:coil-compose-core'],
      ['io.coil-kt.coil3:coil-compose-core', 'io.coil-kt.coil3:coil-compose', 'io.coil-kt.coil3:coil']),
-    ('Zipline', ['app.cash.zipline:zipline'], ['app.cash.zipline:zipline', 'app.cash.zipline:zipline-loader']),
+    ('Zipline', [zipline_group + ':zipline'], [zipline_group + ':zipline', zipline_group + ':zipline-loader']),
 ]
+# Material 3 is what a host of the generated API (the 0.5 line, with Keliver's own Zipline) draws with.
+if zipline_group != 'app.cash.zipline':
+    ROWS.insert(7, ('Compose material3', ['androidx.compose.material3:material3'], ['androidx.compose.material3:material3']))
 rows = []
 for label, mods, declared_as in ROWS:
     m = next((m for m in mods if m in resolved), None)
@@ -165,7 +179,7 @@ json.dump({
     'configuration': 'releaseRuntimeClasspath',
     'keliverVersion': keliver,
     'composeVersion': compose,
-    'plugins': {'kotlin': kotlin, 'zipline': zipline, 'androidGradlePlugin': agp},
+    'plugins': {'kotlin': kotlin, 'zipline': zipline, 'ziplineId': zipline_group, 'androidGradlePlugin': agp},
     'compileSdk': int(compile_sdk), 'minSdk': int(min_sdk),
     'floor': rows,
     'resolved': [k + ':' + resolved[k] for k in sorted(resolved)],

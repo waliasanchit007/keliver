@@ -24,8 +24,10 @@ New to Keliver 0.5.0: [the notes for a new adopter](https://github.com/waliasanc
 
 ### A second screen, your data, a screen you already have
 
-- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. Put it in `HomeRoot()` (`logic/HomePresenter.kt`), which `device/Main.kt` calls. On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.
+- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. Put it in `HomeRoot()` (`logic/HomePresenter.kt`), which the device's entry calls (`device/Main.kt`; `keliver-new-device-target.sh` writes it, so a new app has none yet). A few screens with no history can instead be a `rememberSaveable` value switched by `when`, with `BackHandler` (`dev.keliver.activity.compose`) to return: no transitions, no kept screens.
+- On iOS, on a 0.5 host a swipe from the leading edge runs the newest enabled handler; 0.4 hosts have none. Give a pushed screen a back button too.
 - `nav.pop()` goes back one screen, as `popBackStack()` does. There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).
+- A tap on a read-only `TextField` is the field's own, so a `clickable` on it never runs: put it on a `Box(Modifier.matchParentSize())` laid over the field in an outer `Box`.
 - For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.
 - To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*` and `androidx.compose.ui.geometry.*` (Coil's `coil3.…` is `dev.keliver.coil3.…`), then follow each compiler message ([moving a Compose screen](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/MOVING_A_COMPOSE_SCREEN.md)).
 - Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.
@@ -50,6 +52,8 @@ private var products by mutableStateOf(ProductsState(repository))
 
 Then `http.get<List<Product>>("/products")`, where `Product` is `@Serializable`, as in the example app. `post`, `put` and `delete` are there too; a status outside 200 to 299 throws `KeliverHttpException`. Give a production host your base URL (`--api-base-url`): without it that host has no HTTP service. The development host never calls a real API. It answers from `portal-fixtures/http/field-researcher.json`, through the relay on port 8077 (`keliver-portal .`); without that file every request fails ([what the file holds](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/PORTAL_USAGE.md#deterministic-http-replay)).
 
+Pictures are not HostHttp: `AsyncImage` takes any `https` address by default, and a 0.5 host with a request policy limits which ([where a picture may come from](agent/coil.md)).
+
 ### Instead of a ViewModel
 
 Android's `viewModel()` and Hilt are not in a guest. Write an ordinary class that holds the state, make it once in `device/Main.kt` and pass it down (`ProductsState` in the example app). Read a `Flow` with `collectAsState`. What each kind of state survives:
@@ -62,7 +66,7 @@ Android's `viewModel()` and Hilt are not in a guest. Write an ordinary class tha
 | your class, made in `device/Main.kt` | kept | kept | **lost**: it loads again |
 | the host's storage, or your server | kept | kept | kept |
 
-When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. `rememberSaveable` keeps `null`, `String`, `Boolean`, `Char`, numbers, enum constants, pairs, triples, lists, sets, maps and arrays of these, and snapshot state holding them (`mutableStateOf`, `mutableIntStateOf`, `mutableStateListOf`, …). A class of your own needs a `Saver`; an enum needs nothing, except two cases, which the log names. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
+When the person swipes the app away, or its activity finishes, `rememberSaveable` and the stack are gone; your class lasts as long as the app's process. A new release of your app starts them clean. `rememberSaveable` keeps `null`, `String`, `Boolean`, `Char`, numbers, enum constants, pairs, triples, lists, sets, maps and arrays of these, and snapshot state holding them (`mutableStateOf`, `mutableIntStateOf`, `mutableStateListOf`, …). A class of your own needs a `Saver`; an enum needs nothing, except a library's enum that your module never names (by a constant or as a type), and the second of two enums with one full name in two modules: the log names it, and a `Saver` keeps it. Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.
 
 - **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. `remember(user) { … }` above `KeliverNavHost` works too, but loads again after a rotation.
 - **A screen that can be open twice:** use `remember(id) { DetailsState(id, repository) }` inside it, with a class of your own. It is freed with the screen (without retention, also while another screen covers it).
@@ -88,7 +92,7 @@ fun KeepCoveredScreens(content: @Composable () -> Unit) {
 
 ### Not a JVM
 
-The guest is Kotlin/JS: no `java.*`, `String.format`, `SimpleDateFormat` or `NumberFormat`. Format in Kotlin, as `dollars()` in the example app does: `val cents = (price * 100).roundToLong()`, then `"$" + cents / 100 + "." + (cents % 100).toString().padStart(2, '0')` (prices of 0 or more). For a text field that groups digits, write a `VisualTransformation` of your own, as in Compose, and keep the plain digits in the state.
+The guest is Kotlin/JS: no `java.*`, `String.format`, `SimpleDateFormat` or `NumberFormat`. Format in Kotlin, as `dollars()` in the example app does: `val cents = (price * 100).roundToLong()`, then `"$" + cents / 100 + "." + (cents % 100).toString().padStart(2, '0')` (prices of 0 or more). A picked date (UTC milliseconds) is formatted in UTC, as `utcDate()` there does. For a text field that groups digits, write a `VisualTransformation` of your own, as in Compose, and keep the plain digits in the state.
 
 ### Your own icons
 
@@ -96,7 +100,7 @@ For an icon that is not on the icons page, put its `ImageVector` file (from Andr
 
 ### An example app of plain screens
 
-Data over HTTP, a sign-in that back does not return to, a search that survives back, prices, going back one screen, and a snackbar shown from a coroutine scope (a sheet's `show()` and `hide()` are called the same way). The build compiles this file (`AgentGuideApp.kt` in `keliver-compose-core-composeui`).
+Data over HTTP, a sign-in that back does not return to, a search that survives back, prices and dates, going back one screen, and a snackbar shown from a coroutine scope (a sheet's `show()` and `hide()` are called the same way). The build compiles this file (`AgentGuideApp.kt` in `keliver-compose-core-composeui`).
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -130,6 +134,7 @@ import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.rememberKeliverNavController
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToLong
+import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -165,6 +170,13 @@ class ProductsState(private val repository: ProductsRepository) {
 fun Double.dollars(): String {
   val cents = (this * 100).roundToLong()
   return "$" + cents / 100 + "." + (cents % 100).toString().padStart(2, '0')
+}
+
+/** A date picker's millis (UTC) as `29 Dec 2026`: `Instant`'s text is `2026-12-29T00:00:00Z`. */
+fun Long.utcDate(): String {
+  val (year, month, day) = Instant.fromEpochMilliseconds(this).toString().substringBefore('T').split('-')
+  val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+  return "${day.toInt()} ${months[month.toInt() - 1]} $year"
 }
 
 fun List<Product>.matching(query: String): List<Product> = filter { it.name.contains(query.trim(), ignoreCase = true) }
@@ -321,6 +333,10 @@ class ProductsTest {
     state.load()
     assertEquals(listOf("$4.50", "$12.00"), state.products?.map { it.price.dollars() })
     assertEquals(listOf("Green tea"), state.products?.matching(" TEA ")?.map { it.name })
+  }
+
+  @Test fun formatsAPickedDateInUtc() {
+    assertEquals("29 Dec 2026", 1_798_502_400_000L.utcDate())
   }
 }
 ```

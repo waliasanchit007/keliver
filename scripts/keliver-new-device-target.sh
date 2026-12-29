@@ -592,10 +592,10 @@ cat <<EOF
 scaffolded the device target for ${PKG} (${STARTS}).
 
 next:
-  1. ./gradlew serveDevelopmentZipline          # serves your bundle on :8080
+  1. ./gradlew serveDevelopmentZipline --continuous   # serves your bundle on :8080, rebuilds after each change
   2. install the device host (see docs/DEVICE_HOST.md), then:
        adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
-  3. after each Kotlin change: rebuild, then force-stop and restart the host.
+  3. after each Kotlin change: wait for BUILD SUCCESSFUL, then force-stop and restart the host.
 EOF
 if [ -n "$ROOT_FN" ]; then
   cat <<EOF

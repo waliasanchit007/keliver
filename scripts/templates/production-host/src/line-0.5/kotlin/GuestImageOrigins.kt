@@ -3,6 +3,7 @@
 package @@PACKAGE@@
 
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 
 /**
  * Where the guests' images may come from: the host's setting beside its request policy (`KeliverConfig.imageOrigins` on
@@ -91,4 +92,42 @@ internal object ImageOriginRefusals {
 
   /** For tests: forget the line was said. */
   internal fun reset() = said.store(false)
+}
+
+/**
+ * A debug build's line for each address an image did not load from, the first time: the guest is told only the failure's kind.
+ * A release build has none, as an address can hold a token. An image refused for its origin has [ImageOriginRefusals]' line instead.
+ */
+internal object ImageFailures {
+  /** The addresses remembered; the oldest is forgotten for a new one, and would be told again. */
+  internal const val MAX_ADDRESSES = 200
+
+  /** A `data:` image is its whole address, and an error of the platform's can be long. */
+  private const val MAX_LENGTH = 300
+
+  /** Never changed in place: Coil calls its listener on any thread. */
+  private val told = AtomicReference<Set<String>>(emptySet())
+
+  /** The line for an image at [address] that failed with [reason], the first time for this address; null after that, and unless [debug]. */
+  fun line(address: String, reason: Throwable, debug: Boolean): String? {
+    if (!debug) return null
+    val shown = short(address)
+    while (true) {
+      val now = told.load()
+      if (shown in now) return null
+      // A set made with `+` keeps the order its elements were added in, so the first ones are the oldest.
+      val next = (if (now.size < MAX_ADDRESSES) now else now.drop(now.size - MAX_ADDRESSES + 1).toSet()) + shown
+      if (told.compareAndSet(now, next)) break
+    }
+    return "an image was not loaded: $shown (${short("${reason::class.simpleName}: ${reason.message}")}). Said once for each address, in a debug build only"
+  }
+
+  /** [text] on one line, cut at [MAX_LENGTH]. */
+  private fun short(text: String): String {
+    val start = text.take(MAX_LENGTH).replace('\n', ' ').replace('\r', ' ')
+    return if (text.length > MAX_LENGTH) "$start..." else start
+  }
+
+  /** For tests: forget the addresses. */
+  internal fun reset() = told.store(emptySet())
 }

@@ -30,12 +30,15 @@ class GuestImageLoadIosTest {
   private val other = imageServer()
   private val logged = mutableListOf<String>()
 
-  @BeforeTest fun forget() = ImageOriginRefusals.reset()
+  @BeforeTest fun forget() {
+    ImageOriginRefusals.reset()
+    ImageFailures.reset()
+  }
 
   @AfterTest fun close() {
     policyServer.stop()
     other.stop()
-    ImageOriginRefusals.reset()
+    forget()
   }
 
   private fun imageServer(): LocalServer = LocalServer().apply {
@@ -52,9 +55,9 @@ class GuestImageLoadIosTest {
   }
 
   /** A host whose request policy names [policyServer] (its API base), with [setting]; the bundle server is elsewhere. */
-  private suspend fun load(url: String, setting: ImageOrigins? = null, policy: Boolean = true, beside: Boolean = false): ImageResult {
+  private suspend fun load(url: String, setting: ImageOrigins? = null, policy: Boolean = true, beside: Boolean = false, debug: Boolean = false): ImageResult {
     val origins = guestImageOriginList(setting, if (policy) policyServer.origin else null, "https://bundles.example.com")
-    val loader = guestImageLoaderFor(PlatformContext.INSTANCE, besideAppLoader = beside, origins = origins, debug = false, log = { logged += it }) {
+    val loader = guestImageLoaderFor(PlatformContext.INSTANCE, besideAppLoader = beside, origins = origins, debug = debug, log = { logged += it }) {
       memoryCachePolicy(CachePolicy.DISABLED)
       diskCachePolicy(CachePolicy.DISABLED)
     }
@@ -102,6 +105,39 @@ class GuestImageLoadIosTest {
     val line = logged.single()
     assertTrue(IMAGE_ORIGINS_SETTING in line, line)
     for (part in listOf("127.0.0.1", "${other.port}", "a.png", "secret")) assertFalse(part in line, line)
+  }
+
+  private fun LocalServer.answerNotFound() {
+    respondRaw = null
+    respond = { "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" }
+  }
+
+  @Test fun aDebugBuildLogsEachFailedAddressOnceWithTheReason() : Unit = runBlocking {
+    policyServer.answerNotFound()
+    val missing = "${policyServer.origin}/missing.png"
+    repeat(2) { assertIs<ErrorResult>(load(missing, debug = true)) }
+    assertEquals(1, logged.size, logged.toString())
+    assertTrue(missing in logged[0] && "404" in logged[0], logged[0])
+
+    val gone = imageServer()
+    val stopped = "${gone.origin}/a.png"
+    gone.stop()
+    assertIs<ErrorResult>(load(stopped, policy = false, debug = true))
+    assertEquals(2, logged.size, logged.toString())
+    assertTrue(stopped in logged[1], logged[1])
+  }
+
+  @Test fun aReleaseBuildLogsNoFailedAddress() : Unit = runBlocking {
+    policyServer.answerNotFound()
+    assertIs<ErrorResult>(load("${policyServer.origin}/missing.png"))
+    assertEquals(emptyList(), logged)
+  }
+
+  @Test fun aRefusalHasItsOwnLineOnlyInADebugBuildToo() : Unit = runBlocking {
+    assertTrue(load("${other.origin}/a.png", debug = true).refused())
+    assertTrue(load("${other.origin}/b.png", debug = true).refused())
+    assertEquals(1, logged.size, logged.toString())
+    assertTrue(IMAGE_ORIGINS_SETTING in logged[0], logged[0])
   }
 
   // The host's settings, read when the first screen makes the loader, as Keliver's slot reads requestPolicy and imageOrigins.

@@ -4,6 +4,8 @@
 
 `AsyncImage`, which loads an image from a URL (Coil 3).
 
+**Where a picture may come from:** any `https` address by default. A 0.5 host with a request policy loads them only from the policy's origin and the bundle server's, unless it names more (`imageOrigins`: `KeliverConfig.imageOrigins` on Android, `Keliver.shared.imageOrigins` on iOS); a host that shares your app's own image loader has no such list. A refused or failed picture shows the `error` painter, and `onError` tells the screen.
+
 **Depend on:** `dev.keliver:keliver-compose-coil-compose`. Optional: a host built without it cannot show a screen that uses it.
 
 Widgets: 1 (overloads: 2). Modifiers: 0 (overloads: 0). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame, returning what Compose's does (`progress` a `Float`, `contentWindowInsets` a `WindowInsets`, `offset` an `IntOffset`); a slot shown `(optional)` may be omitted; a default ending in `…` is cut here, so leave the argument out to get it. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.

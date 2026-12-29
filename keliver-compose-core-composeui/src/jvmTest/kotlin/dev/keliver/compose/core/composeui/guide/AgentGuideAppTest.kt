@@ -62,5 +62,9 @@ class ProductsTest {
     assertEquals(listOf("$4.50", "$12.00"), state.products?.map { it.price.dollars() })
     assertEquals(listOf("Green tea"), state.products?.matching(" TEA ")?.map { it.name })
   }
+
+  @Test fun formatsAPickedDateInUtc() {
+    assertEquals("29 Dec 2026", 1_798_502_400_000L.utcDate())
+  }
 }
 // endregion

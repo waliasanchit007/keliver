@@ -7,7 +7,7 @@ app to it. The notes follow the order in which you meet things. The facts are th
 The list of what you may write is **not** here. It is generated from the catalog into [`llms.txt`](../llms.txt),
 [`AGENT_GUIDE.md`](AGENT_GUIDE.md) and `docs/agent/<group>.md`, so it cannot drift from what compiles.
 
-**0.5.0 is not yet published**, and it needs the tools release that follows it. Tools 0.3.18 makes only 0.4 apps.
+0.5.0 needs **tools 0.3.19** or later. Tools 0.3.18 makes only 0.4 apps, and stays the one for a 0.4.x app.
 
 ## What 0.5.0 is
 
@@ -43,7 +43,7 @@ There is no `iosX64`. In the guest, Kotlin's `Long` is a JavaScript `BigInt` ([`
 
 The commands are in [`QUICKSTART_0.5.md`](QUICKSTART_0.5.md). In short:
 
-1. **Scaffold it:** `keliver-init <Name>` from the tools bundle, with `KELIVER_VERSION=0.5.0`. It writes
+1. **Scaffold it:** `keliver-init <Name>` from the tools bundle. It writes
    `screens/home.kt`, a Compose screen that only draws, and `logic/HomePresenter.kt`, which holds the state and joins
    the two. The guest gets the groups `core`, `values`, `icons-core` and `coil`, and the
    `dev.keliver.compose-manifest` Gradle plugin, which writes into the signed manifest what the bundle needs from a host.
@@ -54,8 +54,9 @@ The commands are in [`QUICKSTART_0.5.md`](QUICKSTART_0.5.md). In short:
    bundles. Back that key up: installed apps accept no other.
 4. **Make it a bundle:** `keliver-new-device-target.sh` writes the bundle's entry point, `device/Main.kt`, which calls
    the app's `HomeRoot()` (`logic/HomePresenter.kt`), and adds
-   `keliver-http`. `./gradlew serveDevelopmentZipline` then serves it to the development host on an emulator
-   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 1). That host never calls a real API.
+   `keliver-http`. To see it on an emulator, serve it to the ready-made development host
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 1). For a phone, and for your users, publish it and run a host of
+   your own (`keliver-run-android.sh`, section 2 there).
 
 ## 3. What a screen needs beyond Compose
 
