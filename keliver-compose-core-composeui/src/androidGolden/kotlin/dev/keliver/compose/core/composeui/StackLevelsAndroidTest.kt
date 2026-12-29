@@ -38,6 +38,9 @@ import org.junit.Test
  *
  * (and the same with each other method).
  *
+ * [everyKindAtTheLimit] instead draws every kind of [NestedLevels.kinds] at the limit, once each, in one process:
+ * `-Pandroid.testInstrumentationRunnerArguments.class=dev.keliver.compose.core.composeui.StackLevelsAndroidTest#everyKindAtTheLimit`.
+ *
  * `layers`, `clips` and `rotations` are the regression for Android's drawing thread (libhwui's RenderThread, a stack of about
  * 1 MB, one frame of recursion per nested drawing layer: 214 draw on Android 15, 235 end the process). Weighed by layer
  * (TreeWeights.LAYER_WEIGHT), each must draw at the limit; with the old weight of 3 an element, 280 clips weighed 1,064 and ended
@@ -90,6 +93,61 @@ class StackLevelsAndroidTest {
 
   private fun log(message: String) {
     Log.i("stack-levels", message)
+  }
+
+  /**
+   * Kinds that take too long to nest to the limit, by name, with the most levels drawn instead (the Compose test gives up after a
+   * minute). A search bar in a search bar's input field multiplies the time at each level: on the JVM 14 levels took 2 s, 16 took
+   * 20 s and 18 more than a minute. Lazy lists, grids, pagers and carousels: 33 nested lazy lists took more than a minute; today's
+   * weights keep them under 24 levels at the limit, so this bounds them only if their weight drops.
+   */
+  private val slowKinds: Map<String, Int> = mapOf(
+    "searchBar" to 12,
+    "lazyColumn" to 24,
+    "lazyRow" to 24,
+    "lazyVerticalGrid" to 24,
+    "lazyHorizontalGrid" to 24,
+    "lazyVerticalStaggeredGrid" to 24,
+    "lazyHorizontalStaggeredGrid" to 24,
+    "pager" to 24,
+    "verticalPager" to 24,
+    "horizontalMultiBrowseCarousel" to 24,
+    "horizontalUncontainedCarousel" to 24,
+    "horizontalCenteredHeroCarousel" to 24,
+    "honest" to 24,
+  )
+
+  /**
+   * Every kind of [NestedLevels.kinds] at the limit, in one process: each must draw. A stack that ends takes the process with it, so
+   * the last "trying" line names the kind.
+   */
+  @Test fun everyKindAtTheLimit() {
+    assumeTrue(
+      "a measurement: pass -Pandroid.testInstrumentationRunnerArguments.stackLevels=true",
+      InstrumentationRegistry.getArguments().getString("stackLevels") == "true",
+    )
+    val failures = mutableListOf<String>()
+    for (kind in NestedLevels.kinds.keys) {
+      val result = runCatching {
+        val perLevel = NestedLevels.draw(kind, 1).weightPerLevel
+        val atLimit = (TreeWeights.MAX_TREE_WEIGHT - 2 * TreeWeights.WIDGET_WEIGHT) / perLevel
+        val levels = minOf(atLimit, slowKinds[kind] ?: atLimit)
+        if (levels < atLimit) log("$kind: slow to nest, tried $levels levels instead of $atLimit")
+        log("$kind: trying $levels levels at the limit (weight ${2 * TreeWeights.WIDGET_WEIGHT + levels * perLevel})")
+        val drawn = NestedLevels.draw(kind, levels)
+        check(drawn.refused == null && drawn.markerShown) { "at $levels levels: ${drawn.refused}, shown ${drawn.markerShown}" }
+        levels
+      }
+      result.fold(
+        onSuccess = { log("$kind: drew $it levels") },
+        onFailure = {
+          log("$kind: failed: $it")
+          failures += "$kind: $it"
+        },
+      )
+    }
+    log("every kind at the limit: ${NestedLevels.kinds.size} kinds, ${failures.size} failed")
+    assertTrue(failures.joinToString("\n"), failures.isEmpty())
   }
 
   @Test fun box() = measure("box")
