@@ -14,23 +14,36 @@ guard CommandLine.arguments.count == 2 || CommandLine.arguments.count == 3,
       let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
   FileHandle.standardError.write("usage: ocr.swift <png> [<boxes.tsv>]\n".data(using: .utf8)!); exit(2)
 }
-let request = VNRecognizeTextRequest()
-request.recognitionLevel = .accurate
-request.usesLanguageCorrection = false
-do {
-  try VNImageRequestHandler(cgImage: cg, options: [:]).perform([request])
-} catch {
-  // On a busy Mac, Vision's accelerated path sometimes refuses the work whatever the screenshot shows
-  // (CRImageReaderError.e5rtError 13, run 52259842940): read it once more on the CPU.
-  FileHandle.standardError.write("ocr: \(error); reading on the CPU\n".data(using: .utf8)!)
-  for (stage, devices) in try request.supportedComputeStageDevices {
-    if let cpu = devices.first(where: { if case .cpu = $0 { return true } else { return false } }) {
-      request.setComputeDevice(cpu, for: stage)
+func read(fast: Bool, onCPU: Bool) throws -> [VNRecognizedTextObservation] {
+  let request = VNRecognizeTextRequest()
+  request.recognitionLevel = fast ? .fast : .accurate
+  request.usesLanguageCorrection = false
+  if onCPU {
+    for (stage, devices) in try request.supportedComputeStageDevices {
+      if let cpu = devices.first(where: { if case .cpu = $0 { return true } else { return false } }) {
+        request.setComputeDevice(cpu, for: stage)
+      }
     }
   }
   try VNImageRequestHandler(cgImage: cg, options: [:]).perform([request])
+  return request.results ?? []
 }
-let sorted = (request.results ?? []).sorted { $0.boundingBox.minY > $1.boundingBox.minY }
+func note(_ text: String) { FileHandle.standardError.write("ocr: \(text)\n".data(using: .utf8)!) }
+// On a busy Mac, Vision sometimes refuses the work whatever the screenshot shows (CRImageReaderError.e5rtError 13,
+// run 52259842940), and then on the CPU too (run 52450278720). Its `.fast` level is another, older reader that finds fewer lines: the last resort.
+var found: [VNRecognizedTextObservation]
+do {
+  found = try read(fast: false, onCPU: false)
+} catch {
+  note("\(error); reading on the CPU")
+  do {
+    found = try read(fast: false, onCPU: true)
+  } catch {
+    note("\(error); reading with the fast recognizer")
+    found = try read(fast: true, onCPU: false)
+  }
+}
+let sorted = found.sorted { $0.boundingBox.minY > $1.boundingBox.minY }
 let lines = sorted.compactMap { $0.topCandidates(1).first?.string }
 print(lines.joined(separator: "\n"))
 if CommandLine.arguments.count == 3 {

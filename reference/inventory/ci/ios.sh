@@ -463,6 +463,8 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
   # below, and only a second look that cannot be read either fails (run 52076785797: Vision threw three times on one picture).
   if ocr "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ]; then
     printf '    %s: %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
+    ! grep -q 'the fast recognizer' "$EV/$label.ocr.err" \
+      || echo "    $label: read with the fast recognizer, which finds fewer lines ($label.png is the evidence)" | tee -a "$EV/ios.retries"
   else
     : > "$EV/$label.ocr.txt"
     echo "    $label: the screenshot could not be read ($(head -1 "$EV/$label.ocr.err"))" | tee -a "$EV/ios.retries"
