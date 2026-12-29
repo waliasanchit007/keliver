@@ -32,7 +32,8 @@
         "effect": 1,
         "colorsArgb": 1,
         "children": 1
-      }
+      },
+      "drawingLayers": 2
     },
     "legacy.recipes/BlurBox(radiusDp:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
       "tag": 8,
@@ -46,7 +47,8 @@
       "wire": {
         "radiusDp": 1,
         "content": 1
-      }
+      },
+      "drawingLayers": 2
     },
     "legacy.recipes/GradientBackground(startArgb:kotlin.Int,endArgb:kotlin.Int,modifier:androidx.compose.ui.Modifier,cornerRadiusDp:kotlin.Int,content:@Composable ()->kotlin.Unit)": {
       "tag": 7,
@@ -64,7 +66,8 @@
         "endArgb": 1,
         "cornerRadiusDp": 1,
         "content": 1
-      }
+      },
+      "drawingLayers": 2
     },
     "legacy.recipes/RichText(spans:kotlin.String,modifier:androidx.compose.ui.Modifier,fontSize:kotlin.Int,bold:kotlin.Boolean,align:kotlin.Int,lineHeightSp:kotlin.Int,maxLines:kotlin.Int,colorArgb:kotlin.Int)": {
       "tag": 2,
@@ -88,7 +91,8 @@
         "lineHeightSp": 1,
         "maxLines": 1,
         "colorArgb": 1
-      }
+      },
+      "drawingLayers": 2
     },
     "legacy.recipes/Shimmer(modifier:androidx.compose.ui.Modifier,widthDp:kotlin.Int,heightDp:kotlin.Int,cornerRadiusDp:kotlin.Int)": {
       "tag": 5,
@@ -104,7 +108,8 @@
         "widthDp": 1,
         "heightDp": 1,
         "cornerRadiusDp": 1
-      }
+      },
+      "drawingLayers": 2
     },
     "legacy.recipes/StyledBox(modifier:androidx.compose.ui.Modifier,colorArgb:kotlin.Int,gradientStartArgb:kotlin.Int,gradientEndArgb:kotlin.Int,cornerRadiusDp:kotlin.Int,widthDp:kotlin.Int,heightDp:kotlin.Int,paddingDp:kotlin.Int,fillWidth:kotlin.Boolean,contentAlignment:kotlin.Int,offsetYDp:kotlin.Int,elevationDp:kotlin.Int,borderColorArgb:kotlin.Int,borderWidthDp:kotlin.Int,onClick:(()->kotlin.Unit)?,gradientVertical:kotlin.Boolean,gradientColorsArgb:kotlin.String,gradientStops:kotlin.String,gradientDirection:kotlin.Int,cornerTopStartDp:kotlin.Int,cornerTopEndDp:kotlin.Int,cornerBottomStartDp:kotlin.Int,cornerBottomEndDp:kotlin.Int,children:@Composable ()->kotlin.Unit)": {
       "tag": 3,
@@ -160,7 +165,8 @@
         "cornerBottomStartDp": 1,
         "cornerBottomEndDp": 1,
         "children": 1
-      }
+      },
+      "drawingLayers": 2
     },
     "legacy.recipes/StyledText(text:kotlin.String,modifier:androidx.compose.ui.Modifier,fontSize:kotlin.Int,bold:kotlin.Boolean,colorArgb:kotlin.Int,align:kotlin.Int,maxLines:kotlin.Int,overflow:kotlin.Int,lineHeightSp:kotlin.Int,letterSpacingX100:kotlin.Int,italic:kotlin.Boolean,underline:kotlin.Boolean,strikethrough:kotlin.Boolean,weight:kotlin.Int,colorRole:kotlin.Int)": {
       "tag": 4,
@@ -198,7 +204,8 @@
         "strikethrough": 1,
         "weight": 1,
         "colorRole": 1
-      }
+      },
+      "drawingLayers": 2
     },
     "legacy.recipes/Theme(modifier:androidx.compose.ui.Modifier,dark:kotlin.Boolean,primaryArgb:kotlin.Int,onPrimaryArgb:kotlin.Int,secondaryArgb:kotlin.Int,onSecondaryArgb:kotlin.Int,surfaceArgb:kotlin.Int,onSurfaceArgb:kotlin.Int,surfaceVariantArgb:kotlin.Int,onSurfaceVariantArgb:kotlin.Int,backgroundArgb:kotlin.Int,onBackgroundArgb:kotlin.Int,errorArgb:kotlin.Int,outlineArgb:kotlin.Int,content:@Composable ()->kotlin.Unit)": {
       "tag": 6,
@@ -236,7 +243,8 @@
         "errorArgb": 1,
         "outlineArgb": 1,
         "content": 1
-      }
+      },
+      "drawingLayers": 2
     }
   },
   "modifiers": {},

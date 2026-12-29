@@ -162,10 +162,11 @@ public final class dev/keliver/treehouse/FrameFoldContent : java/lang/Enum {
 
 public final class dev/keliver/treehouse/FrameFoldRules {
 	public fun <init> ()V
-	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getKnownModifierProperties ()Ljava/util/Map;
 	public final fun getKnownWidgetProperties ()Ljava/util/Map;
+	public final fun getModifierLayers ()Ljava/util/Map;
 	public final fun getNeverCachedModifierProperties ()Ljava/util/Map;
 	public final fun getNeverCachedWidgetProperties ()Ljava/util/Map;
 	public final fun getPositionKeyModifierProperties ()Ljava/util/Map;
@@ -178,6 +179,7 @@ public final class dev/keliver/treehouse/FrameFoldRules {
 	public final fun getTextWidgetProperties ()Ljava/util/Map;
 	public final fun getUrlModifierProperties ()Ljava/util/Map;
 	public final fun getUrlWidgetProperties ()Ljava/util/Map;
+	public final fun getWidgetLayers ()Ljava/util/Map;
 }
 
 public final class dev/keliver/treehouse/FrameKey {
@@ -494,8 +496,8 @@ public final class dev/keliver/treehouse/RecordingFrameTap : dev/keliver/treehou
 }
 
 public final class dev/keliver/treehouse/RecordingRules {
-	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun describeSkip (Ljava/lang/String;)Ljava/lang/String;
 	public final fun foldRules ()Ldev/keliver/treehouse/FrameFoldRules;
 	public final fun getAtOriginModifiers ()Ljava/util/Set;
@@ -504,6 +506,7 @@ public final class dev/keliver/treehouse/RecordingRules {
 	public final fun getBlockingWidgetProperties ()Ljava/util/Map;
 	public final fun getKnownModifierProperties ()Ljava/util/Map;
 	public final fun getKnownWidgetProperties ()Ljava/util/Map;
+	public final fun getModifierLayers ()Ljava/util/Map;
 	public final fun getNeverCachedModifierProperties ()Ljava/util/Map;
 	public final fun getNeverCachedWidgetProperties ()Ljava/util/Map;
 	public final fun getNotReplayableModifierNames ()Ljava/util/Map;
@@ -520,6 +523,7 @@ public final class dev/keliver/treehouse/RecordingRules {
 	public final fun getTextWidgetProperties ()Ljava/util/Map;
 	public final fun getUrlModifierProperties ()Ljava/util/Map;
 	public final fun getUrlWidgetProperties ()Ljava/util/Map;
+	public final fun getWidgetLayers ()Ljava/util/Map;
 }
 
 public abstract interface class dev/keliver/treehouse/RetainedNavigation {
@@ -607,6 +611,11 @@ public final class dev/keliver/treehouse/TextLineShapes$Companion {
 	public final fun getOwnLines ()Ldev/keliver/treehouse/TextLineShapes;
 }
 
+public final class dev/keliver/treehouse/TreeWeightLimit {
+	public static final field INSTANCE Ldev/keliver/treehouse/TreeWeightLimit;
+	public final fun current ()I
+}
+
 public abstract class dev/keliver/treehouse/TreehouseApp : java/lang/AutoCloseable {
 	public fun <init> ()V
 	public abstract fun close ()V
@@ -637,6 +646,7 @@ public abstract class dev/keliver/treehouse/TreehouseApp$Spec {
 	public fun getHostFeatures ()Ljava/util/Set;
 	public fun getLoadCodeFromNetworkOnly ()Z
 	public abstract fun getManifestUrl ()Lkotlinx/coroutines/flow/Flow;
+	public fun getMaxTreeWeight ()Ljava/lang/Integer;
 	public abstract fun getName ()Ljava/lang/String;
 	public final fun getRetainedServices ()Ljava/util/List;
 	public fun getSerializersModule ()Lkotlinx/serialization/modules/SerializersModule;

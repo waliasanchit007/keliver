@@ -81,6 +81,16 @@ class HideContentIosTest {
     assertEquals(true, top.opaque && top.backgroundColor != null)
   }
 
+  @Test fun theCoverComesBackOverContentThatCameAfterIt() {
+    cover(hide = true).screenIn(window)
+    post(UISceneWillDeactivateNotification, "scene")
+    val top = window.subviews.last()
+    window.addSubview(UIView(frame = window.bounds))
+    post(UISceneDidEnterBackgroundNotification, "scene")
+    assertEquals(2, window.subviews.size)
+    assertEquals(top, window.subviews.last())
+  }
+
   @Test fun anAppWithoutScenesIsCoveredToo() {
     cover(hide = true, withScenes = false).screenIn(window)
     post(UIApplicationWillResignActiveNotification)

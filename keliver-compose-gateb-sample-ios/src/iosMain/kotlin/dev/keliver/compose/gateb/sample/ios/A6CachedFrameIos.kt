@@ -511,6 +511,8 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
       textPathModifierProperties = Rules.textPathModifierProperties,
       reportEvents = Rules.reportEvents,
       reportModifierHandles = Rules.reportModifierHandles,
+      widgetLayers = Rules.widgetLayers,
+      modifierLayers = Rules.modifierLayers,
     )
   }
 }

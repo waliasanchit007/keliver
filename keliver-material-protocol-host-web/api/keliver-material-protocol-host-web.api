@@ -4,7 +4,9 @@ public final class dev/keliver/material/protocol/host/KeliverMaterialHostProtoco
 	public fun createModifier (Ldev/keliver/protocol/ModifierElement;)Ldev/keliver/Modifier;
 	public fun getJson ()Lkotlinx/serialization/json/Json;
 	public fun getMismatchHandler ()Ldev/keliver/protocol/host/ProtocolMismatchHandler;
+	public fun modifierLayers-0yZiZ74 (I)I
 	public fun widget-BcInUtQ (I)Ldev/keliver/protocol/host/WidgetHostProtocol;
+	public fun widgetLayers-BcInUtQ (I)I
 }
 
 public final class dev/keliver/material/protocol/host/KeliverMaterialHostProtocol$Factory : dev/keliver/protocol/host/HostProtocol$Factory {

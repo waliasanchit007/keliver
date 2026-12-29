@@ -149,6 +149,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -203,13 +204,38 @@ private fun raiseFloor(trust: ProductionTrust.Verified, sequence: Long) {
   val defaults = NSUserDefaults.standardUserDefaults
   trust.publicKeysHex.filter { defaults.integerForKey(floorKey(it)) < sequence }.forEach { defaults.setInteger(sequence, forKey = floorKey(it)) }
   // Written through, as the last good record is: a process that dies next must not keep the lower floor.
-  defaults.synchronize()
+  floorWritten = defaults.synchronize()
+  if (!floorWritten) log("the rollback floor could not be written; it is written again at the next chance")
+}
+/** False while a raised floor is in memory only (a full disk, say): this process keeps to it, and writes it again ([raiseFloor], [writeFloorAgain]). */
+@Volatile private var floorWritten = true
+/** When a screen shows or hides. */
+private fun writeFloorAgain() {
+  if (!floorWritten) floorWritten = NSUserDefaults.standardUserDefaults.synchronize()
 }
 /** Start policy (StartPolicy.kt): the index's override for this host's channel, kept from the last index read, per key. */
 private fun startOverrideKey(cacheName: String) = "keliver.startPolicyOverride-$cacheName"
 /** Start policy: the sequence the last recorded lookup named, and the channel it was for, per key. */
 private fun newestSeenKey(cacheName: String) = "keliver.newestSeenSequence-$cacheName"
 private fun checkedChannelKey(cacheName: String) = "keliver.checkedChannel-$cacheName"
+/** Start policy: the starts in a row that ran a stored release and ended before their lookup did ([UnfinishedStarts]), per key. */
+private fun startUnfinishedKey(cacheName: String) = "keliver.startUnfinished-$cacheName"
+private class DefaultsStartStore(private val cacheName: String) : StartStore {
+  private val defaults = NSUserDefaults.standardUserDefaults
+  override fun read(): String? = defaults.stringForKey(startUnfinishedKey(cacheName))
+  override fun set(record: String?) {
+    if (record == null) defaults.removeObjectForKey(startUnfinishedKey(cacheName)) else defaults.setObject(record, forKey = startUnfinishedKey(cacheName))
+  }
+  // With whatever was set before it.
+  override fun flush() {
+    if (!defaults.synchronize()) log("start policy: whether this start finished could not be written")
+  }
+}
+/** This process's start, for a load's first guest code ([StartRecord.awaitWritten]). */
+@Volatile private var startRecord: StartRecord? = null
+private fun awaitStartWrite() {
+  startRecord?.awaitWritten()
+}
 
 /**
  * Start policy: what one index read says about this channel's override ([indexJson]; null: the
@@ -765,7 +791,7 @@ public object Keliver {
     // Not the URL: it is the app's.
     log("report: $outcome sequence=${sequence ?: "none"} reason=${r.reason.ifEmpty { "-" }}")
     appScope.launch {
-      runCatching { send(reportSession, postJsonRequest(REPORT_URL, r.toJson(), timeoutSeconds = 10.0)) }
+      runCatching { sendUnread(reportSession, postJsonRequest(REPORT_URL, r.toJson(), timeoutSeconds = 10.0)) }
         .onFailure { log("report not sent: ${loadFailureForLog(it, debugBinary)}") }
     }
   }
@@ -961,6 +987,7 @@ public object Keliver {
   internal fun updateFailed(reason: String, step: CrashStep = CrashStep.None) {
     // WS6: the running bundle stays; it is what runs in place of one set aside now.
     reportSetAside(step, crashGoingBackTo(current?.sequence?.takeIf { it >= 0 }))
+    syncCrashWindow() // its own trial goes on, if the update had taken it over (CrashGuard)
     val p = pending ?: return
     pending = null
     failedUpdates += p.url // not tried again in this process
@@ -1110,6 +1137,7 @@ public object Keliver {
     tryAgainIfUnavailable()
     syncLiveListener()
     crash?.screens(true) // WS6: code still loading has its marker set only while a screen shows
+    writeFloorAgain()
     syncCrashWindow()
   }
 
@@ -1129,6 +1157,7 @@ public object Keliver {
     screensShown = (screensShown - 1).coerceAtLeast(0)
     syncLiveListener()
     crash?.screens(screensShown > 0)
+    writeFloorAgain()
     syncCrashWindow()
   }
 
@@ -1662,7 +1691,7 @@ private suspend fun startHost(): HostState {
   raiseFloor(trust, floor())
   // WS6: crash rollback's ledger, per key as the floor is. A "not yet healthy" marker the last
   // process left set means it ended while a new bundle loaded or showed: one more failure.
-  val crash = CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD)
+  val crash = CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD, log = ::log)
   Keliver.crash = crash
   crash.screens(Keliver.anyScreenShown()) // main thread: a screen may already be waiting for code
   val startStep = crash.atStart()
@@ -1677,16 +1706,26 @@ private suspend fun startHost(): HostState {
   )
   val (checkedChannel, newestSeen) = recordedLookup(cacheName(trust))
   val rollbackWhy = crashRollbackReason(crash, startStep, floor())
+  val starts = StartRecord(DefaultsStartStore(cacheName(trust))) { block ->
+    val job = appScope.launch(Dispatchers.Default) { block() }
+    val wait = { if (!job.isCompleted) runBlocking { job.join() } }
+    wait
+  }
+  startRecord = starts
+  val earlier = starts.earlier() // iOS does not say how the last process ended
+  val unfinished = earlier.askFirst
   val choice = chooseStart(
     StartFacts(
       policy, cached = lastGood != null, crashRollback = rollbackWhy != null, channel = CHANNEL,
       checkedChannel = checkedChannel, newestSeen = newestSeen, floor = floor(), crashRollbackWhy = rollbackWhy,
-      storedSequence = recordedSequence(trust),
+      storedSequence = recordedSequence(trust), unfinished = unfinished,
     ),
   )
   log(choice.logLine(policy))
   if (lastGood != null && choice.mode != KeliverStartPolicy.NETWORK_FIRST) {
     log("starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
+    // Beside the load, which begins at once: only its first guest code waits for the write (awaitStartWrite).
+    starts.begins(earlier)
     // As the "lookup failed" start below: the cached bundle, held to the key, the floor and set-aside sequences.
     val cached = AcceptCachedBundle(floor, crash, Keliver.served, hostEngine, expected = { recordedSequence(trust) })
     // One factory (so one Zipline cache) and one pinning client for this start's apps: the cached
@@ -1723,8 +1762,10 @@ private suspend fun startHost(): HostState {
       val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, loadInNewApp = loadInNewApp)
       return HostState.Running(app) {
         // In the background: what it finds applies from the next start (or as an update, on resume or live).
-        appScope.launch {
-          val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
+        // Not on the main thread, which what shows now may freeze.
+        appScope.launch(Dispatchers.Default) {
+          val latest = lookupBundle(server, capabilities, facts, cacheName(trust), starts)
+          starts.over()
           val newer = latest?.sequence?.takeIf { it > floor() }
           log("start policy: cache-first: the background lookup " + if (newer != null) "found sequence $newer; it loads at the next start" else "found nothing newer")
         }
@@ -1734,7 +1775,8 @@ private suspend fun startHost(): HostState {
     // it or fails (with no fall-back, as network-first's start from the cache has none).
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
-    val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
+    val latest = lookupBundle(server, capabilities, facts, cacheName(trust), starts)
+    starts.over()
     latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -1762,7 +1804,8 @@ private suspend fun startHost(): HostState {
   // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here. Known before the lookup: with
   // nothing cached and no kept rollback bundle a stalled request is asked again (nothingCached); with either, nothing waits.
   val back = keptForEngine(crash.rollbackTo(floor()), hostEngine, hostAudience) { log(it) }
-  val latest = lookupBundle(server, capabilities, facts, cacheName(trust), nothingCached = lastGood == null && back == null)
+  val latest = lookupBundle(server, capabilities, facts, cacheName(trust), starts, nothingCached = lastGood == null && back == null)
+  starts.over()
   return when {
     latest != null -> {
       log("loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
@@ -1802,17 +1845,36 @@ private suspend fun startHost(): HostState {
 private class Lookup(val manifestUrl: String, val manifestSha256: String?, val source: String, val sequence: Long? = null)
 
 /**
+ * [findBundle], and what the next start must know of its answer, all of it off the main thread: a stored release that shows by now and
+ * froze that thread would keep the answer from every start. [starts]: the start this lookup is, null for an update check.
+ */
+private suspend fun lookupBundle(
+  server: BundleServer,
+  capabilities: List<String>,
+  facts: HostFacts,
+  /** The key's cache name: the sequence the lookup names is kept under it. */
+  cacheName: String,
+  starts: StartRecord? = null,
+  nothingCached: Boolean = false,
+): Lookup? = withContext(Dispatchers.Default) {
+  val latest = findBundle(server, capabilities, facts, cacheName, nothingCached)
+  recordSeen(cacheName, latest?.sequence)
+  starts?.lookupAnswered(named = latest != null, latest?.sequence, facts.floor)
+  latest
+}
+
+/**
  * The newest compatible bundle on the bundle server, or null. Reads
  * bundles/index.json; on a 404 for it, asks the relay's bundles/latest. Either
  * way the manifest must be on the bundle server's own origin. Both requests
  * share one deadline, LOOKUP_BUDGET_MILLIS from now (a total, unlike
  * timeoutInterval), and neither answer is read past MAX_INDEX_BYTES.
  */
-private suspend fun lookupBundle(
+private suspend fun findBundle(
   server: BundleServer,
   capabilities: List<String>,
   facts: HostFacts,
-  /** The key's cache name: what the index says about the start policy, and the sequence it names, are kept under it. */
+  /** The key's cache name: what the index says about the start policy is kept under it. */
   cacheName: String,
   /**
    * A start with nothing cached (and no kept rollback bundle): a request that STALLED or BROKE (timed out, cannot connect, connection
@@ -1862,7 +1924,7 @@ private suspend fun lookupBundle(
     pick.manifestSha256,
     "index sequence ${pick.sequence}, channel ${pick.channel} (host: $CHANNEL), host version ${facts.hostVersion}, manifest sha256 ${pick.manifestSha256.take(12)}…",
     pick.sequence,
-  ).also { recordSeen(cacheName, it.sequence) }
+  )
 }.onFailure { log("bundle lookup failed: ${loadFailureForLog(it, debugBinary)}") }.getOrNull()
 
 /** The relay's /bundles/latest, for relays that serve no index. */
@@ -2138,7 +2200,7 @@ private fun createApp(
       },
       onSequence = { sequence ->
         val current = floorOf(trust)
-        if (sequence > current) {
+        if (sequence > current || !floorWritten) {
           raiseFloor(trust, sequence)
           log("rollback floor raised: $current -> $sequence")
         }
@@ -2340,6 +2402,7 @@ private class LoggingEventListener(
   // (LoadFence.codeStarts: the running app keeps its trial).
   override fun moduleLoadStart(moduleId: String): Any? {
     if (progress.moduleLoadStart()) {
+      awaitStartWrite()
       val s = sequence
       fence.codeStarts(mark = { onReady(s) }, unmark = { crash.loadFailed(s, theBundles = false) })
     }

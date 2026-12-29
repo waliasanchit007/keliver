@@ -15,6 +15,12 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.core.AnimationVector
+import androidx.compose.animation.core.AnimationVector2D
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
@@ -36,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.isSatisfiedBy
 import androidx.compose.ui.util.fastRoundToInt
+import kotlin.math.roundToInt
 
 /*
  * Compose's size modifiers, as the generated renderers call them. Compose keeps the width and the height of a measurement in one
@@ -147,6 +154,68 @@ internal fun Modifier.limitedRequiredSizeIn(minWidth: Dp, minHeight: Dp, maxWidt
   } else {
     requiredSizeIn(minWidth, minHeight, maxWidth, maxHeight)
   }
+
+/** The longest side of one measurement: `Constraints` keeps at most 18 bits for one axis. */
+internal const val LONGEST_MEASURED_SIDE = 0x3FFFE
+
+/**
+ * An animated size (a keyframe of `expandIn`, `SizeTransform` or `animateContentSize`, or a frame between keyframes) kept within what
+ * one measurement can hold: each side at least 0, the width at most [LONGEST_MEASURED_SIDE], the height at most what fits beside it.
+ * Every size Compose itself measured fits already, and stays as it is; a larger one would throw while the host lays out.
+ */
+@PublishedApi
+internal fun fittedSize(width: Int, height: Int): IntSize {
+  val w = width.coerceIn(0, LONGEST_MEASURED_SIDE)
+  val h = height.coerceIn(0, roomBeside(w))
+  if (w != width || h != height) reportMismatchOnce("an animated size too large for a layout to hold; it is limited")
+  return IntSize(w, h)
+}
+
+/**
+ * [fittedSize] of a frame's vector (`IntSize.VectorConverter`'s: width, height, in pixels). Below 0 (an easing that anticipates) is
+ * left to the converter, which makes it 0 as before; NaN is 0.
+ */
+private fun fittedSizeVector(v: AnimationVector2D): AnimationVector2D {
+  val longest = LONGEST_MEASURED_SIDE.toFloat()
+  if (v.v1 <= longest && v.v2 <= roomBeside(v.v1.coerceIn(0f, longest).roundToInt()) && !v.v1.isNaN() && !v.v2.isNaN()) return v
+  val w = if (v.v1.isNaN()) 0f else v.v1.coerceIn(0f, longest)
+  val h = if (v.v2.isNaN()) 0f else v.v2.coerceIn(0f, roomBeside(w.roundToInt()).toFloat())
+  reportMismatchOnce("an animated size too large for a layout to hold; it is limited")
+  return AnimationVector2D(w, h)
+}
+
+/**
+ * [spec] with every frame [fittedSize]: an easing that overshoots (its y up to 1,000) or a keyframe's own easing can take a size that
+ * fits past what a layout holds, so the frame itself is limited, not only its keyframes. A spring is left as it is: its overshoot is
+ * at most the distance between two sizes that fit, and Compose's transitions keep a spring (not their interruption spring) only when
+ * the spec IS a `SpringSpec`.
+ */
+internal fun fittedSizeSpec(spec: FiniteAnimationSpec<IntSize>): FiniteAnimationSpec<IntSize> = if (spec is SpringSpec<*>) spec else FittedSizeSpec(spec)
+
+internal class FittedSizeSpec(internal val inner: FiniteAnimationSpec<IntSize>) : FiniteAnimationSpec<IntSize> {
+  override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<IntSize, V>): VectorizedFiniteAnimationSpec<V> =
+    FittedVectorized(inner.vectorize(converter))
+
+  override fun equals(other: Any?): Boolean = other is FittedSizeSpec && other.inner == inner
+  override fun hashCode(): Int = inner.hashCode() + 1
+}
+
+private class FittedVectorized<V : AnimationVector>(private val inner: VectorizedFiniteAnimationSpec<V>) : VectorizedFiniteAnimationSpec<V> {
+  @Suppress("UNCHECKED_CAST")
+  override fun getValueFromNanos(playTimeNanos: Long, initialValue: V, targetValue: V, initialVelocity: V): V {
+    val v = inner.getValueFromNanos(playTimeNanos, initialValue, targetValue, initialVelocity)
+    return if (v is AnimationVector2D) fittedSizeVector(v) as V else v
+  }
+
+  override fun getVelocityFromNanos(playTimeNanos: Long, initialValue: V, targetValue: V, initialVelocity: V): V =
+    inner.getVelocityFromNanos(playTimeNanos, initialValue, targetValue, initialVelocity)
+
+  override fun getDurationNanos(initialValue: V, targetValue: V, initialVelocity: V): Long =
+    inner.getDurationNanos(initialValue, targetValue, initialVelocity)
+
+  override fun getEndVelocity(initialValue: V, targetValue: V, initialVelocity: V): V =
+    inner.getEndVelocity(initialValue, targetValue, initialVelocity)
+}
 
 /** Of a size [limitedAspectRatio] had to limit, the longer side: two sides of it fit in one measurement. */
 private const val LONGEST_BY_RATIO = 32_000

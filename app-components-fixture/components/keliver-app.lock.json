@@ -16,7 +16,8 @@
       "wire": {
         "amount": 1,
         "highlighted": 1
-      }
+      },
+      "drawingLayers": 0
     },
     "example.app/ProductRow(title:kotlin.String,onAdd:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,subtitle:kotlin.String?,tint:androidx.compose.ui.graphics.Color)": {
       "tag": 3,
@@ -34,7 +35,8 @@
         "onAdd": 2,
         "subtitle": 2,
         "tint": 2
-      }
+      },
+      "drawingLayers": 2
     },
     "example.app/SectionCard(title:kotlin.String,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
       "tag": 2,
@@ -48,7 +50,8 @@
       "wire": {
         "title": 1,
         "content": 1
-      }
+      },
+      "drawingLayers": 2
     }
   },
   "modifiers": {},

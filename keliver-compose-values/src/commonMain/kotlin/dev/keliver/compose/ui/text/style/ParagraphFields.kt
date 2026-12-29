@@ -311,6 +311,10 @@ public object TextGeometricTransformCodec {
 
   public fun fromJson(json: JsonElement): TextGeometricTransform {
     val o = json.jsonObject
-    return TextGeometricTransform(o.getValue("scaleX").jsonPrimitive.float, o.getValue("skewX").jsonPrimitive.float)
+    // Not finite, a scale or a skew reaches the text's paint as it is measured: refused, as the style's other faults are.
+    return TextGeometricTransform(
+      dev.keliver.compose.wire.WireNumbers.finiteFloat(o["scaleX"], "a text transform's scale"),
+      dev.keliver.compose.wire.WireNumbers.finiteFloat(o["skewX"], "a text transform's skew"),
+    )
   }
 }

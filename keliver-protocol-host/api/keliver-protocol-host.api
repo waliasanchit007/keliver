@@ -9,7 +9,8 @@ public abstract interface class dev/keliver/protocol/host/HostProtocol$Factory {
 }
 
 public final class dev/keliver/protocol/host/HostProtocolAdapter : dev/keliver/protocol/host/UiChangesSink {
-	public synthetic fun <init> (Ljava/lang/String;Ldev/keliver/widget/Widget$Children;Ldev/keliver/protocol/host/HostProtocol;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/protocol/host/UiEventSink;Ldev/keliver/leaks/LeakDetector;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/keliver/widget/Widget$Children;Ldev/keliver/protocol/host/HostProtocol;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/protocol/host/UiEventSink;Ldev/keliver/leaks/LeakDetector;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/keliver/widget/Widget$Children;Ldev/keliver/protocol/host/HostProtocol;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/protocol/host/UiEventSink;Ldev/keliver/leaks/LeakDetector;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun close ()V
 	public fun sendChanges (Ljava/util/List;)V
 }
@@ -24,6 +25,19 @@ public abstract interface class dev/keliver/protocol/host/ProtocolMismatchHandle
 }
 
 public final class dev/keliver/protocol/host/ProtocolMismatchHandler$Companion {
+}
+
+public final class dev/keliver/protocol/host/TreeWeights {
+	public static final field ELEMENT_WEIGHT I
+	public static final field INSTANCE Ldev/keliver/protocol/host/TreeWeights;
+	public static final field LAYER_WEIGHT I
+	public static final field MAX_CHILDREN I
+	public static final field MAX_NODES I
+	public static final field MAX_TREE_WEIGHT I
+	public static final field WIDGET_WEIGHT I
+	public final fun elementWeight (I)I
+	public final fun forStackBytes (Ljava/lang/Long;)I
+	public final fun widgetWeight (I)I
 }
 
 public abstract interface class dev/keliver/protocol/host/UiChange {

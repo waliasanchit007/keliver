@@ -67,17 +67,23 @@ public sealed interface UiChange {
         }
         is ModifierChange -> {
           var reuse = false
+          // What the elements weigh on a path, by their tags as the guest sent them: every element but the reserved ones, an
+          // unknown tag too, as the recorder's fold weighs them (TreeWeights.elementWeight), so that both agree on every tree.
+          var weight = 0L
           // The reserved framework tags are dropped here, before createModifier, so they reach
           // neither a widget nor the mismatch handler (NF5 A2). The recorder (A3) reads them from
           // the raw changes with FrameMarks.read, before this runs. Nothing is allocated for them.
           val modifier = change.elements.fold<_, Modifier>(Modifier) { outer, element ->
             if (FrameCacheTags.isReserved(element.tag.value)) return@fold outer
+            weight += TreeWeights.elementWeight(factory.modifierLayers(element.tag))
             if (element.tag.value == REUSE_MODIFIER_TAG) {
               reuse = true
             }
             outer.then(factory.createModifier(element))
           }
-          UiModifierChange(change.id, reuse, modifier)
+          UiModifierChange(change.id, reuse, modifier).also {
+            it.elementsWeight = weight.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+          }
         }
       }
     }
@@ -110,7 +116,14 @@ public class UiModifierChange(
   override val id: Id,
   public val reuse: Boolean,
   public val modifier: Modifier,
-) : UiChange
+) : UiChange {
+  /**
+   * What the elements weigh on a path ([TreeWeights.elementWeight] of each element's layers), set by [UiChange.fromProtocol], which
+   * still has their tags. -1 for a change made otherwise (a test's): [HostProtocolAdapter] then weighs each element of [modifier]
+   * as [TreeWeights.ELEMENT_WEIGHT].
+   */
+  internal var elementsWeight: Int = -1
+}
 
 /** @suppress */
 @RedwoodCodegenApi

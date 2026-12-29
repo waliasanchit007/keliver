@@ -59,6 +59,14 @@ class KeliverLinksTest {
     assertEquals(emptyList(), asked)
   }
 
+  @Test fun aHandlerOfTheAppsThatFailsRefusesTheLink() {
+    val fails = object : UriHandler {
+      override fun openUri(uri: String) = throw IllegalStateException("too long: $uri")
+    }
+    val refusal = assertFailsWith<IllegalArgumentException> { KeliverUriHandler(fails) { _, _ -> true }.openUri("https://example.com/SECRET") }
+    assertFalse("SECRET" in refusal.message.orEmpty(), refusal.message)
+  }
+
   @Test fun theAppsHandlerCannotWiden() {
     for (url in listOf("file:///a", "javascript:alert(1)", "intent://x#Intent;end", "myapp://open", "no-scheme")) {
       assertFailsWith<IllegalArgumentException> { withApp().openUri(url) }

@@ -17,7 +17,6 @@ package dev.keliver.material.composeui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -92,7 +91,7 @@ internal class ComposeUiOutlinedButton(
           model = iconUrl,
           imageLoader = imageLoader,
           contentDescription = null,
-          modifier = Modifier.size(iconSizeDp.dp),
+          modifier = Modifier.guestSquare(iconSizeDp),
         )
         Spacer(Modifier.width(8.dp))
       }
@@ -289,7 +288,8 @@ internal class ComposeUiOutlinedTextField : OutlinedTextField<@Composable (Modif
       supportingText = if (supportingText.isNotEmpty()) ({ M3FieldText(supportingText) }) else null,
       isError = isError,
       singleLine = singleLine,
-      maxLines = if (singleLine) 1 else maxLines,
+      // Compose refuses fewer than one line.
+      maxLines = if (singleLine) 1 else maxLines.coerceAtLeast(1),
       shape = shape,
       colors = colors,
       visualTransformation = if (keyboardType == 5) PasswordVisualTransformation() else VisualTransformation.None,

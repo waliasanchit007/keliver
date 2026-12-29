@@ -13,7 +13,9 @@ final class dev.keliver.material.protocol.host/KeliverMaterialHostProtocol : dev
         final fun <get-mismatchHandler>(): dev.keliver.protocol.host/ProtocolMismatchHandler // dev.keliver.material.protocol.host/KeliverMaterialHostProtocol.mismatchHandler.<get-mismatchHandler>|<get-mismatchHandler>(){}[0]
 
     final fun createModifier(dev.keliver.protocol/ModifierElement): dev.keliver/Modifier // dev.keliver.material.protocol.host/KeliverMaterialHostProtocol.createModifier|createModifier(dev.keliver.protocol.ModifierElement){}[0]
+    final fun modifierLayers(dev.keliver.protocol/ModifierTag): kotlin/Int // dev.keliver.material.protocol.host/KeliverMaterialHostProtocol.modifierLayers|modifierLayers(dev.keliver.protocol.ModifierTag){}[0]
     final fun widget(dev.keliver.protocol/WidgetTag): dev.keliver.protocol.host/WidgetHostProtocol? // dev.keliver.material.protocol.host/KeliverMaterialHostProtocol.widget|widget(dev.keliver.protocol.WidgetTag){}[0]
+    final fun widgetLayers(dev.keliver.protocol/WidgetTag): kotlin/Int // dev.keliver.material.protocol.host/KeliverMaterialHostProtocol.widgetLayers|widgetLayers(dev.keliver.protocol.WidgetTag){}[0]
 
     final object Factory : dev.keliver.protocol.host/HostProtocol.Factory { // dev.keliver.material.protocol.host/KeliverMaterialHostProtocol.Factory|null[0]
         final fun create(kotlinx.serialization.json/Json, dev.keliver.protocol.host/ProtocolMismatchHandler): dev.keliver.material.protocol.host/KeliverMaterialHostProtocol // dev.keliver.material.protocol.host/KeliverMaterialHostProtocol.Factory.create|create(kotlinx.serialization.json.Json;dev.keliver.protocol.host.ProtocolMismatchHandler){}[0]

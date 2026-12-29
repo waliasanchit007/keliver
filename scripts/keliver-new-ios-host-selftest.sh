@@ -209,7 +209,7 @@ grep -q 'MIN_SEQUENCE is 0 (HostConfig.kt)' "$H/build.gradle" && grep -q 'linkRe
   || bad "a lowest sequence of 0 is silent"
 # The guest's database is out of the app's backups, with one switch.
 grep -q '^internal const val BACKUP_GUEST_DATABASE: Boolean = false$' "$K/HostConfig.kt" && grep -q 'const val BACKUP_GUEST_DATABASE: Boolean = ' "$H/build.gradle" \
-  && grep -q '  backUp: Boolean = BACKUP_GUEST_DATABASE,' "$K/IosSqlHost.kt" && grep -q 'forKey = NSURLIsExcludedFromBackupKey' "$K/IosSqlHost.kt" \
+  && grep -q '  private val backUp: Boolean = BACKUP_GUEST_DATABASE,' "$K/IosSqlHost.kt" && grep -q 'forKey = NSURLIsExcludedFromBackupKey' "$K/IosSqlHost.kt" \
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt" ] \
   && ok "the guest's database is kept out of backups unless BACKUP_GUEST_DATABASE says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
@@ -279,6 +279,9 @@ grep -qx 'DEVELOPMENT_TEAM=$(TEAM_ID)' "$H/Configuration/Config.xcconfig" \
   && grep -qx '/Configuration/Config.local.xcconfig' "$H/.gitignore" \
   && ok "U32: TEAM_ID sets DEVELOPMENT_TEAM; Config.local.xcconfig (gitignored) is included last" \
   || bad "U32: Config.xcconfig does not wire TEAM_ID to DEVELOPMENT_TEAM or include Config.local.xcconfig"
+[ "$(grep -c 'OTHER_LDFLAGS = "-lsqlite3 -Wl,-stack_size,0x800000";' "$H/iosApp.xcodeproj/project.pbxproj")" = 3 ] \
+  && [ "$(grep -c 'ENABLE_DEBUG_DYLIB = NO;' "$H/iosApp.xcodeproj/project.pbxproj")" = 3 ] \
+  && ok "every configuration of the app asks for an 8 MB main stack (an iPhone gives about 1 MB), and links its code into the executable, where the linker takes it" || bad "a configuration of the Xcode project lacks -Wl,-stack_size or ENABLE_DEBUG_DYLIB = NO"
 grep -q 'gradlew -p host-ios --console=plain embedAndSignAppleFrameworkForXcode' "$H/iosApp.xcodeproj/project.pbxproj" \
   && ok "the Xcode build phase builds the framework with the app's ./gradlew -p host-ios" || bad "the build phase"
 grep -v '^[[:space:]]*//' "$H/settings.gradle" "$H/build.gradle" | grepq -q "mavenLocal\|includeBuild\|project(\|maven {" && bad "the host build reaches beyond Maven Central/Google" \
@@ -584,7 +587,7 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && grep -q 'fence.run { onUncaught(count { crash.failed(sequence, CrashKind.EXCEPTION) }) }' "$V" && grep -q 'val startStep = crash.atStart()' "$V" \
   && grep -q 'crash?.screens(true)' "$V" && grep -q 'crash?.screens(screensShown > 0)' "$V" \
   && grep -q 'report = setAsideNow != null)' "$V" \
-  && grep -q 'CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD)' "$V" && grep -q 'return defaults.synchronize()' "$V" \
+  && grep -q 'CrashGuard(DefaultsCrashStore(), cacheName(trust), CRASH_THRESHOLD, log = ::log)' "$V" && grep -q 'return defaults.synchronize()' "$V" \
   && grep -q '^internal const val CRASH_THRESHOLD: Int = 2$' "$K/HostConfig.kt" && grep -q '^internal const val CRASH_WINDOW_MILLIS: Long = 10_000L$' "$K/HostConfig.kt" \
   && grep -q 'cachedBundleProblem(manifestSequence(metadata), floor, crash, expected)' "$K/BundleIndex.kt" \
   && [ "$(grep -c 'AcceptCachedBundle(floor, .*, expected = { back.sequence })' "$K/MainViewController.kt")" = 2 ] \
@@ -627,6 +630,8 @@ SP="$H/src/commonMain/kotlin/com/example/demo/host/StartPolicy.kt"
   && grep -q "configValue('START_POLICY_OVERRIDE')" "$H/build.gradle" \
   && grep -q 'overrideAllowed = parseStartPolicyOverride(START_POLICY_OVERRIDE) ?: true,' "$V" \
   && grep -q 'val rollbackWhy = crashRollbackReason(crash, startStep, floor())' "$V" \
+  && grep -q 'starts.begins(earlier)' "$V" \
+  && grep -A1 'if (progress.moduleLoadStart()) {' "$V" | grepq -q '      awaitStartWrite()' \
   && grep -q '  log(choice.logLine(policy))' "$V" \
   && grep -q 'recordStartOverride(cacheName, body.utf8())' "$V" \
   && grep -A4 'ParallelStep.SHOW_CACHED -> {' "$V" | grepq -q 'HostState.Running(app, then = h.show)' \
@@ -707,7 +712,8 @@ key_advice "$out" "--embed"
   && [ -f "$L/KeliverScreen.swift" ] && [ -f "$L/EMBED.md" ] && [ ! -e "$L/iosApp" ] && [ ! -e "$L/iosApp.xcodeproj" ] \
   && ok "a framework build with its own wrapper, KeliverScreen.swift and EMBED.md; no Xcode app" || bad "the embedded framework's files"
 grep -q 'Keliver.shared.viewController(safeArea: safeArea, onUnavailable: onUnavailable, route: route, onClose: onClose)' "$L/KeliverScreen.swift" && grep -q 'cd "$SRCROOT/keliver-host-ios"' "$L/EMBED.md" \
-  && ! grep -q '@@' "$L/EMBED.md" && ok "KeliverScreen shows Keliver.shared; EMBED.md names the build phase with this layout's path" || bad "KeliverScreen.swift / EMBED.md"
+  && ! grep -q '@@' "$L/EMBED.md" && grep -q -- '-Wl,-stack_size,0x800000' "$L/EMBED.md" && grep -q 'ENABLE_DEBUG_DYLIB = NO' "$L/EMBED.md" \
+  && ok "KeliverScreen shows Keliver.shared; EMBED.md names the build phase with this layout's path, and the stack flag" || bad "KeliverScreen.swift / EMBED.md"
 grep -q 'CHANNEL: String = "beta"' "$LK/HostConfig.kt" && grep -q 'BUNDLE_SERVER: String = "https://bundles.example.com"' "$LK/HostConfig.kt" \
   && ok "the settings are in HostConfig.kt, as for the standalone host" || bad "HostConfig.kt"
 [ "$(cat "$EX/MyApp.xcodeproj/project.pbxproj")" = 'PRODUCT_NAME = "MyApp";' ] && ok "--embed edited no file of the existing app" || bad "--embed changed the existing project"
@@ -989,7 +995,7 @@ for f in EarlyStart.kt GatedHostSqlDriver.kt; do
   sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/$f" | cmp -s - "${KF%/*}/$f" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/$f" ] && early=$((early+1))
 done
 [ -n "$PH" ] && [ "$early" = 2 ] && grep -q '^    showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {' "$MV" \
-  && grep -q 'mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null)' "$MV" \
+  && grep -q 'mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null || unfinished)' "$MV" \
   && [ "$(grep -c '^      *gateDatabase = ' "$MV")" = 2 ] && grep -q 'if (gateDatabase) GatedHostSqlDriver(shared.sql, fence.calls) else shared.sql' "$MV" \
   && ok "early start: an app on 0.5.0 shows its stored release after 3 s in its iOS host, and a release that has not shown reaches no database; the 0.4 line has neither" \
   || bad "early start: EarlyStart.kt, GatedHostSqlDriver.kt or their use in the iOS host of an app on 0.5.0"
@@ -1013,6 +1019,7 @@ KR="$APPF/host-ios/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && grep -q '^      val guestSql = EraSqlDriver(sql, era)$' "$MV" && grep -q '^    val ours = EraDispatcher(Dispatchers.Main, era)$' "$MV" \
   && grep -q 'startAfterWipe(storedSequence, floor(), .*, ranSequence, keptOne?.sequence)' "$MV" && grep -q ' kept = fromKept, parts = shared,$' "$MV" \
   && grep -q '^internal fun deleteGuestDatabase(' "${KF%/*}/IosSqlHost.kt" \
+  && grep -A1 '^      removeObjectForKey("keliver.$GUEST_WIPE_DATABASE_GONE")$' "$MV" | grepq -q '^      setBool(true, forKey = "keliver.$GUEST_WIPE_UNFINISHED")$' \
   && ! grep -rq 'wipeGuestData' "$H/src/iosMain" && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/GuestWipe.kt" ] \
   && ok "sign-out: the iOS host of an app on 0.5.0 has wipeGuestData(), with a test of it; the 0.4 line does not" \
   || bad "sign-out: GuestWipe.kt, its use in MainViewController.kt or IosSqlHost.kt, or its test, in the iOS host of an app on 0.5.0"
@@ -1170,7 +1177,7 @@ for f in "$HF" "$H/build.gradle"; do
     || bad "build checks: a pattern over HostConfig.kt that reads commented-out lines (${f#"$DISP"/})"
 done
 for f in "$MV" "$K/MainViewController.kt"; do
-  grep -A4 '^private fun raiseFloor' "$f" | grepq -q '^  defaults.synchronize()$' \
+  grep -A4 '^private fun raiseFloor' "$f" | grepq -q '^  floorWritten = defaults.synchronize()$' \
     && ok "rollback floor: written through (${f#"$DISP"/})" || bad "rollback floor: raiseFloor does not synchronize (${f#"$DISP"/})"
 done
 grep -qx 'internal const val FILE_PROTECTION_COMPLETE: Boolean = false' "$IH/HostConfig.kt" \

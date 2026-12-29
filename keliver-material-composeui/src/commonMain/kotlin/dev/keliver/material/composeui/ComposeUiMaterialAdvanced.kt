@@ -32,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as RedwoodModifier
 import dev.keliver.material.widget.DropdownMenu
 import dev.keliver.material.widget.ExtendedFloatingActionButton
@@ -54,7 +53,7 @@ internal class ComposeUiVerticalDivider : VerticalDivider<@Composable (Modifier)
   private var thickness by mutableStateOf(1)
   override var modifier: RedwoodModifier = RedwoodModifier
   override val value: @Composable (Modifier) -> Unit = { m ->
-    M3VerticalDivider(modifier = m, thickness = thickness.dp)
+    M3VerticalDivider(modifier = m, thickness = thickness.guestThickness)
   }
   override fun thickness(thickness: Int) {
     this.thickness = thickness

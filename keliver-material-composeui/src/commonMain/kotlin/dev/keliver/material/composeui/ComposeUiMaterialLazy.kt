@@ -69,7 +69,7 @@ internal class ComposeUiLazyVerticalGrid : LazyVerticalGrid<@Composable (Modifie
   override var modifier: RedwoodModifier = RedwoodModifier
   override val value: @Composable (Modifier) -> Unit = { m ->
     val kids = children as ComposeWidgetChildren
-    M3LazyVerticalGrid(columns = GridCells.Fixed(columns.coerceAtLeast(1)), modifier = m) {
+    M3LazyVerticalGrid(columns = GridCells.Fixed(columns.guestCells), modifier = m) {
       items(kids.widgets.size) { index -> kids.widgets[index].let { w -> key(w) { w.value(Modifier) } } }
     }
   }
@@ -84,7 +84,7 @@ internal class ComposeUiLazyHorizontalGrid : LazyHorizontalGrid<@Composable (Mod
   override var modifier: RedwoodModifier = RedwoodModifier
   override val value: @Composable (Modifier) -> Unit = { m ->
     val kids = children as ComposeWidgetChildren
-    M3LazyHorizontalGrid(rows = GridCells.Fixed(rows.coerceAtLeast(1)), modifier = m) {
+    M3LazyHorizontalGrid(rows = GridCells.Fixed(rows.guestCells), modifier = m) {
       items(kids.widgets.size) { index -> kids.widgets[index].let { w -> key(w) { w.value(Modifier) } } }
     }
   }
@@ -119,7 +119,7 @@ internal class ComposeUiHorizontalPager : HorizontalPager<@Composable (Modifier)
     Column(modifier = m) {
       M3HorizontalPager(
         state = state,
-        contentPadding = PaddingValues(horizontal = contentPaddingDp.dp),
+        contentPadding = PaddingValues(horizontal = contentPaddingDp.guestDistance),
         modifier = Modifier.fillMaxWidth(),
       ) { page ->
         if (page < count) kids.widgets[page].let { w -> key(w) { w.value(Modifier) } }

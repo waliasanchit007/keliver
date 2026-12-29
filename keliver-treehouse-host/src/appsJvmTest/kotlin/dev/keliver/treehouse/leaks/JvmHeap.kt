@@ -16,6 +16,7 @@
 package dev.keliver.treehouse.leaks
 
 import androidx.collection.IntObjectMap
+import androidx.collection.IntSet
 import androidx.collection.ScatterSet
 import com.example.redwood.testapp.treehouse.HostApi
 import dev.keliver.treehouse.EventLog
@@ -92,6 +93,7 @@ internal object JvmHeap : Heap {
       instance is EventLog -> listOf()
       instance is HostApi -> listOf()
       instance is Int -> listOf()
+      instance is IntSet -> listOf()
       instance is Job -> listOf()
       instance is Json -> listOf()
       instance is KSerializer<*> -> listOf()

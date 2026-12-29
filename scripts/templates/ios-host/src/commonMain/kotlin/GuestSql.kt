@@ -24,8 +24,9 @@ internal fun checkGuestSql(sql: String) {
 /**
  * Why [sql] is refused, or null when it may run: ATTACH and DETACH (another database file), VACUUM (it writes
  * the database to another file, and VACUUM INTO leaves one there), the pragmas in [OUTSIDE_PRAGMAS],
- * PRAGMA writable_schema (it opens SQLite's own schema table to INSERT, UPDATE and DELETE), and what begins or
- * ends a transaction ([isTransaction]). The hosts' own transaction, a batch's, does not come through here.
+ * PRAGMA writable_schema (it opens SQLite's own schema table to INSERT, UPDATE and DELETE), the pragmas that
+ * would lift [MAX_DATABASE_BYTES] ([SIZE_PRAGMAS]), and what begins or ends a transaction ([isTransaction]).
+ * The hosts' own statements (a batch's transaction, the size limit) do not come through here.
  *
  * Only the statement's own first word decides, found as SQLite finds it, so a table or a text with one of
  * these names is not refused. The hosts run the first statement of a text and nothing after it. EXPLAIN is
@@ -53,6 +54,7 @@ internal fun guestSqlRefusal(sql: String): String? {
       if (text.dot()) name = text.name()
       when (name) {
         in OUTSIDE_PRAGMAS -> "PRAGMA $name is refused: it reaches past the guest's own database. Leave it out."
+        in SIZE_PRAGMAS -> "PRAGMA $name is refused: the host limits how large the guest's database may become. Leave it out."
         "writable_schema" -> "PRAGMA writable_schema is refused: SQLite keeps its schema table itself. Change tables with CREATE, ALTER and DROP."
         else -> null
       }
@@ -78,6 +80,15 @@ internal const val NO_TRANSACTION = "a transaction left open would stop or lose 
  * journal_mode is not one: every mode writes beside the guest's own database only.
  */
 private val OUTSIDE_PRAGMAS = setOf("temp_store_directory", "data_store_directory", "lock_proxy_file", "soft_heap_limit", "hard_heap_limit")
+
+/**
+ * How large the guests' database file may become: a write past it fails with SQLite's "database or disk is full", and what is stored
+ * stays. A database that was already larger keeps its size. Your app may change the number.
+ */
+internal const val MAX_DATABASE_BYTES = 256L * 1024 * 1024
+
+/** The limit itself, the size of the pages it is counted in, and what keeps the write-ahead log short. */
+private val SIZE_PRAGMAS = setOf("max_page_count", "page_size", "wal_autocheckpoint")
 
 /** The words at the start of [sql], as SQLite's tokenizer cuts them. */
 private class SqlWords(val sql: String) {

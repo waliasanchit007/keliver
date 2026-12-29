@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.onEach
 import okio.FileSystem
 import okio.Path
 
+@OptIn(KeliverFrameFoldApi::class)
 internal class RealTreehouseApp<A : AppService> private constructor(
   private val factory: Factory,
   private val appScope: CoroutineScope,
@@ -47,6 +48,12 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   private val hostProtocolFactory: HostProtocol.Factory,
 ) : TreehouseApp<A>() {
   private val guestLimits = GuestLimits(turnMillis = spec.guestTurnLimitMillis, memoryBytes = spec.guestMemoryLimitBytes)
+
+  init {
+    // Read once: the process's one limit (TreeWeightLimit), refused here when it is not positive; another value than the one in
+    // use is logged and the one in use stays.
+    spec.maxTreeWeight?.let { value -> TreeWeightLimit.setFromSpec(value, spec.name)?.let(factory.platform::logDebug) }
+  }
 
   private val turns = GuestTurns()
 

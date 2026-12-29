@@ -31,9 +31,8 @@ import dev.keliver.compose.wire.PerFrameFormException
 import dev.keliver.compose.wire.PerFrameInput
 import dev.keliver.compose.wire.PerFrameLayerForm
 import dev.keliver.compose.wire.PerFrameRemoteInput
+import dev.keliver.compose.wire.WireNumbers
 import kotlin.math.roundToInt
-import kotlinx.serialization.json.float
-import kotlinx.serialization.json.jsonPrimitive
 
 /*
  * MS4-51b (docs/PER_FRAME_LAMBDAS.md §6, docs/COMPOSE_GENERATOR_DESIGN.md §37): the host's half of a per-frame value
@@ -88,7 +87,8 @@ private fun checkInput(input: PerFrameInput) {
     ref.spec?.toAnimationSpec<Float>()
     ref.infiniteTo?.let { to ->
       checkNotNull(ref.spec.toInfiniteSpec<Float>())
-      to.jsonPrimitive.float
+      // `"to":1e999` is infinite: with a line of slope 0 the form's value would be NaN, which `roundToInt()` refuses while placing.
+      WireNumbers.finiteFloat(to, "an infinite transition's other end")
     }
   }
 }
@@ -151,16 +151,20 @@ internal fun rememberHostPerFrameFloat(form: PerFrameForm?): () -> Float {
   val input2 = secondReader(c)
   val input3 = thirdReader(c)
   return remember(h, input, input2, input3) {
+    val fb = h.fallback[0]
+    // A value that is not finite (an infinite remote field times a slope of 0) is the fallback, as a NaN input is.
     when {
-      c == null -> h.fallback[0].let { fb -> { fb } }
-      input == null -> c.eval(0, 0f).let { k -> { k } }
+      c == null -> {
+        { fb }
+      }
+      input == null -> WireNumbers.finiteOr(c.eval(0, 0f), fb).let { k -> { k } }
       input3 != null -> {
         // Three inputs (design §37.4 (D)).
         {
           val x = input()
           val y = input2!!()
           val z = input3()
-          if (x.isNaN() || y.isNaN() || z.isNaN()) h.fallback[0] else c.eval3(0, x, y, z)
+          if (x.isNaN() || y.isNaN() || z.isNaN()) fb else WireNumbers.finiteOr(c.eval3(0, x, y, z), fb)
         }
       }
       input2 != null -> {
@@ -168,13 +172,13 @@ internal fun rememberHostPerFrameFloat(form: PerFrameForm?): () -> Float {
         {
           val x = input()
           val y = input2()
-          if (x.isNaN() || y.isNaN()) h.fallback[0] else c.eval2(0, x, y)
+          if (x.isNaN() || y.isNaN()) fb else WireNumbers.finiteOr(c.eval2(0, x, y), fb)
         }
       }
       else -> {
         {
           val x = input()
-          if (x.isNaN()) h.fallback[0] else c.eval(0, x)
+          if (x.isNaN()) fb else WireNumbers.finiteOr(c.eval(0, x), fb)
         }
       }
     }
@@ -206,9 +210,12 @@ internal fun rememberHostPerFrameIntOffset(form: PerFrameForm?): Density.() -> I
         }
       }
       else -> {
+        // A NaN value (an infinite input times a slope of 0), which `roundToInt()` refuses, is the fallback, as for two inputs.
         {
           val x = input()
-          if (x.isNaN()) fallback else IntOffset(c.evalInt(0, x), c.evalInt(1, x))
+          val ix = if (x.isNaN()) null else c.evalIntOrNull(0, x)
+          val iy = if (ix == null) null else c.evalIntOrNull(1, x)
+          if (ix == null || iy == null) fallback else IntOffset(ix, iy)
         }
       }
     }
@@ -240,9 +247,9 @@ internal fun rememberHostPerFrameLayer(form: PerFrameForm?): ((GraphicsLayerScop
       for (i in names.indices) {
         val v = when {
           x.isNaN() || y.isNaN() || z.isNaN() -> h.fallback[i]
-          input3 != null -> c.eval3(i, x, y, z)
-          input2 != null -> c.eval2(i, x, y)
-          else -> c.eval(i, x)
+          input3 != null -> WireNumbers.finiteOr(c.eval3(i, x, y, z), h.fallback[i])
+          input2 != null -> WireNumbers.finiteOr(c.eval2(i, x, y), h.fallback[i])
+          else -> WireNumbers.finiteOr(c.eval(i, x), h.fallback[i])
         }
         when (names[i]) {
           "alpha" -> scope.alpha = v

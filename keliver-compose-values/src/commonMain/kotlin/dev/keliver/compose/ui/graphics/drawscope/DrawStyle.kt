@@ -19,11 +19,11 @@ import androidx.compose.runtime.Immutable
 import dev.keliver.compose.ui.graphics.PathEffect
 import dev.keliver.compose.ui.graphics.StrokeCap
 import dev.keliver.compose.ui.graphics.StrokeJoin
+import dev.keliver.compose.wire.WireNumbers
 import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -88,7 +88,13 @@ public object DrawStyleCodec {
     val a = json.jsonArray
     return when (val kind = a[0].jsonPrimitive.content) {
       "f" -> Fill
-      "s" -> Stroke(a[1].jsonPrimitive.float, a[2].jsonPrimitive.float, StrokeCap(a[3].jsonPrimitive.int), StrokeJoin(a[4].jsonPrimitive.int))
+      // A width or a miter that is not finite reaches the text's paint as it draws: refused, as the style's other faults are.
+      "s" -> Stroke(
+        WireNumbers.finiteFloat(a[1], "a stroke's width"),
+        WireNumbers.finiteFloat(a[2], "a stroke's miter"),
+        StrokeCap(a[3].jsonPrimitive.int),
+        StrokeJoin(a[4].jsonPrimitive.int),
+      )
       else -> unknownForm("a draw style of kind", kind, Fill)
     }
   }

@@ -32,6 +32,7 @@ import androidx.compose.runtime.withFrameNanos
 import dev.keliver.SupersedableEventArg
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.perframe.PerFrameProbes
+import dev.keliver.compose.wire.WireDepth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -64,7 +65,13 @@ public data class RemoteCommand(
   val seq: Int,
   val member: Int,
   val args: JsonObject,
-)
+) {
+  init {
+    // No codec reads it (a plain @Serializable class), so the depth every wire value keeps (WireDepth) is checked here, when it
+    // is decoded: comparing it, and a spec in it, take a call per level. Only a faulty guest sends more; the decoding throws.
+    require(WireDepth.isWithin(args)) { "a remote command's arguments nested deeper than ${WireDepth.MAX} levels" }
+  }
+}
 
 /**
  * What the guest sends the host as its widget's property (the state's binding):
@@ -95,7 +102,12 @@ public data class RemoteObjectWire(
    * A host that does not know this key, and a guest with no use for it, leave it out. No guest sets it yet.
    */
   val thresholds: Map<Int, List<Float>> = emptyMap(),
-)
+) {
+  init {
+    // As RemoteCommand's arguments: the host compares this value (a remember key) on every change.
+    require(WireDepth.isWithin(init)) { "a remote object's init nested deeper than ${WireDepth.MAX} levels" }
+  }
+}
 
 /**
  * What the host sends back as the widget's event: the new values of [fields] (by the field's tag), the

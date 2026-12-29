@@ -50,6 +50,7 @@ fun loadConfig(file: File): Config {
     base = o["base"]?.jsonPrimitive?.content,
     sharedRuntime = o["sharedRuntime"]?.jsonPrimitive?.boolean ?: false,
     frameRules = o["frameRules"]?.jsonObject?.let(::loadFrameRules),
+    drawingLayers = o["drawingLayers"]?.jsonObject?.let(::loadDrawingLayers),
     includePackages = strings("includePackages"),
     factoryOnly = strings("factoryOnly"),
     stubMessages = o["stubMessages"]?.jsonArray?.map {
@@ -524,6 +525,7 @@ fun generate(
     }
   }
   FrameRuleEmitter(config, plans.filterIsInstance<Plan.Generated>()).checkExceptions()
+  DrawingLayersEmitter(config, plans.filterIsInstance<Plan.Generated>()).check()
   // MS4-07: the generic error stubs read the whole Compose index, and skip names the guest already declares
   // (the hand-written files beside the generated ones, and the values this run writes).
   // MS4-18 slice 2 (rv-395 M1): a group with a base stubs the other overloads of the widgets it declares (ErrorStubs.overloadsOf).

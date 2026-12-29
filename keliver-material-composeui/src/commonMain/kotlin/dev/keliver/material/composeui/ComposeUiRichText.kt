@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
 import dev.keliver.Modifier as RedwoodModifier
 import dev.keliver.material.api.TextSpan
 import dev.keliver.material.widget.RichText
@@ -49,7 +48,7 @@ internal class ComposeUiRichText : RichText<@Composable (Modifier) -> Unit> {
   override val value: @Composable (Modifier) -> Unit = { m ->
     val annotated = buildAnnotatedString {
       for (span in spans) {
-        val size = (if (span.fontSize > 0) span.fontSize else fontSize).sp
+        val size = (if (span.fontSize > 0) span.fontSize else fontSize).guestFontSize
         val weight = if (span.bold || bold) FontWeight.Bold else FontWeight.Normal
         val style = if (span.gradientColorsArgb.size >= 2) {
           SpanStyle(
@@ -77,14 +76,14 @@ internal class ComposeUiRichText : RichText<@Composable (Modifier) -> Unit> {
     }
     M3Text(
       text = annotated,
-      fontSize = fontSize.sp,
+      fontSize = fontSize.guestFontSize,
       textAlign = when (align) {
         1 -> TextAlign.Center
         2 -> TextAlign.End
         3 -> TextAlign.Justify
         else -> TextAlign.Start
       },
-      lineHeight = if (lineHeightSp > 0) lineHeightSp.sp else TextUnit.Unspecified,
+      lineHeight = if (lineHeightSp > 0) lineHeightSp.guestFontSize else TextUnit.Unspecified,
       maxLines = if (maxLines > 0) maxLines else Int.MAX_VALUE,
       overflow = if (maxLines > 0) TextOverflow.Ellipsis else TextOverflow.Clip,
       modifier = m,

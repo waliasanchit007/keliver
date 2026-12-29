@@ -499,6 +499,19 @@ which you commit beside the module. `checkKeliverAppComponents` runs as part of 
 when a generated file is stale, when a component was removed or its signature changed (old bundles
 still send its tag), or when the lock was edited by hand.
 
+**Drawing layers.** A host refuses a frame whose tree is too deep for its drawing thread (see
+[`DEVICE_HOST.md`](DEVICE_HOST.md), "Android's drawing thread"), and weighs your component by the layers
+it draws: `@KeliverAppComponent(drawingLayers = n)`. Count 1 for each clip, `graphicsLayer`, alpha,
+rotation, scale or shadow, 2 for a `Surface`, `Card` or `AnimatedVisibility`, and 3 for a `verticalScroll`
+or `horizontalScroll`, a lazy list or grid, a pager or an `AnimatedContent`: a Card around a clip around a
+scroll is 6. The table in [`DEVICE_HOST.md`](DEVICE_HOST.md) has the other widgets; when in doubt, take the
+higher number. Left out, the count is 2, so a component that says nothing may still nest about four real
+layers per level before Android's drawing thread ends. Write the number itself, 0 to 16 (a constant's name
+is refused). Once the lock records it, it may go down, never up: a host with the higher count would refuse a
+bundle that draws today, so a component that needs more is a new component with a new name. If no app and no
+bundle with the component was released yet, put `keliver-app.lock.json` back as it was before the component
+(from git) and generate again.
+
 To change a signature, keep the old function annotated beside the new one. Mark it
 `@Deprecated(level = HIDDEN)` when the new one only adds parameters with defaults, as Compose does.
 Leave it as a plain annotated overload when a parameter's type changes. The plugin refuses, and says
@@ -1213,7 +1226,9 @@ separate concern — see the heart-save pattern in
 
 ### API calls from the guest
 
-QuickJS is sandboxed — the guest can't reach the network directly. Every
+QuickJS is sandboxed — the guest can't reach the network directly. (The sandbox
+limits your own screens' code. It does not protect from a stolen signing key:
+[`DEVICE_HOST.md`](DEVICE_HOST.md), "The signature is the security boundary".) Every
 HTTP call has to route through a `ZiplineService` on the host side. To
 avoid the per-endpoint boilerplate of writing N `HostXxxProvider`
 services, Keliver ships `keliver-http`: a generic

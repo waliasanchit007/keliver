@@ -61,4 +61,40 @@ class LazyRunsTest {
     // Two billion values in one run are two numbers: nothing is expanded.
     assertEquals(2_000_000_000, LazyRuns.read("1*2000000000")?.size)
   }
+
+  @Test fun stickyHeadersAreCappedOnTheRunsBeforeAnyIsExpanded() {
+    val sticky = LazyRuns.MAX_STICKY_POSITIONS
+    // A million headers in a dozen bytes: refused by arithmetic on the run, for sticky headers and (one past the cap) for any positions.
+    assertNull(LazyRuns.readPositions("0,1*999999", sticky))
+    assertEquals(1_000_000, LazyRuns.readPositions("0,1*999999")?.size, "pinned items keep the larger cap")
+    assertNull(LazyRuns.readPositions("0,1*1000000"))
+    assertEquals(sticky, LazyRuns.readPositions("0,1*${sticky - 1}", sticky)?.size)
+    assertNull(LazyRuns.readPositions("0,1*$sticky", sticky))
+    assertNull(LazyRuns.readPositions("1*${LazyRuns.MAX_POSITIONS + 1}", Int.MAX_VALUE), "a limit never passes MAX_POSITIONS")
+    // Refusals of the run itself, before anything is expanded.
+    assertNull(LazyRuns.readPositions("0*2", sticky), "a repeated first position")
+    assertNull(LazyRuns.readPositions("5,0*3", sticky), "a repeated position")
+    assertNull(LazyRuns.readPositions("3000*900000", Int.MAX_VALUE), "past the last index, on the run")
+    // Honest texts read as before.
+    assertContentEquals(intArrayOf(0), LazyRuns.readPositions("0", sticky))
+    assertContentEquals(intArrayOf(3, 13, 23), LazyRuns.readPositions("3,10*2", sticky))
+  }
+
+  /** Past the cap the first headers are kept, never none: 30 years of daily headers (10,950) keeps its first 10,000. */
+  @Test fun pastTheStickyCapTheFirstHeadersAreKept() {
+    val sticky = LazyRuns.MAX_STICKY_POSITIONS
+    var cuts = 0
+    val daily = LazyRuns.readFirstPositions("0,5*10949", sticky) { cuts++ }!!
+    assertEquals(sticky, daily.size)
+    assertEquals(5 * (sticky - 1), daily.last())
+    assertEquals(1, cuts)
+    // A million headers in a dozen bytes expands only the ones kept.
+    assertEquals(sticky, LazyRuns.readFirstPositions("0,1*999999999", sticky) { cuts++ }?.size)
+    assertEquals(2, cuts)
+    // Within the cap nothing is cut; a text that does not ascend is still refused whole.
+    assertContentEquals(intArrayOf(3, 13, 23), LazyRuns.readFirstPositions("3,10*2", sticky) { cuts++ })
+    assertNull(LazyRuns.readFirstPositions("5,0*3", sticky) { cuts++ })
+    assertNull(LazyRuns.readFirstPositions("3000*900000", sticky) { cuts++ }, "past the last index, on the run")
+    assertEquals(2, cuts)
+  }
 }

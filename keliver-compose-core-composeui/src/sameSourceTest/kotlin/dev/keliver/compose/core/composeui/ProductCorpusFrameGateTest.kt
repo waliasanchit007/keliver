@@ -137,6 +137,8 @@ class ProductCorpusFrameGateTest {
     textPathModifierProperties = Rules.textPathModifierProperties,
     reportEvents = Rules.reportEvents,
     reportModifierHandles = Rules.reportModifierHandles,
+    widgetLayers = Rules.widgetLayers,
+    modifierLayers = Rules.modifierLayers,
   )
 
   private val key = FrameKey(FrameRelease(1, "manifest", "modules"), "engine", "widgets", "schema", "route", "configuration", "variant")

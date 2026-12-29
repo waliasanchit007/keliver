@@ -6,6 +6,7 @@ public final class dev/keliver/compose/root/protocol/host/KeliverComposeFrameRul
 	public final fun getBlockingWidgetProperties ()Ljava/util/Map;
 	public final fun getKnownModifierProperties ()Ljava/util/Map;
 	public final fun getKnownWidgetProperties ()Ljava/util/Map;
+	public final fun getModifierLayers ()Ljava/util/Map;
 	public final fun getNeverCachedModifierProperties ()Ljava/util/Map;
 	public final fun getNeverCachedWidgetProperties ()Ljava/util/Map;
 	public final fun getNotReplayableModifierNames ()Ljava/util/Map;
@@ -22,6 +23,7 @@ public final class dev/keliver/compose/root/protocol/host/KeliverComposeFrameRul
 	public final fun getTextWidgetProperties ()Ljava/util/Map;
 	public final fun getUrlModifierProperties ()Ljava/util/Map;
 	public final fun getUrlWidgetProperties ()Ljava/util/Map;
+	public final fun getWidgetLayers ()Ljava/util/Map;
 }
 
 public final class dev/keliver/compose/root/protocol/host/KeliverComposeHostProtocol : dev/keliver/protocol/host/GeneratedHostProtocol {
@@ -30,7 +32,9 @@ public final class dev/keliver/compose/root/protocol/host/KeliverComposeHostProt
 	public fun createModifier (Ldev/keliver/protocol/ModifierElement;)Ldev/keliver/Modifier;
 	public fun getJson ()Lkotlinx/serialization/json/Json;
 	public fun getMismatchHandler ()Ldev/keliver/protocol/host/ProtocolMismatchHandler;
+	public fun modifierLayers-0yZiZ74 (I)I
 	public fun widget-BcInUtQ (I)Ldev/keliver/protocol/host/WidgetHostProtocol;
+	public fun widgetLayers-BcInUtQ (I)I
 }
 
 public final class dev/keliver/compose/root/protocol/host/KeliverComposeHostProtocol$Factory : dev/keliver/protocol/host/HostProtocol$Factory {

@@ -22,6 +22,7 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.INT_ARRAY
 import com.squareup.kotlinpoet.KModifier.INTERNAL
 import com.squareup.kotlinpoet.KModifier.OVERRIDE
@@ -188,6 +189,12 @@ internal fun generateHostProtocol(
             }
             .build(),
         )
+        .apply {
+          // The same table as the generated FrameRules' widgetLayers and modifierLayers, so the
+          // adapter and the recorder's fold weigh a tree the same.
+          layersFunction("widgetLayers", WidgetTag, schemaSet.widgetLayers())?.let(::addFunction)
+          layersFunction("modifierLayers", Protocol.ModifierTag, schemaSet.modifierLayers())?.let(::addFunction)
+        }
         .addType(
           TypeSpec.companionObjectBuilder("Factory")
             .addSuperinterface(ProtocolHost.HostProtocolFactory)
@@ -211,6 +218,22 @@ internal fun generateHostProtocol(
         .build(),
     )
   }
+}
+
+/** `override fun widgetLayers(tag: WidgetTag): Int = when (tag.value) { 5 -> 2 else -> 0 }`, or null for an empty table. */
+private fun layersFunction(name: String, tagType: ClassName, layers: Map<Int, Int>): FunSpec? {
+  if (layers.isEmpty()) return null
+  return FunSpec.builder(name)
+    .addModifiers(OVERRIDE)
+    .addParameter("tag", tagType)
+    .returns(INT)
+    .beginControlFlow("return when (tag.value)")
+    .apply {
+      for ((tag, count) in layers) addStatement("%L -> %L", tag, count)
+    }
+    .addStatement("else -> 0")
+    .endControlFlow()
+    .build()
 }
 
 /*

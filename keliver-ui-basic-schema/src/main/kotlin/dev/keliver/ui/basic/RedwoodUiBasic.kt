@@ -17,6 +17,7 @@ package dev.keliver.ui.basic
 
 import dev.keliver.layout.RedwoodLayout
 import dev.keliver.lazylayout.RedwoodLazyLayout
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -39,6 +40,8 @@ import dev.keliver.ui.basic.api.TextFieldState
 )
 public interface RedwoodUiBasic
 
+// field's clip + overscroll: M2 TextField (sources not read), ui-basic ComposeUiTextInput
+@DrawingLayers(2)
 @Widget(1)
 public data class TextInput(
   @Property(1)
@@ -49,17 +52,22 @@ public data class TextInput(
   val onChange: ((TextFieldState) -> Unit)? = null,
 )
 
+@DrawingLayers(0)
 @Widget(2)
 public data class Text(
   @Property(1) val text: String,
 )
 
+// clipToBounds: Coil AsyncImage, ui-basic ComposeUiImage
+@DrawingLayers(1)
 @Widget(3)
 public data class Image(
   @Property(1) val url: String,
   @Property(2) val onClick: (() -> Unit)? = null,
 )
 
+// shadow + clip: M2 Button -> Surface (sources not read), ui-basic ComposeUiButton
+@DrawingLayers(2)
 @Widget(4)
 public data class Button(
   @Property(1) val text: String?,
@@ -67,5 +75,6 @@ public data class Button(
   @Property(3) val onClick: (() -> Unit)? = null,
 )
 
+@DrawingLayers(0)
 @Modifier(-4_543_827) // -4_543_827 is a reserved tag.
 public object Reuse

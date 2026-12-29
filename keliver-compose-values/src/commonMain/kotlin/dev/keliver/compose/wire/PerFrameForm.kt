@@ -258,6 +258,12 @@ public sealed class PerFrameComponent {
   /** The value for input [x] as an `Int` output takes it (`roundToInt()`, exact beyond 2^24 where [eval]'s Float is not). */
   public open fun evalInt(x: Float): Int = eval(x).roundToInt()
 
+  /**
+   * [evalInt], or null where the value is NaN (an input that is infinite, times a slope of 0), which `roundToInt()` refuses: the host
+   * then draws `fb`, as for two inputs ([evalInt2OrNull]).
+   */
+  public open fun evalIntOrNull(x: Float): Int? = eval(x).takeIf { !it.isNaN() }?.roundToInt()
+
   public class Constant(public val value: Float) : PerFrameComponent() {
     override fun eval(x: Float): Float = value
     override fun toString(): String = "constant $value"
@@ -288,9 +294,11 @@ public sealed class PerFrameComponent {
       clampHi = if (clamped) maxOf(intercepts[0], intercepts[2]) else 0f
     }
 
-    override fun eval(x: Float): Float = if (rounded) unrounded(x).roundToInt().toFloat() else unrounded(x)
+    override fun eval(x: Float): Float = if (rounded) unrounded(x).let { if (it.isNaN()) it else it.roundToInt().toFloat() } else unrounded(x)
 
     override fun evalInt(x: Float): Int = unrounded(x).roundToInt()
+
+    override fun evalIntOrNull(x: Float): Int? = unrounded(x).takeIf { !it.isNaN() }?.roundToInt()
 
     private fun unrounded(x: Float): Float {
       var i = 0
@@ -369,6 +377,9 @@ public class CompiledPerFrameForm(
 
   /** Component [index]'s value for input [x], as an `Int` output takes it. */
   public fun evalInt(index: Int, x: Float): Int = components[index].evalInt(x)
+
+  /** [evalInt], or null where the value is NaN. */
+  public fun evalIntOrNull(index: Int, x: Float): Int? = components[index].evalIntOrNull(x)
 }
 
 private fun fail(message: String, reason: String = PerFrameRefusal.MALFORMED): Nothing =

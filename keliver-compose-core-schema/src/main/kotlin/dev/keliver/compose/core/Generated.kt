@@ -6,6 +6,7 @@ package dev.keliver.compose.core
 
 import dev.keliver.schema.Children
 import dev.keliver.schema.ComposeGroup
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -359,6 +360,7 @@ public object GenCarouselItemScope
 
 /** `androidx.compose.foundation.layout.Box`: A layout composable with [content]. */
 @Replayable
+@DrawingLayers(0)
 @Widget(1)
 public data class GenBox1(
   @Property(2) @StyleToken val contentAlignment: dev.keliver.compose.ui.Alignment,
@@ -369,6 +371,7 @@ public data class GenBox1(
 
 /** `androidx.compose.foundation.layout.Box`: A box with no content that can participate in layout, drawing, pointer input due to the [modifier] applied to it. */
 @Replayable
+@DrawingLayers(0)
 @Widget(2)
 public data class GenBox2(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
@@ -376,6 +379,7 @@ public data class GenBox2(
 
 /** `androidx.compose.foundation.layout.Row`: A layout composable that places its children in a horizontal sequence. */
 @Replayable
+@DrawingLayers(0)
 @Widget(3)
 public data class GenRow1(
   @Property(2) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
@@ -386,6 +390,7 @@ public data class GenRow1(
 
 /** `androidx.compose.foundation.layout.Column`: A layout composable that places its children in a vertical sequence. */
 @Replayable
+@DrawingLayers(0)
 @Widget(4)
 public data class GenColumn1(
   @Property(2) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
@@ -396,6 +401,7 @@ public data class GenColumn1(
 
 /** `androidx.compose.foundation.layout.Spacer`: Component that represents an empty space layout, whose size can be defined using [Modifier.width], [Modifier.height] and [Modifier.size] modifiers. */
 @Replayable
+@DrawingLayers(0)
 @Widget(5)
 public data class GenSpacer1(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
@@ -403,6 +409,7 @@ public data class GenSpacer1(
 
 /** `androidx.compose.foundation.layout.FlowRow`: [FlowRow] is a layout that fills items from left to right (ltr) in LTR layouts or right to left (rtl) in RTL layouts and when it runs out of space, moves to the next "row" or "line" positioned on the bottom, and then continues filling items until the items run out. */
 @Replayable
+@DrawingLayers(0)
 @Widget(6)
 public data class GenFlowRow1(
   @Property(2) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
@@ -416,6 +423,7 @@ public data class GenFlowRow1(
 
 /** `androidx.compose.foundation.layout.FlowColumn`: [FlowColumn] is a layout that fills items from top to bottom, and when it runs out of space on the bottom, moves to the next "column" or "line" on the right or left based on ltr or rtl layouts, and then continues filling items from top to bottom. */
 @Replayable
+@DrawingLayers(0)
 @Widget(28)
 public data class GenFlowColumn1(
   @Property(2) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
@@ -429,6 +437,7 @@ public data class GenFlowColumn1(
 
 /** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
 @Replayable
+@DrawingLayers(0)
 @Widget(29)
 public data class GenBasicText1(
   @Property(1) val text: kotlin.String,
@@ -442,6 +451,7 @@ public data class GenBasicText1(
 
 /** `androidx.compose.material3.Text`: High level element that displays text and provides semantics / accessibility information. */
 @Replayable
+@DrawingLayers(0)
 @Widget(7)
 public data class GenText1(
   @Property(1) val text: kotlin.String,
@@ -464,6 +474,7 @@ public data class GenText1(
 
 /** `androidx.compose.material3.Text`: High level element that displays text and provides semantics / accessibility information. */
 @Replayable
+@DrawingLayers(1)
 @Widget(122)
 public data class GenText2(
   @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
@@ -488,6 +499,7 @@ public data class GenText2(
 
 /** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
 @Replayable
+@DrawingLayers(1)
 @Widget(123)
 public data class GenBasicText2(
   @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
@@ -503,6 +515,7 @@ public data class GenBasicText2(
 
 /** `androidx.compose.material3.Icon`: A Material Design icon component that draws [imageVector] using [tint], with a default value of [LocalContentColor]. */
 @Replayable
+@DrawingLayers(1)
 @Widget(8)
 public data class GenIcon1(
   @Property(1) @StyleToken val imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector,
@@ -513,6 +526,7 @@ public data class GenIcon1(
 
 /** `androidx.compose.foundation.Image`: Creates a composable that lays out and draws a given [Painter]. */
 @Replayable
+@DrawingLayers(1)
 @Widget(9)
 public data class GenImage1(
   @Property(1) @StyleToken val painter: dev.keliver.compose.ui.graphics.painter.Painter,
@@ -526,6 +540,7 @@ public data class GenImage1(
 
 /** `androidx.compose.foundation.Image`: A composable that lays out and draws a given [ImageVector]. */
 @Replayable
+@DrawingLayers(1)
 @Widget(10)
 public data class GenImage2(
   @Property(1) @StyleToken val imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector,
@@ -540,6 +555,7 @@ public data class GenImage2(
 /** `androidx.compose.foundation.lazy.LazyColumn`: The vertically scrolling list that only composes and lays out the currently visible items. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Widget(11)
 public data class GenLazyColumn1(
   @Property(2) @StyleToken val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
@@ -561,6 +577,7 @@ public data class GenLazyColumn1(
 /** `androidx.compose.foundation.lazy.LazyRow`: The horizontally scrolling list that only composes and lays out the currently visible items. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Widget(12)
 public data class GenLazyRow1(
   @Property(2) @StyleToken val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
@@ -582,6 +599,7 @@ public data class GenLazyRow1(
 /** `androidx.compose.foundation.lazy.grid.LazyVerticalGrid`: A lazy vertical grid layout. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Widget(35)
 public data class GenLazyVerticalGrid1(
   @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
@@ -606,6 +624,7 @@ public data class GenLazyVerticalGrid1(
 /** `androidx.compose.foundation.lazy.grid.LazyHorizontalGrid`: A lazy horizontal grid layout. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Widget(36)
 public data class GenLazyHorizontalGrid1(
   @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
@@ -630,6 +649,7 @@ public data class GenLazyHorizontalGrid1(
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid`: Vertical staggered grid layout that composes and lays out only items currently visible on screen. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Widget(37)
 public data class GenLazyVerticalStaggeredGrid1(
   @Property(1) @NotData val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
@@ -651,6 +671,7 @@ public data class GenLazyVerticalStaggeredGrid1(
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid`: Horizontal staggered grid layout that composes and lays out only items currently visible on screen. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Widget(38)
 public data class GenLazyHorizontalStaggeredGrid1(
   @Property(1) @NotData val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
@@ -672,6 +693,7 @@ public data class GenLazyHorizontalStaggeredGrid1(
 /** `androidx.compose.foundation.pager.HorizontalPager`: A Pager that scrolls horizontally. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Widget(39)
 public data class GenHorizontalPager1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -692,6 +714,7 @@ public data class GenHorizontalPager1(
 /** `androidx.compose.foundation.pager.VerticalPager`: A Pager that scrolls vertically. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Widget(40)
 public data class GenVerticalPager1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -711,6 +734,7 @@ public data class GenVerticalPager1(
 
 /** `androidx.compose.material3.Icon`: A Material Design icon component that draws [painter] using [tint], with a default value of [LocalContentColor]. */
 @Replayable
+@DrawingLayers(1)
 @Widget(13)
 public data class GenIcon2(
   @Property(1) @StyleToken val painter: dev.keliver.compose.ui.graphics.painter.Painter,
@@ -721,6 +745,7 @@ public data class GenIcon2(
 
 /** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
 @Replayable
+@DrawingLayers(2)
 @Widget(14)
 public data class GenSurface1(
   @Property(2) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
@@ -735,6 +760,7 @@ public data class GenSurface1(
 
 /** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
 @Replayable
+@DrawingLayers(2)
 @Widget(15)
 public data class GenSurface2(
   @Property(1) val onClick: (() -> Unit)?,
@@ -751,6 +777,7 @@ public data class GenSurface2(
 
 /** `androidx.compose.material3.Card`: [Material Design filled card](https://m3.material.io/components/cards/overview) Cards contain contain content and actions that relate information about a subject. */
 @Replayable
+@DrawingLayers(2)
 @Widget(16)
 public data class GenCard1(
   @Property(2) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
@@ -763,6 +790,7 @@ public data class GenCard1(
 
 /** `androidx.compose.material3.Card`: [Material Design filled card](https://m3.material.io/components/cards/overview) Cards contain contain content and actions that relate information about a subject. */
 @Replayable
+@DrawingLayers(2)
 @Widget(17)
 public data class GenCard2(
   @Property(1) val onClick: (() -> Unit)?,
@@ -777,6 +805,7 @@ public data class GenCard2(
 
 /** `androidx.compose.material3.Button`: [Material Design button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
 @Replayable
+@DrawingLayers(2)
 @Widget(18)
 public data class GenButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -792,6 +821,7 @@ public data class GenButton1(
 
 /** `androidx.compose.material3.TextButton`: [Material Design text button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
 @Replayable
+@DrawingLayers(2)
 @Widget(19)
 public data class GenTextButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -807,6 +837,7 @@ public data class GenTextButton1(
 
 /** `androidx.compose.material3.OutlinedButton`: [Material Design outlined button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
 @Replayable
+@DrawingLayers(2)
 @Widget(20)
 public data class GenOutlinedButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -822,6 +853,7 @@ public data class GenOutlinedButton1(
 
 /** `androidx.compose.material3.IconButton`: [Material Design standard icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
 @Replayable
+@DrawingLayers(1)
 @Widget(21)
 public data class GenIconButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -834,6 +866,7 @@ public data class GenIconButton1(
 
 /** `androidx.compose.material3.HorizontalDivider`: [Material Design divider](https://m3.material.io/components/divider/overview) A divider is a thin line that groups content in lists and layouts. */
 @Replayable
+@DrawingLayers(0)
 @Widget(22)
 public data class GenHorizontalDivider1(
   @Property(2) @NotData val thickness: dev.keliver.compose.ui.unit.Dp?,
@@ -843,6 +876,7 @@ public data class GenHorizontalDivider1(
 
 /** `androidx.compose.material3.TopAppBar`: [Material Design small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @Replayable
+@DrawingLayers(2)
 @Widget(23)
 public data class GenTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -858,6 +892,7 @@ public data class GenTopAppBar1(
 
 /** `androidx.compose.material3.Scaffold`: [Material Design layout](https://m3.material.io/foundations/layout/understanding-layout/) Scaffold implements the basic Material Design visual layout structure. */
 @Replayable
+@DrawingLayers(1)
 @Widget(30)
 public data class GenScaffold1(
   @Children(2) val topBar: () -> Unit,
@@ -876,6 +911,7 @@ public data class GenScaffold1(
 
 /** `androidx.compose.material3.FloatingActionButton`: [Material Design floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
 @Replayable
+@DrawingLayers(2)
 @Widget(31)
 public data class GenFloatingActionButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -889,6 +925,7 @@ public data class GenFloatingActionButton1(
 
 /** `androidx.compose.material3.ListItem`: [Material Design list item](https://m3.material.io/components/lists/overview) Lists are continuous, vertical indexes of text or images. */
 @Replayable
+@DrawingLayers(2)
 @Widget(32)
 public data class GenListItem1(
   @Children(1) val headlineContent: () -> Unit,
@@ -908,6 +945,7 @@ public data class GenListItem1(
 
 /** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
 @Replayable
+@DrawingLayers(2)
 @Widget(41)
 public data class GenSurface3(
   @Property(1) val selected: kotlin.Boolean,
@@ -925,6 +963,7 @@ public data class GenSurface3(
 
 /** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
 @Replayable
+@DrawingLayers(2)
 @Widget(42)
 public data class GenSurface4(
   @Property(1) val checked: kotlin.Boolean,
@@ -942,6 +981,7 @@ public data class GenSurface4(
 
 /** `androidx.compose.material3.ElevatedCard`: [Material Design elevated card](https://m3.material.io/components/cards/overview) Elevated cards contain content and actions that relate information about a subject. */
 @Replayable
+@DrawingLayers(2)
 @Widget(43)
 public data class GenElevatedCard1(
   @Property(2) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
@@ -953,6 +993,7 @@ public data class GenElevatedCard1(
 
 /** `androidx.compose.material3.ElevatedCard`: [Material Design elevated card](https://m3.material.io/components/cards/overview) Elevated cards contain content and actions that relate information about a subject. */
 @Replayable
+@DrawingLayers(2)
 @Widget(44)
 public data class GenElevatedCard2(
   @Property(1) val onClick: (() -> Unit)?,
@@ -966,6 +1007,7 @@ public data class GenElevatedCard2(
 
 /** `androidx.compose.material3.OutlinedCard`: [Material Design outlined card](https://m3.material.io/components/cards/overview) Outlined cards contain content and actions that relate information about a subject. */
 @Replayable
+@DrawingLayers(2)
 @Widget(45)
 public data class GenOutlinedCard1(
   @Property(2) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
@@ -978,6 +1020,7 @@ public data class GenOutlinedCard1(
 
 /** `androidx.compose.material3.OutlinedCard`: [Material Design outlined card](https://m3.material.io/components/cards/overview) Outlined cards contain content and actions that relate information about a subject. */
 @Replayable
+@DrawingLayers(2)
 @Widget(46)
 public data class GenOutlinedCard2(
   @Property(1) val onClick: (() -> Unit)?,
@@ -992,6 +1035,7 @@ public data class GenOutlinedCard2(
 
 /** `androidx.compose.material3.ElevatedButton`: [Material Design elevated button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
 @Replayable
+@DrawingLayers(2)
 @Widget(47)
 public data class GenElevatedButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1007,6 +1051,7 @@ public data class GenElevatedButton1(
 
 /** `androidx.compose.material3.FilledTonalButton`: [Material Design filled tonal button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
 @Replayable
+@DrawingLayers(2)
 @Widget(48)
 public data class GenFilledTonalButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1022,6 +1067,7 @@ public data class GenFilledTonalButton1(
 
 /** `androidx.compose.material3.FilledIconButton`: [Material Design filled icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
 @Replayable
+@DrawingLayers(1)
 @Widget(49)
 public data class GenFilledIconButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1034,6 +1080,7 @@ public data class GenFilledIconButton1(
 
 /** `androidx.compose.material3.FilledTonalIconButton`: [Material Design filled tonal icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
 @Replayable
+@DrawingLayers(1)
 @Widget(50)
 public data class GenFilledTonalIconButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1046,6 +1093,7 @@ public data class GenFilledTonalIconButton1(
 
 /** `androidx.compose.material3.OutlinedIconButton`: [Material Design outlined icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
 @Replayable
+@DrawingLayers(1)
 @Widget(51)
 public data class GenOutlinedIconButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1059,6 +1107,7 @@ public data class GenOutlinedIconButton1(
 
 /** `androidx.compose.material3.IconToggleButton`: [Material Design standard icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
 @Replayable
+@DrawingLayers(1)
 @Widget(52)
 public data class GenIconToggleButton1(
   @Property(1) val checked: kotlin.Boolean,
@@ -1072,6 +1121,7 @@ public data class GenIconToggleButton1(
 
 /** `androidx.compose.material3.FilledIconToggleButton`: [Material Design filled icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
 @Replayable
+@DrawingLayers(1)
 @Widget(53)
 public data class GenFilledIconToggleButton1(
   @Property(1) val checked: kotlin.Boolean,
@@ -1085,6 +1135,7 @@ public data class GenFilledIconToggleButton1(
 
 /** `androidx.compose.material3.FilledTonalIconToggleButton`: [Material Design filled tonal icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
 @Replayable
+@DrawingLayers(1)
 @Widget(54)
 public data class GenFilledTonalIconToggleButton1(
   @Property(1) val checked: kotlin.Boolean,
@@ -1098,6 +1149,7 @@ public data class GenFilledTonalIconToggleButton1(
 
 /** `androidx.compose.material3.OutlinedIconToggleButton`: [Material Design outlined icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
 @Replayable
+@DrawingLayers(1)
 @Widget(55)
 public data class GenOutlinedIconToggleButton1(
   @Property(1) val checked: kotlin.Boolean,
@@ -1112,6 +1164,7 @@ public data class GenOutlinedIconToggleButton1(
 
 /** `androidx.compose.material3.AssistChip`: [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
+@DrawingLayers(2)
 @Widget(56)
 public data class GenAssistChip1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1130,6 +1183,7 @@ public data class GenAssistChip1(
 
 /** `androidx.compose.material3.ElevatedAssistChip`: [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
+@DrawingLayers(2)
 @Widget(57)
 public data class GenElevatedAssistChip1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1148,6 +1202,7 @@ public data class GenElevatedAssistChip1(
 
 /** `androidx.compose.material3.FilterChip`: [Material Design filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
+@DrawingLayers(4)
 @Widget(58)
 public data class GenFilterChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1167,6 +1222,7 @@ public data class GenFilterChip1(
 
 /** `androidx.compose.material3.ElevatedFilterChip`: [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
+@DrawingLayers(4)
 @Widget(59)
 public data class GenElevatedFilterChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1186,6 +1242,7 @@ public data class GenElevatedFilterChip1(
 
 /** `androidx.compose.material3.InputChip`: [Material Design input chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
+@DrawingLayers(5)
 @Widget(60)
 public data class GenInputChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1207,6 +1264,7 @@ public data class GenInputChip1(
 
 /** `androidx.compose.material3.SuggestionChip`: [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
+@DrawingLayers(2)
 @Widget(61)
 public data class GenSuggestionChip1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1223,6 +1281,7 @@ public data class GenSuggestionChip1(
 
 /** `androidx.compose.material3.ElevatedSuggestionChip`: [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
+@DrawingLayers(2)
 @Widget(62)
 public data class GenElevatedSuggestionChip1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1239,6 +1298,7 @@ public data class GenElevatedSuggestionChip1(
 
 /** `androidx.compose.material3.VerticalDivider`: [Material Design divider](https://m3.material.io/components/divider/overview) A divider is a thin line that groups content in lists and layouts. */
 @Replayable
+@DrawingLayers(0)
 @Widget(63)
 public data class GenVerticalDivider1(
   @Property(2) @NotData val thickness: dev.keliver.compose.ui.unit.Dp?,
@@ -1248,6 +1308,7 @@ public data class GenVerticalDivider1(
 
 /** `androidx.compose.material3.Badge`: A badge represents dynamic information such as a number of pending requests in a navigation bar. */
 @Replayable
+@DrawingLayers(0)
 @Widget(64)
 public data class GenBadge1(
   @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1259,6 +1320,7 @@ public data class GenBadge1(
 
 /** `androidx.compose.material3.BadgedBox`: Material Design badge box. */
 @Replayable
+@DrawingLayers(0)
 @Widget(65)
 public data class GenBadgedBox1(
   @Children(1) val badge: GenBoxScope.() -> Unit,
@@ -1268,6 +1330,7 @@ public data class GenBadgedBox1(
 
 /** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @Replayable
+@DrawingLayers(0)
 @Widget(66)
 public data class GenCircularProgressIndicator1(
   @Property(2) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
@@ -1279,6 +1342,7 @@ public data class GenCircularProgressIndicator1(
 
 /** `androidx.compose.material3.LinearProgressIndicator`: [Material Design indeterminate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @Replayable
+@DrawingLayers(0)
 @Widget(67)
 public data class GenLinearProgressIndicator1(
   @Property(2) @NotData val color: dev.keliver.compose.ui.graphics.Color?,
@@ -1289,6 +1353,7 @@ public data class GenLinearProgressIndicator1(
 
 /** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @Replayable
+@DrawingLayers(0)
 @Widget(120)
 public data class GenCircularProgressIndicator2(
   @Property(1) @StyleToken val progress: dev.keliver.compose.wire.PerFrameForm,
@@ -1301,6 +1366,7 @@ public data class GenCircularProgressIndicator2(
 
 /** `androidx.compose.material3.LinearProgressIndicator`: [Material Design determinate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @Replayable
+@DrawingLayers(0)
 @Widget(121)
 public data class GenLinearProgressIndicator2(
   @Property(1) @StyleToken val progress: dev.keliver.compose.wire.PerFrameForm,
@@ -1312,6 +1378,7 @@ public data class GenLinearProgressIndicator2(
 
 /** `androidx.compose.material3.Checkbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
 @Replayable
+@DrawingLayers(0)
 @Widget(72)
 public data class GenCheckbox1(
   @Property(1) val checked: kotlin.Boolean,
@@ -1323,6 +1390,7 @@ public data class GenCheckbox1(
 
 /** `androidx.compose.material3.TriStateCheckbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/guidelines) Checkboxes can have a parent-child relationship with other checkboxes. */
 @Replayable
+@DrawingLayers(0)
 @Widget(73)
 public data class GenTriStateCheckbox1(
   @Property(1) val state: dev.keliver.compose.ui.state.ToggleableState,
@@ -1334,6 +1402,7 @@ public data class GenTriStateCheckbox1(
 
 /** `androidx.compose.material3.Switch`: [Material Design switch](https://m3.material.io/components/switch) Switches toggle the state of a single item on or off. */
 @Replayable
+@DrawingLayers(0)
 @Widget(74)
 public data class GenSwitch1(
   @Property(1) val checked: kotlin.Boolean,
@@ -1347,6 +1416,7 @@ public data class GenSwitch1(
 
 /** `androidx.compose.material3.RadioButton`: [Material Design radio button](https://m3.material.io/components/radio-button/overview) Radio buttons allow users to select one option from a set. */
 @Replayable
+@DrawingLayers(0)
 @Widget(75)
 public data class GenRadioButton1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1358,6 +1428,7 @@ public data class GenRadioButton1(
 
 /** `androidx.compose.material3.Slider`: [Material Design slider](https://m3.material.io/components/sliders/overview) Sliders allow users to make selections from a range of values. */
 @Replayable
+@DrawingLayers(0)
 @Widget(76)
 public data class GenSlider1(
   @Property(1) val value: kotlin.Float,
@@ -1372,6 +1443,7 @@ public data class GenSlider1(
 
 /** `androidx.compose.material3.RangeSlider`: [Material Design range slider](https://m3.material.io/components/sliders/overview) Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values. */
 @Replayable
+@DrawingLayers(0)
 @Widget(116)
 public data class GenRangeSlider1(
   @Property(1) val value: dev.keliver.compose.wire.FloatRangeWire,
@@ -1386,6 +1458,7 @@ public data class GenRangeSlider1(
 
 /** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@DrawingLayers(2)
 @Widget(77)
 public data class GenTextField1(
   @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
@@ -1421,6 +1494,7 @@ public data class GenTextField1(
 
 /** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@DrawingLayers(2)
 @Widget(78)
 public data class GenOutlinedTextField1(
   @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
@@ -1456,6 +1530,7 @@ public data class GenOutlinedTextField1(
 
 /** `androidx.compose.material3.SecureTextField`: [Material Design filled text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@DrawingLayers(2)
 @Widget(125)
 public data class GenSecureTextField1(
   @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
@@ -1490,6 +1565,7 @@ public data class GenSecureTextField1(
 
 /** `androidx.compose.material3.OutlinedSecureTextField`: [Material Design outlined text field for secure content](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@DrawingLayers(2)
 @Widget(126)
 public data class GenOutlinedSecureTextField1(
   @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
@@ -1524,6 +1600,7 @@ public data class GenOutlinedSecureTextField1(
 
 /** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@DrawingLayers(2)
 @Widget(131)
 public data class GenTextField3(
   @Property(1) @NeverCached val value: dev.keliver.compose.wire.TextFieldValueWire?,
@@ -1562,6 +1639,7 @@ public data class GenTextField3(
 
 /** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@DrawingLayers(2)
 @Widget(79)
 public data class GenTextField2(
   @Property(1) @NeverCached val value: kotlin.String?,
@@ -1600,6 +1678,7 @@ public data class GenTextField2(
 
 /** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@DrawingLayers(2)
 @Widget(132)
 public data class GenOutlinedTextField3(
   @Property(1) @NeverCached val value: dev.keliver.compose.wire.TextFieldValueWire?,
@@ -1638,6 +1717,7 @@ public data class GenOutlinedTextField3(
 
 /** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @Replayable
+@DrawingLayers(2)
 @Widget(80)
 public data class GenOutlinedTextField2(
   @Property(1) @NeverCached val value: kotlin.String?,
@@ -1676,6 +1756,7 @@ public data class GenOutlinedTextField2(
 
 /** `androidx.compose.foundation.text.BasicTextField`: Basic text composable that provides an interactive box that accepts text input through software or hardware keyboard, but provides no decorations like hint or placeholder. */
 @Replayable
+@DrawingLayers(2)
 @Widget(81)
 public data class GenBasicTextField2(
   @Property(1) @NeverCached val state: dev.keliver.compose.remote.RemoteObjectWire?,
@@ -1693,6 +1774,7 @@ public data class GenBasicTextField2(
 
 /** `androidx.compose.material3.SmallFloatingActionButton`: [Material Design small floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
 @Replayable
+@DrawingLayers(2)
 @Widget(68)
 public data class GenSmallFloatingActionButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1706,6 +1788,7 @@ public data class GenSmallFloatingActionButton1(
 
 /** `androidx.compose.material3.LargeFloatingActionButton`: [Material Design large floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
 @Replayable
+@DrawingLayers(2)
 @Widget(69)
 public data class GenLargeFloatingActionButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1719,6 +1802,7 @@ public data class GenLargeFloatingActionButton1(
 
 /** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
 @Replayable
+@DrawingLayers(2)
 @Widget(70)
 public data class GenExtendedFloatingActionButton1(
   @Property(1) val onClick: (() -> Unit)?,
@@ -1732,6 +1816,7 @@ public data class GenExtendedFloatingActionButton1(
 
 /** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
 @Replayable
+@DrawingLayers(4)
 @Widget(71)
 public data class GenExtendedFloatingActionButton2(
   @Children(1) val text: () -> Unit,
@@ -1747,6 +1832,7 @@ public data class GenExtendedFloatingActionButton2(
 
 /** `androidx.compose.foundation.layout.BoxWithConstraints`: A composable that defines its own content according to the available space, based on the incoming constraints or the current [LayoutDirection]. */
 @Replayable
+@DrawingLayers(0)
 @Widget(33)
 public data class GenBoxWithConstraints1(
   @Property(2) @StyleToken val contentAlignment: dev.keliver.compose.ui.Alignment,
@@ -1758,6 +1844,7 @@ public data class GenBoxWithConstraints1(
 
 /** `androidx.compose.foundation.text.BasicTextField`: Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
 @Replayable
+@DrawingLayers(2)
 @Widget(133)
 public data class GenBasicTextField3(
   @Property(1) @NeverCached val value: dev.keliver.compose.wire.TextFieldValueWire?,
@@ -1781,6 +1868,7 @@ public data class GenBasicTextField3(
 
 /** `androidx.compose.foundation.text.BasicTextField`: Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
 @Replayable
+@DrawingLayers(2)
 @Widget(34)
 public data class GenBasicTextField1(
   @Property(1) @NeverCached val value: kotlin.String?,
@@ -1804,6 +1892,7 @@ public data class GenBasicTextField1(
 
 /** `androidx.compose.animation.AnimatedVisibility`: [AnimatedVisibility] composable animates the appearance and disappearance of its content, as [visible] value changes. */
 @Replayable
+@DrawingLayers(2)
 @Widget(24)
 public data class GenAnimatedVisibility1(
   @Property(1) val visible: kotlin.Boolean,
@@ -1816,6 +1905,7 @@ public data class GenAnimatedVisibility1(
 
 /** `androidx.compose.animation.AnimatedVisibility`: [ColumnScope.AnimatedVisibility] composable animates the appearance and disappearance of its content when the [AnimatedVisibility] is in a [Column]. */
 @Replayable
+@DrawingLayers(2)
 @Widget(25)
 public data class GenColumnScopeAnimatedVisibility1(
   @Property(1) val visible: kotlin.Boolean,
@@ -1828,6 +1918,7 @@ public data class GenColumnScopeAnimatedVisibility1(
 
 /** `androidx.compose.animation.AnimatedVisibility`: [RowScope.AnimatedVisibility] composable animates the appearance and disappearance of its content when the [AnimatedVisibility] is in a [Row]. */
 @Replayable
+@DrawingLayers(2)
 @Widget(26)
 public data class GenRowScopeAnimatedVisibility1(
   @Property(1) val visible: kotlin.Boolean,
@@ -1840,6 +1931,7 @@ public data class GenRowScopeAnimatedVisibility1(
 
 /** `androidx.compose.material3.CenterAlignedTopAppBar`: [Material Design center-aligned small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @Replayable
+@DrawingLayers(2)
 @Widget(82)
 public data class GenCenterAlignedTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1855,6 +1947,7 @@ public data class GenCenterAlignedTopAppBar1(
 
 /** `androidx.compose.material3.MediumTopAppBar`: [Material Design medium top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @Replayable
+@DrawingLayers(2)
 @Widget(83)
 public data class GenMediumTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1871,6 +1964,7 @@ public data class GenMediumTopAppBar1(
 
 /** `androidx.compose.material3.LargeTopAppBar`: [Material Design large top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @Replayable
+@DrawingLayers(2)
 @Widget(84)
 public data class GenLargeTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1887,6 +1981,7 @@ public data class GenLargeTopAppBar1(
 
 /** `androidx.compose.material3.BottomAppBar`: [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
 @Replayable
+@DrawingLayers(1)
 @Widget(85)
 public data class GenBottomAppBar1(
   @Children(1) val actions: GenRowScope.() -> Unit,
@@ -1902,6 +1997,7 @@ public data class GenBottomAppBar1(
 
 /** `androidx.compose.material3.BottomAppBar`: [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
 @Replayable
+@DrawingLayers(1)
 @Widget(86)
 public data class GenBottomAppBar2(
   @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1915,6 +2011,7 @@ public data class GenBottomAppBar2(
 
 /** `androidx.compose.material3.NavigationBar`: [Material Design bottom navigation bar](https://m3.material.io/components/navigation-bar/overview) Navigation bars offer a persistent and convenient way to switch between primary destinations in an app. */
 @Replayable
+@DrawingLayers(1)
 @Widget(87)
 public data class GenNavigationBar1(
   @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1927,6 +2024,7 @@ public data class GenNavigationBar1(
 
 /** `androidx.compose.material3.NavigationRail`: [Material Design bottom navigation rail](https://m3.material.io/components/navigation-rail/overview) Navigation rails provide access to primary destinations in apps when using tablet and desktop screens. */
 @Replayable
+@DrawingLayers(1)
 @Widget(88)
 public data class GenNavigationRail1(
   @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
@@ -1940,6 +2038,7 @@ public data class GenNavigationRail1(
 
 /** `androidx.compose.material3.NavigationRailItem`: Material Design navigation rail item. */
 @Replayable
+@DrawingLayers(1)
 @Widget(89)
 public data class GenNavigationRailItem1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1956,6 +2055,7 @@ public data class GenNavigationRailItem1(
 /** `androidx.compose.material3.WideNavigationRail`: Material design wide navigation rail. */
 @Replayable
 @AtOrigin
+@DrawingLayers(1)
 @Widget(114)
 public data class GenWideNavigationRail1(
   @Property(2) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -1971,6 +2071,7 @@ public data class GenWideNavigationRail1(
 
 /** `androidx.compose.material3.WideNavigationRailItem`: Material Design wide navigation rail item. */
 @Replayable
+@DrawingLayers(2)
 @Widget(115)
 public data class GenWideNavigationRailItem1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1988,6 +2089,7 @@ public data class GenWideNavigationRailItem1(
 /** `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
 @Replayable
 @AtOrigin
+@DrawingLayers(4)
 @Widget(117)
 public data class GenHorizontalMultiBrowseCarousel1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2008,6 +2110,7 @@ public data class GenHorizontalMultiBrowseCarousel1(
 /** `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
 @Replayable
 @AtOrigin
+@DrawingLayers(4)
 @Widget(118)
 public data class GenHorizontalUncontainedCarousel1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2026,6 +2129,7 @@ public data class GenHorizontalUncontainedCarousel1(
 /** `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
 @Replayable
 @AtOrigin
+@DrawingLayers(4)
 @Widget(119)
 public data class GenHorizontalCenteredHeroCarousel1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2045,6 +2149,7 @@ public data class GenHorizontalCenteredHeroCarousel1(
 
 /** `androidx.compose.material3.PrimaryTabRow`: [Material Design fixed primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
 @Replayable
+@DrawingLayers(1)
 @Widget(90)
 public data class GenPrimaryTabRow1(
   @Property(1) val selectedTabIndex: kotlin.Int,
@@ -2057,6 +2162,7 @@ public data class GenPrimaryTabRow1(
 
 /** `androidx.compose.material3.SecondaryTabRow`: [Material Design fixed secondary tabs](https://m3.material.io/components/tabs/overview) Secondary tabs are used within a content area to further separate related content and establish hierarchy. */
 @Replayable
+@DrawingLayers(1)
 @Widget(91)
 public data class GenSecondaryTabRow1(
   @Property(1) val selectedTabIndex: kotlin.Int,
@@ -2069,6 +2175,7 @@ public data class GenSecondaryTabRow1(
 
 /** `androidx.compose.material3.PrimaryScrollableTabRow`: [Material Design scrollable primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
 @Replayable
+@DrawingLayers(5)
 @Widget(127)
 public data class GenPrimaryScrollableTabRow1(
   @Property(1) val selectedTabIndex: kotlin.Int,
@@ -2084,6 +2191,7 @@ public data class GenPrimaryScrollableTabRow1(
 
 /** `androidx.compose.material3.SecondaryScrollableTabRow`: [Material Design scrollable secondary tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
 @Replayable
+@DrawingLayers(5)
 @Widget(128)
 public data class GenSecondaryScrollableTabRow1(
   @Property(1) val selectedTabIndex: kotlin.Int,
@@ -2099,6 +2207,7 @@ public data class GenSecondaryScrollableTabRow1(
 
 /** `androidx.compose.material3.ScrollableTabRow`: [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
 @Replayable
+@DrawingLayers(5)
 @Widget(129)
 public data class GenScrollableTabRow1(
   @Property(1) val selectedTabIndex: kotlin.Int,
@@ -2112,6 +2221,7 @@ public data class GenScrollableTabRow1(
 
 /** `androidx.compose.material3.TabRow`: [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design fixed tabs. */
 @Replayable
+@DrawingLayers(1)
 @Widget(130)
 public data class GenTabRow1(
   @Property(1) val selectedTabIndex: kotlin.Int,
@@ -2124,6 +2234,7 @@ public data class GenTabRow1(
 
 /** `androidx.compose.material3.Tab`: [Material Design tab](https://m3.material.io/components/tabs/overview) A default Tab, also known as a Primary Navigation Tab. */
 @Replayable
+@DrawingLayers(0)
 @Widget(92)
 public data class GenTab1(
   @Property(1) val selected: kotlin.Boolean,
@@ -2140,6 +2251,7 @@ public data class GenTab1(
 
 /** `androidx.compose.material3.Tab`: [Material Design tab](https://m3.material.io/components/tabs/overview) Tabs organize content across different screens, data sets, and other interactions. */
 @Replayable
+@DrawingLayers(0)
 @Widget(93)
 public data class GenTab2(
   @Property(1) val selected: kotlin.Boolean,
@@ -2153,6 +2265,7 @@ public data class GenTab2(
 
 /** `androidx.compose.material3.LeadingIconTab`: [Material Design tab](https://m3.material.io/components/tabs/overview) Tabs organize content across different screens, data sets, and other interactions. */
 @Replayable
+@DrawingLayers(0)
 @Widget(94)
 public data class GenLeadingIconTab1(
   @Property(1) val selected: kotlin.Boolean,
@@ -2168,6 +2281,7 @@ public data class GenLeadingIconTab1(
 /** `androidx.compose.material3.ModalNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
 @Replayable
 @AtOrigin
+@DrawingLayers(1)
 @Widget(100)
 public data class GenModalNavigationDrawer1(
   @Children(1) val drawerContent: () -> Unit,
@@ -2182,6 +2296,7 @@ public data class GenModalNavigationDrawer1(
 /** `androidx.compose.material3.DismissibleNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
 @Replayable
 @AtOrigin
+@DrawingLayers(0)
 @Widget(101)
 public data class GenDismissibleNavigationDrawer1(
   @Children(1) val drawerContent: () -> Unit,
@@ -2194,6 +2309,7 @@ public data class GenDismissibleNavigationDrawer1(
 
 /** `androidx.compose.material3.PermanentNavigationDrawer`: [Material Design navigation permanent drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
 @Replayable
+@DrawingLayers(0)
 @Widget(102)
 public data class GenPermanentNavigationDrawer1(
   @Children(1) val drawerContent: () -> Unit,
@@ -2203,6 +2319,7 @@ public data class GenPermanentNavigationDrawer1(
 
 /** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
 @Replayable
+@DrawingLayers(3)
 @Widget(103)
 public data class GenModalDrawerSheet1(
   @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
@@ -2217,6 +2334,7 @@ public data class GenModalDrawerSheet1(
 /** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
 @Replayable
 @AtOrigin
+@DrawingLayers(5)
 @Widget(104)
 public data class GenModalDrawerSheet2(
   @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2233,6 +2351,7 @@ public data class GenModalDrawerSheet2(
 
 /** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
 @Replayable
+@DrawingLayers(3)
 @Widget(105)
 public data class GenDismissibleDrawerSheet1(
   @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape,
@@ -2247,6 +2366,7 @@ public data class GenDismissibleDrawerSheet1(
 /** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
 @Replayable
 @AtOrigin
+@DrawingLayers(5)
 @Widget(106)
 public data class GenDismissibleDrawerSheet2(
   @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2263,6 +2383,7 @@ public data class GenDismissibleDrawerSheet2(
 
 /** `androidx.compose.material3.PermanentDrawerSheet`: Content inside of a permanent navigation drawer. */
 @Replayable
+@DrawingLayers(3)
 @Widget(107)
 public data class GenPermanentDrawerSheet1(
   @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape,
@@ -2276,6 +2397,7 @@ public data class GenPermanentDrawerSheet1(
 
 /** `androidx.compose.material3.NavigationDrawerItem`: Material Design navigation drawer item. */
 @Replayable
+@DrawingLayers(1)
 @Widget(108)
 public data class GenNavigationDrawerItem1(
   @Children(1) val label: () -> Unit,
@@ -2293,6 +2415,7 @@ public data class GenNavigationDrawerItem1(
 /** `androidx.compose.material3.SnackbarHost`: Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
 @Replayable
 @AtOrigin
+@DrawingLayers(5)
 @Widget(109)
 public data class GenSnackbarHost1(
   @Property(1) @StyleToken val hostState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2302,6 +2425,7 @@ public data class GenSnackbarHost1(
 
 /** `androidx.compose.material3.Snackbar`: [Material Design snackbar](https://m3.material.io/components/snackbar/overview) Snackbars provide brief messages about app processes at the bottom of the screen. */
 @Replayable
+@DrawingLayers(2)
 @Widget(110)
 public data class GenSnackbar1(
   @Children(2) val action: () -> Unit,
@@ -2321,6 +2445,7 @@ public data class GenSnackbar1(
 /** `androidx.compose.material3.SwipeToDismissBox`: A composable that can be dismissed by swiping left or right. */
 @Replayable
 @AtOrigin
+@DrawingLayers(0)
 @Widget(111)
 public data class GenSwipeToDismissBox1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2337,6 +2462,7 @@ public data class GenSwipeToDismissBox1(
 /** `androidx.compose.material3.pulltorefresh.PullToRefreshBox`: [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
 @Replayable
 @AtOrigin
+@DrawingLayers(0)
 @Widget(112)
 public data class GenPullToRefreshBox1(
   @Property(1) @BlocksFrameWhenTrue val isRefreshing: kotlin.Boolean,
@@ -2352,6 +2478,7 @@ public data class GenPullToRefreshBox1(
 /** `androidx.compose.material3.pulltorefresh.Indicator`: The default indicator for [PullToRefreshBox]. */
 @Replayable
 @AtOrigin
+@DrawingLayers(2)
 @Widget(113)
 public data class GenPullToRefreshDefaultsIndicator1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2365,6 +2492,7 @@ public data class GenPullToRefreshDefaultsIndicator1(
 
 /** `androidx.compose.material3.TrailingIcon`: Default trailing icon for Exposed Dropdown Menu. */
 @Replayable
+@DrawingLayers(2)
 @Widget(124)
 public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
   @Property(1) val expanded: kotlin.Boolean,
@@ -2372,6 +2500,7 @@ public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
 )
 
 /** `androidx.compose.material3.InputField`: A text field to input a query in a search bar. */
+@DrawingLayers(2)
 @Widget(137)
 public data class GenSearchBarDefaultsInputField1(
   @Property(1) val query: kotlin.String,
@@ -2393,6 +2522,7 @@ public data class GenSearchBarDefaultsInputField1(
 
 /** `androidx.compose.material3.DragHandle`: The optional visual marker placed on top of a bottom sheet to indicate it may be dragged. */
 @Replayable
+@DrawingLayers(1)
 @Widget(138)
 public data class GenBottomSheetDefaultsDragHandle1(
   @Property(2) @NotData val width: dev.keliver.compose.ui.unit.Dp,
@@ -2404,6 +2534,7 @@ public data class GenBottomSheetDefaultsDragHandle1(
 
 /** `androidx.compose.material3.SingleChoiceSegmentedButtonRow`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position and size [SegmentedButton]s in a Row. */
 @Replayable
+@DrawingLayers(0)
 @Widget(95)
 public data class GenSingleChoiceSegmentedButtonRow1(
   @Property(2) @NotData val space: dev.keliver.compose.ui.unit.Dp?,
@@ -2413,6 +2544,7 @@ public data class GenSingleChoiceSegmentedButtonRow1(
 
 /** `androidx.compose.material3.MultiChoiceSegmentedButtonRow`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position, size, and add semantics to [SegmentedButton]s in a Row. */
 @Replayable
+@DrawingLayers(0)
 @Widget(96)
 public data class GenMultiChoiceSegmentedButtonRow1(
   @Property(2) @NotData val space: dev.keliver.compose.ui.unit.Dp?,
@@ -2422,6 +2554,7 @@ public data class GenMultiChoiceSegmentedButtonRow1(
 
 /** `androidx.compose.material3.SegmentedButton`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @Replayable
+@DrawingLayers(4)
 @Widget(97)
 public data class GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
   @Property(1) val selected: kotlin.Boolean,
@@ -2436,6 +2569,7 @@ public data class GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
 
 /** `androidx.compose.material3.SegmentedButton`: [Material Design segmented Button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @Replayable
+@DrawingLayers(4)
 @Widget(98)
 public data class GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(
   @Property(1) val checked: kotlin.Boolean,
@@ -2450,6 +2584,7 @@ public data class GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(
 
 /** `androidx.compose.material3.NavigationBarItem`: Material Design navigation bar item. */
 @Replayable
+@DrawingLayers(1)
 @Widget(99)
 public data class GenRowScopeNavigationBarItem1(
   @Property(1) val selected: kotlin.Boolean,
@@ -2464,6 +2599,7 @@ public data class GenRowScopeNavigationBarItem1(
 )
 
 /** `androidx.compose.ui.window.Dialog`: Opens a dialog with the given content. */
+@DrawingLayers(1)
 @Widget(134)
 public data class GenDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
@@ -2474,6 +2610,7 @@ public data class GenDialog1(
 )
 
 /** `androidx.compose.ui.window.Popup`: Opens a popup with the given content. */
+@DrawingLayers(1)
 @Widget(135)
 public data class GenPopup1(
   @Property(1) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
@@ -2486,6 +2623,7 @@ public data class GenPopup1(
 )
 
 /** `androidx.compose.ui.window.Popup`: Opens a popup with the given content. */
+@DrawingLayers(1)
 @Widget(136)
 public data class GenPopup2(
   @Property(1) @StyleToken val popupPositionProvider: dev.keliver.compose.ui.window.PopupPositionProvider,
@@ -2498,6 +2636,7 @@ public data class GenPopup2(
 
 /** `androidx.compose.foundation.layout.wrapContentSize`: Allow the content to measure at its desired size without regard for the incoming measurement [minimum width][Constraints.minWidth] or [minimum height][Constraints.minHeight] constraints, and, if [unbounded] is true, also without regard for the incoming maximum constraints. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(36)
 public data class GenWrapContentSize1(
   @StyleToken val align: dev.keliver.compose.ui.Alignment,
@@ -2506,6 +2645,7 @@ public data class GenWrapContentSize1(
 
 /** `androidx.compose.foundation.layout.wrapContentWidth`: Allow the content to measure at its desired width without regard for the incoming measurement [minimum width constraint][Constraints.minWidth], and, if [unbounded] is true, also without regard for the incoming measurement [maximum width constraint][Constraints.maxWidth]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(37)
 public data class GenWrapContentWidth1(
   @StyleToken val align: dev.keliver.compose.ui.Alignment.Horizontal,
@@ -2514,6 +2654,7 @@ public data class GenWrapContentWidth1(
 
 /** `androidx.compose.foundation.layout.wrapContentHeight`: Allow the content to measure at its desired height without regard for the incoming measurement [minimum height constraint][Constraints.minHeight], and, if [unbounded] is true, also without regard for the incoming measurement [maximum height constraint][Constraints.maxHeight]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(38)
 public data class GenWrapContentHeight1(
   @StyleToken val align: dev.keliver.compose.ui.Alignment.Vertical,
@@ -2522,6 +2663,7 @@ public data class GenWrapContentHeight1(
 
 /** `androidx.compose.foundation.layout.requiredSize`: Declare the size of the content to be exactly [size]dp width and height. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(39)
 public data class GenRequiredSize1(
   @NotData val size: dev.keliver.compose.ui.unit.Dp,
@@ -2529,6 +2671,7 @@ public data class GenRequiredSize1(
 
 /** `androidx.compose.foundation.layout.requiredSize`: Declare the size of the content to be exactly [width]dp and [height]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(40)
 public data class GenRequiredSize2(
   @NotData val width: dev.keliver.compose.ui.unit.Dp,
@@ -2537,6 +2680,7 @@ public data class GenRequiredSize2(
 
 /** `androidx.compose.foundation.layout.requiredWidth`: Declare the width of the content to be exactly [width]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(41)
 public data class GenRequiredWidth1(
   @NotData val width: dev.keliver.compose.ui.unit.Dp,
@@ -2544,6 +2688,7 @@ public data class GenRequiredWidth1(
 
 /** `androidx.compose.foundation.layout.requiredHeight`: Declare the height of the content to be exactly [height]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(42)
 public data class GenRequiredHeight1(
   @NotData val height: dev.keliver.compose.ui.unit.Dp,
@@ -2551,6 +2696,7 @@ public data class GenRequiredHeight1(
 
 /** `androidx.compose.foundation.layout.requiredWidth`: Declare the width of the content to be exactly the same as the min or max intrinsic width of the content. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(43)
 public data class GenRequiredWidth2(
   @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
@@ -2558,6 +2704,7 @@ public data class GenRequiredWidth2(
 
 /** `androidx.compose.foundation.layout.requiredHeight`: Declare the height of the content to be exactly the same as the min or max intrinsic height of the content. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(44)
 public data class GenRequiredHeight2(
   @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
@@ -2565,6 +2712,7 @@ public data class GenRequiredHeight2(
 
 /** `androidx.compose.foundation.layout.requiredSizeIn`: Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp, and the height of the content to be between [minHeight]dp and [maxHeight]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(45)
 public data class GenRequiredSizeIn1(
   @NotData val minWidth: dev.keliver.compose.ui.unit.Dp,
@@ -2575,6 +2723,7 @@ public data class GenRequiredSizeIn1(
 
 /** `androidx.compose.foundation.layout.requiredWidthIn`: Constrain the width of the content to be between [min]dp and [max]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(46)
 public data class GenRequiredWidthIn1(
   @NotData val min: dev.keliver.compose.ui.unit.Dp,
@@ -2583,6 +2732,7 @@ public data class GenRequiredWidthIn1(
 
 /** `androidx.compose.foundation.layout.requiredHeightIn`: Constrain the height of the content to be between [min]dp and [max]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(47)
 public data class GenRequiredHeightIn1(
   @NotData val min: dev.keliver.compose.ui.unit.Dp,
@@ -2591,6 +2741,7 @@ public data class GenRequiredHeightIn1(
 
 /** `androidx.compose.foundation.layout.sizeIn`: Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp and the height of the content to be between [minHeight]dp and [maxHeight]dp as permitted by the incoming measurement [Constraints]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(48)
 public data class GenSizeIn1(
   @NotData val minWidth: dev.keliver.compose.ui.unit.Dp,
@@ -2601,6 +2752,7 @@ public data class GenSizeIn1(
 
 /** `androidx.compose.foundation.layout.widthIn`: Constrain the width of the content to be between [min]dp and [max]dp as permitted by the incoming measurement [Constraints]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(49)
 public data class GenWidthIn1(
   @NotData val min: dev.keliver.compose.ui.unit.Dp,
@@ -2609,6 +2761,7 @@ public data class GenWidthIn1(
 
 /** `androidx.compose.foundation.layout.heightIn`: Constrain the height of the content to be between [min]dp and [max]dp as permitted by the incoming measurement [Constraints]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(50)
 public data class GenHeightIn1(
   @NotData val min: dev.keliver.compose.ui.unit.Dp,
@@ -2617,6 +2770,7 @@ public data class GenHeightIn1(
 
 /** `androidx.compose.foundation.layout.defaultMinSize`: Constrain the size of the wrapped layout only when it would be otherwise unconstrained: the [minWidth] and [minHeight] constraints are only applied when the incoming corresponding constraint is `0`. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(51)
 public data class GenDefaultMinSize1(
   @NotData val minWidth: dev.keliver.compose.ui.unit.Dp,
@@ -2625,6 +2779,7 @@ public data class GenDefaultMinSize1(
 
 /** `androidx.compose.foundation.layout.width`: Declare the preferred width of the content to be the same as the min or max intrinsic width of the content. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(52)
 public data class GenWidth2(
   @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
@@ -2632,6 +2787,7 @@ public data class GenWidth2(
 
 /** `androidx.compose.foundation.layout.height`: Declare the preferred height of the content to be the same as the min or max intrinsic height of the content. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(53)
 public data class GenHeight2(
   @NotData val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
@@ -2639,6 +2795,7 @@ public data class GenHeight2(
 
 /** `androidx.compose.foundation.layout.aspectRatio`: Attempts to size the content to match a specified aspect ratio by trying to match one of the incoming constraints in the following order: [Constraints.maxWidth], [Constraints.maxHeight], [Constraints.minWidth], [Constraints.minHeight] if [matchHeightConstraintsFirst] is `false` (which is the default), or [Constraints.maxHeight], [Constraints.maxWidth], [Constraints.minHeight], [Constraints.minWidth] if [matchHeightConstraintsFirst] is `true`. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(54)
 public data class GenAspectRatio1(
   val ratio: kotlin.Float,
@@ -2647,6 +2804,7 @@ public data class GenAspectRatio1(
 
 /** `androidx.compose.foundation.selection.selectable`: Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(55)
 public data class GenSelectable1(
   val selected: kotlin.Boolean,
@@ -2658,11 +2816,13 @@ public data class GenSelectable1(
 
 /** `androidx.compose.foundation.selection.selectableGroup`: Use this modifier to group a list of [selectable] items like Tabs or RadioButtons together for accessibility purpose. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(56)
 public object GenSelectableGroup1
 
 /** `androidx.compose.foundation.selection.toggleable`: Configure component to make it toggleable via input and accessibility events This overload will use the [Indication] from [LocalIndication]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(57)
 public data class GenToggleable1(
   val value: kotlin.Boolean,
@@ -2674,6 +2834,7 @@ public data class GenToggleable1(
 
 /** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(59)
 public data class GenTriStateToggleable1(
   val state: dev.keliver.compose.ui.state.ToggleableState,
@@ -2685,6 +2846,7 @@ public data class GenTriStateToggleable1(
 
 /** `androidx.compose.foundation.selection.selectable`: Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(96)
 public data class GenSelectable2(
   val selected: kotlin.Boolean,
@@ -2697,6 +2859,7 @@ public data class GenSelectable2(
 
 /** `androidx.compose.foundation.selection.toggleable`: Configure component to make it toggleable via input and accessibility events. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(97)
 public data class GenToggleable2(
   val value: kotlin.Boolean,
@@ -2709,6 +2872,7 @@ public data class GenToggleable2(
 
 /** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(98)
 public data class GenTriStateToggleable2(
   val state: dev.keliver.compose.ui.state.ToggleableState,
@@ -2721,6 +2885,7 @@ public data class GenTriStateToggleable2(
 
 /** `androidx.compose.foundation.focusable`: Configure component to be focusable via focus system or accessibility "focus" event. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(58)
 public data class GenFocusable1(
   val enabled: kotlin.Boolean = true,
@@ -2728,6 +2893,7 @@ public data class GenFocusable1(
 
 /** `androidx.compose.foundation.layout.padding`: Apply [all] dp of additional space along each edge of the content, left, top, right and bottom. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(1)
 public data class GenPadding1(
   @NotData val all: dev.keliver.compose.ui.unit.Dp,
@@ -2735,6 +2901,7 @@ public data class GenPadding1(
 
 /** `androidx.compose.foundation.layout.padding`: Apply [horizontal] dp space along the left and right edges of the content, and [vertical] dp space along the top and bottom edges. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(2)
 public data class GenPadding2(
   @NotData val horizontal: dev.keliver.compose.ui.unit.Dp,
@@ -2743,6 +2910,7 @@ public data class GenPadding2(
 
 /** `androidx.compose.foundation.layout.padding`: Apply additional space along each edge of the content in [Dp]: [start], [top], [end] and [bottom]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(3)
 public data class GenPadding3(
   @NotData val start: dev.keliver.compose.ui.unit.Dp,
@@ -2753,6 +2921,7 @@ public data class GenPadding3(
 
 /** `androidx.compose.foundation.layout.padding`: Apply [PaddingValues] to the component as additional space along each edge of the content's left, top, right and bottom. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(4)
 public data class GenPadding4(
   @StyleToken val paddingValues: dev.keliver.compose.foundation.layout.PaddingValues,
@@ -2760,6 +2929,7 @@ public data class GenPadding4(
 
 /** `androidx.compose.foundation.layout.size`: Declare the preferred size of the content to be exactly [size]dp square. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(5)
 public data class GenSize1(
   @NotData val size: dev.keliver.compose.ui.unit.Dp,
@@ -2767,6 +2937,7 @@ public data class GenSize1(
 
 /** `androidx.compose.foundation.layout.size`: Declare the preferred size of the content to be exactly [width]dp by [height]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(6)
 public data class GenSize2(
   @NotData val width: dev.keliver.compose.ui.unit.Dp,
@@ -2775,6 +2946,7 @@ public data class GenSize2(
 
 /** `androidx.compose.foundation.layout.width`: Declare the preferred width of the content to be exactly [width]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(7)
 public data class GenWidth1(
   @NotData val width: dev.keliver.compose.ui.unit.Dp,
@@ -2782,6 +2954,7 @@ public data class GenWidth1(
 
 /** `androidx.compose.foundation.layout.height`: Declare the preferred height of the content to be exactly [height]dp. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(8)
 public data class GenHeight1(
   @NotData val height: dev.keliver.compose.ui.unit.Dp,
@@ -2789,6 +2962,7 @@ public data class GenHeight1(
 
 /** `androidx.compose.foundation.layout.fillMaxWidth`: Have the content fill (possibly only partially) the [Constraints.maxWidth] of the incoming measurement constraints, by setting the [minimum width][Constraints.minWidth] and the [maximum width][Constraints.maxWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(9)
 public data class GenFillMaxWidth1(
   @NotData val fraction: kotlin.Float,
@@ -2796,6 +2970,7 @@ public data class GenFillMaxWidth1(
 
 /** `androidx.compose.foundation.layout.fillMaxHeight`: Have the content fill (possibly only partially) the [Constraints.maxHeight] of the incoming measurement constraints, by setting the [minimum height][Constraints.minHeight] and the [maximum height][Constraints.maxHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(10)
 public data class GenFillMaxHeight1(
   @NotData val fraction: kotlin.Float,
@@ -2803,6 +2978,7 @@ public data class GenFillMaxHeight1(
 
 /** `androidx.compose.foundation.layout.fillMaxSize`: Have the content fill (possibly only partially) the [Constraints.maxWidth] and [Constraints.maxHeight] of the incoming measurement constraints, by setting the [minimum width][Constraints.minWidth] and the [maximum width][Constraints.maxWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction], as well as the [minimum height][Constraints.minHeight] and the [maximum height][Constraints.minHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(11)
 public data class GenFillMaxSize1(
   @NotData val fraction: kotlin.Float,
@@ -2810,6 +2986,7 @@ public data class GenFillMaxSize1(
 
 /** `androidx.compose.foundation.layout.RowScope.weight`: Size the element's width proportional to its [weight] relative to other weighted sibling elements in the [Row]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(12, GenRowScope::class)
 public data class GenRowScopeWeight1(
   @NotData val weight: kotlin.Float,
@@ -2818,6 +2995,7 @@ public data class GenRowScopeWeight1(
 
 /** `androidx.compose.foundation.layout.RowScope.align`: Align the element vertically within the [Row]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(13, GenRowScope::class)
 public data class GenRowScopeAlign1(
   @StyleToken val alignment: dev.keliver.compose.ui.Alignment.Vertical,
@@ -2825,6 +3003,7 @@ public data class GenRowScopeAlign1(
 
 /** `androidx.compose.foundation.layout.ColumnScope.weight`: Size the element's height proportional to its [weight] relative to other weighted sibling elements in the [Column]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(14, GenColumnScope::class)
 public data class GenColumnScopeWeight1(
   @NotData val weight: kotlin.Float,
@@ -2833,6 +3012,7 @@ public data class GenColumnScopeWeight1(
 
 /** `androidx.compose.foundation.layout.ColumnScope.align`: Align the element horizontally within the [Column]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(15, GenColumnScope::class)
 public data class GenColumnScopeAlign1(
   @StyleToken val alignment: dev.keliver.compose.ui.Alignment.Horizontal,
@@ -2840,6 +3020,7 @@ public data class GenColumnScopeAlign1(
 
 /** `androidx.compose.foundation.layout.BoxScope.align`: Pull the content element to a specific [Alignment] within the [Box]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(16, GenBoxScope::class)
 public data class GenBoxScopeAlign1(
   @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
@@ -2847,11 +3028,13 @@ public data class GenBoxScopeAlign1(
 
 /** `androidx.compose.foundation.layout.BoxScope.matchParentSize`: Size the element to match the size of the [Box] after all other content elements have been measured. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(17, GenBoxScope::class)
 public object GenBoxScopeMatchParentSize1
 
 /** `androidx.compose.foundation.background`: Draws [shape] with a solid [color] behind the content. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(18)
 public data class GenBackground1(
   @NotData val color: dev.keliver.compose.ui.graphics.Color,
@@ -2860,6 +3043,7 @@ public data class GenBackground1(
 
 /** `androidx.compose.foundation.background`: Draws [shape] with [brush] behind the content. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(73)
 public data class GenBackground2(
   @StyleToken val brush: dev.keliver.compose.ui.graphics.Brush,
@@ -2869,6 +3053,7 @@ public data class GenBackground2(
 
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [color] and a [shape] and clip it. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(19)
 public data class GenBorder1(
   @NotData val width: dev.keliver.compose.ui.unit.Dp,
@@ -2878,6 +3063,7 @@ public data class GenBorder1(
 
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [border] and a [shape] and clip it. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(20)
 public data class GenBorder2(
   @StyleToken val border: dev.keliver.compose.foundation.BorderStroke,
@@ -2886,6 +3072,7 @@ public data class GenBorder2(
 
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [brush] and a [shape] and clip it. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(74)
 public data class GenBorder3(
   @NotData val width: dev.keliver.compose.ui.unit.Dp,
@@ -2895,6 +3082,7 @@ public data class GenBorder3(
 
 /** `androidx.compose.foundation.clickable`: Configure component to receive clicks via input or accessibility "click" event. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(21)
 public data class GenClickable1(
   val enabled: kotlin.Boolean = true,
@@ -2907,6 +3095,7 @@ public data class GenClickable1(
 
 /** `androidx.compose.foundation.clickable`: Configure component to receive clicks via input or accessibility "click" event. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(99)
 public data class GenClickable2(
   @StyleToken val indication: kotlin.String = "",
@@ -2920,6 +3109,7 @@ public data class GenClickable2(
 
 /** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(100)
 public data class GenCombinedClickable1(
   val enabled: kotlin.Boolean = true,
@@ -2939,6 +3129,7 @@ public data class GenCombinedClickable1(
 
 /** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(101)
 public data class GenCombinedClickable2(
   @StyleToken val indication: kotlin.String = "",
@@ -2960,6 +3151,7 @@ public data class GenCombinedClickable2(
 /** `androidx.compose.foundation.horizontalScroll`: Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Modifier(22)
 public data class GenHorizontalScroll1(
   @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
@@ -2970,6 +3162,7 @@ public data class GenHorizontalScroll1(
 /** `androidx.compose.foundation.verticalScroll`: Modify element to allow to scroll vertically when height of the content is bigger than max constraints allow. */
 @Replayable
 @AtOrigin
+@DrawingLayers(3)
 @Modifier(23)
 public data class GenVerticalScroll1(
   @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
@@ -2979,6 +3172,7 @@ public data class GenVerticalScroll1(
 
 /** `androidx.compose.ui.draw.clip`: Clip the content to [shape]. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(24)
 public data class GenClip1(
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
@@ -2986,6 +3180,7 @@ public data class GenClip1(
 
 /** `androidx.compose.ui.draw.alpha`: Draw content with modified alpha that may be less than 1. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(25)
 public data class GenAlpha1(
   @NotData val alpha: kotlin.Float,
@@ -2993,6 +3188,7 @@ public data class GenAlpha1(
 
 /** `androidx.compose.ui.zIndex`: Creates a modifier that controls the drawing order for the children of the same layout parent. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(95)
 public data class GenZIndex1(
   val zIndex: kotlin.Float,
@@ -3000,6 +3196,7 @@ public data class GenZIndex1(
 
 /** `androidx.compose.ui.draw.shadow`: Creates a [graphicsLayer] that draws a shadow. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(26)
 public data class GenShadow1(
   @NotData val elevation: dev.keliver.compose.ui.unit.Dp,
@@ -3014,6 +3211,7 @@ public data class GenShadow1(
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxSize`: Have the content fill the [Constraints.maxWidth] and [Constraints.maxHeight] of the parent measurement constraints by setting the [minimum width][Constraints.minWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction] and the [minimum height][Constraints.minHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(27, GenLazyItemScope::class)
 public data class GenLazyItemScopeFillParentMaxSize1(
   @NotData val fraction: kotlin.Float,
@@ -3021,6 +3219,7 @@ public data class GenLazyItemScopeFillParentMaxSize1(
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxWidth`: Have the content fill the [Constraints.maxWidth] of the parent measurement constraints by setting the [minimum width][Constraints.minWidth] to be equal to the [maximum width][Constraints.maxWidth] multiplied by [fraction]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(28, GenLazyItemScope::class)
 public data class GenLazyItemScopeFillParentMaxWidth1(
   @NotData val fraction: kotlin.Float,
@@ -3028,6 +3227,7 @@ public data class GenLazyItemScopeFillParentMaxWidth1(
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxHeight`: Have the content fill the [Constraints.maxHeight] of the incoming measurement constraints by setting the [minimum height][Constraints.minHeight] to be equal to the [maximum height][Constraints.maxHeight] multiplied by [fraction]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(29, GenLazyItemScope::class)
 public data class GenLazyItemScopeFillParentMaxHeight1(
   @NotData val fraction: kotlin.Float,
@@ -3035,6 +3235,7 @@ public data class GenLazyItemScopeFillParentMaxHeight1(
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
+@DrawingLayers(0)
 @Modifier(30, GenLazyItemScope::class)
 public data class GenLazyItemScopeAnimateItem1(
   @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
@@ -3047,6 +3248,7 @@ public data class GenLazyItemScopeAnimateItem1(
 
 /** `androidx.compose.foundation.lazy.grid.LazyGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
+@DrawingLayers(0)
 @Modifier(60, GenLazyGridItemScope::class)
 public data class GenLazyGridItemScopeAnimateItem1(
   @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
@@ -3059,6 +3261,7 @@ public data class GenLazyGridItemScopeAnimateItem1(
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
+@DrawingLayers(0)
 @Modifier(61, GenLazyStaggeredGridItemScope::class)
 public data class GenLazyStaggeredGridItemScopeAnimateItem1(
   @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
@@ -3071,6 +3274,7 @@ public data class GenLazyStaggeredGridItemScopeAnimateItem1(
 
 /** `androidx.compose.foundation.layout.offset`: Offset the content by ([x] dp, [y] dp). */
 @Replayable
+@DrawingLayers(0)
 @Modifier(31)
 public data class GenOffset1(
   @NotData val x: dev.keliver.compose.ui.unit.Dp,
@@ -3079,6 +3283,7 @@ public data class GenOffset1(
 
 /** `androidx.compose.foundation.layout.offset`: Offset the content by [offset] px. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(71)
 public data class GenOffset2(
   @StyleToken val offset: dev.keliver.compose.wire.PerFrameForm,
@@ -3086,6 +3291,7 @@ public data class GenOffset2(
 
 /** `androidx.compose.foundation.layout.absoluteOffset`: Offset the content by [offset] px. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(72)
 public data class GenAbsoluteOffset1(
   @StyleToken val offset: dev.keliver.compose.wire.PerFrameForm,
@@ -3093,6 +3299,7 @@ public data class GenAbsoluteOffset1(
 
 /** `androidx.compose.ui.draw.rotate`: Sets the degrees the view is rotated around the center of the composable. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(32)
 public data class GenRotate1(
   @NotData val degrees: kotlin.Float,
@@ -3100,6 +3307,7 @@ public data class GenRotate1(
 
 /** `androidx.compose.ui.draw.scale`: Scale the contents of both the horizontal and vertical axis uniformly by the same scale factor. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(33)
 public data class GenScale1(
   @NotData val scale: kotlin.Float,
@@ -3107,6 +3315,7 @@ public data class GenScale1(
 
 /** `androidx.compose.ui.draw.scale`: Scale the contents of the composable by the following scale factors along the horizontal and vertical axis respectively. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(75)
 public data class GenScale2(
   @NotData val scaleX: kotlin.Float,
@@ -3115,6 +3324,7 @@ public data class GenScale2(
 
 /** `androidx.compose.animation.animateContentSize`: This modifier animates its own size when its child modifier (or the child composable if it is already at the tail of the chain) changes size. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(34)
 public data class GenAnimateContentSize1(
   @StyleToken val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
@@ -3123,6 +3333,7 @@ public data class GenAnimateContentSize1(
 
 /** `androidx.compose.animation.animateContentSize`: This modifier animates its own size when its child modifier (or the child composable if it is already at the tail of the chain) changes size. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(35)
 public data class GenAnimateContentSize2(
   @StyleToken val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
@@ -3132,17 +3343,20 @@ public data class GenAnimateContentSize2(
 
 /** `androidx.compose.ui.focus.focusTarget`: Add this modifier to a component to make it focusable. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(62)
 public object GenFocusTarget1
 
 /** `androidx.compose.foundation.focusGroup`: Creates a focus group or marks this component as a focus group. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(63)
 public object GenFocusGroup1
 
 /** `androidx.compose.ui.layout.onSizeChanged`: Invoked with the size of the modified Compose UI element when the element is first measured or when the size of the element changes. */
 @Replayable
 @HostReport
+@DrawingLayers(0)
 @Modifier(64)
 public data class GenOnSizeChanged1(
   @NotData val onSizeChanged: kotlin.Int,
@@ -3151,6 +3365,7 @@ public data class GenOnSizeChanged1(
 /** `androidx.compose.ui.layout.onGloballyPositioned`: Invoke [onGloballyPositioned] with the [LayoutCoordinates] of the element when the global position of the content may have changed. */
 @Replayable
 @HostReport
+@DrawingLayers(0)
 @Modifier(65)
 public data class GenOnGloballyPositioned1(
   @NotData val onGloballyPositioned: kotlin.Int,
@@ -3159,6 +3374,7 @@ public data class GenOnGloballyPositioned1(
 /** `androidx.compose.ui.layout.onPlaced`: Invoke [onPlaced] after the parent [LayoutModifier] and parent layout has been placed and before child [LayoutModifier] is placed. */
 @Replayable
 @HostReport
+@DrawingLayers(0)
 @Modifier(66)
 public data class GenOnPlaced1(
   @NotData val onPlaced: kotlin.Int,
@@ -3167,6 +3383,7 @@ public data class GenOnPlaced1(
 /** `androidx.compose.ui.layout.onVisibilityChanged`: Registers a callback to monitor whether or not the node is inside of the viewport of the window or not. */
 @Replayable
 @HostReport
+@DrawingLayers(0)
 @Modifier(67)
 public data class GenOnVisibilityChanged1(
   val minDurationMs: kotlin.Long,
@@ -3177,6 +3394,7 @@ public data class GenOnVisibilityChanged1(
 /** `androidx.compose.ui.layout.onFirstVisible`: Registers a callback to monitor when the node is first inside of the viewport of the window or not. */
 @Replayable
 @HostReport
+@DrawingLayers(0)
 @Modifier(68)
 public data class GenOnFirstVisible1(
   val minDurationMs: kotlin.Long,
@@ -3186,6 +3404,7 @@ public data class GenOnFirstVisible1(
 
 /** `androidx.compose.material3.carousel.CarouselItemScope.maskClip`: Clips the composable to the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
 @Replayable
+@DrawingLayers(1)
 @Modifier(69, GenCarouselItemScope::class)
 public data class GenCarouselItemScopeMaskClip1(
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
@@ -3193,6 +3412,7 @@ public data class GenCarouselItemScopeMaskClip1(
 
 /** `androidx.compose.material3.carousel.CarouselItemScope.maskBorder`: Draw a border on the composable using the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(70, GenCarouselItemScope::class)
 public data class GenCarouselItemScopeMaskBorder1(
   @StyleToken val border: dev.keliver.compose.foundation.BorderStroke,
@@ -3201,6 +3421,7 @@ public data class GenCarouselItemScopeMaskBorder1(
 
 /** `androidx.compose.foundation.layout.windowInsetsPadding`: Adds padding so that the content doesn't enter [insets] space. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(76)
 public data class GenWindowInsetsPadding1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
@@ -3208,6 +3429,7 @@ public data class GenWindowInsetsPadding1(
 
 /** `androidx.compose.foundation.layout.consumeWindowInsets`: Consume insets that haven't been consumed yet by other insets Modifiers similar to [windowInsetsPadding] without adding any padding. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(77)
 public data class GenConsumeWindowInsets1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
@@ -3215,6 +3437,7 @@ public data class GenConsumeWindowInsets1(
 
 /** `androidx.compose.foundation.layout.consumeWindowInsets`: Consume [paddingValues] as insets as if the padding was added irrespective of insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(78)
 public data class GenConsumeWindowInsets2(
   @StyleToken val paddingValues: dev.keliver.compose.foundation.layout.PaddingValues,
@@ -3222,6 +3445,7 @@ public data class GenConsumeWindowInsets2(
 
 /** `androidx.compose.foundation.layout.windowInsetsTopHeight`: Sets the height to that of [insets] at the [top][WindowInsets.getTop] of the screen. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(79)
 public data class GenWindowInsetsTopHeight1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
@@ -3229,6 +3453,7 @@ public data class GenWindowInsetsTopHeight1(
 
 /** `androidx.compose.foundation.layout.windowInsetsBottomHeight`: Sets the height to that of [insets] at the [bottom][WindowInsets.getBottom] of the screen. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(80)
 public data class GenWindowInsetsBottomHeight1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
@@ -3236,6 +3461,7 @@ public data class GenWindowInsetsBottomHeight1(
 
 /** `androidx.compose.foundation.layout.windowInsetsStartWidth`: Sets the width to that of [insets] at the [start][androidx.compose.ui.Alignment.Start] of the screen, using either [left][WindowInsets.getLeft] or [right][WindowInsets.getRight], depending on the [LayoutDirection]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(81)
 public data class GenWindowInsetsStartWidth1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
@@ -3243,6 +3469,7 @@ public data class GenWindowInsetsStartWidth1(
 
 /** `androidx.compose.foundation.layout.windowInsetsEndWidth`: Sets the width to that of [insets] at the [end][androidx.compose.ui.Alignment.End] of the screen, using either [left][WindowInsets.getLeft] or [right][WindowInsets.getRight], depending on the [LayoutDirection]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(82)
 public data class GenWindowInsetsEndWidth1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
@@ -3250,71 +3477,85 @@ public data class GenWindowInsetsEndWidth1(
 
 /** `androidx.compose.foundation.layout.statusBarsPadding`: Adds padding to accommodate the [status bars][WindowInsets.Companion.statusBars] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(83)
 public object GenStatusBarsPadding1
 
 /** `androidx.compose.foundation.layout.navigationBarsPadding`: Adds padding to accommodate the [navigation bars][WindowInsets.Companion.navigationBars] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(84)
 public object GenNavigationBarsPadding1
 
 /** `androidx.compose.foundation.layout.systemBarsPadding`: Adds padding to accommodate the [system bars][WindowInsets.Companion.systemBars] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(85)
 public object GenSystemBarsPadding1
 
 /** `androidx.compose.foundation.layout.imePadding`: Adds padding to accommodate the [ime][WindowInsets.Companion.ime] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(86)
 public object GenImePadding1
 
 /** `androidx.compose.foundation.layout.safeDrawingPadding`: Adds padding to accommodate the [safe drawing][WindowInsets.Companion.safeDrawing] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(87)
 public object GenSafeDrawingPadding1
 
 /** `androidx.compose.foundation.layout.safeContentPadding`: Adds padding to accommodate the [safe content][WindowInsets.Companion.safeContent] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(88)
 public object GenSafeContentPadding1
 
 /** `androidx.compose.foundation.layout.safeGesturesPadding`: Adds padding to accommodate the [safe gestures][WindowInsets.Companion.safeGestures] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(89)
 public object GenSafeGesturesPadding1
 
 /** `androidx.compose.foundation.layout.displayCutoutPadding`: Adds padding to accommodate the [display cutout][WindowInsets.Companion.displayCutout]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(90)
 public object GenDisplayCutoutPadding1
 
 /** `androidx.compose.foundation.layout.captionBarPadding`: Adds padding to accommodate the [caption bar][WindowInsets.Companion.captionBar] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(91)
 public object GenCaptionBarPadding1
 
 /** `androidx.compose.foundation.layout.waterfallPadding`: Adds padding to accommodate the [waterfall][WindowInsets.Companion.waterfall] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(92)
 public object GenWaterfallPadding1
 
 /** `androidx.compose.foundation.layout.systemGesturesPadding`: Adds padding to accommodate the [system gestures][WindowInsets.Companion.systemGestures] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(93)
 public object GenSystemGesturesPadding1
 
 /** `androidx.compose.foundation.layout.mandatorySystemGesturesPadding`: Adds padding to accommodate the [mandatory system gestures][WindowInsets.Companion.mandatorySystemGestures] insets. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(94)
 public object GenMandatorySystemGesturesPadding1
 
 /** `androidx.compose.foundation.layout.RowScope.alignByBaseline`: Position the element vertically such that its first baseline aligns with sibling elements also configured to `alignByBaseline` or `alignBy`. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(102, GenRowScope::class)
 public object GenRowScopeAlignByBaseline1
 
 /** `androidx.compose.foundation.layout.RowScope.alignBy`: Position the element vertically such that its [alignmentLine] aligns with sibling elements also configured to `alignBy`. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(103, GenRowScope::class)
 public data class GenRowScopeAlignBy1(
   @StyleToken val alignmentLine: dev.keliver.compose.wire.CallRecordWire,
@@ -3322,6 +3563,7 @@ public data class GenRowScopeAlignBy1(
 
 /** `androidx.compose.foundation.layout.paddingFromBaseline`: A [Modifier] that positions the content in a layout such that the distance from the top of the layout to the [baseline of the first line of text in the content][FirstBaseline] is [top], and the distance from the [baseline of the last line of text in the content][LastBaseline] to the bottom of the layout is [bottom]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(104)
 public data class GenPaddingFromBaseline1(
   @NotData val top: dev.keliver.compose.ui.unit.Dp,
@@ -3330,6 +3572,7 @@ public data class GenPaddingFromBaseline1(
 
 /** `androidx.compose.foundation.layout.paddingFromBaseline`: A [Modifier] that positions the content in a layout such that the distance from the top of the layout to the [baseline of the first line of text in the content][FirstBaseline] is [top], and the distance from the [baseline of the last line of text in the content][LastBaseline] to the bottom of the layout is [bottom]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(105)
 public data class GenPaddingFromBaseline2(
   @NotData val top: dev.keliver.compose.ui.unit.TextUnit,
@@ -3338,6 +3581,7 @@ public data class GenPaddingFromBaseline2(
 
 /** `androidx.compose.foundation.layout.paddingFrom`: A [Modifier] that can add padding to position the content according to specified distances from its bounds to an [alignment line][AlignmentLine]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(106)
 public data class GenPaddingFrom1(
   @StyleToken val alignmentLine: dev.keliver.compose.wire.CallRecordWire,
@@ -3347,6 +3591,7 @@ public data class GenPaddingFrom1(
 
 /** `androidx.compose.foundation.layout.paddingFrom`: A [Modifier] that can add padding to position the content according to specified distances from its bounds to an [alignment line][AlignmentLine]. */
 @Replayable
+@DrawingLayers(0)
 @Modifier(107)
 public data class GenPaddingFrom2(
   @StyleToken val alignmentLine: dev.keliver.compose.wire.CallRecordWire,

@@ -128,7 +128,7 @@ public object GeneratedRemoteObjects {
 
   // One creator per state class (type-directed, SIZE_OPTIONS step 2): a renderer whose parameter has a static class
   // calls that class's creator, so an app links only the state classes its widgets can take. A wire of another class
-  // gives null here, which the renderer's cast refuses, as `host`'s answer of another class did.
+  // gives null here: the renderer reports it once and draws nothing (`reportStateOfAnotherClass`).
   /** The real `androidx.compose.material3.DatePickerState` for [wire] (class tag 1), or null when [wire] is another class. */
   @Composable
   public fun hostDatePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DatePickerState? {

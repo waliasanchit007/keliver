@@ -7,6 +7,13 @@
     "coil3.compose.AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)",
     "coil3.compose.AsyncImage(model,contentDescription,modifier,placeholder,error,fallback,onLoading,onSuccess,onError,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)"
   ],
+  "drawingLayers": {
+    "layers": [
+      {"name": "GenAsyncImage1", "count": 1, "why": "coil3 AsyncImage.kt AsyncImage: clipToBounds (the renderer's default true); alpha is painter alpha, no layer (coil source not unpacked: from the renderer and coil's API)"},
+      {"name": "GenAsyncImage2", "count": 1, "why": "coil3 AsyncImage.kt AsyncImage: clipToBounds (the renderer's default true); alpha is painter alpha, no layer (coil source not unpacked: from the renderer and coil's API)"}
+    ],
+    "plain": []
+  },
   "corpus": {
     "coveredBy": [
       {

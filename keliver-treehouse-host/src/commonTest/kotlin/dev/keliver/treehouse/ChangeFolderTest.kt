@@ -38,6 +38,7 @@ import dev.keliver.protocol.WidgetTag
 import kotlin.test.Test
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -751,6 +752,34 @@ class ChangeFolderTest {
       val bytes = scopeFold(block(levels))
       assertThat(bytes).doesNotContain("M0 0 L10 10")
       assertThat(bytes).doesNotContain("SECRETDEEP")
+    }
+  }
+
+  /**
+   * A text value nested deeper than `WireDepth.MAX` as JSON itself (not as a string of JSON): the decoder let it through (400
+   * levels), the replacing walks take a call per level, so it blocks the fold before them.
+   */
+  @Test fun aTextValueNestedTooDeepBlocksTheFold() {
+    for ((levels, blocked) in listOf(99 to false, 101 to true, 399 to true)) {
+      var value: JsonElement = JsonPrimitive("SECRETDEEP")
+      repeat(levels) { value = JsonArray(listOf(value)) }
+      val folder = testFolder(jsonTextRules)
+      folder.apply(
+        listOf(
+          create(1, TestSchema.BOX),
+          modifier(1, cachedFrameElement("shell")),
+          addRoot(1),
+          create(2, TestSchema.TEXT),
+          modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("block", value) })),
+          add(1, 1, 2, 0),
+        ),
+      )
+      val result = folder.fold()
+      if (blocked) {
+        assertThat((result as FoldResult.Blocked).reason).isEqualTo("tooDeep:modifier:7:block")
+      } else {
+        assertThat(bytesOf((result as FoldResult.Folded).snapshot)).doesNotContain("SECRETDEEP")
+      }
     }
   }
 

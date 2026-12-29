@@ -1221,6 +1221,17 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
 | Not `@Composable`, not public, has a receiver or type parameters, does not return `Unit` | names which rule it breaks, for example `an app component is a public top-level @Composable function returning Unit` |
 | A parameter that cannot cross (an app type such as `User`, a `Painter`, a nullable slot of a kind the generator lacks) | `parameter 'user': a example.User cannot cross to the host …` (the generator's own drop message, §11). An app component may not drop a parameter, because the guest would lose part of the app's API without being told |
 | Not in the JVM classes (the module has no `jvm()` target, or the class is out of date) | `<fq> is not in the module's compiled JVM classes: add a jvm() target …` |
+| `drawingLayers` not a number written out (a constant's name, an expression), or outside 0..16 | `<fq>: @KeliverAppComponent(drawingLayers = LAYERS) is not a number written out: write the count itself (0 to 16) …` / `… is outside 0..16 …` |
+
+- **Drawing layers** (round 8 of the host limits, `DEVICE_HOST.md`): `@KeliverAppComponent(drawingLayers = n)`
+  says how many drawing layers the component's own body makes (clip, `graphicsLayer`, shadow, a Surface or Card,
+  a scroll). The scan reads the literal from the source (the annotation has SOURCE retention), and the
+  generator writes `@DrawingLayers(n)` on every component's schema class, so the host's protocol weighs it
+  like Keliver's own members. Left out, it is **2**, never 0: a component that says nothing may nest layers.
+  The app's lock records the count per entry (`drawingLayers`), and the append-only check refuses a raise
+  (a released host would refuse a bundle that draws today) and allows a lower count. An entry written before
+  the field existed takes the count on its next generation without a refusal: no released host weighed app
+  components (0.4 has no tree limit).
 
 - **The group is a based group** (§14, MS4-03), as `coil` is. Its `base` is core, so its renderers
   use core's applier, converters and widget runtime. It has widgets only, which is all an app

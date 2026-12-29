@@ -551,6 +551,13 @@ What each start does, whatever the policy, and why none weakens a check:
   sha256 recorded when it last loaded.
 - **A stored release that has not run here** (it loaded late, for this start, so its sequence is above the floor): `network-first`,
   also when a later check named an older release again. The server may have withdrawn it, so it is asked first.
+- **Two starts in a row ended before their lookup did**, while they ran a stored release: `network-first`, and nothing is shown before the
+  lookup has answered or failed. That release may have ended the app itself, and starts that ran it first every time would never hear of the
+  one that mends it. One such start changes nothing, and a lookup that ended, with an answer or without, starts the count again. On Android 11
+  and later a start that the user or the system ended (a force-stop, a swipe, a low-memory kill in the background) is not counted: only what
+  crash rollback counts as a crash is, a low-memory kill in the foreground included. iOS and older Android do not say how a process ended, so
+  there two early closes in a row cost one start's wait. The count is two whatever `crashThreshold` / `CRASH_THRESHOLD` says, 0 included.
+  It is written beside the load, not before it: only the release's first code waits for the write, when that is not done by then.
 - **No lookup recorded for this channel** (the first start after this host version, or after the
   channel changed): `cache-first` starts `network-first`, so it never shows another channel's
   cached code without a lookup. `parallel` needs no record: its lookup decides.
@@ -853,6 +860,11 @@ The host's record of the good bundle does not say that its files are still in th
 fall-back to it has 60 s of its own: what it has to fetch again must arrive within them, or the
 host says the bundle did not load, and what did arrive stays cached for the next try.
 
+**The signature is the security boundary.** A host runs what your key signed and nothing else. Whoever holds the signing key can run
+code in your app, so guard it as you guard the key you sign the app with. The guest runs in a sandbox, which keeps a screen's code to what the host
+gives it: its bridges, the requests your `RequestPolicy` allows, its own database. That limits mistakes in your own screens. It does not protect
+from a stolen key; do not count on it for that. If a key may have leaked, replace it (`KEY_ROTATION.md`).
+
 **Rollback protection.** Every bundle `keliver-publish` or the relay publishes
 carries its sequence inside the signed manifest (`metadata.keliver.sequence`).
 The host remembers the highest sequence it has run for its key: its floor.
@@ -1108,6 +1120,189 @@ A failure in a guest's timer, or in handing it the host's answer to a call, ends
 its screen in the same way on this line. Hosts of the 0.4 line have neither
 limit (their published libraries have no place for them): a guest there that
 does not answer keeps its thread, but does not prove healthy.
+
+**A tree or a value too deep for the UI thread** (the 0.5 line's hosts). Compose
+recurses once per widget and once per layout modifier when it measures, places
+and draws, on the UI thread. The host refuses, before any of it reaches a
+widget, a change that would make a path from the root too heavy, and the
+refusal ends the guest's session as the time and memory limits do
+(`screen-failed`); what the guest sent before draws.
+
+| What | Limit |
+|---|---|
+| A path's weight: 14 per widget (the root too), 3 per modifier element of each widget on it; 11 per drawing layer instead (a widget the larger of 14 and its layers × 11, an element its layers × 11), see below | Half of the UI thread's stack in a release build: its bytes / 1,844, at most 1,134. Android's main thread and an iPhone app linked with an 8 MB main thread: 1,134, 81 widgets without modifiers. An iPhone's default main thread (1,032,192 bytes), a stack the host cannot read (the JVM, a UI thread that is not the main thread) and the editor's canvas in a browser: 559, 39 widgets |
+| Widgets one session holds | 100,000 |
+| Children of one widget under one tag | 10,000 |
+| JSON nested in a value the host decodes further (remote objects and their commands, animation specs, recorded drawing, shapes, brushes, paths, styled text, icons, insets) | 100 levels (icons: 32) |
+| JSON nested anywhere in what the guest sends (the wire's reader) | 400 levels |
+| Sticky headers of a lazy list | 10,000: past it the first 10,000 stick and the rest scroll (reported once; checked before any run is expanded) |
+| Keyboard default actions run in one frame | 8 (reported once) |
+| An icon | 1,000 paths and groups, 100,000 characters of path text, 1,000 gradient colours |
+| Pinned positions | 1,000,000 |
+| Annotations of one text | 10,000 |
+| Draw commands of one recording | 10,000 |
+| Arrays and objects of one recording | 100,000 |
+| A gradient's coordinate or radius | ±1e9 px |
+| An animated size | what a layout holds (a width up to 262,142 px), each frame |
+| A number from the wire | finite, else the decoder's fallback (reported once) or a refusal of the value |
+
+**What an iPhone gives.** Measured on an iPhone 13: the main thread's stack is
+1,032,192 bytes by default (`pthread_get_stacksize_np`); an app linked with
+`-Wl,-stack_size,0x800000` gets 8,388,608, and recursion really used 8,095 KB
+of it. `getrlimit(RLIMIT_STACK)` says 1,032,192 in both, so it cannot tell. The
+simulator gives 8,372,224 without the flag: a limit tried only there is wrong
+on a phone. An app scaffolded by Keliver's iOS templates asks for 8 MB. **An
+app with an embedded host** adds `-Wl,-stack_size,0x800000` to its app
+target's Other Linker Flags (Build Settings) to get the same depth, and
+`ENABLE_DEBUG_DYLIB = NO` beside it (Xcode otherwise links a Debug build's code
+as a library, where the linker refuses a stack size); without the flag
+the limit is 559, about 39 widgets without modifiers. A debug build needs the
+flag more: its frames are about three times larger, so 559 units take about
+1.5 MB, more than the default stack, and such a build can end before the host
+refuses anything.
+
+**One limit per process.** The host reads the stack once, on the UI thread
+(`pthread_get_stacksize_np` on iOS's main thread, whichever thread created the
+`TreehouseApp`; Android's main thread is taken as 8 MB, its documented size),
+and keeps that value for the process. Until then, a part asked on another
+thread, or where the stack cannot be read, gets 559 (1,032,192 bytes) without
+fixing it. Every part that draws or keeps a tree in the process uses that one
+value: a live screen's adapter, a preloaded tree, a cached frame
+(`CachedFrameContent`, `ChangeListRenderer`), the frame recorder's fold and the
+cached-frame wiring. A frame is replayed under a smaller limit than it was
+recorded under in two cases only: a cached frame prepared off the UI thread
+before the value is fixed gets 559, and a frame kept from before an app update
+meets the new build's limit, which is lower when the update names a smaller
+`maxTreeWeight`. A frame heavier than that is refused, and the live screen draws
+instead.
+An app may name its own limit with `TreehouseApp.Spec.maxTreeWeight` (the
+protocol host's `maxTreeWeight`). It applies to the whole process; it must be
+positive (0 or less is refused when the app is created). Give every app of the
+process the same value and create the app before any screen is drawn: when the
+process already draws with another value, that one stays, and the platform's
+log names both values and the app. A value far
+above what the stack holds switches the protection off: a guest's deep tree
+then ends the process instead of its screen. Every refusal names the path's
+weight, the limit and that setting, for example "its heaviest path would weigh
+573, past this host's limit of 559". An app near the limit sees exactly that: the screen
+whose change crossed it ends (`screen-failed`, with that message in the log and
+`onUnavailable`), and the screens before it are unchanged; the limit does not
+cut a tree short or draw part of it.
+
+The weights are measured in a release build on the iOS simulator's main thread
+(8,372,224 bytes), nesting one kind per process until it ended; one unit is
+what one padding element took (922 bytes):
+
+| Kind, per level | Bytes |
+|---|---|
+| Box, AnimatedContent, Box with clickable or graphicsLayer | 5,615 |
+| BoxWithConstraints | 4,404 |
+| Surface | 8,685 |
+| AnimatedVisibility | 9,557 |
+| Card | 10,027 |
+| Box with verticalScroll (3 elements) | 12,151 |
+| Scaffold | 12,743 |
+
+The host sees tag numbers, not kinds, so every widget weighs as the heaviest
+kind (Scaffold: 14 units, 12,908 bytes) and every element as the heaviest per
+element (3). A guest at the limit uses at most half of the stack in a release
+build: 515,398 bytes of an iPhone's default 1,032,192 at 559, 1,045,548 of 8 MB
+at 1,134. The other half is for what the weights do not count: the platform's
+and Compose's frames below the root, a text's layout at a leaf. A dialog's or a
+popup's content is laid out in a window of its own, from the bottom of the
+stack, and a lazy list's prefetch runs from the frame loop, so neither adds to
+the path above it; the guest counts a dialog's content on its path anyway. A
+debug build's frames are about three times larger (about 3.1 MB at 1,134, under
+half of 8 MB; see above for 559).
+
+**Time and memory are not limited.** The weight bounds how deep the stack goes,
+not how long a frame takes or how much memory it needs, and some widgets
+multiply the work with each level they are nested in themselves. Measured on
+the JVM: a search bar in a search bar's input field takes 2 s at 14 levels,
+20 s at 16 and more than a minute at 18 (on an Android 15 emulator, a debug
+build: 4 s at 9 levels, 9 s at 11, 23 s at 13); a medium or large top app bar in
+another one's title (Compose composes that title twice) ran out of memory at 50
+levels, which weigh less than 1,134; 33 nested lazy lists took more than a
+minute. No screen nests these more than two or three deep, and plain Compose
+takes as long, but a faulty guest can hold the UI thread with them. On Android
+11 and later the system's "not responding" end counts for the crash rollback
+below; on iOS nothing ends a screen that hangs, and a user's swipe-away does not
+count.
+
+**Android's drawing thread.** Measured on arm64 emulators (Android 7 and 15)
+with `StackLevelsAndroidTest`, an instrumented test in
+keliver-compose-core-composeui: Android's main thread (8 MB) is never what
+ends first (a Box 2,286 levels deep, a Scaffold 377, every kind fits at 1,134
+units). Android draws a frame on a second thread, libhwui's RenderThread,
+whose stack is about 1 MB, and it recurses once per nested drawing layer (a
+RenderNode). On Android 15, 214 nested layers draw and 235 end the process
+(a stack overflow in the system's native code, the same in a release and a
+debug build). A clip, a `graphicsLayer` (a rotation), a Card and a Surface
+make one layer each; a vertical scroll and AnimatedVisibility make two a level
+(106 and 103 levels fit, 116 and 113 do not). So a drawing layer weighs 11
+units: a path may hold 103 layers (1,134 / 11), about half of what the thread
+draws. The other half is for the window's and the platform's layers above the
+root, and for a layer a member's count missed. iOS replays Compose's frame on
+a queue of 536,576 bytes and drew at least 804 nested layers.
+
+Each widget and modifier of Keliver's schemas (the generated groups, and the older
+material, layout, lazy layout and basic schemas) declares the layers its host
+code nests around its content (`@DrawingLayers` in the schema, counted
+whenever a layer exists in some state, a clip while animating, for example),
+and the host weighs by them, the same on every platform. The table lists the
+generated groups' members; a member of an older schema may count differently (its
+`TopAppBar` declares 3):
+
+| Kind | Layers | Weight |
+|---|---|---|
+| A widget without layers, or with one (Box, Text, Icon, Image, Slider, IconButton, Scaffold, Dialog, a popup) | 0 or 1 | 14 |
+| Surface, Card, Button, an assist or suggestion chip, ListItem, a text field, AnimatedVisibility, a FAB, a top app bar, AlertDialog, TooltipBox | 2 | 22 |
+| A lazy list or grid, a pager, AnimatedContent, a drawer sheet | 3 | 33 |
+| A filter chip, a segmented button, a carousel, an extended FAB, a docked search bar | 4 | 44 |
+| An input chip, SnackbarHost, a scrollable tab row, a drawer sheet with its state, BottomSheetScaffold, DateRangePicker | 5 | 55 |
+| A dropdown menu, a modal bottom sheet | 7 | 77 |
+| DatePicker | 10 | 110 |
+| A modifier element without a layer (padding, size, background, border, clickable, offset(x, y), zIndex, animateItem) | 0 | 3 |
+| clip, alpha, shadow, rotate, scale, graphicsLayer, offset {}, animateContentSize, sharedElement, a carousel item's maskClip | 1 | 11 |
+| horizontalScroll, verticalScroll | 3 | 33 |
+
+Each count was read from the Compose sources of the shipped versions (foundation, ui and animation
+1.12.2, material3 1.9.0); the generator configs' `drawingLayers` reasons name the file and function.
+Where a layer exists only in some state (an icon's tooling layer, a default drag handle, a window's
+own layer) the higher reading is kept. Android's stretch overscroll and a popup's fade are Android-only
+code that the unpacked sources do not hold; they are counted as one layer each. `animateItem` is
+plain: its layer replaces the list item's own placement layer, which the list counts.
+
+An app component declares its layers on its annotation,
+`@KeliverAppComponent(drawingLayers = n)`; left out, it counts **2** (22 units),
+so a component that says nothing may still nest about four real layers per
+level before the drawing thread ends ([`USAGE.md`](USAGE.md), "App
+components"). An app's own hand-written schema that declares nothing keeps 14
+and 3, and so does a protocol generated by tools older than this release: it
+answers 0 layers for every member, so such an app has no drawing-thread
+protection until it regenerates. A widget of your own schema whose host code nests layers
+around its content (a clip, a `graphicsLayer`, a scroll, a Surface) says so
+with `@DrawingLayers(n)` next to its `@Widget`, and a modifier likewise next to
+its `@Modifier`. Declare it before the member's first release: a count is never
+raised later.
+
+Android 7.0 aborts in the system ("local reference table overflow", in
+RenderNode's removal callback) when more than 512 layers are removed at once.
+That is the platform's limit and ordinary Compose hits it too; no host change
+helps.
+
+The heaviest path of the repository's 812 sample and reference screens weighs
+177 (the DatePicker sample: 3 widgets, a DatePicker 110 of it). Three deeper screens of the
+shapes real apps have (`HonestWeightsTest`): navigation around a scaffold
+around a pager around a list of cards with nested rows and columns weighs 292,
+and with a dialog over it 309; 25 widgets nested in sections, each with two or
+three modifiers (67 elements), weigh 669: past 559, and 59% of 1,134. An app
+with such screens links its iPhone app with the 8 MB flag. Pointer input is not measured:
+the guest API has none. The 0.4 line's hosts have no such limit.
+
+Keliver never lowers these limits in a later version. If you set your own, do
+not lower it or take it out in a later release of the app: screens already
+published may need it.
 
 **How it keeps the floor.** The floor is unchanged: it still rises as soon as a
 load succeeded, and nothing below it runs, with **one** exception. The newest
@@ -2159,6 +2354,20 @@ Measured on an Android 7 emulator: the largest allowed result, 8 Mi characters t
 The first limit counts what a statement returns: a sort (`ORDER BY` without an index) or `group_concat` builds its data inside SQLite before
 the first row is counted, and only the time ends that.
 
+**The database's size.** The guest's database, with `HostStorage` in it, grows to 256 MiB (`MAX_DATABASE_BYTES` in `GuestSql.kt`) and no further, on
+both platforms: a write past that fails with SQLite's "database or disk is full", and what was stored stays and can be read and deleted. A
+guest cannot raise it: `PRAGMA max_page_count`, `page_size` and `wal_autocheckpoint` are refused. One that is larger already keeps its size and does
+not grow. Not counted: the journals, and temporary tables, which end with the connection.
+
+**A database that cannot be opened** (a damaged file, one the phone cannot read) does not end the app or stop a load: the guest runs, and its
+SQL and `HostStorage` calls fail. Each call tries to open it again and sets the size limit first; without that limit no call runs. What becomes
+of a damaged file:
+
+- **Android** deletes a database it finds damaged; that is Android's own rule. Found when it is opened: the guest gets an empty one. Found
+  later, by a statement: that call fails, and so do the ones after it until the app starts again, with an empty one.
+- **iOS** keeps the file, and the calls that need the damaged part fail (all of them when it is the beginning), at every start. On the 0.5 line
+  `wipeGuestData()` deletes it.
+
 On iOS an argument over 64 MiB fails the call. A statement with more arguments than it has parameters fails on both hosts (iOS used to
 ignore the surplus). On both platforms `SELECT *` has the columns its table has now, also right after the guest's
 own `ALTER TABLE`.
@@ -2217,8 +2426,13 @@ the other's bundles. Not a file per key, because a key changes (a rotation, a mo
 each change would leave the person's data in a file no guest reads. An app that needs two keys has one host, with both (`KeliverConfig`'s
 next key, `KEY_ROTATION.md`). The iOS host is one object, `Keliver.shared`, so it has one key set already.
 
-**iOS: file protection** (hosts scaffolded from these templates). The guest's database with its journals, Zipline's bundle cache and
-the saved first pictures are given the class `NSFileProtectionCompleteUntilFirstUserAuthentication` at each start, the files already
+**Android: the main process only.** A `KeliverHost` made in another process of your app (`android:process` in the manifest) throws, and the
+message says so: two processes would write the same database and records. Android calls `Application.onCreate` in each process of the app, so make the
+host there behind `if (KeliverHost.isMainProcess(this))`. The main process is the one your manifest's `<application>` names, the package name
+if it names none.
+
+**iOS: file protection** (hosts scaffolded from these templates). The guest's database with its journals, Zipline's bundle cache,
+the saved first pictures and the images guests loaded (not your own loader's, with `shareAppImageLoader`) are given the class `NSFileProtectionCompleteUntilFirstUserAuthentication` at each start, the files already
 there too, and a folder's new files take its class. They cannot be read after a restart until the person unlocks the phone once. A
 stronger class is never lowered. An app that must not let anything read them while the phone is locked chooses
 `NSFileProtectionComplete`: `FILE_PROTECTION_COMPLETE = true` in `HostConfig.kt` (the 0.5 line), or the entitlement
@@ -2269,9 +2483,10 @@ let gone = try await Keliver.shared.wipeGuestData()
   already received is the server's: end the session there too. A bridge function that is running on your side goes on to its next
   suspension point and is cancelled there.
 - **Call it at any time**, from any thread: while a bundle loads, during an update, twice in a row, with no screen on show, before the first start.
-  It finishes even when the caller is cancelled. When the app is ended in the middle, the next start deletes the rest first.
-- **`true`** when all of it is gone. **`false`** when a file could not be deleted; the log says so. Call it again. A database that is still there
-  is given to no guest: a load deletes it first, or fails.
+  It finishes even when the caller is cancelled. When the app is ended in the middle, the next start deletes the rest before a guest loads.
+- **`true`** when all of it is gone. **`false`** when a file could not be deleted, or when the phone could not record the wipe (a full disk): then
+  everything is deleted all the same, but a start would not have finished a wipe that was cut short. The log says so. Call it again. No guest
+  gets the old database: until it is deleted, and that recorded, the new guest loads and shows, but its SQL and `HostStorage` calls are refused, each after it has tried that again. Images or saved pictures that are still there are deleted by a later start.
 - The state goes to `Loading` and back to `Running`, and the report says `loaded` with the reason `wiped`. The guest starts from the
   phone: the release that ran, or a newer one that was complete and waited for the next start (this is one). When the last check did not
   name that newer one or one after it, it may have been withdrawn, and the release that ran starts again:
@@ -2737,7 +2952,10 @@ for byte):
   `javascript:`, `data:` or `intent:` data; an https `browser_fallback_url` when nothing
   handles it. Otherwise it reaches any app with a BROWSABLE activity for it,
   custom schemes included. Everything else, `http` included, is refused and
-  logged.
+  logged. The address that is opened in the end is checked, a fallback and a page
+  an `intent:` link names included: an https address that this app takes itself (its
+  own app link) opens in the device's browser. A link that cannot be
+  opened, one that is too long for Android for example, is refused (`false`); it does not end the app.
 - **A screen's own links (the 0.5 line's hosts: Android, embed, iOS).**
   `LocalUriHandler.current.openUri(uri)` (and a tapped link) goes through the
   handler KeliverLine.kt installs around the guest (design §45.8). The list
@@ -2759,10 +2977,12 @@ for byte):
   schemes are refused. Compose's own platform handler does not count as yours.
   **A link never opens this app.** On Android the VIEW intent declares
   `BROWSABLE`, names no component, and is refused when an activity of this app
-  would take it (an `https` app link too); on iOS a scheme this app declares
+  would take it; an `https` address this app takes opens in the device's browser. On iOS a scheme this app declares
   (`CFBundleURLTypes`) is refused, and the app's own universal links go to
   Safari. Only a well-formed scheme is ever logged. The 0.4 line's hosts install
   no handler.
+  **A link can carry data out.** A guest can put what it knows into the address of a link it opens, and `RequestPolicy` does not see links. If that
+  matters in your app, set a `LocalUriHandler` around the Keliver content: it is asked first and decides which addresses open.
 - **Tests**: the standalone host carries the kit's JVM tests
   (`./gradlew -p host-android testDebugUnitTest`): your own client behind the
   policy (allowed with your token, refused before your client, wrong origin,
@@ -2975,7 +3195,13 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   Info.plist.
 - `EMBED.md` has the Xcode edits: the Run Script phase (`embedAndSignAppleFrameworkForXcode`)
   before Compile Sources, `ENABLE_USER_SCRIPT_SANDBOXING = NO`, `-lsqlite3`,
-  `CADisableMinimumFrameDurationOnPhone`, and adding `KeliverScreen.swift`.
+  `-Wl,-stack_size,0x800000` with `ENABLE_DEBUG_DYLIB = NO` (the linker
+  refuses a stack size in the library that Xcode otherwise makes of a Debug
+  build's code), `CADisableMinimumFrameDurationOnPhone`, and
+  adding `KeliverScreen.swift`. The stack flag is for deeply nested screens:
+  an iPhone gives the main thread 1,032,192 bytes (measured on an iPhone 13),
+  the simulator and Android 8 MB; with the flag the iPhone gives 8 MB too. The
+  scaffolded app in `host-ios/` has it.
 - The scaffolder refuses an Xcode project that already names a product or
   module `KeliverHost`: Swift would then ignore `import KeliverHost`.
 

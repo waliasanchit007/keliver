@@ -1247,11 +1247,11 @@ internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable 
   override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
   override fun contentLanes(contentLanes: ((kotlin.Int) -> Unit)?) { shape_content.lanes(contentLanes) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_columns !== Unset) {
       val columns = (p_columns as dev.keliver.compose.foundation.lazy.grid.GridCells).toCompose()
-      val state = GeneratedRemoteObjects.hostLazyGridState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.grid.LazyGridState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostLazyGridState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.lazy.grid.LazyGridState } ?: run { reportStateOfAnotherClass("androidx.compose.foundation.lazy.grid.LazyVerticalGrid", "state"); return@value }
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
       val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: if (!reverseLayout) Arrangement.Top else Arrangement.Bottom
@@ -1315,11 +1315,11 @@ internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composa
   override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
   override fun contentLanes(contentLanes: ((kotlin.Int) -> Unit)?) { shape_content.lanes(contentLanes) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_rows !== Unset) {
       val rows = (p_rows as dev.keliver.compose.foundation.lazy.grid.GridCells).toCompose()
-      val state = GeneratedRemoteObjects.hostLazyGridState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.grid.LazyGridState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostLazyGridState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.lazy.grid.LazyGridState } ?: run { reportStateOfAnotherClass("androidx.compose.foundation.lazy.grid.LazyHorizontalGrid", "state"); return@value }
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
       val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: if (!reverseLayout) Arrangement.Start else Arrangement.End
@@ -1380,11 +1380,11 @@ internal class ComposeUiGenLazyVerticalStaggeredGrid1 : GenLazyVerticalStaggered
   private val shape_content = LazyShape()
   override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_columns !== Unset) {
       val columns = (p_columns as dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells).toCompose()
-      val state = GeneratedRemoteObjects.hostLazyStaggeredGridState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostLazyStaggeredGridState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState } ?: run { reportStateOfAnotherClass("androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid", "state"); return@value }
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
       val verticalItemSpacing = (p_verticalItemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
@@ -1444,11 +1444,11 @@ internal class ComposeUiGenLazyHorizontalStaggeredGrid1 : GenLazyHorizontalStagg
   private val shape_content = LazyShape()
   override fun contentSpans(contentSpans: kotlin.String) { shape_content.spans(contentSpans) }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_rows !== Unset) {
       val rows = (p_rows as dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells).toCompose()
-      val state = GeneratedRemoteObjects.hostLazyStaggeredGridState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostLazyStaggeredGridState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState } ?: run { reportStateOfAnotherClass("androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid", "state"); return@value }
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
       val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: Arrangement.spacedBy(0.dp)
@@ -1506,10 +1506,10 @@ internal class ComposeUiGenHorizontalPager1 : GenHorizontalPager1<@Composable (M
   private var p_pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun pageContentViewport(pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_pageContentViewport = pageContentViewport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset) {
-      val state = GeneratedRemoteObjects.hostPagerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.pager.PagerState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostPagerState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.pager.PagerState } ?: run { reportStateOfAnotherClass("androidx.compose.foundation.pager.HorizontalPager", "state"); return@value }
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val pageSize = (p_pageSize as dev.keliver.compose.foundation.pager.PageSize?)?.toCompose() ?: PageSize.Fill
       val pageSpacing = (p_pageSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
@@ -1567,10 +1567,10 @@ internal class ComposeUiGenVerticalPager1 : GenVerticalPager1<@Composable (Modif
   private var p_pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun pageContentViewport(pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_pageContentViewport = pageContentViewport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset) {
-      val state = GeneratedRemoteObjects.hostPagerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.pager.PagerState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostPagerState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.foundation.pager.PagerState } ?: run { reportStateOfAnotherClass("androidx.compose.foundation.pager.VerticalPager", "state"); return@value }
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val pageSize = (p_pageSize as dev.keliver.compose.foundation.pager.PageSize?)?.toCompose() ?: PageSize.Fill
       val pageSpacing = (p_pageSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
@@ -5404,10 +5404,10 @@ internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composa
   override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     run {
-      val state = GeneratedRemoteObjects.hostWideNavigationRailState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.WideNavigationRailState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostWideNavigationRailState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.WideNavigationRailState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.WideNavigationRail", "state"); return@value }
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: WideNavigationRailDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.WideNavigationRailColors?)?.toCompose() ?: WideNavigationRailDefaults.colors()
       val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: WideNavigationRailDefaults.windowInsets
@@ -5506,10 +5506,10 @@ internal class ComposeUiGenHorizontalMultiBrowseCarousel1 : GenHorizontalMultiBr
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset && p_preferredItemWidth !== Unset) {
-      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostCarouselState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.carousel.CarouselState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel", "state"); return@value }
       val preferredItemWidth = (p_preferredItemWidth as dev.keliver.compose.ui.unit.Dp).toCompose()
       val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
@@ -5563,10 +5563,10 @@ internal class ComposeUiGenHorizontalUncontainedCarousel1 : GenHorizontalUnconta
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset && p_itemWidth !== Unset) {
-      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostCarouselState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.carousel.CarouselState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.carousel.HorizontalUncontainedCarousel", "state"); return@value }
       val itemWidth = (p_itemWidth as dev.keliver.compose.ui.unit.Dp).toCompose()
       val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
@@ -5620,10 +5620,10 @@ internal class ComposeUiGenHorizontalCenteredHeroCarousel1 : GenHorizontalCenter
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset) {
-      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostCarouselState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.carousel.CarouselState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel", "state"); return@value }
       val maxItemWidth = (p_maxItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: Dp.Unspecified
       val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
@@ -6034,10 +6034,10 @@ internal class ComposeUiGenModalNavigationDrawer1 : GenModalNavigationDrawer1<@C
   override fun scrimColor(scrimColor: dev.keliver.compose.ui.graphics.Color?) { if (p_scrimColor != scrimColor) { p_scrimColor = scrimColor; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     run {
-      val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
+      val drawerState = (p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_drawerState -> GeneratedRemoteObjects.hostDrawerState(w_drawerState) { r -> (p_drawerStateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.DrawerState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.ModalNavigationDrawer", "drawerState"); return@value }
       val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.scrimColor
       h_drawerState = drawerState
@@ -6073,10 +6073,10 @@ internal class ComposeUiGenDismissibleNavigationDrawer1 : GenDismissibleNavigati
   override fun gesturesEnabled(gesturesEnabled: kotlin.Boolean) { if (p_gesturesEnabled != gesturesEnabled) { p_gesturesEnabled = gesturesEnabled; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     run {
-      val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
+      val drawerState = (p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_drawerState -> GeneratedRemoteObjects.hostDrawerState(w_drawerState) { r -> (p_drawerStateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.DrawerState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.DismissibleNavigationDrawer", "drawerState"); return@value }
       val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
       h_drawerState = drawerState
       androidx.compose.material3.DismissibleNavigationDrawer(
@@ -6181,10 +6181,10 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
   private var p_windowBack: (() -> Unit)? = null
   override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_drawerState !== Unset) {
-      val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
+      val drawerState = (p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_drawerState -> GeneratedRemoteObjects.hostDrawerState(w_drawerState) { r -> (p_drawerStateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.DrawerState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.ModalDrawerSheet", "drawerState"); return@value }
       val drawerShape = (p_drawerShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: DrawerDefaults.shape
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.modalContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
@@ -6274,10 +6274,10 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
   private var p_windowBack: (() -> Unit)? = null
   override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_drawerState !== Unset) {
-      val drawerState = GeneratedRemoteObjects.hostDrawerState(p_drawerState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_drawerStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DrawerState
+      val drawerState = (p_drawerState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_drawerState -> GeneratedRemoteObjects.hostDrawerState(w_drawerState) { r -> (p_drawerStateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.DrawerState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.DismissibleDrawerSheet", "drawerState"); return@value }
       val drawerShape = (p_drawerShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: RectangleShape
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.standardContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
@@ -6399,10 +6399,10 @@ internal class ComposeUiGenSnackbarHost1 : GenSnackbarHost1<@Composable (Modifie
   private var p_hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
   override fun hostStateReport(hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_hostStateReport = hostStateReport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_hostState !== Unset) {
-      val hostState = GeneratedRemoteObjects.hostSnackbarHostState(p_hostState as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_hostStateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.SnackbarHostState
+      val hostState = (p_hostState as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_hostState -> GeneratedRemoteObjects.hostSnackbarHostState(w_hostState) { r -> (p_hostStateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.SnackbarHostState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.SnackbarHost", "hostState"); return@value }
       h_hostState = hostState
       androidx.compose.material3.SnackbarHost(
         hostState = hostState,
@@ -6490,10 +6490,10 @@ internal class ComposeUiGenSwipeToDismissBox1 : GenSwipeToDismissBox1<@Composabl
   override fun onDismiss(onDismiss: ((kotlin.String) -> Unit)?) { if (p_onDismiss != onDismiss) { p_onDismiss = onDismiss; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset) {
-      val state = GeneratedRemoteObjects.hostSwipeToDismissBoxState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.SwipeToDismissBoxState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostSwipeToDismissBoxState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.SwipeToDismissBoxState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.SwipeToDismissBox", "state"); return@value }
       val enableDismissFromStartToEnd = (p_enableDismissFromStartToEnd as kotlin.Boolean?) ?: true
       val enableDismissFromEndToStart = (p_enableDismissFromEndToStart as kotlin.Boolean?) ?: true
       val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
@@ -6537,12 +6537,12 @@ internal class ComposeUiGenPullToRefreshBox1 : GenPullToRefreshBox1<@Composable 
   override val indicator: ScopedChildren = ScopedChildren()
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_isRefreshing !== Unset) {
       val isRefreshing = (p_isRefreshing as kotlin.Boolean)
       val onRefresh = (p_onRefresh as (() -> Unit)?) ?: {}
-      val state = GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostPullToRefreshState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.pulltorefresh.PullToRefreshState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.pulltorefresh.PullToRefreshBox", "state"); return@value }
       val contentAlignment = (p_contentAlignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.TopStart
       h_state = state
       androidx.compose.material3.pulltorefresh.PullToRefreshBox(
@@ -6582,10 +6582,10 @@ internal class ComposeUiGenPullToRefreshDefaultsIndicator1 : GenPullToRefreshDef
   private var p_maxDistance: Any? = null
   override fun maxDistance(maxDistance: dev.keliver.compose.ui.unit.Dp?) { if (p_maxDistance != maxDistance) { p_maxDistance = maxDistance; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
-  override val value: @Composable (Modifier) -> Unit = { incoming ->
+  override val value: @Composable (Modifier) -> Unit = value@{ incoming ->
     version
     if (p_state !== Unset && p_isRefreshing !== Unset) {
-      val state = GeneratedRemoteObjects.hostPullToRefreshState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.pulltorefresh.PullToRefreshState
+      val state = (p_state as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_state -> GeneratedRemoteObjects.hostPullToRefreshState(w_state) { r -> (p_stateReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.pulltorefresh.PullToRefreshState } ?: run { reportStateOfAnotherClass("androidx.compose.material3.pulltorefresh.Indicator", "state"); return@value }
       val isRefreshing = (p_isRefreshing as kotlin.Boolean)
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorContainerColor
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: PullToRefreshDefaults.indicatorColor

@@ -36,10 +36,10 @@ scaffolder refuses.
         null
       }
       if (l.trial != sequence) {
-        if (served != null && sequence > l.trial && mayGoOnTrial(l, sequence)) store.write(mapOf(lateKey to served.encode()))
+        if (served != null && sequence > l.trial && mayGoOnTrial(l, sequence)) write(mapOf(lateKey to served.encode()))
         return@locked
       }
-      val late = KeptBundle.decode(store.read(lateKey))
+      val late = KeptBundle.decode(read(lateKey))
       val kept = served ?: late?.takeIf { it.sequence == sequence }
       val extra = mutableMapOf<String, String?>()
       if (kept != null) extra[candidateKey] = kept.encode()
