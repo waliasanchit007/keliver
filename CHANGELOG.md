@@ -1487,6 +1487,18 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   - **iOS: the scaffolded app asks for an 8 MB main stack** (`-Wl,-stack_size,0x800000`), as the simulator and Android have; an iPhone gives 1,032,192
     bytes by itself, which a deeply nested screen can use up. An app with an embedded host, or one scaffolded before, adds the flag to its app
     target's Other Linker Flags, and `ENABLE_DEBUG_DYLIB = NO` beside it: a Debug build does not link with the flag alone (`EMBED.md`).
+- **Developer tools, for the next tools release: `keliver-portal` keeps its run directory owner-only** and refuses one that is
+  a symlink or another user's (then set `TMPDIR`). `stop` signals only processes it can show it started; it names any other
+  live process id, leaves it alone and keeps its record, which includes an instance started by an older launcher.
+- **`keliver-publish` and the relay create the recording token's file owner-only** (rw-------) from the start.
+- **`--new-signing-key` checks its directory as the relay checks a new key's:** it refuses one that other users can write to,
+  one inside a directory that is another user's or that everyone can write to (`/tmp/x`), and a file system that does not
+  keep permissions.
+- **A guest image redirected to only a fragment (`#x`), or to an empty address, asks for the same file again;** before, the
+  directory was asked instead. A server that answers the same way every time ends in "more than 5 redirects".
+- CI and repository scripts only: only the repository owner's own pull requests from this repository go to a self-hosted
+  runner; the release workflows use no shared build cache in their preflight; `keliver-dev.sh` and
+  `keliver-consumer-smoke.sh` write to new private temporary directories.
 
 ## Keliver 0.4.1 - 2026-10-27
 

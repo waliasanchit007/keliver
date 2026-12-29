@@ -25,10 +25,14 @@ import java.net.Proxy
 import java.net.URI
 import java.net.UnknownHostException
 import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.charset.CodingErrorAction
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -489,13 +493,8 @@ internal class HttpRecordingService(
   private fun atomicWrite(destination: File, bytes: ByteArray, ownerOnly: Boolean = false) {
     destination.parentFile.mkdirs()
     val temp = File(destination.parentFile, ".${destination.name}.${randomId(6)}.tmp")
-    temp.writeBytes(bytes)
-    if (ownerOnly) {
-      runCatching {
-        Files.setPosixFilePermissions(temp.toPath(), PosixFilePermissions.fromString("rw-------"))
-      }
-    }
     try {
+      if (ownerOnly) createOwnerOnly(temp.toPath(), bytes) else temp.writeBytes(bytes)
       try {
         Files.move(
           temp.toPath(),
@@ -572,6 +571,25 @@ internal class HttpRecordingService(
       .joinToString("") { "%02x".format(it) }
 
   private fun bodySize(body: String?): Int = body?.encodeToByteArray()?.size ?: 0
+}
+
+/**
+ * Writes [bytes] to a new file that is `rw-------` from the moment it exists:
+ * never write-then-chmod, which leaves a secret readable in between. A file
+ * system without POSIX permissions takes the file without them.
+ */
+internal fun createOwnerOnly(file: Path, bytes: ByteArray) {
+  val options = setOf(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
+  val posix = Files.getFileAttributeView(file.toAbsolutePath().parent, PosixFileAttributeView::class.java) != null
+  val channel = if (posix) {
+    FileChannel.open(file, options, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+  } else {
+    FileChannel.open(file, options)
+  }
+  channel.use {
+    val buffer = ByteBuffer.wrap(bytes)
+    while (buffer.hasRemaining()) it.write(buffer)
+  }
 }
 
 private class RecordingBodyTooLargeException : Exception()
