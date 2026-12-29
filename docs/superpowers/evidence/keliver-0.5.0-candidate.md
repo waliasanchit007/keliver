@@ -24,7 +24,7 @@ today), the freeze, and `KELIVER_VERSION` 0.5.0. Nothing is published. **PENDING
 |---|---|
 | C1 | CI on #676 and the full build dispatched on the branch: **PENDING** |
 | C2 | 99 published modules, 39 new ones; no prototype name, no legacy artifact, no legacy POM edge ([the comparison](c2-c12/c2-api-diff-2026-12-29.md)). New since the last one: `HostProtocolAdapter`'s constructor has one more parameter, with a default, for the tree's limit. Calls compile as before; compiled code must be rebuilt |
-| C3 | The agent test (a new app, `llms.txt` only, two models, three screens and a menu each): **PENDING** |
+| C3 | The agent test: a new app, `llms.txt` only, two models, three screens and a menu each. A larger model needed one repair (a build line it had not switched on), a smaller one none. Both apps, on a 0.5 production host on an Android 15 emulator: every screen opens and works: switches and saving, the picture grid with its filters, the form's error states, the date picker, the bottom sheet and the snackbar; the larger model's in dark mode too. The outside picture server could not be reached from the emulator here, so the pictures came from this machine. No Keliver fault found by it; the guide should say where a host lets pictures come from |
 | C4, C5 | The same-source corpus and the golden screens: **PENDING** |
 | C6 | The editor: **PENDING** |
 | C7 | The reference app against the candidate's libraries, Android and iOS: **PENDING** |
