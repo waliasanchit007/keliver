@@ -72,6 +72,15 @@ class LoadProblemsTest {
   }
 
   @Test
+  fun theFirstErrorStaysWhenClosingTheAppReportsMore() {
+    val load = problems.attempt()
+    load.loaded()
+    load.failed(crash)
+    load.failed(HostProblem("The app stopped with an error", "CancellableService is closed"))
+    assertEquals(LoadProblems.Shown(crash, retrying = false), problems.shown.value)
+  }
+
+  @Test
   fun withNothingWrongThereIsNothingToRetry() {
     problems.attempt().loaded()
     problems.retry()

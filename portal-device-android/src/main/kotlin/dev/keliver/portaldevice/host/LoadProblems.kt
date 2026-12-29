@@ -50,13 +50,13 @@ internal class LoadProblems(private val loadAgain: () -> Unit) {
   }
 
   inner class Attempt(private val number: Int) {
-    fun loaded() = tell(null)
+    fun loaded() = synchronized(lock) {
+      if (number == newest) mutableShown.value = null
+    }
 
-    /** The load failed, or the code it brought did. */
-    fun failed(problem: HostProblem) = tell(Shown(problem, retrying = false))
-
-    private fun tell(next: Shown?) = synchronized(lock) {
-      if (number == newest) mutableShown.value = next
+    /** The load failed, or the code it brought did. The first is the cause: closing crashed code reports more after it. */
+    fun failed(problem: HostProblem) = synchronized(lock) {
+      if (number == newest && mutableShown.value?.retrying != false) mutableShown.value = Shown(problem, retrying = false)
     }
   }
 }

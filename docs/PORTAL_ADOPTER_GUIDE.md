@@ -342,7 +342,7 @@ your app does not load, the screen says why.
 ```bash
 $KP/keliver-new-device-target.sh                 # once: adds device/Main.kt, edits build.gradle + settings.gradle
 $KP/keliver-install-device-host.sh --serial <serial>   # once per device
-./gradlew serveDevelopmentZipline &              # serves the bundle on :8080
+./gradlew serveDevelopmentZipline --continuous & # serves the bundle on :8080, rebuilds after each change
 adb -s <serial> shell am force-stop dev.keliver.portaldevice
 adb -s <serial> shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
 ```

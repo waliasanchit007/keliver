@@ -52,14 +52,15 @@ Then, from your app:
 
 ```bash
 bin/keliver-new-device-target.sh                # once, adds the device entry point
-./gradlew serveDevelopmentZipline               # serves your bundle on :8080
+./gradlew serveDevelopmentZipline --continuous  # serves your bundle on :8080, and rebuilds it after each change
 adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
 ```
 
 The entry point, `device/Main.kt`, calls the app's `HomeRoot()` when it has one
 (else `HomeScreen(HomePresenter())`, or your screen's names).
 
-After each Kotlin change: rebuild, then force-stop and restart the host.
+After each Kotlin change, wait for the server's `BUILD SUCCESSFUL`, then force-stop and restart the host
+(after an error, its **Retry** is enough). Leave `--continuous` out, and a change is not rebuilt until you serve again.
 
 ```bash
 adb shell am force-stop dev.keliver.portaldevice
