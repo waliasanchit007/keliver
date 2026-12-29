@@ -10,7 +10,10 @@ Keliver compiles your Compose screens into a small signed bundle. Your app downl
 draws it with the real Compose and Material 3 functions: Jetpack Compose on Android, Compose Multiplatform on iPhone.
 There is no WebView and no JSON format to learn. A screen's layout, state and logic are the Kotlin you already write.
 
-<!-- HERO -->
+<p align="center">
+  <img src="docs/images/hero.webp" width="880" alt="The same Keliver screens on Android and on iPhone: a travel app's home screen with a search field, filter chips and a large illustrated trip card, the same screen on iPhone in dark mode, and the trip's detail screen with a price bar and a Book trip button.">
+</p>
+<p align="center"><sub>An example app, drawn from one signed bundle on an Android emulator and an iPhone simulator. Every picture in it is drawn in Compose code.</sub></p>
 
 [Quick start](docs/QUICKSTART_0.5.md) ·
 [Move a screen you have](docs/MOVING_A_COMPOSE_SCREEN.md) ·
@@ -58,7 +61,11 @@ compile as Keliver screens, and the test can draw 250 of those. 249 match exactl
 
 ## How an update reaches a phone
 
-<!-- UPDATE -->
+<p align="center">
+  <img src="docs/images/update.gif" width="800" alt="Two lines of Kotlin change a card's label from This weekend to 20% off today and its colour from orange to teal; after keliver-publish, the Android app and the iPhone app both show the new card.">
+</p>
+<p align="center"><sub>Recorded on an Android emulator and an iPhone simulator. A debug build checks for the new version at once; a store build
+checks when the app comes back to the front, or at its next start.</sub></p>
 
 1. **Change the Kotlin** in your IDE, or in Keliver's visual editor, which writes the change back to the same `.kt` file.
 2. **Publish.** `keliver-publish` compiles the screens, signs the bundle with your key and writes plain files for any
