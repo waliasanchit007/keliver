@@ -300,11 +300,11 @@ From docs/KNOWN_BUGS.md unless another source is named.
   (#511, #515). The made-up root of a file whose root it cannot
   name is selectable and shows an inspector with inert controls (U71).
 - **Slower than native on a slow phone.** The goal is a first response within one frame and a destination within a
-  provisional 100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). On that phone on 2026-12-24 a simple screen that was not
-  prepared showed its data 224 ms after the tap, a heavy one after 635 ms; the best prepared simple screen took 131 ms, a native one 28
-  (docs/nf5-b5/BIND_GAP.md). A cold start's first list came about 1.1 s after native's on 2026-12-05
-  (docs/SHOW_BEFORE_COMPUTE.md, section 0). Newer changes, such as saved state and the new text fields, have not been
-  timed on a phone.
+  provisional 100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). On that phone on 2026-12-26 a simple screen that was not
+  prepared showed its data 189 ms after the tap, a heavy one after 477 ms, and a prepared simple one after 135 ms (the table under
+  "Experimental" above); a native one took 28 ms on 2026-12-24 (docs/nf5-b5/BIND_GAP.md). A cold start's first list came about 1.1 s after native's on 2026-12-05
+  (docs/SHOW_BEFORE_COMPUTE.md, section 0). Typing in the new text fields and the security round (#652
+  to #675) have not been timed on a phone.
 - **Size.** Measured on 2026-12-29 on the code of this release, against an app that draws the same three small screens with Compose
   alone (docs/SIZE_OPTIONS.md has the method):
 
@@ -343,7 +343,7 @@ decided.
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
-are in the groups below; #432 to #519 and #555 to #651 are in the sections at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
+are in the groups below; #432 to #519, #555 to #651, the security round (#652 to #675) and #669 are in the sections at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and

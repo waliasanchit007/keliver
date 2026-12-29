@@ -145,7 +145,7 @@ public data class ExtraRetained(
   /**
    * NF5 B4 (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13), sent only by a guest that checked the host feature `keliver.nav.reveal@1`:
    * the guest's answers to the host's `reveal` events, one per token, the newest four, oldest first. "" (the default) is
-   * none: a guest without reveals, or an older bundle, carries none. Added at extras level 6, with a default.
+   * none: a guest without reveals, or an older bundle, carries none.
    * U68: locked as text (`core-extras.lock.json`'s `jsonShapes`); a change of the line below is a new member, not an edit.
    * `o` is `bind` (`k` is the entry the click bound) or a decline: `noNavigation` (the click did not navigate), `otherKind`
    * (it opened another kind) or `cancelled` (a `cancelReveal` was handled first); `k` is present only for `bind`.
@@ -155,19 +155,19 @@ public data class ExtraRetained(
   /**
    * NF5 B4: the newest `cancelReveal` the guest has handled, after undoing what the click did: `t` is the token and `e` holds
    * the epoch each entry the cancel left in the container was declared at right after the cancel (its `e_ack`), by entry key.
-   * "" (the default) is none. Added at extras level 6, with a default.
+   * "" (the default) is none.
    * U68: locked as text; a change of the line below is a new member, not an edit.
    * @jsonShape {"t":token,"e":{entryKey:epoch}}
    */
   @Property(4) @StyleToken val revealAck: String = "",
   /**
    * NF5 B4: the host revealed the entry with this key for the click that follows (`reveal(token, entryKey)`), in the same
-   * Zipline task as that click, before it. Null (the default): the guest handles none. Added at extras level 6.
+   * Zipline task as that click, before it. Null (the default): the guest handles none.
    */
   @Property(5) val reveal: ((Int, String) -> Unit)? = null,
-  /** NF5 B4: the user left the reveal, or `REVEAL_LIMIT` passed (`cancelReveal(token)`). Null (the default): none. Level 6. */
+  /** NF5 B4: the user left the reveal, or `REVEAL_LIMIT` passed (`cancelReveal(token)`). Null (the default): none. */
   @Property(6) val cancelReveal: ((Int) -> Unit)? = null,
-  /** NF5 B4: the revealed entry went live on the host (`revealLive(token)`). Null (the default): none. Level 6. */
+  /** NF5 B4: the revealed entry went live on the host (`revealLive(token)`). Null (the default): none. */
   @Property(7) val revealLive: ((Int) -> Unit)? = null,
   @Children(1) val entries: () -> Unit,
 )
@@ -190,8 +190,8 @@ public data class ExtraRetainedEntry(
    * `keliver.nav.retainedContainer@2`: the entry's state, one of [ENTRY_STATE_SHOWN], [ENTRY_STATE_RETAINED] and
    * [ENTRY_STATE_PREPARED], or 0, "not declared". A guest that declares none (every guest built before this)
    * keeps the container's order rule: the last entry is shown and the others are hidden. A `Prepared` entry is
-   * never placed, drawn or used as a back target. Added at extras level 4, with a default, because an older
-   * bundle carries the entry without it.
+   * never placed, drawn or used as a back target. It has a default: a
+   * bundle may carry the entry without it.
    */
   @Property(3) @NotData val state: Int = 0,
   /**
@@ -238,7 +238,7 @@ public data class ExtraContentEpoch(
  * enclosing [ExtraRetainedEntry] when it is composed under it (and unregisters it when it leaves the composition), and
  * an entry with a declared state takes effect only when its chrome root AND every registered section carry the entry's
  * epoch (I14). A section must be a direct part of the chrome from its first apply, never inside a lazy item (a late
- * section holds the entry `Pending`). A transparent wrapper: it adds no layout of its own. Structure only; screens never name it. Added at extras level 5.
+ * section holds the entry `Pending`). A transparent wrapper: it adds no layout of its own. Structure only; screens never name it.
  */
 @Replayable
 // 0: host Retained.kt ComposeUiExtraEntrySection composes its section in place, without a layer
@@ -512,7 +512,7 @@ public data class ExtraTransformable(
   val enabled: Boolean,
   val onEvent: Int,
   /**
-   * `canPan`'s answers by direction (extras level 11, §49): the bits of `PanAnswers`, or -1 for always, what a guest without it
+   * `canPan`'s answers by direction (§49): the bits of `PanAnswers`, or -1 for always, what a guest without it
    * sends. A bit is a yes, so every number can be read.
    */
   val canPan: Int = -1,
@@ -525,7 +525,7 @@ public data class ExtraTransformable(
  * index it gave each distinct value). [onEvent] is the event handle: payload words, then the handle, as `draggable`'s; word 0 the
  * kind (0 the acknowledgements of commands, 1 a snapshot of the state's fields: three value ids, then the offset and the last
  * velocity as exact floats, then whether an animation runs). [orientation] is Compose's ordinal; [reverseDirection] -1 (from the
- * layout direction, the overload without it), 0 or 1. [fling] (extras level 3, design §41.4): the guest's
+ * layout direction, the overload without it), 0 or 1. [fling] (design §41.4): the guest's
  * `AnchoredDraggableDefaults.flingBehavior` as a JSON object (`pt`: `[[distance, threshold], …]`, the positional threshold's answer for
  * each distance between neighbouring anchors and 0; `spec`: the snap animation spec), or "" for the host's default fling.
  * Hand-written, outside the lock.
@@ -542,7 +542,7 @@ public data class ExtraAnchoredDraggable(
   /**
    * U68: the JSON this string carries is locked as text (`core-extras.lock.json`'s `jsonShapes`): changing the line below is
    * refused. "" is the host's default fling. A changed key or meaning is a new member, not an edit of this one. U67: it has a
-   * default because it was added at extras level 3 to an extra older bundles carry without it.
+   * default because a bundle may carry the extra without it.
    * @jsonShape {"pt":[[Float,Float]],"spec":AnimationSpecWire}
    */
   val fling: String = "",
@@ -653,7 +653,7 @@ public data class ExtraSharedElement(
 )
 
 /*
- * NF5 B4c (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13; docs/nf5-b4/DESIGN.md), extras level 7. The host's half of "a tap on this row
+ * NF5 B4c (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13; docs/nf5-b4/DESIGN.md). The host's half of "a tap on this row
  * reveals the prepared screen": the host decides at the row's own click (the `clickable` modifier's, or the widget's `onClick`),
  * so nothing here draws or lays out.
  */
@@ -684,7 +684,7 @@ public data class ExtraEntryKind(
 )
 
 /*
- * NF5 B4d (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13), extras level 8. A shell's own back button: the shell of a revealed screen is
+ * NF5 B4d (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13). A shell's own back button: the shell of a revealed screen is
  * inert and nothing reaches the guest, and a tap on this one acts as back (the host cancels the reveal). Nothing else is added.
  */
 
@@ -702,7 +702,7 @@ public data class ExtraRevealBack(
 )
 
 /*
- * The platform locals (docs/COMPOSE_GENERATOR_DESIGN.md §45.8), extras level 9. `LocalSoftwareKeyboardController`,
+ * The platform locals (docs/COMPOSE_GENERATOR_DESIGN.md §45.8). `LocalSoftwareKeyboardController`,
  * `LocalUriHandler`, `LocalClipboardManager`, `LocalClipboard` (setting text) and `LocalHapticFeedback` are ONE remote
  * object per guest composition, built like the focus manager's: the guest's proxy sends its commands in its wire, the
  * host runs each once on ITS OWN locals (so an app restricts links by providing its own `LocalUriHandler` around the
@@ -730,7 +730,7 @@ public data class ExtraPlatformCommands(
 )
 
 /**
- * The host's own interaction source for a guest `interactionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46b), extras level 10.
+ * The host's own interaction source for a guest `interactionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46b).
  * [target] says whose source it is. 0: the element or the widget itself, that is the click, gesture or focus modifier that directly
  * FOLLOWS this one in the chain, or, when no other element follows, the widget that carries the chain (`Button`). 1 and 2: the start
  * and the end thumb of a `RangeSlider`. The host collects the source's interactions and, while [mask] names a bit (1 pressed,
@@ -753,7 +753,7 @@ public data class ExtraInteraction(
 )
 
 /**
- * §45.9 (extras level 12). Every place that takes a guest `ScrollState` adds this to its chain: [state] is the remote object that
+ * §45.9. Every place that takes a guest `ScrollState` adds this to its chain: [state] is the remote object that
  * carries the fields the guest reads and its commands (never stored: a replayed frame has no guest to answer and runs no command),
  * [stateId] the guest state's id (the host keys its one real `ScrollState` by it), [onReport] the event handle: words, then the
  * handle, as `anchoredDraggable`'s. Its events are the host's own reports, not input. Draws and lays out nothing.
@@ -774,7 +774,7 @@ public data class ExtraScrollStateReport(
 )
 
 /*
- * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51), extras level 13. No host feature: the extras level gates it (§33.2).
+ * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51). No host feature: the extras level gates it (§33.2).
  */
 
 /**
@@ -803,7 +803,7 @@ public data class ExtraThemeScope(
 )
 
 /*
- * An app's own look of a snackbar (docs/COMPOSE_GENERATOR_DESIGN.md §58), extras level 14. No host feature: the extras level gates it (§33.2).
+ * An app's own look of a snackbar (docs/COMPOSE_GENERATOR_DESIGN.md §58). No host feature: the extras level gates it (§33.2).
  */
 
 /**

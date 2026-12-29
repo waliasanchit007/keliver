@@ -4,11 +4,9 @@ For whoever changes Keliver itself.
 
 Store apps stay on people's phones. A bundle published today must run on a host built months ago,
 or that host must refuse it cleanly. A new host must also still draw the bundles already published.
-Once `v0.5.0` is tagged, the generated locks are frozen and these rules hold for every change.
-
-Until then they may still be broken on purpose: no lock says `"frozen": true` yet, and they can be reset
-([`RELEASING.md`](../RELEASING.md), "Before the freeze"). No bundle carrying `keliver.compose` goes to a
-channel a 0.5 host reads before the freeze.
+The generated locks were frozen for 0.5.0 (`"frozen": true`, with copies in
+`keliver-compose-generator/src/test/resources/product-0.5.0/`), and these rules hold for every change. A lock is never reset
+again. A bundle or a host built from `main` before the freeze fits no released one: build it again.
 
 This page is about the **wire**: what hosts and bundles send each other. Source and binary API of
 the Kotlin libraries is [`API_STABILITY.md`](API_STABILITY.md). The design and reasons are in

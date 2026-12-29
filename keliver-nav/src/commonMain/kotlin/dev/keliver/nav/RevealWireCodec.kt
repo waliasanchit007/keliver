@@ -18,7 +18,7 @@
 package dev.keliver.nav
 
 /**
- * The text of the container's `revealAnswers` and `revealAck` (the extras level 6 members of `ExtraRetained`), in the shapes
+ * The text of the container's `revealAnswers` and `revealAck` (members of `ExtraRetained`), in the shapes
  * `core-extras.lock.json` locks:
  *
  * ```

@@ -45,8 +45,8 @@ public object KeliverHostFeatures {
    * effect only when the entry's content root (`ExtraContentEpoch`) carries the same epoch, and until then the entry is
    * `Pending`, never drawn or a back target. A `Prepared` entry is measured while idle, never placed or drawn, and back
    * skips it. A guest checks this feature before it declares a state. That a host without it never receives the new
-   * properties or `ExtraContentEpoch` holds because of MS4-23's manifest gate, not this feature check: a bundle built
-   * at extras level 4 is refused by a host below level 4, and a host at level 4 renders them. A guest that declares none behaves as with `@1`.
+   * properties or `ExtraContentEpoch` holds because of the manifest's levels, not this feature check: every host of the 0.5 line
+   * renders them, and a bundle that needs a level the host does not have is refused. A guest that declares none behaves as with `@1`.
    * It does not require the host-back wiring of `@1` (a host that renders the container but does not provide `LocalHostBackDispatcher` still draws states correctly).
    * Requires nothing; `keliver.nav.reveal@1` will require it.
    */
