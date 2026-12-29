@@ -17,6 +17,7 @@
 
 package dev.keliver.portaldevice.host
 
+import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -77,9 +78,8 @@ private const val MANIFEST_URL = "http://10.0.2.2:8080/manifest.zipline.json"
 internal const val PORTAL_SERVER = "http://10.0.2.2:8077"
 
 class MainActivity : ComponentActivity() {
-  /** Null until [onCreate] has made them, and for good when it refused production mode. */
+  /** Null until [onCreate] has made it, and for good when it refused production mode. */
   private var app: TreehouseApp<PortalPresenter>? = null
-  private var sql: AndroidSqlHost? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     // The screens handle the window insets themselves, as in a scaffolded host.
@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
     }
     if (prodMode) lookUp(problems.attempt())
 
-    val sql = AndroidSqlHost(applicationContext).also { this.sql = it }
+    val sql = processSqlHost(applicationContext)
     val http = ReplayHostHttp(okhttp, PORTAL_SERVER)
     val spec = object : KeliverSpec<PortalPresenter>(httpBound = true) {
       override val name = "portal-device"
@@ -222,13 +222,17 @@ class MainActivity : ComponentActivity() {
     }
   }
 
-  /** A rotation makes another activity, with an app and a database connection of its own. */
+  /** A rotation makes another activity, with an app of its own. The database stays open: a write under way still ends. */
   override fun onDestroy() {
     super.onDestroy()
     app?.close()
-    sql?.closeDatabase() // A statement still running fails: nothing is left to show its answer.
   }
 }
+
+/** The process's one database, as in a scaffolded host: two connections, or one closed while it writes, can lock the file. Main thread. */
+private var processSql: AndroidSqlHost? = null
+
+private fun processSqlHost(context: Context): AndroidSqlHost = processSql ?: AndroidSqlHost(context).also { processSql = it }
 
 /** What this host has bound, as a published entry's required capabilities name it. */
 private val CAPABILITIES = listOf(HOST_SQL_CAPABILITY, HOST_HTTP_CAPABILITY, HOST_HTTP_CAPABILITY_2, HOST_STORAGE_CAPABILITY)

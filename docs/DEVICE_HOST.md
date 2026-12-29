@@ -83,7 +83,8 @@ gesture, links, and the limits on frames and code size. Two of a scaffolded host
 a bundle that needs one of your app's own is refused by name.
 
 `HostHttp` fails, stops and limits a request as your own host's does, on the JSON it exchanges with the relay:
-the 10 MiB limit counts that JSON, in which a body of bytes is a third larger (Base64).
+the 10 MiB limit on an answer counts that JSON, in which a body of bytes is a third larger (Base64). The relay
+refuses a request over 1 MiB.
 
 **When something fails, the screen says so.** A bundle that does not load, an error while your code runs,
 a server that does not answer and a refused bundle each show a title, the error and, where there is one,
