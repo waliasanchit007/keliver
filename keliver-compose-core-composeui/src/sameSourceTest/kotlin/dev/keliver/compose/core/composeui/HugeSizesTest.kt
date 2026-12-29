@@ -377,10 +377,10 @@ class HugeSizesTest {
       TopAppBar({ Text("a") }, expandedHeight = v.dp, scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior())
     },
     Triple("a scrolling top app bar's offsets", fractions) { v ->
-      TopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState(v, v)))
+      TopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState(v, v, v)))
     },
     Triple("a scrolling large app bar's offsets", fractions) { v ->
-      LargeTopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState(v, v)))
+      LargeTopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState(v, v, v)))
     },
     Triple("an icon's own size", lengths) { v ->
       // In a row that scrolls in a column that does, neither side of it is limited.

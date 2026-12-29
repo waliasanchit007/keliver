@@ -2253,7 +2253,7 @@ public final class dev/keliver/compose/material3/GeneratedRemoteKt {
 	public static final fun rememberRangeSliderState (FFILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/RangeSliderState;
 	public static final fun rememberSliderState (FILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SliderState;
 	public static final fun rememberSwipeToDismissBoxState (Ldev/keliver/compose/material3/SwipeToDismissBoxValue;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SwipeToDismissBoxState;
-	public static final fun rememberTopAppBarState (FFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarState;
+	public static final fun rememberTopAppBarState (FFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarState;
 	public static final fun rememberWideNavigationRailState (Ldev/keliver/compose/material3/WideNavigationRailValue;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/WideNavigationRailState;
 }
 

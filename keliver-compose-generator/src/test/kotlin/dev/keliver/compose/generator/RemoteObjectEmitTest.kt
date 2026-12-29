@@ -16,6 +16,8 @@
 package dev.keliver.compose.generator
 
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -153,6 +155,35 @@ class RemoteObjectEmitTest {
     // An entry that names nothing (Compose dropped the argument, or a typo) is refused too.
     val stale = assertFailsWith<IllegalArgumentException> { emitWith(pager, dropped = mapOf(argument to "r")) }
     assertTrue(argument in stale.message.orEmpty(), stale.message)
+  }
+
+  /** Dropped before a kept one of its type, a call by position compiles and means something else: no reason in the config allows it. */
+  @Test fun aFactoryArgumentDroppedBeforeAKeptOneOfItsTypeIsRefused() {
+    // Compose's own function, with a default for its first argument that the guest cannot copy.
+    fun sourcesWith(limit: String) = SourceReader(
+      listOf(
+        File.createTempFile("app-bar", ".jar").also { jar ->
+          jar.deleteOnExit()
+          ZipOutputStream(jar.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("commonMain/androidx/compose/material3/AppBar.kt"))
+            zip.write(
+              (
+                "package androidx.compose.material3\n@Composable fun rememberTopAppBarState(initialHeightOffsetLimit: Float = $limit, " +
+                  "initialHeightOffset: Float = 0f, initialContentOffset: Float = 0f): TopAppBarState = TODO()\n"
+                ).encodeToByteArray(),
+            )
+          }
+        },
+      ),
+    )
+    fun generate(limit: String, dropped: Map<String, String>) =
+      RemoteObjectEmitter(index, sourcesWith(limit), config(dropped = dropped), LockBuilder(Lock("t"))).generate(listOf("androidx.compose.material3.TopAppBarState"))
+    val named = mapOf("androidx.compose.material3.rememberTopAppBarState#initialHeightOffsetLimit" to "a test's reason")
+    val refused = assertFailsWith<IllegalArgumentException> { generate("measuredLimit()", named) }
+    assertTrue("`initialHeightOffsetLimit` is dropped and `initialHeightOffset`" in refused.message.orEmpty(), refused.message)
+    // Compose's real default is one the guest copies, so nothing is dropped.
+    val guest = generate("-Float.MAX_VALUE", emptyMap()).guest.values.single()
+    assertTrue("rememberTopAppBarState(initialHeightOffsetLimit: kotlin.Float = -Float.MAX_VALUE, initialHeightOffset: " in guest, guest)
   }
 
   @Test fun theLockIsAppendOnlyAndTheWireShapeIsInIt() {

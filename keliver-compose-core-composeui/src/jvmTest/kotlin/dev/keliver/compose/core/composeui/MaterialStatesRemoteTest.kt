@@ -56,6 +56,7 @@ import dev.keliver.compose.material3.SnackbarHostState as GuestSnackbarHostState
 import dev.keliver.compose.material3.SnackbarResult as GuestSnackbarResult
 import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
 import dev.keliver.compose.material3.TimePickerState as TimePickerStateOfGuest
+import dev.keliver.compose.material3.TopAppBarState as TopAppBarStateOfGuest
 import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullToRefreshState
 import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
 import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
@@ -80,6 +81,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -505,6 +508,79 @@ class MaterialStatesRemoteTest {
   }
 
   @Test fun topAppBarStateRestoresAfterProcessDeath() = restores(topAppBar)
+
+  private fun ComposeUiTest.startAppBar(run: Run<TopAppBarStateOfGuest>, registry: SaveableStateRegistry? = null, make: @Composable () -> TopAppBarStateOfGuest) {
+    fakeHost(
+      registry = registry,
+      make = { make().also { run.proxy = it } },
+      remoteOf = { it.remote },
+      widget = { s -> run.real = s },
+    )
+  }
+
+  /** Design §45.8: Compose's three arguments in Compose's order, so a call by position means what it means there. */
+  @Test fun topAppBarStateTakesItsLimitFirstAsInCompose() {
+    val calls = listOf<Triple<String, @Composable () -> TopAppBarStateOfGuest, TopAppBarState>>(
+      Triple("nothing", { guestTopAppBarState() }, TopAppBarState(-Float.MAX_VALUE, 0f, 0f)),
+      Triple("by position", { guestTopAppBarState(-100f) }, TopAppBarState(-100f, 0f, 0f)),
+      Triple("all three", { guestTopAppBarState(-100f, -40f, -8f) }, TopAppBarState(-100f, -40f, -8f)),
+      Triple("by name", { guestTopAppBarState(initialHeightOffset = -40f) }, TopAppBarState(-Float.MAX_VALUE, -40f, 0f)),
+    )
+    for ((name, make, compose) in calls) {
+      runComposeUiTest {
+        val run = Run<TopAppBarStateOfGuest>()
+        startAppBar(run, make = make)
+        // Before the host's first report the guest reads what a new state of Compose's has.
+        assertEquals(compose.heightOffsetLimit, run.proxy.heightOffsetLimit, "$name: the first read")
+        assertEquals(compose.heightOffset, run.proxy.heightOffset, "$name: the first read")
+        if (name == "nothing") {
+          assertEquals(compose.collapsedFraction, run.proxy.collapsedFraction, 0f)
+          assertEquals(compose.overlappedFraction, run.proxy.overlappedFraction, 0f)
+        }
+        val real = run.real as TopAppBarState
+        assertEquals(listOf(compose.heightOffsetLimit, compose.heightOffset, compose.contentOffset), listOf(real.heightOffsetLimit, real.heightOffset, real.contentOffset), name)
+      }
+    }
+  }
+
+  /** Compose's own saver keeps the limit: what the app bar measured comes back, whatever the factory says after the restore. */
+  @Test fun topAppBarStateRestoresItsLimit() {
+    var saved: Map<String, List<Any?>> = emptyMap()
+    // One call in the source, as a screen's: what is saved is found by the place of the call.
+    fun ComposeUiTest.start(run: Run<TopAppBarStateOfGuest>, registry: SaveableStateRegistry, limit: Float) = startAppBar(run, registry) { guestTopAppBarState(limit) }
+    runComposeUiTest {
+      val registry = SaveableStateRegistry(null) { true }
+      val run = Run<TopAppBarStateOfGuest>()
+      start(run, registry, -100f)
+      assertEquals(-100f, run.proxy.heightOffsetLimit)
+      until("the host has the guest's state") { run.real != null }
+      (run.real as TopAppBarState).heightOffsetLimit = -64f
+      until("the guest reads the measured limit") { run.proxy.heightOffsetLimit == -64f }
+      saved = registry.performSave()
+    }
+    runComposeUiTest {
+      val run = Run<TopAppBarStateOfGuest>()
+      start(run, SaveableStateRegistry(saved) { true }, -Float.MAX_VALUE)
+      assertEquals(-64f, run.proxy.heightOffsetLimit, "the field before the host's first report")
+      assertEquals(-64f, (run.real as TopAppBarState).heightOffsetLimit, "the host's new state")
+    }
+  }
+
+  /** A bundle that does not send it, or sends what is no number, has Compose's default; one above zero is kept at zero, or the next scroll throws. */
+  @Test fun topAppBarStateKeepsAHostileLimitOut() {
+    val limits = listOf(null, "\"NaN\"", "\"x\"", "null", "{}", "1e999", "-1e999").associateWith { -Float.MAX_VALUE } + ("50.0" to 0f)
+    for ((sent, limit) in limits) {
+      runComposeUiTest {
+        val init = Json.parseToJsonElement(if (sent == null) "{}" else """{"initialHeightOffsetLimit":$sent}""") as JsonObject
+        var real: TopAppBarState? = null
+        setContent { real = GeneratedRemoteObjects.hostTopAppBarState(RemoteObjectWire("a", 12, init, emptyList(), emptyList())) { } }
+        waitForIdle()
+        assertEquals(limit, real!!.heightOffsetLimit, "$sent")
+        real!!.heightOffset = -10f
+        assertEquals(if (limit == 0f) 0f else -10f, real!!.heightOffset, 0f, "$sent")
+      }
+    }
+  }
 
   @Test fun tooltipStateRestoresAfterProcessDeath() = restores(tooltip)
 

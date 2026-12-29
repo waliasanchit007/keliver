@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 44,
+  "level": 45,
   "nextWidgetTag": 139,
   "nextModifierTag": 108,
   "widgets": {
@@ -8904,8 +8904,12 @@
         "contentOffset=": "kotlin.Float",
         "collapsedFraction": "kotlin.Float",
         "overlappedFraction": "kotlin.Float",
+        "@init.initialHeightOffsetLimit": "kotlin.Float",
         "@init.initialHeightOffset": "kotlin.Float",
         "@init.initialContentOffset": "kotlin.Float"
+      },
+      "defaults": {
+        "@init.initialHeightOffsetLimit": "-Float.MAX_VALUE"
       }
     },
     "androidx.compose.material3.WideNavigationRailState": {

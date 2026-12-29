@@ -4408,10 +4408,6 @@ public fun rememberSwipeToDismissBoxState(initialValue: Any? = null, positionalT
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberSwipeToDismissBoxState(initialValue: Any? = null, confirmValueChange: Any?, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberTopAppBarState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberTopAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset: Any? = null, initialContentOffset: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `surfaceColorAtElevation` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.material3.ColorScheme.surfaceColorAtElevation(elevation: Any?): Nothing = throw UnsupportedOperationException()

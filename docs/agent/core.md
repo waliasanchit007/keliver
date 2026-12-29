@@ -643,7 +643,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TopAppBarState`: `import dev.keliver.compose.material3.TopAppBarState`
 
-- Make: `rememberTopAppBarState(initialHeightOffset: Float = 0f, initialContentOffset: Float = 0f)` (`import dev.keliver.compose.material3.rememberTopAppBarState`) (without Compose's `initialHeightOffsetLimit`: the app bar sets the limit when it is measured. It is Compose's first parameter, so name the others: by position they would mean something else)
+- Make: `rememberTopAppBarState(initialHeightOffsetLimit: Float = -Float.MAX_VALUE, initialHeightOffset: Float = 0f, initialContentOffset: Float = 0f)` (`import dev.keliver.compose.material3.rememberTopAppBarState`)
 - `collapsedFraction: Float`
 - `overlappedFraction: Float`
 - `var contentOffset: Float`

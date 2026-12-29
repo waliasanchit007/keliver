@@ -505,6 +505,7 @@ internal object GeneratedRemoteObjects {
     if (wire.type != 12) return null
     return hostedRemoteState(wire, TopAppBarStateRemote, report) {
       androidx.compose.material3.rememberTopAppBarState(
+            initialHeightOffsetLimit = (dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialHeightOffsetLimit"]) ?: -Float.MAX_VALUE).coerceAtMost(0f),
             initialHeightOffset = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialHeightOffset"]) ?: 0f,
             initialContentOffset = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialContentOffset"]) ?: 0f
       )

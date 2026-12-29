@@ -349,26 +349,28 @@ public class TopAppBarState(public val remote: RemoteObject) {
  * Creates the proxy of a host `TopAppBarState`, made on the host by `rememberTopAppBarState` with these arguments. A lambda is sampled: its value is sent
  * whenever it changes.
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialHeightOffset`, `initialContentOffset`'s fields (once the state has been still: a scroll reports nothing per frame unless the
+ * reported of `initialHeightOffsetLimit`, `initialHeightOffset`, `initialContentOffset`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
- * Without Compose's `initialHeightOffsetLimit`: the app bar sets the limit when it is measured. It is Compose's first parameter, so name the others: by position they would mean something else.
  */
 @Composable
-public fun rememberTopAppBarState(initialHeightOffset: kotlin.Float = 0f, initialContentOffset: kotlin.Float = 0f): TopAppBarState {
+public fun rememberTopAppBarState(initialHeightOffsetLimit: kotlin.Float = -Float.MAX_VALUE, initialHeightOffset: kotlin.Float = 0f, initialContentOffset: kotlin.Float = 0f): TopAppBarState {
   val visit = dev.keliver.compose.foundation.LocalContentVisit.current
   val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember(visit) {
-    RemoteObject(RemoteObject.nextId(), 12, "TopAppBarState", listOf(3, 5)) {
+    RemoteObject(RemoteObject.nextId(), 12, "TopAppBarState", listOf(1, 3, 5)) {
       kotlinx.serialization.json.buildJsonObject {
+        put("initialHeightOffsetLimit", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffsetLimit))
         put("initialHeightOffset", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffset))
         put("initialContentOffset", peek(5) ?: kotlinx.serialization.json.JsonPrimitive(initialContentOffset))
       }
     }.also { r ->
+      r.seed(1, restore.saved?.get("initialHeightOffsetLimit") ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffsetLimit))
       r.seed(3, restore.saved?.get("initialHeightOffset") ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffset))
       r.seed(5, restore.saved?.get("initialContentOffset") ?: kotlinx.serialization.json.JsonPrimitive(initialContentOffset))
       restore.saved = null
       restore.live = {
         kotlinx.serialization.json.buildJsonObject {
+          r.peek(1)?.let { put("initialHeightOffsetLimit", it) }
           r.peek(3)?.let { put("initialHeightOffset", it) }
           r.peek(5)?.let { put("initialContentOffset", it) }
         }

@@ -470,7 +470,7 @@
     "androidx.compose.material3.SwipeToDismissBoxState",
     "androidx.compose.material3.SliderState|value=value",
     "androidx.compose.material3.RangeSliderState|activeRangeStart=activeRangeStart,activeRangeEnd=activeRangeEnd",
-    "androidx.compose.material3.TopAppBarState|initialHeightOffset=heightOffset,initialContentOffset=contentOffset",
+    "androidx.compose.material3.TopAppBarState|initialHeightOffsetLimit=heightOffsetLimit,initialHeightOffset=heightOffset,initialContentOffset=contentOffset",
     "androidx.compose.material3.DrawerState|initialValue=currentValue",
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState",
@@ -530,7 +530,6 @@
     "androidx.compose.material3.rememberSliderState#valueRange": "it does not cross here, so the range is 0..1; use the `Slider` that takes `value` and `valueRange`",
     "androidx.compose.material3.rememberRangeSliderState#onValueChangeFinished": "a state's lambda does not cross; use the `RangeSlider` that takes `value` and `onValueChangeFinished`",
     "androidx.compose.material3.rememberRangeSliderState#valueRange": "it does not cross here, so the range is 0..1; use the `RangeSlider` that takes `value` and `valueRange`",
-    "androidx.compose.material3.rememberTopAppBarState#initialHeightOffsetLimit": "the app bar sets the limit when it is measured. It is Compose's first parameter, so name the others: by position they would mean something else",
     "androidx.compose.material3.rememberDrawerState#confirmStateChange": "it must answer the host during the drag; `gesturesEnabled = false` on the drawer keeps the user from dragging it"
   },
   "enumDefaultFactories": [

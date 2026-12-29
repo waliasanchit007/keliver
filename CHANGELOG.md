@@ -1625,10 +1625,11 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
 
 ### Arguments that were missing
 
-- **`rememberTimePickerState(initialHour, initialMinute, is24Hour)`, `PagerState.animateScrollToPage(…, animationSpec)` and
-  `CarouselState.animateScrollToItem(…, animationSpec)` take the argument Compose has.** Left out, Compose's own default stands
-  (for `is24Hour` the phone's setting). A state's factory that still lacks one of Compose's arguments says so in its KDoc and on
-  its catalog page, with the reason.
+- **`rememberTimePickerState(initialHour, initialMinute, is24Hour)`, `PagerState.animateScrollToPage(…, animationSpec)`,
+  `CarouselState.animateScrollToItem(…, animationSpec)` and `rememberTopAppBarState(initialHeightOffsetLimit, …)` take the
+  argument Compose has.** Left out, Compose's own default stands (for `is24Hour` the phone's setting). The app bar's limit is the
+  first argument, as in Compose: a call that passed the offsets by position now has to pass the limit before them. A state's
+  factory that still lacks one of Compose's arguments says so in its KDoc and on its catalog page, with the reason.
 
 ### The security round: what a guest sends has limits (#669)
 

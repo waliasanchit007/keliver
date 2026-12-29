@@ -240,7 +240,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   /** A setter's lock key: the field's name and `=`. */
   private fun setterKey(name: String) = "$name="
 
-  private val literal = Regex("""-?\d+(\.\d+)?[fFL]?|true|false|null|"[^"\\]*"""")
+  private val literal = Regex("""-?\d+(\.\d+)?[fFL]?|-?Float\.MAX_VALUE|true|false|null|"[^"\\]*"""")
 
   /** The state's source-declared default of [p], when it is a literal the guest can copy. */
   private class Params(
@@ -591,6 +591,18 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     usedEnums.clear()
     namedArguments.clear()
     val dropped = mutableListOf<String>()
+    fun leavesOut(pkg: String, factory: KmFunction, ps: Params) {
+      dropped += ps.dropped.map { "$pkg.${factory.name}#$it" }
+      // By position the kept one would take the value meant for the dropped one: it compiles, and means something else.
+      for (name in ps.dropped) {
+        val after = factory.valueParameters.dropWhile { it.name != name }
+        val type = typeKey(after.first().type).removeSuffix("?")
+        val moved = after.firstOrNull { it in ps.sent && typeKey(it.type).removeSuffix("?") == type }
+        require(moved == null) {
+          "$pkg.${factory.name}: `$name` is dropped and `${moved?.name}` after it has its type, so a call by position would mean something else: send `$name`"
+        }
+      }
+    }
     val guest = linkedMapOf<String, StringBuilder>()
     val host = StringBuilder()
     val classes = mutableListOf<ClassReport>()
@@ -626,8 +638,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       // has a lock entry of its own, `<command>#<argument>`, which raises the group's level (design §45.8). No code is made of it.
       val argumentKeys = optionalArguments(fq, crossing)
       val more = moreFactories(fq, factory)
-      if (!byHand && factory != null) dropped += factoryParams(packageOf(fq), factory).dropped.map { "${packageOf(fq)}.${factory.name}#$it" }
-      for (f in more) dropped += f.params.dropped.map { "${packageOf(fq)}.${f.function.name}#$it" }
+      if (!byHand && factory != null) leavesOut(packageOf(fq), factory, factoryParams(packageOf(fq), factory))
+      for (f in more) leavesOut(packageOf(fq), f.function, f.params)
       val types = wireTypes(fq, crossing, factory, more) + argumentKeys
       val entry = lock.remote(fq, crossing.map { it.key } + argumentKeys.keys, types, initDefaults(fq, factory, more), leavesOut = byHand)
       val tag = { m: Member -> entry.params.getValue(m.key) }
@@ -1131,6 +1143,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     "initialPage", "initialItem", "initialFirstVisibleItemIndex", "initialFirstVisibleItemScrollOffset", "pageCount", "itemCount" ->
       "($value).coerceAtLeast(0)"
     "initialPageOffsetFraction" -> "($value).coerceIn(-0.5f, 0.5f)"
+    // As the setter's (`HOST_SETTER_LIMITS`): Compose throws on the next scroll for a limit above 0.
+    "initialHeightOffsetLimit" -> "($value).coerceAtMost(0f)"
     "initialHour" -> "($value).coerceIn(0, 23)"
     "initialMinute" -> "($value).coerceIn(0, 59)"
     // The factory takes no `valueRange` over the wire, so a range slider state's is Compose's default, 0..1.
