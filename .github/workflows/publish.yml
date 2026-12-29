@@ -7,10 +7,10 @@ name: Publish
 # build-support/RedwoodBuildPlugin.kt's KELIVER_VERSION constant — bump it
 # BEFORE creating the release tag.
 #
-# Refused: a commit that is not on main, and a v* tag that does not name its
-# commit's KELIVER_VERSION (scripts/keliver-release-ref-check.sh). Nothing is
-# published before the release gate (scripts/keliver-release-preflight.sh: the
-# build, the tests, apiCheck) has passed on that commit in this run. The gate
+# Refused: a commit that is not on main's own line, and a v* tag that does not
+# name its commit's KELIVER_VERSION (scripts/keliver-release-ref-check.sh).
+# Nothing is published before every part of the release gate (release-gate.yml:
+# the build, the tests, apiCheck) has passed on that commit in this run. The gate
 # runs here instead of reading an earlier CI result: a main run can be replaced
 # by a newer merge before it finishes, so a tagged commit may have none.
 
@@ -54,32 +54,17 @@ jobs:
           REF: ${{ inputs.ref || github.ref }}
         run: bash scripts/keliver-release-ref-check.sh packages "$REF"
 
-  preflight:
-    name: Build and test the commit
+  # No secrets are passed: the gate reads the repository and nothing else.
+  gate:
+    name: Release gate
     needs: guard
-    # Hosted, never CI_RUNNER: it decides whether the publish job runs, so it is part of the release.
-    runs-on: macos-latest
-    # The same ceiling and reason as the preflight in publish-maven-central.yml: the whole
-    # graph, one after another on one Mac, not timed at today's size.
-    timeout-minutes: 300
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          lfs: true
-          ref: ${{ needs.guard.outputs.sha }}
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
-        with:
-          distribution: 'zulu'
-          java-version-file: .github/workflows/.java-version
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-        with:
-          cache-disabled: true
-      - name: Release preflight
-        run: scripts/keliver-release-preflight.sh
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      commit: ${{ needs.guard.outputs.sha }}
 
   publish:
     name: Publish to GitHub Packages
-    needs: [guard, preflight]
+    needs: [guard, gate]
     # macOS needed to publish iOS klibs. Always GitHub's hosted runner, never
     # CI_RUNNER: a self-hosted Mac must never hold publishing secrets
     # (docs/CI_RUNNER_SETUP.md).

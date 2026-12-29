@@ -1,0 +1,130 @@
+name: Release gate
+
+# Everything that must be green before a release is published: scripts/keliver-release-preflight.sh,
+# one hosted Mac per part (that script says what each part checks, and is the one definition).
+# publish.yml and publish-maven-central.yml call this workflow with the commit they publish, and
+# publish only if every part passed. By hand it is a rehearsal on any branch:
+#
+#   GH_REPO=waliasanchit007/keliver gh workflow run release-gate.yml --ref <branch>
+#
+# It reads the repository and nothing else: no secrets (its callers never pass any), no shared
+# Gradle cache, never a self-hosted runner.
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: "The full sha of the commit to check"
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Check as this version (empty: the branch's KELIVER_VERSION)"
+        required: false
+  # Only when the gate itself changes. A draft waits, as in ci.yml.
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/release-gate.yml'
+      - 'scripts/keliver-release-preflight.sh'
+      - 'scripts/keliver-release-gate-selftest.sh'
+      - 'scripts/keliver-seed-ro-dep-cache.sh'
+      - 'scripts/keliver-published-modules-check.sh'
+      - 'scripts/keliver-published-modules.txt'
+
+permissions:
+  contents: read
+
+# A pull request's newer push replaces its older run. Any other run is a group of its own and is
+# never cancelled by another. (In a called run, github.workflow is the caller's name.)
+concurrency:
+  group: release-gate-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # A caller's env does not reach a called workflow, so this is said here too.
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dkotlin.incremental=false"
+
+jobs:
+  # Seconds, before any Mac starts: the matrix below is the script's list of parts, and the
+  # release scripts' self-tests (none needs the network).
+  scripts:
+    name: Release scripts
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+      - run: bash scripts/keliver-release-gate-selftest.sh
+      - run: bash scripts/keliver-release-ref-check-selftest.sh
+      - run: bash scripts/keliver-release-environment-check-selftest.sh
+      - run: bash scripts/keliver-central-manifest-selftest.sh
+      - run: bash scripts/keliver-central-verify-selftest.sh
+
+  part:
+    name: Gate part (${{ matrix.part }})
+    needs: scripts
+    runs-on: macos-latest
+    strategy:
+      # One part's failure does not hide what the others find.
+      fail-fast: false
+      matrix:
+        part: [stage, tests, generator, portal]
+    # The parts are meant to stay under 180 minutes; the rest is room for a slow runner and one
+    # retry. A run stopped here shows as `cancelled`, and nothing is published.
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          lfs: true
+          ref: ${{ inputs.commit || github.sha }}
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: 'zulu'
+          java-version-file: .github/workflows/.java-version
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          # No shared cache in a release, the gate included.
+          cache-disabled: true
+      # Main's matrix, an older tag's script: refuse if the tag's gate has another number of parts.
+      # (An unknown name is refused by the script.)
+      - name: The commit's gate has these parts
+        env:
+          JOBS: ${{ strategy.job-total }}
+        run: |
+          parts="$(scripts/keliver-release-preflight.sh --list-parts | wc -l | tr -d ' ')"
+          if [ "$parts" != "$JOBS" ]; then
+            echo "::error::The commit's gate has $parts parts, this workflow runs $JOBS."; exit 1
+          fi
+      # A release checks KELIVER_VERSION. A pull request checks the version the CHANGELOG is
+      # collecting: between releases the constant is the last release's, and the consumer proof of
+      # the 0.5 line cannot run as 0.4.1.
+      - name: Which version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          CALLED: ${{ inputs.commit }}
+          TYPED: ${{ inputs.version }}
+        run: |
+          version="$TYPED"
+          if [ "$EVENT" = pull_request ] && [ -z "$CALLED" ]; then
+            version="$(sed -nE 's/^## Unreleased \(([^)]*)\).*/\1/p' CHANGELOG.md | head -1)"
+          fi
+          if [ -n "$version" ] && ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::'$version' is not a version."; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "checking as ${version:-KELIVER_VERSION}"
+      # Again (after 60, then 180 seconds) only when a repository did not answer: Maven Central
+      # limits GitHub's shared addresses (429). No other failure is retried, and none is retried
+      # when a second attempt as long as the first would pass the job's limit.
+      - name: Release preflight, this part
+        env:
+          PART: ${{ matrix.part }}
+          VERSION: ${{ steps.version.outputs.version }}
+          RETRY_BUDGET: 16200
+          RETRY_SIGNATURE: 'was not found in any of the following sources|[Ss]tatus code (429|50[0-9])|Read timed out|[Cc]onnect timed out|Connection reset|Failed to fetch maven artifact'
+        run: bash scripts/ci-retry-on-resolution-flake.sh scripts/keliver-release-preflight.sh --part "$PART" ${VERSION:+"$VERSION"}
