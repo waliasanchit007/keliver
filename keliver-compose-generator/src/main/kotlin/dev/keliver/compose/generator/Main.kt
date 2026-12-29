@@ -544,7 +544,7 @@ fun generate(
   val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null, api::dslMarker)
   val values = e.values()
   // Remote objects (G2) have their own emitter, which appends its members to the same lock.
-  val remote = if (config.remoteObjects.isEmpty()) null else RemoteObjectEmitter(GenericIndex(classpath), src, config, lock).generate(config.remoteObjects)
+  val remote = if (config.remoteObjects.isEmpty()) null else RemoteObjectEmitter(GenericIndex(classpath), src, config, lock, guestRoots).generate(config.remoteObjects)
   // MS4-18 remainder (§32): an event enum is read back by the guest's copy, which a remote object of the group's state fields declares.
   val undeclaredEnums = config.eventEnums.filter { fq -> remote?.guest.orEmpty().values.none { "public enum class ${fq.substringAfterLast('.')} {" in it } }
   require(undeclaredEnums.isEmpty()) { "eventEnums: no remote object of ${config.group} gives the guest a copy of $undeclaredEnums (a state field or command must name it)" }

@@ -177,7 +177,7 @@ public class TooltipState(public val remote: RemoteObject) {
   /** The host's `isPersistent`, as last reported (observed from the first read; at most once a frame). */
   public val isPersistent: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: false
 
-  /** `show(mutatePriority:androidx.compose.foundation.MutatePriority)` on the host's state; returns when the host's call returns. Left to Compose's defaults: mutatePriority. */
+  /** `show(mutatePriority:androidx.compose.foundation.MutatePriority)` on the host's state; returns when the host's call returns. Left to Compose's defaults: mutatePriority (which tooltip gives way, on the host's lock object; the host uses Compose's `MutatePriority.Default`, so the newest one shows). */
   public suspend fun show() {
     remote.call(3, kotlinx.serialization.json.buildJsonObject {
 

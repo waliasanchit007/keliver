@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.generator
 
+import java.io.File
 import kotlin.metadata.ClassKind
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
@@ -54,7 +55,23 @@ import kotlin.metadata.visibility
  * The emitter does not touch the widget emitter (`Emit.kt`). The binding to a widget is the
  * runtime's: a widget property of type `RemoteObjectWire`, an event of type `RemoteReport`.
  */
-class RemoteObjectEmitter(private val index: GenericIndex, private val src: SourceReader, private val config: Config, private val lock: LockBuilder) {
+class RemoteObjectEmitter(
+  private val index: GenericIndex,
+  private val src: SourceReader,
+  private val config: Config,
+  private val lock: LockBuilder,
+  /** The guest's source roots, where the `handWrittenFactories` are. */
+  private val guestRoots: List<File> = emptyList(),
+) {
+  /** The arguments the guest's hand-written [name] of [pkg] takes; null when it is not there (a run into an empty folder). */
+  private fun handWrittenArguments(pkg: String, name: String): Set<String>? {
+    val declaration = Regex("""^public fun $name\(""", RegexOption.MULTILINE)
+    return guestRoots.asSequence().flatMap { root -> root.walk().filter { it.isFile && it.extension == "kt" && !it.name.startsWith("Generated") } }
+      .map { it.readText() }.filter { "\npackage $pkg\n" in "\n$it" }
+      .firstNotNullOfOrNull { text -> declaration.find(text)?.let { parameterList(text.substring(it.range.first)) } }
+      ?.let { list -> splitParameters(list).map { it.substringBefore(':').trim() }.toSet() }
+  }
+
   /** A class's members, as classified. */
   class Member(val key: String, val kind: Kind, val name: String, val detail: String) {
     /**
@@ -350,7 +367,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
    */
   private var enumInitial: Map<String, String> = emptyMap()
 
-  private fun decodeGuest(t: KmType, j: String, initial: Boolean = false): String {
+  private fun decodeGuest(t: KmType, j: String, initial: Boolean = false, zero: String? = null): String {
     formOf(t)?.let { return "${it.decodeGuest(j)} ?: ${it.zero}" }
     if (enumOf(t) != null) {
       val read = "$j?.jsonPrimitive?.contentOrNull?.let { n -> ${enumByName(t, "n")} }"
@@ -359,7 +376,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     }
     val p = prims.getValue(fqOf(t)!!)
     val read = "$j?.jsonPrimitive?.${p.read}"
-    return if (t.isNullable) read else "$read ?: ${p.zero}"
+    return if (t.isNullable) read else "$read ?: ${zero ?: p.zero}"
   }
 
   private fun decodeHost(t: KmType, j: String): String {
@@ -591,15 +608,15 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     usedEnums.clear()
     namedArguments.clear()
     val dropped = mutableListOf<String>()
-    fun leavesOut(pkg: String, factory: KmFunction, ps: Params) {
-      dropped += ps.dropped.map { "$pkg.${factory.name}#$it" }
+    fun leavesOut(function: String, all: List<KmValueParameter>, names: List<String>) {
+      dropped += names.map { "$function#$it" }
       // By position the kept one would take the value meant for the dropped one: it compiles, and means something else.
-      for (name in ps.dropped) {
-        val after = factory.valueParameters.dropWhile { it.name != name }
+      for (name in names) {
+        val after = all.dropWhile { it.name != name }
         val type = typeKey(after.first().type).removeSuffix("?")
-        val moved = after.firstOrNull { it in ps.sent && typeKey(it.type).removeSuffix("?") == type }
+        val moved = after.firstOrNull { it.name !in names && typeKey(it.type).removeSuffix("?") == type }
         require(moved == null) {
-          "$pkg.${factory.name}: `$name` is dropped and `${moved?.name}` after it has its type, so a call by position would mean something else: send `$name`"
+          "$function: `$name` is dropped and `${moved?.name}` after it has its type, so a call by position would mean something else: send `$name`"
         }
       }
     }
@@ -638,8 +655,21 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       // has a lock entry of its own, `<command>#<argument>`, which raises the group's level (design §45.8). No code is made of it.
       val argumentKeys = optionalArguments(fq, crossing)
       val more = moreFactories(fq, factory)
-      if (!byHand && factory != null) leavesOut(packageOf(fq), factory, factoryParams(packageOf(fq), factory))
-      for (f in more) leavesOut(packageOf(fq), f.function, f.params)
+      if (factory != null) {
+        val all = factory.valueParameters
+        val names = if (byHand) {
+          handWrittenArguments(guestPackage(packageOf(fq)), factory.name)?.let { has -> all.map { it.name } - has }.orEmpty()
+        } else {
+          factoryParams(packageOf(fq), factory).dropped
+        }
+        leavesOut("${packageOf(fq)}.${factory.name}", all, names)
+      }
+      for (f in more) leavesOut("${packageOf(fq)}.${f.function.name}", f.function.valueParameters, f.params.dropped)
+      for (m in crossing.filter { it.kind == Member.Kind.AWAITED || it.kind == Member.Kind.UNAWAITED }) {
+        val (owner, f) = commandsOf(fq).getValue(m.key)
+        val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
+        leavesOut("$owner.${f.name}", f.valueParameters, ps.dropped)
+      }
       val types = wireTypes(fq, crossing, factory, more) + argumentKeys
       val entry = lock.remote(fq, crossing.map { it.key } + argumentKeys.keys, types, initDefaults(fq, factory, more), leavesOut = byHand)
       val tag = { m: Member -> entry.params.getValue(m.key) }
@@ -699,9 +729,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       creatorBranches += "    ${entry.tag} -> ${creatorName(sn)}(wire, report)\n"
       registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg, byHand, jsonTags, more)
     }
-    // A factory argument the guest's does not have is a screen that does not compile: the config says why, or the generation fails.
+    // An argument the guest's factory or command does not have is a screen that does not compile: the config says why, or the generation fails.
     val unnamed = dropped.filter { config.droppedArguments[it].isNullOrBlank() }
-    require(unnamed.isEmpty()) { "the guest's factories would lack $unnamed: send each (`optionalArguments`), or give the reason in `droppedArguments`" }
+    require(unnamed.isEmpty()) { "the guest's functions would lack $unnamed: send each (`optionalArguments`), or give the reason in `droppedArguments`" }
     val unknown = config.optionalArguments.filter { it !in namedArguments } + (config.droppedArguments.keys - dropped.toSet())
     require(unknown.isEmpty()) { "optionalArguments, droppedArguments: no generated function has or leaves out: $unknown" }
     // The enums the proxies name (a state's value, a command's result, a factory's argument), written once each, last: a
@@ -802,7 +832,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
             g.append("  /** The host's `${m.name}`, as last reported (observed from the first read; at most once a frame). */\n")
           }
           if (setter == null) {
-            g.append("  public val ${m.name}: ${guestTypeOf(t)} get() = ${decodeGuest(t, "remote.read(${tag(m)})", initial = true)}\n")
+            val computed = BEFORE_THE_FIRST_REPORT["$fq.${m.name}"]?.let { withTags(it, m, members, tag) }
+            if (computed != null) g.append("  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).\n")
+            g.append("  public val ${m.name}: ${guestTypeOf(t)} get() = ${decodeGuest(t, "remote.read(${tag(m)})", initial = true, zero = computed)}\n")
           } else {
             // A settable field: reads back the new value at once; the host's field is set by a command that is not awaited.
             g.append("  public var ${m.name}: ${guestTypeOf(t)}\n    get() = ${decodeGuest(t, "remote.read(${tag(m)})", initial = true)}\n")
@@ -844,7 +876,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
             g.append(withTags(byHand, m, members, tag).prependIndent("  ")).append("\n")
             continue
           }
-          g.append("  /** `${m.key}` on the host's state; ${if (awaited) "returns when the host's call returns" else "sent, not awaited"}.${if (ps.dropped.isNotEmpty()) " Left to Compose's defaults: ${ps.dropped.joinToString()}." else ""}$leftOut */\n")
+          g.append("  /** `${m.key}` on the host's state; ${if (awaited) "returns when the host's call returns" else "sent, not awaited"}.${if (ps.dropped.isNotEmpty()) " Left to Compose's defaults: ${ps.dropped.joinToString { "$it (${config.droppedArguments["$owner.${f.name}#$it"]})" }}." else ""}$leftOut */\n")
           g.append("  public ${if (awaited) "suspend " else ""}fun ${f.name}($params)${result?.let { ": ${guestTypeOf(it)}" } ?: ""} ")
           val send = "remote.${if (awaited) "call" else "send"}(${tag(m)}, kotlinx.serialization.json.buildJsonObject {\n$body\n    })"
           if (result != null) g.append("= ${decodeGuest(result, "($send)")}\n") else g.append("{\n    $send\n  }\n")
@@ -1229,4 +1261,19 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
  */
 internal val HOST_SETTER_LIMITS: Map<String, String> = mapOf(
   "androidx.compose.material3.TopAppBarState.heightOffsetLimit" to ".coerceAtMost(0f)",
+)
+
+private fun peekedFloat(field: String) = "(remote.peek({tag:$field})?.jsonPrimitive?.floatOrNull ?: 0f)"
+
+/**
+ * What a property Compose computes from other fields reads before the host's first report of it, by `<class>.<property>`: Compose's
+ * formula over what the guest has (seeded, restored or just set). A limit above 0, which the host keeps at 0, counts as 0.
+ */
+internal val BEFORE_THE_FIRST_REPORT: Map<String, String> = mapOf(
+  "androidx.compose.material3.TopAppBarState.collapsedFraction" to
+    "${peekedFloat("heightOffsetLimit")}.let { limit -> if (limit < 0f) ${peekedFloat("heightOffset")} / limit else 0f }",
+  "androidx.compose.material3.TopAppBarState.overlappedFraction" to
+    "${peekedFloat("heightOffsetLimit")}.let { limit -> if (limit < 0f) 1 - (limit - ${peekedFloat("contentOffset")}).coerceIn(limit, 0f) / limit else 0f }",
+  "androidx.compose.material3.DrawerState.isOpen" to "(remote.peek({tag:currentValue})?.jsonPrimitive?.contentOrNull == \"Open\")",
+  "androidx.compose.material3.DrawerState.isClosed" to "(remote.peek({tag:currentValue})?.jsonPrimitive?.contentOrNull != \"Open\")",
 )

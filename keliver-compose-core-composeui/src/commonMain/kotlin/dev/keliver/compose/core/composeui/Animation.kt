@@ -186,7 +186,10 @@ internal class GuardedEasing(private val curve: CubicBezierEasing) : Easing {
 /** Far beyond any real curve's overshoot (CSS's own examples stay within a few units), and far from where a Float overflows. */
 private const val EASING_Y_LIMIT = 1_000f
 
-/** A command's optional `animationSpec`; null, reported once, for one this host cannot read: the call is then made without it. */
+/**
+ * A command's optional `animationSpec`; null, reported once, for one this host cannot read: the call is then made without it. One
+ * that can be read and throws while it runs fails its command (the guest's call throws `RemoteCommandException`); the app goes on.
+ */
 internal fun floatSpecOrNull(json: JsonElement): AnimationSpec<Float>? = try {
   composeDecoded(AnimationSpecWire(json).decode()) { threshold<Float>(it) }
 } catch (e: RuntimeException) {

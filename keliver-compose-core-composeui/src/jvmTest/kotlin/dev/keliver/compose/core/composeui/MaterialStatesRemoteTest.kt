@@ -525,6 +525,7 @@ class MaterialStatesRemoteTest {
       Triple("by position", { guestTopAppBarState(-100f) }, TopAppBarState(-100f, 0f, 0f)),
       Triple("all three", { guestTopAppBarState(-100f, -40f, -8f) }, TopAppBarState(-100f, -40f, -8f)),
       Triple("by name", { guestTopAppBarState(initialHeightOffset = -40f) }, TopAppBarState(-Float.MAX_VALUE, -40f, 0f)),
+      Triple("no limit", { guestTopAppBarState(0f, -40f, -8f) }, TopAppBarState(0f, -40f, -8f)),
     )
     for ((name, make, compose) in calls) {
       runComposeUiTest {
@@ -533,10 +534,8 @@ class MaterialStatesRemoteTest {
         // Before the host's first report the guest reads what a new state of Compose's has.
         assertEquals(compose.heightOffsetLimit, run.proxy.heightOffsetLimit, "$name: the first read")
         assertEquals(compose.heightOffset, run.proxy.heightOffset, "$name: the first read")
-        if (name == "nothing") {
-          assertEquals(compose.collapsedFraction, run.proxy.collapsedFraction, 0f)
-          assertEquals(compose.overlappedFraction, run.proxy.overlappedFraction, 0f)
-        }
+        assertEquals(compose.collapsedFraction, run.proxy.collapsedFraction, 0f, "$name: the first read")
+        assertEquals(compose.overlappedFraction, run.proxy.overlappedFraction, 0f, "$name: the first read")
         val real = run.real as TopAppBarState
         assertEquals(listOf(compose.heightOffsetLimit, compose.heightOffset, compose.contentOffset), listOf(real.heightOffsetLimit, real.heightOffset, real.contentOffset), name)
       }
@@ -556,14 +555,28 @@ class MaterialStatesRemoteTest {
       assertEquals(-100f, run.proxy.heightOffsetLimit)
       until("the host has the guest's state") { run.real != null }
       (run.real as TopAppBarState).heightOffsetLimit = -64f
-      until("the guest reads the measured limit") { run.proxy.heightOffsetLimit == -64f }
+      (run.real as TopAppBarState).heightOffset = -16f
+      until("the guest reads the measured limit") { run.proxy.heightOffsetLimit == -64f && run.proxy.heightOffset == -16f }
       saved = registry.performSave()
     }
     runComposeUiTest {
       val run = Run<TopAppBarStateOfGuest>()
       start(run, SaveableStateRegistry(saved) { true }, -Float.MAX_VALUE)
       assertEquals(-64f, run.proxy.heightOffsetLimit, "the field before the host's first report")
+      assertEquals(0.25f, run.proxy.collapsedFraction, "computed from the restored fields")
       assertEquals(-64f, (run.real as TopAppBarState).heightOffsetLimit, "the host's new state")
+    }
+  }
+
+  /** Compose computes both from `currentValue`, so a new state says which it is from its first frame. */
+  @Test fun drawerStateIsOpenOrClosedBeforeTheHostsFirstReport() {
+    for (value in GuestDrawerValue.entries) {
+      runComposeUiTest {
+        val run = Run<dev.keliver.compose.material3.DrawerState>()
+        fakeHost(make = { guestDrawerState(value).also { run.proxy = it } }, remoteOf = { it.remote }, widget = { s -> run.real = s })
+        assertEquals(value == GuestDrawerValue.Open, run.proxy.isOpen, "$value")
+        assertEquals(value == GuestDrawerValue.Closed, run.proxy.isClosed, "$value")
+      }
     }
   }
 

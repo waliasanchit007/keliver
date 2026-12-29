@@ -260,7 +260,10 @@ class Config(
    * Compose's own default stands. A command's may also be an `AnimationSpec<Float>`. One per function, counting [enumDefaultCommands].
    */
   val optionalArguments: List<String> = emptyList(),
-  /** Arguments of generated factories (`pkg.rememberX#argument`) the guest's does not have, each with the reason its KDoc and the guide give. */
+  /**
+   * Arguments the guest's function does not have, of a remote object's factory, generated or hand-written (`pkg.rememberX#argument`), or
+   * command (`pkg.Owner.name#argument`), each with its reason: a generated one's KDoc gives it, and a factory's is in the guide.
+   */
   val droppedArguments: Map<String, String> = emptyMap(),
   /**
    * MS4-18 remainder (design §32): public enums (`androidx.compose.material3.SwipeToDismissBoxValue`) a widget's event may carry

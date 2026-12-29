@@ -339,10 +339,12 @@ public class TopAppBarState(public val remote: RemoteObject) {
 
 
   /** The host's `collapsedFraction`, as last reported (observed from the first read; at most once a frame). */
-  public val collapsedFraction: kotlin.Float get() = remote.read(7)?.jsonPrimitive?.floatOrNull ?: 0f
+  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).
+  public val collapsedFraction: kotlin.Float get() = remote.read(7)?.jsonPrimitive?.floatOrNull ?: (remote.peek(1)?.jsonPrimitive?.floatOrNull ?: 0f).let { limit -> if (limit < 0f) (remote.peek(3)?.jsonPrimitive?.floatOrNull ?: 0f) / limit else 0f }
 
   /** The host's `overlappedFraction`, as last reported (observed from the first read; at most once a frame). */
-  public val overlappedFraction: kotlin.Float get() = remote.read(8)?.jsonPrimitive?.floatOrNull ?: 0f
+  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).
+  public val overlappedFraction: kotlin.Float get() = remote.read(8)?.jsonPrimitive?.floatOrNull ?: (remote.peek(1)?.jsonPrimitive?.floatOrNull ?: 0f).let { limit -> if (limit < 0f) 1 - (limit - (remote.peek(5)?.jsonPrimitive?.floatOrNull ?: 0f)).coerceIn(limit, 0f) / limit else 0f }
 }
 
 /**
@@ -398,10 +400,12 @@ public class DrawerState(public val remote: RemoteObject) {
   }
 
   /** The host's `isOpen`, as last reported (observed from the first read; at most once a frame). */
-  public val isOpen: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: false
+  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).
+  public val isOpen: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: (remote.peek(3)?.jsonPrimitive?.contentOrNull == "Open")
 
   /** The host's `isClosed`, as last reported (observed from the first read; at most once a frame). */
-  public val isClosed: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: false
+  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).
+  public val isClosed: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: (remote.peek(3)?.jsonPrimitive?.contentOrNull != "Open")
 
   /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
   public val currentValue: dev.keliver.compose.material3.DrawerValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.DrawerValue.entries.first()

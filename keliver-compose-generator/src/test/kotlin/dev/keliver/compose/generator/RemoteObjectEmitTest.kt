@@ -18,6 +18,7 @@ package dev.keliver.compose.generator
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -44,14 +45,17 @@ class RemoteObjectEmitTest {
     droppedArguments = dropped,
   )
 
-  /** The factory arguments these specs leave out (Design §45.8: the generation refuses one that is not named). */
+  private val pagerDropped = mapOf("androidx.compose.foundation.pager.PagerState.animateScrollToPage#animationSpec" to "a test's reason")
+
+  /** The arguments these specs leave out (Design §45.8: the generation refuses one that is not named). */
   private fun droppedOf(specs: List<String>): Map<String, String> = listOf(
     "SliderState" to listOf("rememberSliderState#onValueChangeFinished", "rememberSliderState#valueRange"),
     "TimePickerState" to listOf("rememberTimePickerState#is24Hour"),
     "DrawerState" to listOf("rememberDrawerState#confirmStateChange"),
     "SheetState" to listOf("rememberModalBottomSheetState#confirmValueChange"),
+    "SnackbarHostState" to listOf("SnackbarHostState.showSnackbar#duration"),
   ).filter { (state, _) -> specs.any { it.substringBefore('|').substringBefore('#') == "androidx.compose.material3.$state" } }
-    .flatMap { it.second }.associate { "androidx.compose.material3.$it" to "a test's reason" }
+    .flatMap { it.second }.associate { "androidx.compose.material3.$it" to "a test's reason" } + (if (pager in specs) pagerDropped else emptyMap())
 
   private fun emit(specs: List<String>, lock: Lock = Lock("t")): Pair<RemoteObjectEmitter.Result, Lock> {
     val builder = LockBuilder(lock)
@@ -140,7 +144,7 @@ class RemoteObjectEmitTest {
     assertTrue("if (is24HourSent == null) {" in picker.host.values.single(), picker.host.values.single())
     assertEquals("kotlin.Boolean", pickerLock.remotes.getValue("androidx.compose.material3.TimePickerState").types["@init.is24Hour"])
 
-    val stale = assertFailsWith<IllegalArgumentException> { emitWith(pager, optional = listOf("$pagerFq.animateScrollToPage#speed")) }
+    val stale = assertFailsWith<IllegalArgumentException> { emitWith(pager, optional = listOf("$pagerFq.animateScrollToPage#speed"), dropped = pagerDropped) }
     assertTrue("animateScrollToPage#speed" in stale.message.orEmpty(), stale.message)
   }
 
@@ -153,8 +157,50 @@ class RemoteObjectEmitTest {
     val (named, _) = emitWith(time, dropped = mapOf(argument to "a test's reason"))
     assertTrue("Without Compose's `is24Hour`: a test's reason" in named.guest.values.single(), named.guest.values.single())
     // An entry that names nothing (Compose dropped the argument, or a typo) is refused too.
-    val stale = assertFailsWith<IllegalArgumentException> { emitWith(pager, dropped = mapOf(argument to "r")) }
+    val stale = assertFailsWith<IllegalArgumentException> { emitWith(pager, dropped = pagerDropped + (argument to "r")) }
     assertTrue(argument in stale.message.orEmpty(), stale.message)
+  }
+
+  /** So is an argument of a state's command. */
+  @Test fun aCommandsArgumentThatIsDroppedMustBeNamedWithItsReason() {
+    val tooltip = "androidx.compose.material3.TooltipState"
+    val mutex = mapOf("androidx.compose.material3.rememberTooltipState#mutatorMutex" to "r")
+    val refused = assertFailsWith<IllegalArgumentException> { emitWith(tooltip, dropped = mutex) }
+    assertTrue("[$tooltip.show#mutatePriority]" in refused.message.orEmpty(), refused.message)
+    val (named, _) = emitWith(tooltip, dropped = mutex + ("$tooltip.show#mutatePriority" to "a test's reason"))
+    assertTrue("Left to Compose's defaults: mutatePriority (a test's reason)." in named.guest.values.single(), named.guest.values.single())
+  }
+
+  /** And of a factory written by hand, read from the guest's source: one that has all of Compose's arguments needs no entry. */
+  @Test fun aHandWrittenFactorysMissingArgumentMustBeNamedWithItsReason() {
+    val fq = "androidx.compose.material3.DateRangePickerState"
+    val factory = "androidx.compose.material3.rememberDateRangePickerState"
+    val real = File("../keliver-compose-material3-pickers-compose/src/commonMain/kotlin")
+    fun emitFrom(root: File, dropped: Map<String, String> = emptyMap()) =
+      RemoteObjectEmitter(index, src, config(handWrittenFactories = listOf(fq), dropped = dropped), LockBuilder(Lock("t")), listOf(root)).generate(listOf(fq))
+    emitFrom(real)
+    val root = createTempDirectory("guest").toFile()
+    try {
+      fun write(vararg arguments: String) = File(root, "DatePickers.kt").writeText(
+        "package dev.keliver.compose.material3\n\n@Composable\npublic fun rememberDateRangePickerState(\n" +
+          arguments.joinToString("") { "  $it,\n" } + "): DateRangePickerState = TODO()\n",
+      )
+      val start = "initialSelectedStartDateMillis: Long? = null"
+      val end = "initialSelectedEndDateMillis: Long? = null"
+      val month = "initialDisplayedMonthMillis: Long? = initialSelectedStartDateMillis"
+      val years = "yearRange: IntRange = DatePickerDefaults.YearRange"
+      val mode = "initialDisplayMode: DisplayMode = DisplayMode.Picker"
+      write(start, end, month, years, mode)
+      val refused = assertFailsWith<IllegalArgumentException> { emitFrom(root) }
+      assertTrue("[$factory#selectableDates]" in refused.message.orEmpty(), refused.message)
+      emitFrom(root, mapOf("$factory#selectableDates" to "a test's reason"))
+      // No reason allows one that stands before a kept argument of its type.
+      write(start, month, years, mode, "selectableDates: SelectableDates = DatePickerDefaults.AllDates")
+      val moved = assertFailsWith<IllegalArgumentException> { emitFrom(root, mapOf("$factory#initialSelectedEndDateMillis" to "r")) }
+      assertTrue("`initialSelectedEndDateMillis` is dropped and `initialDisplayedMonthMillis`" in moved.message.orEmpty(), moved.message)
+    } finally {
+      root.deleteRecursively()
+    }
   }
 
   /** Dropped before a kept one of its type, a call by position compiles and means something else: no reason in the config allows it. */
@@ -383,6 +429,7 @@ class RemoteObjectEmitTest {
       val cfg = Config(
         "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
         handWrittenMembers = members.toList(),
+        droppedArguments = droppedOf(listOf(fq)),
       )
       return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf("$fq#<init>")) to builder.build()
     }
