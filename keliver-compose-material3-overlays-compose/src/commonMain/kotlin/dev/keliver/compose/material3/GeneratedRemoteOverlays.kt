@@ -205,6 +205,7 @@ public class TooltipState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `initialIsVisible`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `mutatorMutex`: a lock object of the host's; the host uses Compose's global one, so one tooltip shows at a time.
  */
 @Composable
 public fun rememberTooltipState(initialIsVisible: kotlin.Boolean = false, isPersistent: kotlin.Boolean = false): TooltipState {

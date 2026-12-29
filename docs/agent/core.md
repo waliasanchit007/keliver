@@ -470,7 +470,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `isScrollInProgress: Boolean`
 - `lastScrolledBackward: Boolean`
 - `lastScrolledForward: Boolean`
-- `suspend animateScrollToItem(item: Int)`
+- `suspend animateScrollToItem(item: Int, animationSpec: AnimationSpec<Float>? = null)`
 - `suspend scrollToItem(item: Int)`
 
 ### `DraggableState`: `import dev.keliver.compose.foundation.gestures.DraggableState`
@@ -480,7 +480,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `DrawerState`: `import dev.keliver.compose.material3.DrawerState`
 
-- Make: `rememberDrawerState(initialValue: DrawerValue)` (`import dev.keliver.compose.material3.rememberDrawerState`)
+- Make: `rememberDrawerState(initialValue: DrawerValue)` (`import dev.keliver.compose.material3.rememberDrawerState`) (without Compose's `confirmStateChange`: it must answer the host during the drag; `gesturesEnabled = false` on the drawer keeps the user from dragging it)
 - `currentOffset: Float`
 - `currentValue: DrawerValue`
 - `isAnimationRunning: Boolean`
@@ -509,7 +509,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `LazyGridState`: `import dev.keliver.compose.foundation.lazy.grid.LazyGridState`
 
-- Make: `rememberLazyGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)` (`import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState`)
+- Make: `rememberLazyGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)` (`import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState`) (without Compose's `prefetchStrategy`: an object whose code would run in the host's layout; the host uses Compose's own strategy)
 - `canScrollBackward: Boolean`
 - `canScrollForward: Boolean`
 - `firstVisibleItemIndex: Int`
@@ -573,7 +573,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `requestScrollToPage(page: Int, pageOffsetFraction: Float = 0.0f)`
 - `settledPage: Int`
 - `suspend animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float` (`import dev.keliver.compose.foundation.gestures.animateScrollBy`)
-- `suspend animateScrollToPage(page: Int, pageOffsetFraction: Float = 0f)`
+- `suspend animateScrollToPage(page: Int, pageOffsetFraction: Float = 0f, animationSpec: AnimationSpec<Float>? = null)`
 - `suspend scrollBy(value: Float): Float` (`import dev.keliver.compose.foundation.gestures.scrollBy`)
 - `suspend scrollToPage(page: Int, pageOffsetFraction: Float = 0f)`
 - `targetPage: Int`
@@ -613,7 +613,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `SwipeToDismissBoxState`: `import dev.keliver.compose.material3.SwipeToDismissBoxState`
 
-- Make: `rememberSwipeToDismissBoxState(initialValue: SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled)` (`import dev.keliver.compose.material3.rememberSwipeToDismissBoxState`)
+- Make: `rememberSwipeToDismissBoxState(initialValue: SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled)` (`import dev.keliver.compose.material3.rememberSwipeToDismissBoxState`) (without Compose's `confirmValueChange`: it must answer the host during the drag; act on the swipe in `SwipeToDismissBox`'s `onDismiss`) (without Compose's `positionalThreshold`: it must answer the host during the drag; the host uses Compose's own threshold)
 - `currentValue: SwipeToDismissBoxValue`
 - `dismissDirection: SwipeToDismissBoxValue`
 - `progress: Float`
@@ -643,7 +643,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TopAppBarState`: `import dev.keliver.compose.material3.TopAppBarState`
 
-- Make: `rememberTopAppBarState(initialHeightOffset: Float = 0f, initialContentOffset: Float = 0f)` (`import dev.keliver.compose.material3.rememberTopAppBarState`)
+- Make: `rememberTopAppBarState(initialHeightOffset: Float = 0f, initialContentOffset: Float = 0f)` (`import dev.keliver.compose.material3.rememberTopAppBarState`) (without Compose's `initialHeightOffsetLimit`: the app bar sets the limit when it is measured. It is Compose's first parameter, so name the others: by position they would mean something else)
 - `collapsedFraction: Float`
 - `overlappedFraction: Float`
 - `var contentOffset: Float`

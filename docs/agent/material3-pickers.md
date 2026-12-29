@@ -45,7 +45,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TimePickerState`: `import dev.keliver.compose.material3.TimePickerState`
 
-- Make: `rememberTimePickerState(initialHour: Int = 0, initialMinute: Int = 0)` (`import dev.keliver.compose.material3.rememberTimePickerState`)
+- Make: `rememberTimePickerState(initialHour: Int = 0, initialMinute: Int = 0, is24Hour: Boolean? = null)` (`import dev.keliver.compose.material3.rememberTimePickerState`)
 - `var hour: Int`
 - `var is24hour: Boolean`
 - `var minute: Int`

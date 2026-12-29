@@ -61,7 +61,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TooltipState`: `import dev.keliver.compose.material3.TooltipState`
 
-- Make: `rememberTooltipState(initialIsVisible: Boolean = false, isPersistent: Boolean = false)` (`import dev.keliver.compose.material3.rememberTooltipState`)
+- Make: `rememberTooltipState(initialIsVisible: Boolean = false, isPersistent: Boolean = false)` (`import dev.keliver.compose.material3.rememberTooltipState`) (without Compose's `mutatorMutex`: a lock object of the host's; the host uses Compose's global one, so one tooltip shows at a time)
 - `dismiss()`
 - `isPersistent: Boolean`
 - `isVisible: Boolean`

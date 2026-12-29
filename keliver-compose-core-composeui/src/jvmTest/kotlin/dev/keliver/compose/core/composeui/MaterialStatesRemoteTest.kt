@@ -39,6 +39,7 @@ import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.TooltipState
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,6 +55,7 @@ import dev.keliver.compose.material3.SnackbarDuration as GuestSnackbarDuration
 import dev.keliver.compose.material3.SnackbarHostState as GuestSnackbarHostState
 import dev.keliver.compose.material3.SnackbarResult as GuestSnackbarResult
 import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
+import dev.keliver.compose.material3.TimePickerState as TimePickerStateOfGuest
 import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullToRefreshState
 import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
 import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
@@ -68,6 +70,7 @@ import dev.keliver.compose.remote.RemoteCommandException
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -430,6 +433,76 @@ class MaterialStatesRemoteTest {
   @Test fun datePickerStateRestoresAfterProcessDeath() = restores(datePicker)
 
   @Test fun timePickerStateRestoresAfterProcessDeath() = restores(timePicker)
+
+  /** What a time picker's two ends hold of `is24Hour`, in a locale of 12 hours and one of 24. */
+  private fun ComposeUiTest.startHours(run: Run<TimePickerStateOfGuest>, is24Hour: Boolean?, compose: MutableList<Boolean>, registry: SaveableStateRegistry? = null) {
+    fakeHost(
+      registry = registry,
+      make = { guestTimePickerState(10, 30, is24Hour).also { run.proxy = it } },
+      remoteOf = { it.remote },
+      hostOf = { w, r -> PickersRemoteObjects.host(w, r) },
+      widget = { s ->
+        run.real = s
+        compose += rememberTimePickerState().is24hour
+      },
+    )
+  }
+
+  private fun inLocales(body: (Locale) -> Unit) {
+    val before = Locale.getDefault()
+    try {
+      listOf(Locale.US, Locale.GERMANY).forEach { locale ->
+        Locale.setDefault(locale)
+        body(locale)
+      }
+    } finally {
+      Locale.setDefault(before)
+    }
+  }
+
+  /** Design §45.8: sent, it is the host's; left out, nothing is sent and the host's state has Compose's own default, whatever the phone's setting. */
+  @Test fun timePickerStateTakesIs24HourOrLeavesItToCompose() {
+    val defaults = mutableSetOf<Boolean>()
+    inLocales { locale ->
+      for (is24Hour in listOf(true, false, null)) {
+        runComposeUiTest {
+          val run = Run<TimePickerStateOfGuest>()
+          val compose = mutableListOf<Boolean>()
+          startHours(run, is24Hour, compose)
+          // Before the host's first report: what the guest passed, and `false` when it passed nothing.
+          assertEquals(is24Hour ?: false, run.proxy.is24hour, "$locale, $is24Hour: the first read")
+          assertEquals(is24Hour?.let { JsonPrimitive(it) }, run.proxy.remote.wire.init["is24Hour"], "$locale, $is24Hour: the wire")
+          val expected = is24Hour ?: compose.last().also { defaults += it }
+          assertEquals(expected, (run.real as TimePickerState).is24hour, "$locale, $is24Hour: the host's state")
+          until("$locale, $is24Hour: the guest reads the host's") { run.proxy.is24hour == expected && run.proxy.remote.wire.observed.isNotEmpty() }
+          idle()
+          assertEquals(expected, (run.real as TimePickerState).is24hour, "$locale, $is24Hour: and it stays")
+        }
+      }
+    }
+    assertEquals(setOf(true, false), defaults, "the two locales have different defaults, so the comparison means something")
+  }
+
+  /** Compose's own saver keeps `is24hour`: what was passed comes back, whatever the factory says after the restore. */
+  @Test fun timePickerStateRestoresIs24Hour() = inLocales { locale ->
+    for (is24Hour in listOf(true, false)) {
+      var saved: Map<String, List<Any?>> = emptyMap()
+      runComposeUiTest {
+        val registry = SaveableStateRegistry(null) { true }
+        startHours(Run(), is24Hour, mutableListOf(), registry)
+        idle()
+        mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
+        idle()
+        saved = registry.performSave()
+      }
+      runComposeUiTest {
+        val run = Run<TimePickerStateOfGuest>()
+        startHours(run, null, mutableListOf(), SaveableStateRegistry(saved) { true })
+        assertEquals(is24Hour, run.proxy.is24hour, "$locale: the field before the host's first report")
+        assertEquals(is24Hour, (run.real as TimePickerState).is24hour, "$locale: the host's new state")
+      }
+    }
+  }
 
   @Test fun topAppBarStateRestoresAfterProcessDeath() = restores(topAppBar)
 

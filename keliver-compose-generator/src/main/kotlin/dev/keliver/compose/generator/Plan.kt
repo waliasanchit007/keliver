@@ -255,6 +255,14 @@ class Config(
    */
   val enumDefaultCommands: List<String> = emptyList(),
   /**
+   * Design §45.8: arguments with a default the guest cannot copy, of a remote object's command (`pkg.Owner.name#argument`) or factory
+   * (`pkg.rememberX#argument`). The guest's is nullable: left out (null) nothing is sent and the host makes the call without it, so
+   * Compose's own default stands. A command's may also be an `AnimationSpec<Float>`. One per function, counting [enumDefaultCommands].
+   */
+  val optionalArguments: List<String> = emptyList(),
+  /** Arguments of generated factories (`pkg.rememberX#argument`) the guest's does not have, each with the reason its KDoc and the guide give. */
+  val droppedArguments: Map<String, String> = emptyMap(),
+  /**
    * MS4-18 remainder (design §32): public enums (`androidx.compose.material3.SwipeToDismissBoxValue`) a widget's event may carry
    * (`SwipeToDismissBox.onDismiss`). The value crosses as the entry's name and the guest's stub reads it back to the guest's copy
    * of the enum, which a remote object of the group declares ([remoteObjects]: the same rule as a state's enum field, G2).

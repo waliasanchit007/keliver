@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 43,
+  "level": 44,
   "nextWidgetTag": 139,
   "nextModifierTag": 108,
   "widgets": {
@@ -8654,7 +8654,8 @@
         "scrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 11,
         "requestScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 12,
         "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 13,
-        "layoutInfo": 14
+        "layoutInfo": 14,
+        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)#animationSpec": 15
       },
       "since": 2,
       "wire": {
@@ -8671,7 +8672,8 @@
         "lastScrolledBackward": 2,
         "scrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 2,
         "requestScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 2,
-        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 2
+        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 2,
+        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)#animationSpec": 44
       },
       "types": {
         "pageCount": "kotlin.Int",
@@ -8690,7 +8692,8 @@
         "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": "kotlin.Unit",
         "@init.initialPage": "kotlin.Int",
         "@init.initialPageOffsetFraction": "kotlin.Float",
-        "@init.pageCount": "()->kotlin.Int"
+        "@init.pageCount": "()->kotlin.Int",
+        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)#animationSpec": "androidx.compose.animation.core.AnimationSpec<kotlin.Float>"
       }
     },
     "androidx.compose.material3.DrawerState": {
@@ -8949,7 +8952,8 @@
         "canScrollForward": 5,
         "canScrollBackward": 6,
         "lastScrolledForward": 7,
-        "lastScrolledBackward": 8
+        "lastScrolledBackward": 8,
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)#animationSpec": 9
       },
       "since": 24,
       "wire": {
@@ -8960,7 +8964,8 @@
         "canScrollForward": 24,
         "canScrollBackward": 24,
         "lastScrolledForward": 24,
-        "lastScrolledBackward": 24
+        "lastScrolledBackward": 24,
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)#animationSpec": 44
       },
       "types": {
         "isScrollInProgress": "kotlin.Boolean",
@@ -8972,7 +8977,8 @@
         "lastScrolledForward": "kotlin.Boolean",
         "lastScrolledBackward": "kotlin.Boolean",
         "@init.initialItem": "kotlin.Int",
-        "@init.itemCount": "()->kotlin.Int"
+        "@init.itemCount": "()->kotlin.Int",
+        "animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)#animationSpec": "androidx.compose.animation.core.AnimationSpec<kotlin.Float>"
       }
     },
     "androidx.compose.material3.pulltorefresh.PullToRefreshState": {

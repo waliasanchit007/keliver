@@ -59,6 +59,9 @@
     "androidx.compose.material3.rememberStandardBottomSheetState#confirmValueChange"
   ],
   "enumDefaultFactories": ["androidx.compose.material3.rememberStandardBottomSheetState"],
+  "droppedArguments": {
+    "androidx.compose.material3.rememberTooltipState#mutatorMutex": "a lock object of the host's; the host uses Compose's global one, so one tooltip shows at a time"
+  },
   "moreFactories": [
     "androidx.compose.material3.SheetState#rememberStandardBottomSheetState|initialValue=currentValue|isVisible=currentValue!=Hidden"
   ],

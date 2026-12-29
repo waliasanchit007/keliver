@@ -88,6 +88,8 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
 /**
  * Creates the proxy of a host `SwipeToDismissBoxState`, made on the host by `rememberSwipeToDismissBoxState` with these arguments. A lambda is sampled: its value is sent
  * whenever it changes.
+ * Without Compose's `confirmValueChange`: it must answer the host during the drag; act on the swipe in `SwipeToDismissBox`'s `onDismiss`.
+ * Without Compose's `positionalThreshold`: it must answer the host during the drag; the host uses Compose's own threshold.
  */
 @Composable
 public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.material3.SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled): SwipeToDismissBoxState {
@@ -181,6 +183,8 @@ public class SliderState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `value`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `onValueChangeFinished`: a state's lambda does not cross; use the `Slider` that takes `value` and `onValueChangeFinished`.
+ * Without Compose's `valueRange`: it does not cross here, so the range is 0..1; use the `Slider` that takes `value` and `valueRange`.
  */
 @Composable
 public fun rememberSliderState(value: kotlin.Float = 0f, steps: kotlin.Int = 0): SliderState {
@@ -258,6 +262,8 @@ public class RangeSliderState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `activeRangeStart`, `activeRangeEnd`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `onValueChangeFinished`: a state's lambda does not cross; use the `RangeSlider` that takes `value` and `onValueChangeFinished`.
+ * Without Compose's `valueRange`: it does not cross here, so the range is 0..1; use the `RangeSlider` that takes `value` and `valueRange`.
  */
 @Composable
 public fun rememberRangeSliderState(activeRangeStart: kotlin.Float = 0f, activeRangeEnd: kotlin.Float = 1f, steps: kotlin.Int = 0): RangeSliderState {
@@ -345,6 +351,7 @@ public class TopAppBarState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `initialHeightOffset`, `initialContentOffset`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `initialHeightOffsetLimit`: the app bar sets the limit when it is measured. It is Compose's first parameter, so name the others: by position they would mean something else.
  */
 @Composable
 public fun rememberTopAppBarState(initialHeightOffset: kotlin.Float = 0f, initialContentOffset: kotlin.Float = 0f): TopAppBarState {
@@ -440,6 +447,7 @@ public class DrawerState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `initialValue`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `confirmStateChange`: it must answer the host during the drag; `gesturesEnabled = false` on the drawer keeps the user from dragging it.
  */
 @Composable
 public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.DrawerValue): DrawerState {

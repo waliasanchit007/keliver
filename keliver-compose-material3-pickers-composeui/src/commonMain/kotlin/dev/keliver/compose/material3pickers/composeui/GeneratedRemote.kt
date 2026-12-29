@@ -152,10 +152,19 @@ public object GeneratedRemoteObjects {
   public fun hostTimePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TimePickerState? {
     if (wire.type != 3) return null
     return hostedRemoteState(wire, TimePickerStateRemote, report) {
-      androidx.compose.material3.rememberTimePickerState(
+      val is24HourSent = androidx.compose.runtime.remember { (wire.init["is24Hour"] as? JsonPrimitive)?.booleanOrNull }
+      if (is24HourSent == null) {
+        androidx.compose.material3.rememberTimePickerState(
             initialHour = ((wire.init["initialHour"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 23),
             initialMinute = ((wire.init["initialMinute"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 59)
-      )
+        )
+      } else {
+        androidx.compose.material3.rememberTimePickerState(
+            initialHour = ((wire.init["initialHour"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 23),
+            initialMinute = ((wire.init["initialMinute"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 59),
+            is24Hour = is24HourSent
+        )
+      }
     }
   }
 

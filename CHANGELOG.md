@@ -1623,6 +1623,13 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
   runner; the release workflows use no shared build cache in their preflight; `keliver-dev.sh` and
   `keliver-consumer-smoke.sh` write to new private temporary directories.
 
+### Arguments that were missing
+
+- **`rememberTimePickerState(initialHour, initialMinute, is24Hour)`, `PagerState.animateScrollToPage(…, animationSpec)` and
+  `CarouselState.animateScrollToItem(…, animationSpec)` take the argument Compose has.** Left out, Compose's own default stands
+  (for `is24Hour` the phone's setting). A state's factory that still lacks one of Compose's arguments says so in its KDoc and on
+  its catalog page, with the reason.
+
 ### The security round: what a guest sends has limits (#669)
 
 With these, what a faulty or taken-over guest sends ends at most its own screen, not the app. Time and memory are not

@@ -1237,7 +1237,7 @@ What stays different from Compose:
 - `carouselItemDrawInfo` (a synchronous read of the item's size and mask) and `rememberMaskShape` are error stubs; `maskClip` and
   `maskBorder` work, on the host's real scope.
 - A custom `flingBehavior` is an error (the carousel's own applies). `CarouselState.scroll` and `dispatchRawDelta` (a lambda, a
-  synchronous answer) and `scrollIndicatorState` are error stubs; `animateScrollToItem`'s `animationSpec` is Compose's default.
+  synchronous answer) and `scrollIndicatorState` are error stubs. (`animateScrollToItem` takes an `animationSpec` since 0.5.0: design §45.8.)
 - `CarouselState` has no public layout info, so the guest's window follows the items the host composed (widened to `currentItem`): a
   very fast fling shows placeholders until the window's report arrives (the pager's and the staggered grid's behaviour).
 - **No fling prediction (review-419, L2).** The uncontained carousel's default fling does not snap, so an ordinary fling there

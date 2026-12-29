@@ -8,4 +8,6 @@ append-only). `OptionalGroupMoveTest` then runs `checkAppendOnly(<copy>, <checke
 folder (and the root's and values' checks), and `ExtrasLockTest` holds the extras lock to its copy, so no later change can
 remove, move or unfreeze anything the wire was committed to. Once any group lock is frozen or any copy exists, all seven
 copies must exist and the four group locks must be frozen: a missing one fails instead of passing vacuously.
+`core.lock.json` (level 44) and `material3-pickers.lock.json` (level 5) were copied once more on the same day, before 0.5.0 was
+published, for three appended arguments (design §45.8); by hand, because the script refuses a frozen lock.
 Do not edit these files afterwards. `scripts/keliver-freeze-rehearsal.sh` shows each of these guards failing on a broken freeze.

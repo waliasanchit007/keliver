@@ -106,6 +106,7 @@ public class LazyGridState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `initialFirstVisibleItemIndex`, `initialFirstVisibleItemScrollOffset`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `prefetchStrategy`: an object whose code would run in the host's layout; the host uses Compose's own strategy.
  */
 @Composable
 public fun rememberLazyGridState(initialFirstVisibleItemIndex: kotlin.Int = 0, initialFirstVisibleItemScrollOffset: kotlin.Int = 0): LazyGridState {

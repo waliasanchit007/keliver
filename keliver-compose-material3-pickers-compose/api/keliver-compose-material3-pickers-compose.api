@@ -52,7 +52,7 @@ public final class dev/keliver/compose/material3/GeneratedPickersKt {
 }
 
 public final class dev/keliver/compose/material3/GeneratedRemotePickersKt {
-	public static final fun rememberTimePickerState (IILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TimePickerState;
+	public static final fun rememberTimePickerState (IILjava/lang/Boolean;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TimePickerState;
 }
 
 public final class dev/keliver/compose/material3/TimePickerState {

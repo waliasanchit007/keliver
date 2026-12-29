@@ -36,14 +36,24 @@ class RemoteObjectEmitTest {
   private val index by lazy { GenericIndex(classpath) }
   private val src by lazy { SourceReader(sources) }
 
-  private fun config(group: String = "t", handWrittenFactories: List<String> = emptyList()) = Config(
+  private fun config(group: String = "t", handWrittenFactories: List<String> = emptyList(), dropped: Map<String, String> = emptyMap()) = Config(
     group, "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
     handWrittenFactories = handWrittenFactories,
+    droppedArguments = dropped,
   )
+
+  /** The factory arguments these specs leave out (Design §45.8: the generation refuses one that is not named). */
+  private fun droppedOf(specs: List<String>): Map<String, String> = listOf(
+    "SliderState" to listOf("rememberSliderState#onValueChangeFinished", "rememberSliderState#valueRange"),
+    "TimePickerState" to listOf("rememberTimePickerState#is24Hour"),
+    "DrawerState" to listOf("rememberDrawerState#confirmStateChange"),
+    "SheetState" to listOf("rememberModalBottomSheetState#confirmValueChange"),
+  ).filter { (state, _) -> specs.any { it.substringBefore('|').substringBefore('#') == "androidx.compose.material3.$state" } }
+    .flatMap { it.second }.associate { "androidx.compose.material3.$it" to "a test's reason" }
 
   private fun emit(specs: List<String>, lock: Lock = Lock("t")): Pair<RemoteObjectEmitter.Result, Lock> {
     val builder = LockBuilder(lock)
-    val result = RemoteObjectEmitter(index, src, config(), builder).generate(specs)
+    val result = RemoteObjectEmitter(index, src, config(dropped = droppedOf(specs)), builder).generate(specs)
     return result to builder.build()
   }
 
@@ -93,6 +103,56 @@ class RemoteObjectEmitTest {
         "dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue(\"pageOffsetFraction\"), \"a command's number\"))" in host,
     )
     assertTrue("jsonPrimitive.float" !in host)
+  }
+
+  private fun emitWith(spec: String, optional: List<String> = emptyList(), dropped: Map<String, String> = emptyMap(), lock: Lock = Lock("t")): Pair<RemoteObjectEmitter.Result, Lock> {
+    val builder = LockBuilder(lock)
+    val cfg = Config(
+      "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+      optionalArguments = optional, droppedArguments = dropped,
+    )
+    return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(spec)) to builder.build()
+  }
+
+  /** Design §45.8: an argument whose default the guest cannot copy is sent only when it is passed, and the host calls without it otherwise. */
+  @Test fun anOptionalArgumentIsSentOnlyWhenPassed() {
+    val before = emit(listOf(pager)).second
+    val (result, lock) = emitWith(pager, optional = listOf("$pagerFq.animateScrollToPage#animationSpec"), lock = before)
+    val guest = result.guest.getValue("dev/keliver/compose/foundation/pager/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    assertTrue("animationSpec: dev.keliver.compose.animation.core.AnimationSpec<kotlin.Float>? = null)" in guest, guest)
+    assertTrue("animationSpec?.let { put(\"animationSpec\", " in guest, guest)
+    assertTrue("if (animationSpecSent == null) state.animateScrollToPage(page = " in host && "animationSpec = animationSpecSent)" in host, host)
+    // The lock grew by the argument alone: a new tag, one level up, and nothing that was there changed.
+    assertEquals(emptyList(), checkAppendOnly(before, lock))
+    assertEquals(before.level + 1, lock.level)
+    val old = before.remotes.getValue(pagerFq)
+    val added = lock.remotes.getValue(pagerFq).params - old.params.keys
+    assertTrue(added.keys.single().let { it.startsWith("animateScrollToPage(") && it.endsWith("#animationSpec") }, "$added")
+    assertTrue(added.values.single() > old.params.values.max())
+
+    val time = "androidx.compose.material3.TimePickerState|initialHour=hour,initialMinute=minute,is24Hour=is24hour"
+    val (picker, pickerLock) = emitWith(time, optional = listOf("androidx.compose.material3.rememberTimePickerState#is24Hour"))
+    assertTrue("is24Hour: kotlin.Boolean? = null): TimePickerState" in picker.guest.values.single(), picker.guest.values.single())
+    assertTrue("`is24Hour` left out (null) is not sent" in picker.guest.values.single())
+    assertTrue("if (is24HourSent == null) {" in picker.host.values.single(), picker.host.values.single())
+    assertEquals("kotlin.Boolean", pickerLock.remotes.getValue("androidx.compose.material3.TimePickerState").types["@init.is24Hour"])
+
+    val stale = assertFailsWith<IllegalArgumentException> { emitWith(pager, optional = listOf("$pagerFq.animateScrollToPage#speed")) }
+    assertTrue("animateScrollToPage#speed" in stale.message.orEmpty(), stale.message)
+  }
+
+  /** An argument of Compose's factory that the guest's lacks is never silent: the config names it, and the KDoc says why. */
+  @Test fun aFactoryArgumentThatIsDroppedMustBeNamedWithItsReason() {
+    val time = "androidx.compose.material3.TimePickerState|initialHour=hour,initialMinute=minute"
+    val argument = "androidx.compose.material3.rememberTimePickerState#is24Hour"
+    val refused = assertFailsWith<IllegalArgumentException> { emitWith(time) }
+    assertTrue(argument in refused.message.orEmpty() && "droppedArguments" in refused.message.orEmpty(), refused.message)
+    val (named, _) = emitWith(time, dropped = mapOf(argument to "a test's reason"))
+    assertTrue("Without Compose's `is24Hour`: a test's reason" in named.guest.values.single(), named.guest.values.single())
+    // An entry that names nothing (Compose dropped the argument, or a typo) is refused too.
+    val stale = assertFailsWith<IllegalArgumentException> { emitWith(pager, dropped = mapOf(argument to "r")) }
+    assertTrue(argument in stale.message.orEmpty(), stale.message)
   }
 
   @Test fun theLockIsAppendOnlyAndTheWireShapeIsInIt() {
@@ -217,6 +277,7 @@ class RemoteObjectEmitTest {
       val cfg = Config(
         "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
         askedAheadArguments = asked.toList(),
+        droppedArguments = droppedOf(listOf(spec)) - asked.toSet(),
       )
       return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(spec)) to builder.build()
     }
@@ -253,6 +314,7 @@ class RemoteObjectEmitTest {
         "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
         enumDefaultFactories = listOf("androidx.compose.material3.rememberStandardBottomSheetState"),
         moreFactories = listOf(entry),
+        droppedArguments = droppedOf(listOf(fq)) + ("androidx.compose.material3.rememberStandardBottomSheetState#confirmValueChange" to "a test's reason"),
       )
       return RemoteObjectEmitter(index, src, cfg, builder).generate(listOf("$fq#rememberModalBottomSheetState")) to builder.build()
     }
@@ -389,6 +451,8 @@ class RemoteObjectEmitTest {
     val cfg = Config(
       "t", "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
       perFrameFields = fields.toList(),
+      droppedArguments = listOf("initialValue", "confirmValueChange", "positionalThreshold")
+        .associate { "androidx.compose.material3.rememberSwipeToDismissBoxState#$it" to "a test's reason" },
     )
     val result = RemoteObjectEmitter(index, src, cfg, builder).generate(listOf(swipeFq))
     return Triple(result, builder.build(), builder)

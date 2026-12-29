@@ -184,7 +184,9 @@ private fun stateBlock(api: GuestApi, type: GuestType): StateBlock {
   for (top in api.tops) {
     val fn = top.node as? KtNamedFunction ?: continue
     if (fn.receiverTypeReference != null || fn.name?.startsWith("remember") != true || typeName(fn.typeReference?.text) != type.name) continue
-    makers += "`${fn.name}(${parameters(fn.valueParameters)})`" + importNote(top.pkg, fn.name!!)
+    // `droppedArguments`: what the factory's KDoc says it does not take.
+    val without = Regex("Without (Compose's `.*)\\.").findAll(fn.docComment?.text.orEmpty()).joinToString("") { "$WITHOUT ${it.groupValues[1]})" }
+    makers += "`${fn.name}(${parameters(fn.valueParameters)})`" + importNote(top.pkg, fn.name!!) + without
   }
   // `LocalFocusManager.current`.
   for (holder in api.types.values) {
@@ -224,9 +226,11 @@ private fun stateBlock(api: GuestApi, type: GuestType): StateBlock {
     members.putIfAbsent("extension $line", "`$line`" + importNote(top.pkg, name))
   }
   val all = makers + members.values
-  val named = all.flatMap { line -> Regex("""\b[A-Z]\w*""").findAll(line.substringBefore(" (`import")).map { it.value }.toList() }.toSet()
+  val named = all.flatMap { line -> Regex("""\b[A-Z]\w*""").findAll(line.substringBefore(" (`import").substringBefore(WITHOUT)).map { it.value }.toList() }.toSet()
   return StateBlock(type, makers.distinct().sorted(), members.values.sorted(), named)
 }
+
+private const val WITHOUT = " (without"
 
 private fun isEnum(t: GuestType) = (t.node as? KtClass)?.isEnum() == true
 

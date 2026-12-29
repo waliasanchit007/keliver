@@ -94,6 +94,8 @@ fun loadConfig(file: File): Config {
     }.orEmpty(),
     extraConstants = strings("extraConstants"),
     enumDefaultCommands = strings("enumDefaultCommands"),
+    optionalArguments = strings("optionalArguments"),
+    droppedArguments = o["droppedArguments"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     eventEnums = strings("eventEnums"),
     eventValues = o["eventValues"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     reconcileStringValue = strings("reconcileStringValue"),

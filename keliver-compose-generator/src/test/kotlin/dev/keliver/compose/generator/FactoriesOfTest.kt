@@ -59,9 +59,13 @@ class FactoriesOfTest {
     return config("""{"group": "o", $head, "declarations": [], "factoriesOf": [$list], "corpus": {"exempt": [${if (exempted) exempt else ""}]}}""")
   }
 
-  private fun group(widget: String, remote: String = ""): Config = config(
+  // The checked-in pickers group writes this factory by hand; a generated one lacks these four of its arguments.
+  private val dropped = listOf("initialDisplayedMonthMillis", "yearRange", "initialDisplayMode", "selectableDates")
+    .joinToString { """"androidx.compose.material3.rememberDatePickerState#$it": "not this test's"""" }
+
+  private fun group(widget: String, remote: String): Config = config(
     """{"group": "g", $head, "base": "dev.keliver.compose.core", "guestFileSuffix": "G", "declarations": ["$widget"],
-      "remoteObjects": [${if (remote.isEmpty()) "" else "\"$remote\""}]}""",
+      "remoteObjects": ["$remote"], "droppedArguments": {$dropped}}""",
   )
 
   @Test fun theOwnerWritesTheFactoriesAnotherGroupsWidgetNames() {
