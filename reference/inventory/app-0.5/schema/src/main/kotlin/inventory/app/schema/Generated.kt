@@ -5,6 +5,7 @@
 package inventory.app.schema
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -23,6 +24,7 @@ import dev.keliver.schema.Widget
 public interface InventoryComponents
 
 /** `legacy.recipes.StyledText`: Legacy `StyledText` (MS4-31's recipe): the same name and parameters, so a converted screen's call site is unchanged. */
+@DrawingLayers(2)
 @Widget(1)
 public data class GenStyledText1(
   @Property(1) val text: kotlin.String,
