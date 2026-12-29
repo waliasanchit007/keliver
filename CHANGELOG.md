@@ -7,7 +7,9 @@
 > its own line (`docs/RELEASE_NOTES_TOOLS_*.md`). Compatibility policy:
 > `docs/API_STABILITY.md`.
 
-## Unreleased (0.5.0)
+## Unreleased (0.5.1)
+
+## Keliver 0.5.0 - 2026-12-29
 
 *Written for someone who has never seen Keliver. Each claim names the document it comes from. The running log of
 every pull request follows this block under "0.5.0: the running log".*
