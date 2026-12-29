@@ -26,7 +26,7 @@ previews, and one-click **Export Kotlin** (the output is real code).
 > [moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md). An app on 0.4.x keeps
 > [tools 0.3.18](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.18):
 > the development device host in tools 0.3.19 does not run it.
-> It needs `google()` beside `mavenCentral()`: some of its AndroidX dependencies are only in Google's repository.
+> 0.5.0 needs `google()` beside `mavenCentral()`: some of its AndroidX dependencies are only in Google's repository.
 
 ---
 
