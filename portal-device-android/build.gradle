@@ -78,6 +78,9 @@ def hostTemplateFiles = [
   'main/kotlin/AndroidSqlHost.kt',
   'main/kotlin/GuestSql.kt',
   'main/kotlin/GuestDatabase.kt',
+  'main/kotlin/OkHttpHostHttp.kt', // carries the relay's replay (ReplayHostHttp)
+  'main/kotlin/RequestPolicy.kt', // named by OkHttpHostHttp; unused here, as is the next
+  'main/kotlin/HostPrefetch.kt',
 ]
 def hostTemplateOutput = layout.buildDirectory.dir('hostTemplate')
 def hostTemplateSource = tasks.register('hostTemplateSource') {
@@ -127,6 +130,9 @@ android {
     compose true
     buildConfig true
   }
+
+  // android.util.Log, which the template's files write to.
+  testOptions { unitTests.returnDefaultValues = true }
 
   sourceSets {
     main {
@@ -280,4 +286,5 @@ dependencies {
   testImplementation libs.kotlin.test
   testImplementation libs.kotlin.test.junit
   testImplementation libs.junit
+  testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1' // libs.okhttp's version
 }

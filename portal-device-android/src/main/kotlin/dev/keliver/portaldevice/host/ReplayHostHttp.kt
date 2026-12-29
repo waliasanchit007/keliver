@@ -27,16 +27,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * HostHttp answered by the relay's recorded answers: the request goes whole, as JSON, to the relay at [server], which
  * reads every field of it. The answer comes whole too, so its progress is one count each way.
+ *
+ * A scaffolded host's own HostHttp carries the JSON there and back, so failures, cancelling, and the limits on time and
+ * size are that host's. The size counted is the JSON's: a body of bytes is a third larger in it, as Base64.
  */
-internal class ReplayHostHttp(private val client: OkHttpClient, private val server: String) : HostHttpProvider {
+internal class ReplayHostHttp(client: OkHttpClient, server: String) : HostHttpProvider {
+  private val relay = OkHttpHostHttp(client, server.toHttpUrl())
   private val json = Json { ignoreUnknownKeys = true }
 
   override suspend fun execute(request: HttpRequest): HttpResponse = exchange(request, null)
@@ -45,19 +47,24 @@ internal class ReplayHostHttp(private val client: OkHttpClient, private val serv
     listener.reporting { counter -> exchange(request, counter) }
 
   private suspend fun exchange(request: HttpRequest, counter: HttpProgressCounter?): HttpResponse {
+    // The guest's own request; the relay's below is always one that may be sent.
     request.servingRefusal()?.let { throw it }
     return withContext(Dispatchers.IO) {
-      val endpoint = "$server/http-replay?project=default&fixtureSet=field-researcher&session=device-android"
-      val body = json.encodeToString(request).toRequestBody("application/json".toMediaType())
-      client.newCall(Request.Builder().url(endpoint).post(body).build()).execute().use { response ->
-        val payload = response.body.string()
-        check(response.isSuccessful) { "HTTP replay ${response.code}: $payload" }
-        val sent = request.bodyBytes()?.size?.toLong() ?: 0L
-        counter?.sent(sent, sent)
-        json.decodeFromString<HttpResponse>(payload).also {
-          val received = it.bytes().size.toLong()
-          counter?.received(received, received)
-        }
+      val answer = relay.execute(
+        HttpRequest(
+          method = "POST",
+          path = "/http-replay",
+          query = mapOf("project" to "default", "fixtureSet" to "field-researcher", "session" to "device-android"),
+          headers = mapOf("Content-Type" to "application/json"),
+          body = json.encodeToString(request),
+        ),
+      )
+      check(answer.status in 200..299) { "HTTP replay ${answer.status}: ${answer.body}" }
+      val sent = request.bodyBytes()?.size?.toLong() ?: 0L
+      counter?.sent(sent, sent)
+      json.decodeFromString<HttpResponse>(answer.body).also {
+        val received = it.bytes().size.toLong()
+        counter?.received(received, received)
       }
     }
   }
