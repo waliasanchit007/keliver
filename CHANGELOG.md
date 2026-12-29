@@ -1462,6 +1462,31 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   the limit up to three times sooner there.
 - **On Android a batch that SQLite undoes itself fails with its statement's own error,** and one whose commit fails (a deferred
   foreign key) is undone. Before, its transaction stayed open, so later writes could be lost.
+- **Scaffolded hosts, the last reviews before 0.5.0** (both lines where the text does not say otherwise; docs/DEVICE_HOST.md):
+  - **Android: no link opens this app**, by any route: the address that is opened in the end is checked, the fallback of an `intent:` link
+    included. An `https` address the app takes itself opens in the device's browser. A link that cannot be opened is refused; one that was too long
+    ended the app.
+  - A stored release that ends the app before the update lookup has answered no longer keeps its own fix out: after two such starts
+    in a row the next one asks the server first and shows nothing before the answer. One costs nothing, and on Android 11 and later neither does a
+    force-stop, however often. An ordinary start loads its release at once. What the lookup answered is recorded even when the release that shows
+    has frozen the main thread.
+  - Every storage or SQL call that a host refuses says `HostStorage refused:` or `HostSqlDriver refused:` first; three SQL refusals did not.
+  - An update that fails to load no longer restarts the crash count of the release that runs.
+  - A rollback floor or a set-aside release that could not be written is written again at the next chance.
+  - Android: a crash is counted after the phone's clock was set back, too.
+  - **Behaviour change on Android: a `KeliverHost` runs in the app's main process only** and throws in another. An app with a second process
+    starts its host behind `KeliverHost.isMainProcess(this)`; a newly scaffolded `HostApp` does.
+  - **The guest's database grows to 256 MiB and no further**, and a guest's `PRAGMA max_page_count`, `page_size` and `wal_autocheckpoint` are refused.
+  - A guest database that cannot be opened fails the guest's SQL and `HostStorage` calls, never the app or a load; each call tries again.
+  - `wipeGuestData()` (0.5): the wipe counts as finished only when the database, images and saved pictures are all deleted; a start finishes a
+    wipe that was cut short before a guest loads; one that could not be recorded still deletes, and answers `false`. A release that was
+    loading during a wipe is never shown.
+  - iOS: `checkForUpdate()` during a wipe answers `failed` and no longer updates the new guest (0.5); the app switcher's cover also covers content
+    that came after it (0.5); the guests' images on disk have the file protection of the guest's other files (0.5); the body of the answer to a
+    report is not read.
+  - **iOS: the scaffolded app asks for an 8 MB main stack** (`-Wl,-stack_size,0x800000`), as the simulator and Android have; an iPhone gives 1,032,192
+    bytes by itself, which a deeply nested screen can use up. An app with an embedded host, or one scaffolded before, adds the flag to its app
+    target's Other Linker Flags, and `ENABLE_DEBUG_DYLIB = NO` beside it: a Debug build does not link with the flag alone (`EMBED.md`).
 - **Developer tools, for the next tools release: `keliver-portal` keeps its run directory owner-only** and refuses one that is
   a symlink or another user's (then set `TMPDIR`). `stop` signals only processes it can show it started; it names any other
   live process id, leaves it alone and keeps its record, which includes an instance started by an older launcher.

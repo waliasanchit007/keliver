@@ -16,6 +16,7 @@ import keliver.sqlite3.sqlite3_finalize
 import keliver.sqlite3.sqlite3_open
 import keliver.sqlite3.sqlite3_prepare_v2
 import keliver.sqlite3.sqlite3_step
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -233,6 +234,65 @@ class IosSqlHostTest {
     IosSqlHost(directory = support, backUp = false).write("kept")
     guestDatabasePath(support, "portal-app.db", backUp = false) { said += it }
     assertEquals(emptyList<String>(), said)
+  }
+
+  @Test
+  fun theDatabaseGrowsToItsLimitAndNoFurther() = runBlocking {
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.execute("CREATE TABLE t(v BLOB)", emptyList())
+    val fifth = "INSERT INTO t VALUES (zeroblob(${MAX_DATABASE_BYTES / 5}))" // With SQLite's own pages, four fit.
+    repeat(4) { host.execute(fifth, emptyList()) }
+    for (text in listOf("PRAGMA max_page_count = 4294967294", "PRAGMA page_size = 65536")) {
+      assertFailsWith<IllegalArgumentException>(text) { host.execute(text, emptyList()) }
+    }
+    val full = assertFailsWith<IllegalStateException> { host.execute(fifth, emptyList()) }
+    assertTrue("full" in full.message!!, full.message)
+    assertEquals(listOf(SqlRow(listOf("4"))), host.execute("SELECT count(*) FROM t", emptyList()).rows)
+  }
+
+  /** Whatever is in the file's place, the host is made, and only the guest's statements fail. Keliver's AndroidSqlHostTest is the Android host's twin. */
+  @Test
+  fun aDatabaseThatCannotBeOpenedFailsItsStatementsOnly() = runBlocking {
+    IosSqlHost(directory = running, backUp = true).write("x".repeat(100_000))
+    val real = files.contentsAtPath("$running/portal-app.db")!!
+    val random = Random(1)
+    @Suppress("CAST_NEVER_SUCCEEDS")
+    val noise = (CharArray(20_000) { random.nextInt(256).toChar() }.concatToString() as NSString).dataUsingEncoding(NSISOLatin1StringEncoding)!!
+    val inItsPlace = mapOf(
+      "random bytes" to noise,
+      "a real one, cut in its first page" to real.subdataWithRange(NSMakeRange(0u, 1_000u)),
+      "a real one, cut later" to real.subdataWithRange(NSMakeRange(0u, real.length / 2u)),
+      "a directory" to null,
+    )
+    val file = "$excluded/portal-app.db"
+    for ((what, bytes) in inItsPlace) {
+      files.removeItemAtPath(support, error = null)
+      files.createDirectoryAtPath(if (bytes == null) file else excluded, withIntermediateDirectories = true, attributes = null, error = null)
+      if (bytes != null) assertTrue(files.createFileAtPath(file, contents = bytes, attributes = null))
+      val host = IosSqlHost(directory = support, backUp = false)
+      repeat(2) {
+        assertFailsWith<Exception>(what) { host.execute("SELECT sum(length(v)) FROM t", emptyList()) }
+        assertFailsWith<Exception>(what) { host.executeBatch(listOf(SqlStatement("UPDATE t SET v = 'x'", emptyList()))) }
+      }
+      if (bytes != null) continue
+      // It can be opened now: the next statement does that, with the size limit.
+      assertTrue(files.removeItemAtPath(file, error = null))
+      host.execute("CREATE TABLE t(v BLOB)", emptyList())
+      val fifth = "INSERT INTO t VALUES (zeroblob(${MAX_DATABASE_BYTES / 5}))"
+      repeat(4) { host.execute(fifth, emptyList()) }
+      val full = assertFailsWith<IllegalStateException> { host.execute(fifth, emptyList()) }
+      assertTrue("full" in full.message!!, full.message)
+    }
+  }
+
+  /** An empty file is an empty database to SQLite. */
+  @Test
+  fun anEmptyFileIsANewDatabase() {
+    files.createDirectoryAtPath(excluded, withIntermediateDirectories = true, attributes = null, error = null)
+    assertTrue(files.createFileAtPath("$excluded/portal-app.db", contents = null, attributes = null))
+    val host = IosSqlHost(directory = support, backUp = false)
+    host.write("new")
+    assertEquals(listOf(SqlRow(listOf("new"))), host.read())
   }
 
   /** The guest's SQL opens no other database file of the app and writes none. Keliver's AndroidSqlHostTest is the Android host's twin. */

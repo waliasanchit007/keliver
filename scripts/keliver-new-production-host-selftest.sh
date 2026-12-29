@@ -546,10 +546,10 @@ C="${M%/*}/CrashRollback.kt"
   && grep -q 'override fun downloadFailed(url: String, exception: Exception, startValue: Any?) = progress.downloadFailed()' "$M" \
   && grep -q 'val theBundles = progress.failureIsTheBundles(exception) { it is java.io.IOException }' "$M" \
   && grep -q 'crash.loadFailed(sequence, theBundles)' "$M" \
-  && grep -q 'fence.run { onUncaught(count(CrashKind.EXCEPTION)) }' "$M" && grep -q 'val startStep = crash.atStart(::lastExitCrashed)' "$M" \
+  && grep -q 'fence.run { onUncaught(count(CrashKind.EXCEPTION)) }' "$M" && grep -q 'val startStep = crash.atStart { pid, markedAt -> lastExit(pid, markedAt)?.crashed }' "$M" \
   && grep -q 'crash?.screens(true)' "$M" && grep -q 'crash?.screens(screensShown > 0)' "$M" \
-  && grep -q 'android.app.ApplicationExitInfo.REASON_CRASH_NATIVE,' "$M" \
-  && grep -q '.firstOrNull { it.pid == pid && it.processName == me && it.timestamp >= markedAt }' "$M" \
+  && grep -q 'processExit(exit.reason, foreground = ' "$M" && grep -q '^  4, 5, 6, 7 -> ProcessExit.CRASHED' "${M%/*}/CrashRollback.kt" \
+  && grep -qF '.filter { it.pid == pid && it.processName == me }' "$M" && grep -qF 'exitOfTheMarked(exits, markedAt) { it.timestamp } ?: return null' "$M" \
   && grep -q 'report = setAsideNow != null)' "$M" \
   && grep -q 'CrashGuard(PrefsCrashStore(prefs), cacheName, config.crashThreshold, android.os.Process.myPid(), System::currentTimeMillis)' "$M" \
   && grep -q 'if (v == null) remove(k) else putString(k, v) } }.commit()' "$M" \
@@ -587,6 +587,9 @@ SP="${M%/*}/StartPolicy.kt"
   && grep -q 'startPolicy: KeliverStartPolicy? = KeliverStartPolicy.parse(BuildConfig.KELIVER_START_POLICY),' "$M" \
   && grep -q 'config.startPolicyOverrideAllowed)' "$M" \
   && grep -q 'val rollbackWhy = crashRollbackReason(crash, startStep, floor())' "$M" \
+  && grep -q 'starts.earlier { pid, markedAt -> lastExit(pid, markedAt)?.endedTheStart }' "$M" \
+  && grep -q 'starts.begins(earlier, android.os.Process.myPid(), ' "$M" \
+  && grep -A1 'if (progress.moduleLoadStart()) {' "$M" | grepq -q '      awaitStartWrite()' \
   && grep -q 'Log.i(TAG, choice.logLine(policy))' "$M" \
   && [ "$(grep -c 'recordStartOverride(.*, it)' "$M")" -ge 3 ] \
   && grep -q '          held.drop()' "$M" \
@@ -711,7 +714,7 @@ debug_key_wired "$H/build.gradle" && debug_key_wired "$L/build.gradle" \
   && grep -q 'if (BuildConfig.KELIVER_DEBUG_KEY && config.publicKeyHex == BuildConfig.KELIVER_PUBLIC_KEY_HEX) {' "$LK/KeliverHost.kt" \
   && ok "debug key: the optional src/debug/keliver/portal_ed25519.pub reaches the debug build type's BuildConfig only, is checked, and is logged; none is scaffolded" \
   || bad "debug key: src/debug/keliver/portal_ed25519.pub is not wired to the debug build type alone"
-grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q '^    claim(cacheName)' "$LK/KeliverHost.kt" \
+grep -q 'claim(context, cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q '^    claim(cacheName)' "$LK/KeliverHost.kt" \
   && ok "a second host for the same key fails in create(), not later in start()" || bad "the per-key claim is not in create()"
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"

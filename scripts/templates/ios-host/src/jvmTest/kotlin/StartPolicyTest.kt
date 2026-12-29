@@ -31,7 +31,8 @@ class StartPolicyTest {
     newestSeen: Long? = 5,
     floor: Long = 5,
     stored: Long? = null,
-  ) = StartFacts(EffectiveStartPolicy(policy, "test"), cached, crashRollback, "stable", checkedChannel, newestSeen, floor, storedSequence = stored)
+    unfinished: Boolean = false,
+  ) = StartFacts(EffectiveStartPolicy(policy, "test"), cached, crashRollback, "stable", checkedChannel, newestSeen, floor, storedSequence = stored, unfinished = unfinished)
 
   @Test fun names() {
     assertEquals(listOf("network-first", "parallel", "cache-first"), KeliverStartPolicy.entries.map { it.wireName })
@@ -121,6 +122,134 @@ class StartPolicyTest {
     // Crash rollback.
     assertEquals(nf, chooseStart(facts(parallel, crashRollback = true)).mode)
     assertEquals(nf, chooseStart(facts(cacheFirst, crashRollback = true)).mode)
+  }
+
+  /** A stored release that ends the process before the lookup answers would otherwise keep the release that mends it out for ever. */
+  @Test fun twoCrashesInARowThenTheFixLoads() {
+    for (policy in listOf(parallel, cacheFirst)) {
+      // The system says each of them crashed, or (iOS, an older Android) nothing.
+      for (exit in listOf(true, null)) {
+        val install = Install(policy)
+        assertEquals(policy, install.start(lookupEnds = false, exit), "the stored release ends the process")
+        assertEquals(policy, install.start(lookupEnds = false, exit), "once is no sign that it is the release: no wait")
+        assertEquals(nf, install.start(lookupEnds = false, exit), "twice is: the server is asked first; the user leaves")
+        assertEquals(nf, install.start(lookupEnds = true, exit), "asked again, until it has answered (the fix loads) or failed")
+        assertEquals(policy, install.start(lookupEnds = true, exit), "one such start only")
+        assertEquals(null, install.record)
+      }
+    }
+    assertTrue("2 starts in a row ended before their lookup" in chooseStart(facts(parallel, unfinished = true)).reason)
+    // What was said before it still is: crash rollback's reason, and network-first with nothing cached.
+    assertTrue("crash rollback" in chooseStart(facts(parallel, crashRollback = true, unfinished = true)).reason)
+    assertTrue("nothing is cached" in chooseStart(facts(parallel, cached = false, unfinished = true)).reason)
+  }
+
+  @Test fun oneForceStopCostsNothing() {
+    // Where the system cannot say how the process ended: one costs nothing.
+    val unknown = Install(parallel)
+    unknown.start(lookupEnds = false, ended = null)
+    assertEquals(parallel, unknown.start(lookupEnds = true, ended = null))
+    assertEquals(null, unknown.record, "a lookup that ended starts the count again")
+    // Where it can: no number of them does.
+    val stopped = Install(parallel)
+    repeat(5) { assertEquals(parallel, stopped.start(lookupEnds = false, ended = false), "start $it") }
+    // One between two crashes takes nothing off the count: the third start after them asks first.
+    val mixed = Install(parallel)
+    mixed.start(lookupEnds = false, ended = null)
+    mixed.start(lookupEnds = false, ended = true)
+    assertEquals(parallel, mixed.start(lookupEnds = false, ended = false))
+    assertEquals(nf, mixed.start(lookupEnds = false, ended = true))
+  }
+
+  /** A stored release that shows by now may have frozen the main thread, which then never says that the lookup ended. */
+  @Test fun theLookupsOwnThreadRecordsAnAnswerThatLeavesNothingToLoad() {
+    fun left(named: Boolean, sequence: Long?): Boolean {
+      val install = Install(cacheFirst)
+      install.start(lookupEnds = false, ended = null) { it.lookupAnswered(named, sequence, floor = 5) }
+      return install.record != null
+    }
+    assertFalse(left(named = false, sequence = null), "it failed")
+    assertFalse(left(named = true, sequence = 5), "the one that runs")
+    assertFalse(left(named = true, sequence = 4), "an older one")
+    // These have yet to load: the start is over once the host says so.
+    assertTrue(left(named = true, sequence = 6), "a newer one")
+    assertTrue(left(named = true, sequence = null), "the relay's own lookup names no sequence")
+  }
+
+  /** The disk is written beside the start; only the guest's first code waits for it. */
+  @Test fun aStartIsCountedAtOnceAndWrittenBesideIt() {
+    val steps = mutableListOf<String>()
+    var memory: String? = null
+    val store = object : StartStore {
+      override fun read() = memory
+      override fun set(record: String?) {
+        memory = record
+        steps += if (record == null) "removed" else "set"
+      }
+
+      override fun flush() {
+        steps += "flush of $memory"
+      }
+    }
+    val queued = mutableListOf<() -> Unit>()
+    val starts = StartRecord(store) { block ->
+      queued += block
+      val wait = { queued.removeAt(0)() }
+      wait
+    }
+    starts.over()
+    assertEquals(emptyList<String>(), steps, "nothing was counted: nothing is written")
+    starts.begins(starts.earlier(), pid = 41, now = 7)
+    assertEquals(listOf("set"), steps)
+    starts.awaitWritten()
+    assertEquals(listOf("set", "flush of 1;1;41;7"), steps)
+    starts.over()
+    assertEquals(listOf("set", "flush of 1;1;41;7", "removed"), steps)
+    queued.single()()
+    assertEquals("flush of null", steps.last())
+  }
+
+  @Test fun theRecordOfUnfinishedStarts() {
+    val one = UnfinishedStarts().oneMore(pid = 41, now = 1_700_000_000_000)
+    assertEquals("1;1;41;1700000000000", one.encode())
+    assertEquals(one, UnfinishedStarts.decode(one.encode()))
+    // The system is asked about the process that was counted, and only when one was.
+    assertEquals(0, one.atStart { pid, at -> !(pid == 41 && at == 1_700_000_000_000) }.count)
+    assertEquals(UnfinishedStarts(), UnfinishedStarts().atStart { _, _ -> error("no process to ask about") })
+    listOf(null, "", "true", "1", "2;1;0;0", "1;x;0;0", "1;-1;0;0", "1;99;0;0", "1;1;-1;0", "1;1;0;-1", "1;1;0").forEach {
+      assertEquals(UnfinishedStarts(), UnfinishedStarts.decode(it), "$it")
+    }
+  }
+
+  /** A host's starts, through the class both hosts use ([StartRecord]): what each process leaves on the disk ([record]) the next one reads. */
+  private inner class Install(private val policy: KeliverStartPolicy) {
+    var record: String? = null
+
+    /** One start, after a process whose end [ended] tells ([ProcessExit.endedTheStart]); what it did. [lookup]: what the lookup's thread does. */
+    fun start(lookupEnds: Boolean, ended: Boolean?, lookup: (StartRecord) -> Unit = {}): KeliverStartPolicy {
+      var memory = record
+      val store = object : StartStore {
+        override fun read() = memory
+        override fun set(record: String?) {
+          memory = record
+        }
+
+        override fun flush() {
+          record = memory
+        }
+      }
+      val starts = StartRecord(store) { block ->
+        block()
+        val wait = {}
+        wait
+      }
+      val earlier = starts.earlier { _, _ -> ended }
+      val mode = chooseStart(facts(policy, unfinished = earlier.askFirst)).mode
+      if (mode != nf) starts.begins(earlier)
+      lookup(starts)
+      if (lookupEnds) starts.over()
+      return mode
+    }
   }
 
   @Test fun theLogLineSaysThePolicyItsSourceAndThisStart() {

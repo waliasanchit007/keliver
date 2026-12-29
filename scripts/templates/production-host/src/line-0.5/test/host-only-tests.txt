@@ -20,5 +20,6 @@ HideContentTest.kt              portal-relay:test   needs the Android host's Kel
 StoredCopyListenerTest.kt       -                   needs the host's own listener (KeliverHost.kt)
 GuestLogTest.kt                 -                   the same
 DevelopmentKeyRefusalTest.kt    -                   needs the Android host's KeliverHost.kt (its key refusal, ProductionTrust)
-GuestImageLoadTest.kt           -                   needs Robolectric (Coil's Android fetcher) and mockwebserver; its iOS twin,
+KeliverLinkOpenTest.kt          -                   needs Robolectric (the package manager) and the Android host's ExternalLinkPolicy.kt
+GuestImageLoadTest.kt           -             needs Robolectric (Coil's Android fetcher) and mockwebserver; its iOS twin,
                                                     test-ios/kotlin/GuestImageLoadIosTest.kt, runs in each scaffolded 0.5 iOS host (ci/ios.sh)

@@ -20,6 +20,6 @@ class HostApp : Application() {
 
   override fun onCreate() {
     super.onCreate()
-    keliver.start()
+    if (KeliverHost.isMainProcess(this)) keliver.start()
   }
 }

@@ -171,7 +171,7 @@ The request policy also gives the guests' images their default list, read when t
 @@@FIND
       if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
 @@@WITH
-      if (processHttp.started) log("requestPolicy set after the host first started: it applies from the next process start")
+      if (processHttp.started) log("requestPolicy set after the host first started: for HostHttp it applies from the next process start")
       if (imageLoaderMade && imageLoader != null && imageOrigins !is ImageOrigins.AnyHttps && value != field) {
         log("requestPolicy set after the first screen was shown: the guests' image origins ($IMAGE_ORIGINS_SETTING) follow the policy that was set then, until the next process start")
       }
@@ -191,6 +191,9 @@ The request policy also gives the guests' images their default list, read when t
         log("$IMAGE_ORIGINS_SETTING: the origin of $it cannot be listed (an IPv6 address or a host with an '_'): images from it are refused")
       }
       lineGuestImageLoader(PlatformContext.INSTANCE, shareAppImageLoader, origins, debugBinary) { log(it) }
+        // Null is the app's own loader, whose files are the app's.
+        // Coil makes the cache when it is first asked for: what fails there fails the images, not the app.
+        .also { loader -> appScope.launch(Dispatchers.Default) { runCatching { loader?.diskCache?.directory?.let { protectGuestImages("$it") } } } }
     },
     makeForClearing = {
       lineImageLoader(shareAppImageLoader) { beside -> guestImageLoaderFor(PlatformContext.INSTANCE, beside, null, debugBinary, {}) }
@@ -262,7 +265,7 @@ onLoaded, onSequence, bridgeBinds, fence, reportMismatch, guestPrints,
 @@@FIND
       zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
 @@@WITH
-      Keliver.guestSql.ready() // a database that cannot be opened fails the load
+      Keliver.guestSql.ready() // a database that cannot be opened fails the guest's statements, not the load
       val guestSql = EraSqlDriver(sql, era)
       zipline.bind<HostSqlDriver>("HostSqlDriver", guestSql)
       zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, SqlHostStorage(guestSql))
@@ -401,12 +404,12 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
   log(choice.logLine(policy))
   // NF5 A5: the start table's decision, and whether crash rollback has a say (then never a frame).
   KeliverCachedFrames.startChosen(
-    choice.mode.wireName, crashRollback = rollbackWhy != null,
+    choice.mode.wireName, crashRollback = rollbackWhy != null || unfinished,
     // With the switch off the preferences are not read at all.
     belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(recordedSequence(trust), floor()),
   )
   val networkFirst = choice.mode == KeliverStartPolicy.NETWORK_FIRST
-  if (lastGood != null && (!networkFirst || mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null))) {
+  if (lastGood != null && (!networkFirst || mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null || unfinished))) {
     if (networkFirst) {
       log("start policy: network-first: the stored release (last loaded from $lastGood) loads beside the lookup; it shows only if the lookup fails, or if nothing newer has loaded after $SHOW_STORED_AFTER_MILLIS ms")
     } else {
@@ -419,7 +422,8 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     // it or fails (with no fall-back, as network-first's start from the cache has none).
     var held: AppLoad? = null
     val app = createApp(trust, lastGood, recordedSha256, lookup, cached, apiBase, fallback = null, parts = parts, held = { held = it }, loadInNewApp = loadInNewApp)
-    val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
+    val latest = lookupBundle(server, capabilities, facts, cacheName(trust), starts)
+    starts.over()
     latest?.let { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
     // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -605,8 +609,10 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     }
     // The index's sequence for the release it names, held with its sha256: a manifest signed for another is refused.
     showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, Keliver.screenOnShow) {
-      lookupBundle(server, capabilities, facts, cacheName(trust))?.also { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
+      lookupBundle(server, capabilities, facts, cacheName(trust), starts)?.also { parts.pinning.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
     }
+    // Only now: a stored release that ends the process while the one the lookup named still loads would keep it out as well.
+    starts.over()
     return HostState.Going
   }
 @@@END
@@ -684,6 +690,8 @@ A start does not wait for a slow server (EarlyStart.kt), as in the Android host'
     pending?.let { return KeliverUpdateCheck("available", it.sequence, true, "") }
 @@@WITH
     pending?.let { return KeliverUpdateCheck("available", it.sequence, applyPending(apply), "") }
+    // wipeGuestData() ended it meanwhile: the guest that starts now is not this check's to update.
+    if (session !== s) return KeliverUpdateCheck("failed", -1, false, "the guest started again while this check looked up")
 @@@END
 
 @@@FIND
@@ -1006,9 +1014,9 @@ import kotlinx.coroutines.channels.Channel
 @@@END
 
 @@@FIND
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 @@@WITH
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 @@@END
@@ -1083,9 +1091,15 @@ import kotlinx.coroutines.sync.withLock
       unfinished = NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_UNFINISHED"),
       open = { IosSqlHost() },
       close = IosSqlHost::closeDatabase,
-      delete = {
-        deleteGuestDatabase() && NSUserDefaults.standardUserDefaults.run {
-          removeObjectForKey("keliver.$GUEST_WIPE_UNFINISHED")
+      delete = { deleteGuestDatabase() },
+      databaseGone = NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_DATABASE_GONE"),
+      deleteRest = { clearImages() && framesWiped },
+      log = { log(it) },
+      record = { restGone ->
+        NSUserDefaults.standardUserDefaults.run {
+          // Two writes, and the app may end between them. The second mark alone means nothing; the first alone deletes the database.
+          if (restGone) removeObjectForKey("keliver.$GUEST_WIPE_UNFINISHED")
+          if (restGone) removeObjectForKey("keliver.$GUEST_WIPE_DATABASE_GONE") else setBool(true, forKey = "keliver.$GUEST_WIPE_DATABASE_GONE")
           synchronize()
         }
       },
@@ -1120,8 +1134,9 @@ import kotlinx.coroutines.sync.withLock
    * What your app keeps is yours to clear: its tokens, its cookies and HTTP cache, what your bridges store, and with
    * [shareAppImageLoader] your Coil loader's cache. Tell [session] who is signed in now as well.
    *
-   * True when it is all gone; false when a file could not be deleted (the log says so): call it again. A database that is still there
-   * is given to no guest: each load and start deletes it first, or fails. From any thread, at any time, twice in a row too; it goes on
+   * True when it is all gone; false when a file could not be deleted, or the wipe not recorded (the log says so): call it again. No
+   * guest gets the old database: until it is deleted, and that recorded, the new guest loads and shows, but each of its database and
+   * storage calls is refused, after it has tried that again. From any thread, at any time, twice in a row too; it goes on
    * when the caller is cancelled. Swift: `let gone = try await Keliver.shared.wipeGuestData()`. docs/DEVICE_HOST.md, "Sign-out: wiping the guest's data".
    */
   public suspend fun wipeGuestData(): Boolean = appScope.async { wiping.withLock { wipe() } }.await()
@@ -1130,6 +1145,8 @@ import kotlinx.coroutines.sync.withLock
     // Before anything is deleted, so that a process that ends here goes on with it at its next start, and shows nothing saved before.
     val marked = NSUserDefaults.standardUserDefaults.run {
       setInteger(integerForKey("keliver.$GUEST_WIPES") + 1, forKey = "keliver.$GUEST_WIPES")
+      // Before the next one: left from an earlier wipe beside it, this mark would keep the old database for the next guest.
+      removeObjectForKey("keliver.$GUEST_WIPE_DATABASE_GONE")
       setBool(true, forKey = "keliver.$GUEST_WIPE_UNFINISHED")
       synchronize()
     }
@@ -1146,14 +1163,14 @@ import kotlinx.coroutines.sync.withLock
     waitingUpdate = null
     pending = null
     val startAgain = endGuest()
-    val framesGone = wipeFrames()
-    val filesGone = withContext(Dispatchers.Default) { clearImages() and runCatching { guestSql.wipe() }.getOrDefault(false) }
+    wipeFrames()
+    val filesGone = withContext(Dispatchers.Default) { runCatching { guestSql.wipe() }.getOrDefault(false) }
     guestStates.clear()
     era.begin()
     lastLookup = TimeSource.Monotonic.markNow() - 30.seconds // a return to the app looks for updates again
     if (startAgain != null) startAgain() else if (started) KeliverCachedFrames.beginStart()
-    val gone = framesGone && filesGone
-    log("wipeGuestData(): " + if (gone) "what the guest stored is deleted" else "a file of the guest could not be deleted: call it again (a database that is still there is given to no guest)")
+    val gone = marked && filesGone
+    log("wipeGuestData(): " + if (gone) "what the guest stored is deleted" else "a file of the guest could not be deleted, or the wipe not recorded: call it again (a database that is still there is given to no guest)")
     return gone
   }
 
@@ -1189,10 +1206,13 @@ import kotlinx.coroutines.sync.withLock
     appScope.launch { wiping.withLock { if (session?.seat?.stale == true) endGuest()?.invoke() } }
   }
 
-  private fun wipeFrames(): Boolean {
+  /** Whether the last [wipeFrames] left no saved frame. */
+  @Volatile private var framesWiped = false
+
+  private fun wipeFrames() {
     sessionLock.lock()
     try {
-      return KeliverCachedFrames.wipe(frameStore)
+      framesWiped = KeliverCachedFrames.wipe(frameStore)
     } finally {
       sessionLock.unlock()
     }
@@ -1201,13 +1221,15 @@ import kotlinx.coroutines.sync.withLock
   /** The guests' images, before the first screen too, without making the loader before it (GuestImageLoaderSlot.clear). */
   private fun clearImages(): Boolean = runCatching { images.clear() }.onFailure { log("wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
 
-  /** At every start: goes on with a wipe the last process did not finish. The database is deleted before anything opens it ([guestSql]). */
+  /**
+   * At every start: goes on with a wipe the last process did not finish. The images and the database are deleted before a guest loads,
+   * and the wipe's mark goes with the last of it ([guestSql]).
+   */
   private fun finishWipe() {
     KeliverCachedFrames.wipes = { NSUserDefaults.standardUserDefaults.integerForKey("keliver.$GUEST_WIPES").toInt() }
     if (wiping.isLocked || !NSUserDefaults.standardUserDefaults.boolForKey("keliver.$GUEST_WIPE_UNFINISHED")) return
     log("wipeGuestData() did not finish before this app ended: it goes on now")
     wipeFrames()
-    appScope.launch(Dispatchers.Default) { clearImages() }
   }
 
   /** Called on the main thread when a code load succeeded; [url] is null for a load from the cache. */
@@ -1362,7 +1384,8 @@ loadInNewApp = loadInNewApp, fence = fence,
         fence.goLive()
         hold.release()
 @@@WITH
-        Keliver.show(thisSession)
+        // One from before a wipe is not shown, not for a moment: it starts again, below.
+        if (seat.stale) Keliver.attach(thisSession) else Keliver.show(thisSession)
         fence.goLive()
         hold.release()
         if (seat.stale) Keliver.startStaleAgain()

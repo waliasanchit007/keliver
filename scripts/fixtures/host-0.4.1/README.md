@@ -254,3 +254,20 @@ Changes since:
 - All four, deliberately (emulator run of the fourth security round). `BundleIndex.kt`: the rollback floor is checked before the index's
   sequence, so an old release offered under a new sequence is refused as a rollback again. Test: `BundleIndexTest.kt` in `portal-relay`.
   Rewritten with `--write-manifests`.
+- All four, deliberately (the last reviews before 0.5.0). `StartPolicy.kt`: after two starts in a row that ended before their lookup, the
+  next asks the server first. `CrashRollback.kt`: a failed update leaves the running release's count alone. `KeliverHost.kt` and
+  `MainViewController.kt` use both (they write the count beside the load), and write a floor or a set-aside release that could not be written
+  again. `GuestSql.kt`, `AndroidSqlHost.kt` and `IosSqlHost.kt`: the guest's database has a size limit. `AndroidSqlHost.kt`: the refusal of a
+  statement that returns rows begins with `HostSqlDriver refused:`. Android only: `ExternalLinkPolicy.kt` checks the address that is finally opened, and a link that cannot be opened is refused; `KeliverHost.kt`
+  runs in the app's main process only (`HostApp.kt` asks) and finds the crashed process's exit after the clock was set back. iOS only: `IosHttp.kt` does
+  not read the body of the report's answer. Tests: `StartPolicyTest.kt`, `CrashRollbackTest.kt`, `GuestSqlTest.kt` and `HostClaimTest.kt` (none in the
+  Android library module), `IosSqlHostTest.kt`, and `AndroidSqlHostTest.kt` in `portal-relay`. Rewritten
+  with `--write-manifests`.
+- All four, deliberately (review of the same change). `CrashRollback.kt`: how each of Android's exit reasons counts is one function, and an exit
+  that is not clearly the user's or the system's leaves an unfinished start counted. `StartPolicy.kt`: that count's record is one class, used by
+  `KeliverHost.kt` and `MainViewController.kt`, which record what the lookup answered off the main thread. `KeliverHost.kt`: a write that is tried
+  again really writes. `AndroidSqlHost.kt` and `IosSqlHost.kt`: a database that cannot be opened fails the guest's statements, not the start, and
+  gets its size limit before the next one runs. Tests: `CrashRollbackTest.kt` and `StartPolicyTest.kt` (not in the Android library module),
+  `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`. iOS only: `project.pbxproj` and `EMBED.md` ask for an
+  8 MB main stack, which an iPhone does not give by itself, and for `ENABLE_DEBUG_DYLIB = NO`, without which a Debug build does not link with it.
+  Rewritten with `--write-manifests`.

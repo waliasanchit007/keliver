@@ -217,13 +217,137 @@ class GuestWipeTest {
         !stuck
       },
     )
-    // A file that cannot be deleted: nobody reads it.
-    assertTrue(runCatching { sql.ready() }.exceptionOrNull() is IllegalStateException)
+    // A file that cannot be deleted: nobody reads it, and the guest loads.
+    sql.ready()
+    assertRefused(sql)
     assertFalse(sql.wipe())
     stuck = false
     sql.ready()
     sql.execute("SELECT", emptyList())
-    assertEquals(listOf("delete", "delete", "delete", "open", "db:SELECT"), steps)
+    assertEquals(listOf("delete", "delete", "delete", "delete", "open", "db:SELECT"), steps)
+  }
+
+  private suspend fun assertRefused(sql: HostSqlDriver) {
+    assertTrue(runCatching { sql.execute("SELECT", emptyList()) }.exceptionOrNull()?.message.orEmpty().startsWith("HostSqlDriver refused: "))
+  }
+
+  /** The load goes on, each statement fails, and the first one that can open it does. */
+  @Test
+  fun aDatabaseThatCannotBeOpenedFailsStatementsNotTheLoad() = runBlocking {
+    val steps = mutableListOf<String>()
+    val said = mutableListOf<String>()
+    var opens = false
+    val sql = WipeableSqlHost(
+      unfinished = false,
+      open = { if (opens) Database(steps, "db") else error("damaged") },
+      close = {},
+      delete = { true },
+      log = { said += it },
+    )
+    sql.ready()
+    assertTrue(said.single().endsWith("(IllegalStateException)"))
+    assertEquals("damaged", runCatching { sql.execute("SELECT", emptyList()) }.exceptionOrNull()?.message)
+    assertTrue("there is nothing to close", sql.wipe())
+    opens = true
+    sql.execute("SELECT", emptyList())
+    assertEquals(listOf("db:SELECT"), steps)
+  }
+
+  /** What throws in a wipe is a step that failed: the old database is still nobody's. */
+  @Test
+  fun aStepOfTheWipeThatThrowsLeavesTheOldDatabaseToNobody() = runBlocking {
+    for (broken in listOf("rest", "close", "delete", "record")) {
+      var stuck = true
+      fun step(name: String): Boolean = if (stuck && name == broken) error(name) else true
+      val steps = mutableListOf<String>()
+      val sql = WipeableSqlHost(
+        unfinished = false,
+        open = { Database(steps, "db").also { steps += "open" } },
+        close = { step("close") },
+        delete = { step("delete") },
+        deleteRest = { step("rest") },
+        record = { step("record") },
+      )
+      sql.ready()
+      assertEquals(broken, broken == "close", sql.wipe()) // The files are deleted all the same.
+      if (broken == "delete" || broken == "record") assertRefused(sql)
+      stuck = false
+      sql.execute("SELECT", emptyList())
+      assertEquals(broken, listOf("open", "open", "db:SELECT"), steps)
+      assertTrue(broken, sql.wipe())
+    }
+  }
+
+  /** The record of a wipe on the disk, over process starts: [start] is a new process. */
+  private class Install {
+    val steps = mutableListOf<String>()
+    var unfinished = false
+    var databaseGone = false
+    var restDeletes = true
+    var writes = true
+
+    fun start() = WipeableSqlHost(
+      unfinished = unfinished,
+      open = { Database(steps, "db").also { steps += "open" } },
+      close = {},
+      delete = { steps.add("database") },
+      databaseGone = databaseGone,
+      deleteRest = {
+        steps += "rest"
+        restDeletes
+      },
+      record = { restGone ->
+        if (writes) {
+          unfinished = !restGone
+          databaseGone = !restGone
+        }
+        writes
+      },
+    )
+  }
+
+  @Test
+  fun aStartFinishesAWipeBeforeItOpensTheDatabaseAndOnlyThenIsTheWipeOver() = runBlocking {
+    val install = Install().apply { unfinished = true }
+    install.start().ready()
+    assertEquals(listOf("rest", "database", "open"), install.steps)
+    assertFalse(install.unfinished)
+    install.steps.clear()
+    install.start().ready()
+    assertEquals(listOf("open"), install.steps)
+  }
+
+  @Test
+  fun whatIsLeftBesideTheDatabaseIsDeletedLaterAndTheNewGuestsDatabaseStays() = runBlocking {
+    val install = Install().apply {
+      unfinished = true // as the host marks it before it wipes
+      restDeletes = false
+    }
+    val first = install.start()
+    assertFalse("the images are still there", first.wipe())
+    first.ready() // the new guest gets its database
+    assertTrue(install.unfinished && install.databaseGone)
+    install.steps.clear()
+    install.restDeletes = true
+    install.start().ready()
+    assertEquals(listOf("rest", "open"), install.steps)
+    assertFalse(install.unfinished || install.databaseGone)
+  }
+
+  /** A mark that stays on the disk would delete what the new guest writes, at the next start. */
+  @Test
+  fun aWipeWhoseEndCannotBeRecordedGivesNobodyADatabase() = runBlocking {
+    val install = Install().apply {
+      unfinished = true
+      writes = false
+    }
+    val sql = install.start()
+    assertFalse(sql.wipe())
+    sql.ready()
+    assertRefused(sql)
+    install.writes = true
+    sql.ready()
+    assertFalse(install.unfinished)
   }
 
   @Test

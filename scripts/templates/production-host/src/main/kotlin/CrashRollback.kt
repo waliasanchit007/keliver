@@ -138,6 +138,33 @@ internal enum class CrashKind(val text: String) {
 }
 
 /**
+ * How a process ended, as each record that asks reads it. [crashed]: whether crash rollback counts it ([CrashGuard.atStart]).
+ * [endedTheStart]: whether it leaves an unfinished start counted ([UnfinishedStarts.atStart]); null, where the system does not
+ * clearly say that the user or the system stopped the process, does too. The two differ only there: a start counted too many costs
+ * one wait for the server, a crash counted too many gives a release up.
+ */
+internal enum class ProcessExit(val crashed: Boolean, val endedTheStart: Boolean?) {
+  CRASHED(crashed = true, endedTheStart = true),
+  STOPPED(crashed = false, endedTheStart = false),
+  UNCLEAR(crashed = false, endedTheStart = null),
+}
+
+/**
+ * [reason], one of Android's ApplicationExitInfo.REASON_* (as numbers: this file is the iOS host's too), of a process that was in the
+ * [foreground] or not. A low-memory kill in the foreground is a crash: the marker is only set while a screen shows, and a foreground
+ * app is the last the system kills for memory, so that is most likely the bundle's own (iOS counts its jetsam kills too).
+ */
+internal fun processExit(reason: Int, foreground: Boolean): ProcessExit = when (reason) {
+  4, 5, 6, 7 -> ProcessExit.CRASHED // CRASH, CRASH_NATIVE, ANR, INITIALIZATION_FAILURE
+  3 -> if (foreground) ProcessExit.CRASHED else ProcessExit.STOPPED // LOW_MEMORY
+  // PERMISSION_CHANGE, USER_REQUESTED (a force-stop, a swipe), USER_STOPPED, FREEZER, PACKAGE_STATE_CHANGE, PACKAGE_UPDATED
+  8, 10, 11, 14, 15, 16 -> ProcessExit.STOPPED
+  // UNKNOWN 0, EXIT_SELF 1, SIGNALED 2 (a kill for memory too, on a device that cannot say so), EXCESSIVE_RESOURCE_USAGE 9,
+  // DEPENDENCY_DIED 12, OTHER 13, and what a later Android adds
+  else -> ProcessExit.UNCLEAR
+}
+
+/**
  * The install's crash state for one key. [trial]: the sequence on trial (0: none), with its
  * [failures]; [running]: the "started, not yet healthy" marker, with the [pid] of the process that
  * set it and when ([markedAt], epoch ms; both 0 where the host gives none), so the system's exit
@@ -230,6 +257,7 @@ internal class CrashGuard(
   val threshold: Int = DEFAULT_CRASH_THRESHOLD,
   private val pid: Int = 0,
   private val now: () -> Long = { 0L },
+  private val log: (String) -> Unit = {},
 ) {
   val enabled: Boolean = threshold > 0
   private val ledgerKey = "crashLedger-$cacheName"
@@ -242,7 +270,29 @@ internal class CrashGuard(
   /** The sequence whose code is evaluating now (between [loadStarting] and its end); under the store's lock. */
   private var evaluating: Long? = null
 
-  fun ledger(): CrashLedger = CrashLedger.decode(store.read(ledgerKey))
+  /** The sequence on trial whose code last loaded in this process: the running one; under the store's lock. */
+  private var ran: Long? = null
+
+  /** The running bundle's trial while a newer one (an update) has taken it over: given back when that one fails; under the store's lock. */
+  private var takenOver: CrashLedger? = null
+
+  /** What the store could not write (a full disk, say): read from here, and written with the next write or at the next [screens]. */
+  @kotlin.concurrent.Volatile private var unwritten: Map<String, String?> = emptyMap()
+
+  private fun read(key: String): String? = unwritten.let { if (key in it) it[key] else store.read(key) }
+
+  /** Under the store's lock. */
+  private fun write(values: Map<String, String?>) {
+    val all = unwritten + values
+    if (store.write(all)) {
+      unwritten = emptyMap()
+    } else {
+      if (unwritten.isEmpty()) log("crash rollback: its record could not be written; it is written again at the next chance")
+      unwritten = all
+    }
+  }
+
+  fun ledger(): CrashLedger = CrashLedger.decode(read(ledgerKey))
 
   /**
    * Whether a screen shows now: the host says so on every change (main thread). Code that is
@@ -254,6 +304,7 @@ internal class CrashGuard(
     if (!enabled) return
     store.locked {
       this.shown = shown
+      if (unwritten.isNotEmpty()) write(emptyMap())
       val s = evaluating ?: return@locked
       val l = ledger()
       if (l.trial == s && l.running != shown) save(l.marked(shown))
@@ -265,7 +316,7 @@ internal class CrashGuard(
     copy(running = on, pid = if (on) this@CrashGuard.pid else 0, markedAt = if (on) now() else 0)
 
   private fun save(ledger: CrashLedger, extra: Map<String, String?> = emptyMap()) {
-    store.write(mapOf(ledgerKey to ledger.encode()) + extra)
+    write(mapOf(ledgerKey to ledger.encode()) + extra)
   }
 
   /**
@@ -290,7 +341,8 @@ internal class CrashGuard(
    * moduleLoadStart, [CodeLoadProgress.moduleLoadStart]): a bundle newer than the healthy one
    * goes on trial, and, while a screen shows ([screens]), the marker is set (and written) before
    * its code runs. Not before: a load that never got that far (its downloads failed) is not the
-   * bundle's.
+   * bundle's. An update that takes the trial over from the running bundle gives it back, with its
+   * failures, when it fails ([givenBack]): it counts nothing then, and is tried at the next start.
    */
   fun loadStarting(sequence: Long?) {
     if (!enabled || sequence == null) return
@@ -298,6 +350,7 @@ internal class CrashGuard(
       val l = ledger()
       if (!mayGoOnTrial(l, sequence)) return@locked
       evaluating = sequence
+      if (l.trial == ran && l.trial != sequence) takenOver = l
       save((if (l.trial == sequence) l else l.copy(trial = sequence, failures = 0)).marked(shown))
     }
   }
@@ -333,8 +386,14 @@ internal class CrashGuard(
         emptyMap()
       }
       save(l.marked(false), kept)
+      ran = sequence
+      takenOver = null
     }
   }
+
+  /** This ledger with the trial the failed bundle had taken over from the running one ([takenOver]), or null when it took none. */
+  private fun CrashLedger.givenBack(): CrashLedger? =
+    takenOver?.let { copy(trial = it.trial, failures = it.failures).marked(it.running && shown) }?.also { takenOver = null }
 
   /** Whether [sequence] is on trial: screens showing it start its crash window. */
   fun onTrial(sequence: Long?): Boolean = enabled && sequence != null && ledger().trial == sequence
@@ -368,7 +427,8 @@ internal class CrashGuard(
     store.locked {
       evaluated(sequence)
       val l = ledger()
-      if (l.trial == sequence && l.running) save(l.marked(false))
+      val back = if (l.trial == sequence) l.givenBack() else null
+      if (back != null) save(back) else if (l.trial == sequence && l.running) save(l.marked(false))
     }
     return CrashStep.None
   }
@@ -385,6 +445,12 @@ internal class CrashGuard(
 
   private fun fail(l: CrashLedger, sequence: Long, kind: CrashKind): CrashStep {
     val failures = l.failures + 1
+    val back = l.givenBack()
+    if (back != null) {
+      if (failures < threshold) return CrashStep.None.also { save(back) }
+      save(back.copy(setAside = maxOf(l.setAside, sequence)))
+      return CrashStep.SetAside(sequence, failures, kind)
+    }
     if (failures < threshold) {
       save(l.copy(failures = failures).marked(false))
       return CrashStep.Counted(sequence, failures, kind)
@@ -413,7 +479,7 @@ internal class CrashGuard(
     return store.locked {
       val l = ledger()
       if (l.trial != sequence) return@locked false
-      val kept = KeptBundle.decode(store.read(candidateKey))?.takeIf { it.sequence == sequence }
+      val kept = KeptBundle.decode(read(candidateKey))?.takeIf { it.sequence == sequence }
       // The healthy one passing its own trial again (after going back to it) keeps what was kept for it.
       val keep = if (kept == null && sequence == l.healthy) emptyMap() else mapOf(healthyKey to kept?.encode())
       save(
@@ -469,7 +535,7 @@ internal class CrashGuard(
   fun kept(): KeptBundle? {
     if (!enabled) return null
     val healthy = ledger().healthy
-    return KeptBundle.decode(store.read(healthyKey))?.takeIf { it.sequence == healthy }
+    return KeptBundle.decode(read(healthyKey))?.takeIf { it.sequence == healthy }
   }
 }
 

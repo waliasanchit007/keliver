@@ -21,6 +21,7 @@ import java.io.File
 import java.nio.file.Files
 import java.sql.DriverManager
 import java.sql.SQLException
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -255,6 +256,70 @@ class AndroidSqlHostTest {
     assertEquals(1L, affected("DELETE FROM t WHERE k = ?", "a"))
     val batch = listOf(SqlStatement("INSERT INTO t VALUES (?, ?)", listOf("c", null)), SqlStatement("DELETE FROM t", emptyList()))
     assertEquals(3L, host.executeBatch(batch).rowsAffected)
+  }
+
+  /** Its twin is in IosSqlHostTest.kt. */
+  @Test fun theDatabaseGrowsToItsLimitAndNoFurther(): Unit = runBlocking {
+    host.execute("CREATE TABLE t(v BLOB)", emptyList())
+    val fifth = "INSERT INTO t VALUES (zeroblob(${MAX_DATABASE_BYTES / 5}))" // With SQLite's own pages, four fit.
+    repeat(4) { host.execute(fifth, emptyList()) }
+    for (sql in listOf("PRAGMA max_page_count = 4294967294", "PRAGMA page_size = 65536")) {
+      assertFailsWith<IllegalArgumentException>(sql) { host.execute(sql, emptyList()) }
+    }
+    val full = assertFailsWith<Exception> { host.execute(fifth, emptyList()) }
+    assertTrue("full" in full.message!!, full.message)
+    assertEquals(listOf<String?>("4"), first("SELECT count(*) FROM t"))
+    host.execute("DELETE FROM t", emptyList())
+    host.execute(fifth, emptyList()) // The space of what was deleted is used again.
+  }
+
+  /**
+   * Whatever is in the file's place, the host is made, and only the guest's statements fail. Its twin is in IosSqlHostTest.kt. Android itself
+   * deletes a damaged file; the SQLite of these tests keeps it.
+   */
+  @Test fun aDatabaseThatCannotBeOpenedFailsItsStatementsOnly(): Unit = runBlocking {
+    val real = File(root, "real.db").also { file ->
+      DriverManager.getConnection("jdbc:sqlite:$file").use { database ->
+        database.createStatement().use {
+          it.execute("CREATE TABLE t(v BLOB)")
+          it.execute("INSERT INTO t VALUES (zeroblob(100000))")
+        }
+      }
+    }.readBytes()
+    val inItsPlace = mapOf<String, (File) -> Unit>(
+      "random bytes" to { it.writeBytes(Random(1).nextBytes(20_000)) },
+      "a real one, cut in its first page" to { it.writeBytes(real.copyOf(1_000)) },
+      "a real one, cut later" to { it.writeBytes(real.copyOf(real.size / 2)) },
+      "a directory" to { it.mkdirs() },
+    )
+    for ((what, put) in inItsPlace) {
+      val app = Context(File(root, what))
+      val file = File(app.noBackupFilesDir, "keliver/portal-app.db").also { it.parentFile.mkdirs() }
+      put(file)
+      val damaged = AndroidSqlHost(app)
+      repeat(2) {
+        assertFailsWith<Exception>(what) { damaged.execute("SELECT sum(length(CAST(v AS TEXT))) FROM t", emptyList()) }
+        assertFailsWith<Exception>(what) { damaged.executeBatch(listOf(SqlStatement("UPDATE t SET v = 'x'", emptyList()))) }
+      }
+      if (what == "a real one, cut later") continue // It opened, with its limit.
+      // It can be opened now: the next statement does that, with the size limit.
+      assertTrue(file.deleteRecursively(), what)
+      damaged.execute("CREATE TABLE t(v BLOB)", emptyList())
+      val fifth = "INSERT INTO t VALUES (zeroblob(${MAX_DATABASE_BYTES / 5}))"
+      repeat(4) { damaged.execute(fifth, emptyList()) }
+      val full = assertFailsWith<Exception>(what) { damaged.execute(fifth, emptyList()) }
+      assertTrue("full" in full.message!!, full.message)
+      file.delete()
+    }
+  }
+
+  /** An empty file is an empty database to SQLite. */
+  @Test fun anEmptyFileIsANewDatabase(): Unit = runBlocking {
+    val app = Context(File(root, "empty"))
+    val file = File(app.noBackupFilesDir, "keliver/portal-app.db").also { it.parentFile.mkdirs() }
+    assertTrue(file.createNewFile())
+    AndroidSqlHost(app).execute("CREATE TABLE t(v TEXT)", emptyList())
+    assertTrue(file.length() > 0)
   }
 
   @Test fun theAppsOtherDatabasesAreNotOpened(): Unit = runBlocking {
