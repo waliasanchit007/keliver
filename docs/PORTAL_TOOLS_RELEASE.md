@@ -42,7 +42,10 @@ Gradle (`KELIVER_TOOLS_PREFLIGHT_ONLY=1`). The order is:
    graph names `portal-core`, `portal-document`, `portal-preview`,
    `portal-flow`, `portal-editor` and `portal-compose-render` and no legacy
    artifact: that run is the 0.5 editor's check.
-1. Release the 0.5.0 libraries (on the fork) to Maven Central.
+1. Release the 0.5.0 libraries (on the fork) to Maven Central. The change of
+   step 2 may merge to `main` only after that: the `embed-floor` job of
+   `ci.yml` builds against the published version on every code pull request, so
+   until 0.5.0 is there it would fail on all of them.
 2. In tools 0.3.19, `keliver-init`'s default is 0.5.0, and the pinned
    `mavenDependencyVersion` check in `portal-tools.yml` moved with it. The
    build then passes the check. (The build also refuses a sibling scaffolder

@@ -78,12 +78,18 @@ It binds services your presenters can take by name:
 
 It draws and behaves as a 0.5 host of your own does (§2), because it is built from the same source: the
 Material theme with dark mode, edge to edge with the window insets, the locale and text size, the back
-gesture, links, and the limits on frames, code size and calls. It has no bridges: a bundle that needs one
-of your app's own is refused by name.
+gesture, links, and the limits on frames and code size. Two of a scaffolded host's files, `CallGates.kt` and
+`GatedHostSqlDriver.kt`, are left out because this host never loads one app behind another. It has no bridges:
+a bundle that needs one of your app's own is refused by name.
+
+`HostHttp` fails, stops and limits a request as your own host's does, on the JSON it exchanges with the relay:
+the 10 MiB limit counts that JSON, in which a body of bytes is a third larger (Base64).
 
 **When something fails, the screen says so.** A bundle that does not load, an error while your code runs,
 a server that does not answer and a refused bundle each show a title, the error and, where there is one,
-what to do. The stack trace is in logcat, under the tag `PortalDevice`.
+what to do. **Retry** loads the bundle again: tap it once the server runs, or once the fixed bundle is served.
+Opening the host again does not load anything while it is still running. The stack trace is in logcat, under
+the tag `PortalDevice`.
 
 The replay fixture set is **hardcoded** in this host, not chosen by you: every
 `HostHttp` request asks `http://10.0.2.2:8077/http-replay` for project
