@@ -339,7 +339,7 @@ Version 0.4.1 stays on Maven Central, and an app on 0.4 keeps working on its 0.4
 legacy modules stay in the repository, unpublished unless built with `-PkeliverLegacy`. When they are deleted is not
 decided.
 
-## 0.5.0: the running log (unreleased)
+## 0.5.0: the running log
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
@@ -1185,7 +1185,7 @@ Frame rules (NF5; for contributors and host authors):
   are replayed empty, timer-driven widgets are held at the guest's value, and every corpus sample recorded at `Shell` is
   as tall as the live host (#496). A text Material never lays out no longer blocks the Shell frame (U82) (#500).
 - `@Scrolls` is now `@AtOrigin` and `ScrollOrigin` is `FrameOrigin`; the generated lists `scrollingWidgets` and
-  `scrollingModifiers` are `atOriginWidgets` and `atOriginModifiers` (all new in 0.5.0, unreleased) (#493).
+  `scrollingModifiers` are `atOriginWidgets` and `atOriginModifiers` (all new in 0.5.0) (#493).
 - CI refuses a pull request that writes a lock level the base branch already holds
   (`scripts/keliver-lock-levels-check.py`) (#482).
 
@@ -1505,7 +1505,8 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
   1,000 sp (10 em), `minLines` to 1,000, a `fillParentMax*` fraction to 10, the spacing of an `Arrangement.spacedBy` to 1,000 dp,
   a window inset a screen gives to 8,190 pixels, and two sizes too large to be laid out together, or an `aspectRatio` that makes
   them, to what fits. Carousels, tab rows, segmented button rows, adaptive grids and collapsing app bars limit the widths, heights
-  and spacings Compose cannot lay out. `Dp.Unspecified` is unchanged, and so is `Dp.Infinity` in the size modifiers.
+  and spacings Compose cannot lay out. `Dp.Unspecified` is unchanged, and so is `Dp.Infinity` in the size modifiers
+  (a guest's JavaScript once wrote it as null, which the host read as 0: it crosses as `"inf"` since #676).
 - **A start does not wait for a slow server (#661).** With a stored bundle that has run, a new 0.5 host shows the screen 3 seconds
   after the start at the latest, while the server has not answered or a newer release is still loading. What they bring is an
   ordinary update. A release that the server took back is not shown early.

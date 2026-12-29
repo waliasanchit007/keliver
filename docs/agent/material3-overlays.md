@@ -41,13 +41,13 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `BottomSheetScaffoldState`: `import dev.keliver.compose.material3.BottomSheetScaffoldState`
 
-- Make: `BottomSheetScaffoldState(bottomSheetState: SheetState, snackbarHostState: SnackbarHostState)`; `rememberBottomSheetScaffoldState(bottomSheetState: SheetState = rememberStandardBottomSheetState(), snackbarHostState: SnackbarHostState = remember { SnackbarHostState() })`
+- Make: `BottomSheetScaffoldState(bottomSheetState: SheetState, snackbarHostState: SnackbarHostState)`; `rememberBottomSheetScaffoldState(bottomSheetState: SheetState = rememberStandardBottomSheetState(), snackbarHostState: SnackbarHostState = remember { SnackbarHostState() })` (`import dev.keliver.compose.material3.rememberBottomSheetScaffoldState`)
 - `bottomSheetState: SheetState`
 - `snackbarHostState: SnackbarHostState`
 
 ### `SheetState`: `import dev.keliver.compose.material3.SheetState`
 
-- Make: `rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = false, confirmValueChange: (SheetValue) -> Boolean = { true })`; `rememberStandardBottomSheetState(initialValue: SheetValue = SheetValue.PartiallyExpanded, confirmValueChange: (SheetValue) -> Boolean = { true }, skipHiddenState: Boolean = true)`
+- Make: `rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = false, confirmValueChange: (SheetValue) -> Boolean = { true })` (`import dev.keliver.compose.material3.rememberModalBottomSheetState`); `rememberStandardBottomSheetState(initialValue: SheetValue = SheetValue.PartiallyExpanded, confirmValueChange: (SheetValue) -> Boolean = { true }, skipHiddenState: Boolean = true)` (`import dev.keliver.compose.material3.rememberStandardBottomSheetState`)
 - `currentValue: SheetValue`
 - `hasExpandedState: Boolean`
 - `hasPartiallyExpandedState: Boolean`
@@ -61,7 +61,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TooltipState`: `import dev.keliver.compose.material3.TooltipState`
 
-- Make: `rememberTooltipState(initialIsVisible: Boolean = false, isPersistent: Boolean = false)`
+- Make: `rememberTooltipState(initialIsVisible: Boolean = false, isPersistent: Boolean = false)` (`import dev.keliver.compose.material3.rememberTooltipState`)
 - `dismiss()`
 - `isPersistent: Boolean`
 - `isVisible: Boolean`

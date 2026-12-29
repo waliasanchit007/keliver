@@ -165,8 +165,8 @@ internal fun takenStates(g: LlmsGroup): List<String> {
 /** What one state type's block says: how to make it, its members, and the enums they name. */
 private class StateBlock(val type: GuestType, val makers: List<String>, val members: List<String>, val named: Set<String>)
 
-private fun importNote(type: GuestType, pkg: String, name: String): String =
-  if (pkg == type.pkg) "" else " (`import $pkg.$name`)"
+/** The import of a call that is not the state's constructor: the block's heading names only the state's own. */
+private fun importNote(pkg: String, name: String): String = " (`import $pkg.$name`)"
 
 private fun stateBlock(api: GuestApi, type: GuestType): StateBlock {
   val makers = mutableListOf<String>()
@@ -184,13 +184,13 @@ private fun stateBlock(api: GuestApi, type: GuestType): StateBlock {
   for (top in api.tops) {
     val fn = top.node as? KtNamedFunction ?: continue
     if (fn.receiverTypeReference != null || fn.name?.startsWith("remember") != true || typeName(fn.typeReference?.text) != type.name) continue
-    makers += "`${fn.name}(${parameters(fn.valueParameters)})`" + importNote(type, top.pkg, fn.name!!)
+    makers += "`${fn.name}(${parameters(fn.valueParameters)})`" + importNote(top.pkg, fn.name!!)
   }
   // `LocalFocusManager.current`.
   for (holder in api.types.values) {
     if (holder.node !is KtObjectDeclaration) continue
     val current = holder.node.declarations.filterIsInstance<KtProperty>().firstOrNull { it.name == "current" && typeName(it.typeReference?.text) == type.name }
-    if (current != null) makers += "`${holder.name}.current`" + importNote(type, holder.pkg, holder.name)
+    if (current != null) makers += "`${holder.name}.current`" + importNote(holder.pkg, holder.name)
     // `TopAppBarDefaults.pinnedScrollBehavior()`, declared by the object or by an interface it implements.
     for (t in listOf(holder) + superTypes(api, holder)) {
       for (fn in t.node.declarations.filterIsInstance<KtNamedFunction>()) {
@@ -198,7 +198,7 @@ private fun stateBlock(api: GuestApi, type: GuestType): StateBlock {
         if (!fn.isForScreens() || fn.hasModifier(KtTokens.OPERATOR_KEYWORD) || typeName(fn.typeReference?.text) != type.name) continue
         val text = parameters(fn.valueParameters)
         if (wireType.containsMatchIn(text)) continue
-        makers += "`${holder.name}.${fn.name}($text)`" + importNote(type, holder.pkg, holder.name)
+        makers += "`${holder.name}.${fn.name}($text)`" + importNote(holder.pkg, holder.name)
       }
     }
   }
@@ -221,7 +221,7 @@ private fun stateBlock(api: GuestApi, type: GuestType): StateBlock {
     if (typeName(receiver) !in names) continue
     val line = memberLine(node2) ?: continue
     val name = (node2 as org.jetbrains.kotlin.psi.KtNamedDeclaration).name!!
-    members.putIfAbsent("extension $line", "`$line`" + importNote(type, top.pkg, name))
+    members.putIfAbsent("extension $line", "`$line`" + importNote(top.pkg, name))
   }
   val all = makers + members.values
   val named = all.flatMap { line -> Regex("""\b[A-Z]\w*""").findAll(line.substringBefore(" (`import")).map { it.value }.toList() }.toSet()

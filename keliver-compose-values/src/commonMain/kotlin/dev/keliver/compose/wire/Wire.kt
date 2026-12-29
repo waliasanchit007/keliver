@@ -102,14 +102,28 @@ internal fun JsonElement.finiteFloatOrNull(): Float? {
   return f.takeIf { Float.fromBits(f.toRawBits()).isFinite() }
 }
 
-/** A float from a JSON number, or NaN for the unspecified marker `"u"`. */
+/** A float from a JSON number, NaN for the unspecified marker `"u"`, or an infinity for `"inf"` and `"-inf"`. */
 internal fun JsonElement.floatOrUnspecified(): Float {
   val p = jsonPrimitive
-  return if (p.isString && p.content == "u") Float.NaN else p.float
+  if (!p.isString) return p.float
+  return when (p.content) {
+    "u" -> Float.NaN
+    "inf" -> Float.POSITIVE_INFINITY
+    "-inf" -> Float.NEGATIVE_INFINITY
+    else -> p.float
+  }
 }
 
-internal fun floatOrUnspecified(value: Float): JsonElement =
-  if (value.isNaN()) JsonPrimitive("u") else JsonPrimitive(value.toCompact())
+/**
+ * JSON has no infinity: a guest's `JSON.stringify` writes null for one, so `widthIn(max = Dp.Infinity)` reached the host as 0.
+ * It crosses as `"inf"` or `"-inf"`, as a recorded call's floats do.
+ */
+internal fun floatOrUnspecified(value: Float): JsonElement = when {
+  value.isNaN() -> JsonPrimitive("u")
+  value == Float.POSITIVE_INFINITY -> JsonPrimitive("inf")
+  value == Float.NEGATIVE_INFINITY -> JsonPrimitive("-inf")
+  else -> JsonPrimitive(value.toCompact())
+}
 
 /**
  * A float as the JVM prints it (`8.0`, not Kotlin/JS's `8`), for the `toString()` of values Compose prints with floats

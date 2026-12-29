@@ -912,8 +912,10 @@ differs from Compose, each a compile error or a documented difference, not a sil
     does not throw on every platform was not run; if one does, that span fails natively too.
   - **`SpanStyle.alpha` of a colour span is its colour's alpha** (Compose's; NaN with no colour or brush). It is not on the
     wire: only a gradient's `alpha` is.
-  - **Infinity and NaN on the wire.** A gradient writes a non-finite coordinate as null; a `Shadow`, `TextGeometricTransform`,
-    `Stroke` or `alpha` float writes a non-finite value as the JSON `Infinity`/`NaN` literal (not exercised by a test), and
+  - **Infinity and NaN on the wire.** A gradient writes a non-finite coordinate as null, a `Dp` an infinity as `"inf"` or `"-inf"`; a `Shadow`,
+    `TextGeometricTransform`, `Stroke` or `alpha` float, and a length inside padding, a corner, a grid's cells or a page size,
+    writes a non-finite value as the JSON `Infinity`/`NaN` literal, which a guest's JavaScript turns into null, so the host
+    draws the value's harmless form and reports it (not exercised by a test), and
     an explicitly set `BaselineShift.Unspecified` is dropped on the wire, so its round trip is not `==`. Recorded, not
     changed (no guest builds these).
   - **A gradient `Brush` is parsed on every composition** of the span that holds it (`BrushCodec.parts`); strings are small,

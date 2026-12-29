@@ -646,7 +646,7 @@ class LlmsTest {
     val page = stateSections(input).getValue("demo")
     assertTrue("### `SlideState`: `import dev.keliver.compose.demo.SlideState`" in page, page)
     for (line in listOf("`SlideDefaults.behaviour()`", "`SlideState(initial: Int = 0)`", "`rememberSlideState(initial: Int = 0)`")) assertTrue(line in page, page)
-    for (line in listOf("- `initial: Int`", "- `var offset: Float`", "- `page: Int`", "- `suspend slideTo(mode: SlideMode)`", "- `reset()`", "- `dev.keliver.compose.demo.SlideMode`: `Fast`, `Slow`")) {
+    for (line in listOf("- `initial: Int`", "- `var offset: Float`", "- `page: Int`", "- `suspend slideTo(mode: SlideMode)`", "- `reset()` (`import dev.keliver.compose.demo.reset`)", "- `dev.keliver.compose.demo.SlideMode`: `Fast`, `Slow`")) {
       assertTrue("$line\n" in page, "$line in: $page")
     }
     for (absent in listOf("remote", "hidden", "gone")) assertFalse(absent in page, "$absent in: $page")
@@ -736,7 +736,12 @@ class LlmsTest {
     val host = files.getValue("docs/agent/core.md").lines().filter { it.startsWith("- `SnackbarHost(") }
     assertEquals(1, host.size, "$host")
     assertTrue("snackbar: @Composable (SnackbarData) -> Unit" in host.single(), host.single())
-    assertTrue("UTC milliseconds" in files.getValue("docs/agent/material3-pickers.md"))
+    val pickers = files.getValue("docs/agent/material3-pickers.md")
+    assertTrue("UTC milliseconds" in pickers)
+    assertTrue("(`import dev.keliver.compose.material3.rememberDatePickerState`)" in pickers, "a `remember…` function has its import, also from its state's package")
+    // One name, one import: `TileMode` has a mirror, and that is the one `BlurEffect` and `Brush` take.
+    val imports = files.getValue("docs/agent/values.md").lines().filter { it.startsWith("`import ") }
+    assertTrue(imports.isNotEmpty() && imports.none { it.startsWith("`import dev.keliver.calls.") }, "$imports")
     val guide = files.getValue("docs/AGENT_GUIDE.md")
     for (said in listOf("nav.pop()", "showSnackbar(", "rememberCoroutineScope()", "UTC milliseconds", "foundation.lazy.grid.items", "`rememberSaveable` keeps `null`")) {
       assertTrue(said in guide, "the guide says $said")

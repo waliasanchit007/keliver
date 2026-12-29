@@ -31,10 +31,8 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.Place
 import dev.keliver.compose.wire.at
 import dev.keliver.compose.wire.floatOrUnspecified
-import dev.keliver.compose.wire.toCompact
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 
@@ -115,7 +113,7 @@ public object BorderStrokeCodec : JsonCodec<BorderStroke>("dev.keliver.compose.B
   override fun harmless(): BorderStroke = BorderStroke(Dp(0f), Color.Transparent)
 
   override fun toJson(value: BorderStroke): JsonElement = value.call?.toJson() ?: buildJsonObject {
-    put("w", JsonPrimitive(value.width.value.toCompact()))
+    put("w", floatOrUnspecified(value.width.value))
     put("c", ColorCodec.toJson(value.color))
     value.gradient?.let { put("b", BrushCodec.toJson(it)) }
   }
