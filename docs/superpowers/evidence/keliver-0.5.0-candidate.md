@@ -1,7 +1,7 @@
 # The Keliver 0.5.0 candidate: the report for the owner's "go" (RELEASING.md, R0)
 
-State 2026-12-29. The candidate is #676's branch: `main`, #669 (limits for what a guest sends), the freeze, and
-`KELIVER_VERSION` 0.5.0. Nothing is published. **PENDING** marks what has not finished.
+State 2026-12-29. The candidate is #676's branch: `main` (with #669, the limits for what a guest sends, merged
+today), the freeze, and `KELIVER_VERSION` 0.5.0. Nothing is published. **PENDING** marks what has not finished.
 
 ## The freeze
 
@@ -16,7 +16,7 @@ State 2026-12-29. The candidate is #676's branch: `main`, #669 (limits for what 
 | F4, F5 | Regenerating on the frozen locks changes nothing; 16 and 31 guard tests pass (11 skipped: they need the history before the freeze) and compare with the seven copies |
 | F6 | The checks are green. The agent test: below, C3 |
 | Review | An independent review of the locks: the reset renumbered and reordered nothing, the copies equal the live files, no tag is used twice. Its seven findings were outdated texts, corrected in `131537057`. A second review read every entry of the other five locks: freeze. What came out of it and of a comparison of every guest function with Compose's is in the row below, and a third review of that change says freeze too |
-| Appended after the freeze | `Dp.Infinity` crosses (it arrived as 0). `rememberTimePickerState(is24Hour)`, `animateScrollToPage` and `animateScrollToItem(animationSpec)` and `rememberTopAppBarState(initialHeightOffsetLimit)` take the argument Compose has; the generator now refuses to drop one without a reason. Core went from level 43 to 45, material3-pickers from 4 to 5, by adding only |
+| Appended after the freeze | `Dp.Infinity` crosses (it arrived as 0). `rememberTimePickerState(is24Hour)`, `animateScrollToPage` and `animateScrollToItem(animationSpec)` and `rememberTopAppBarState(initialHeightOffsetLimit)` take the argument Compose has; the generator now refuses to drop one without a reason. Core went from level 43 to 45, material3-pickers from 4 to 5, by adding only. After the third review, with no lock change: the top bar's two fractions and the drawer's `isOpen`/`isClosed` are right from the first frame, and the generator's check covers commands and hand-written factories too |
 
 ## The candidate
 

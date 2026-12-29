@@ -1158,7 +1158,8 @@ during a finger drag too, so a first read mid-drag shows that anchor, possibly f
 at drag frame 5, guest 0.0 on frames 5 and 6 against 54 and 66, right from frame 7; `AnchoredReadGateTest` case 4). Not fixable guest-side
 (only the host knows the offset); the same latency as every read of `offset` outside a per-frame lambda (13). `lastVelocity` keeps its
 last reported value (0 only if none came) until its first report. A guest from before this (its wire lacks the marker `ReadGatedReports`) is
-still reported both on every change.
+still reported both on every change. **Two more first reads that differ, for the same two frames:** `SliderState.coercedValueAsFraction` is 0
+(the guest's copy has no range), and `SwipeToDismissBoxState.progress` is 0 where Compose at rest says 1 (its anchors are the host's).
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)
 
