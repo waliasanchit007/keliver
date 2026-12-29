@@ -58,10 +58,11 @@ public class CarouselState(public val remote: RemoteObject) {
     })
   }
 
-  /** `animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)` on the host's state; returns when the host's call returns. Left to Compose's defaults: animationSpec. */
-  public suspend fun animateScrollToItem(item: kotlin.Int) {
+  /** `animateScrollToItem(item:kotlin.Int,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)` on the host's state; returns when the host's call returns. Without `animationSpec` (null), Compose's own default. */
+  public suspend fun animateScrollToItem(item: kotlin.Int, animationSpec: dev.keliver.compose.animation.core.AnimationSpec<kotlin.Float>? = null) {
     remote.call(4, kotlinx.serialization.json.buildJsonObject {
       put("item", kotlinx.serialization.json.JsonPrimitive(item))
+      animationSpec?.let { put("animationSpec", dev.keliver.compose.remote.RemoteValues.encode(it)) }
     })
   }
 

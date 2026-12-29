@@ -15,6 +15,8 @@
  */
 package dev.keliver.compose.remote
 
+import dev.keliver.compose.animation.core.AnimationSpec
+import dev.keliver.compose.animation.core.wire
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -26,6 +28,9 @@ import kotlinx.serialization.json.intOrNull
 public object RemoteValues {
   /** An `IntRange` as `[first,last]`. */
   public fun encode(range: IntRange): JsonElement = JsonArray(listOf(JsonPrimitive(range.first), JsonPrimitive(range.last)))
+
+  /** An animation spec, as `ScrollState.animateScrollTo` sends it. */
+  public fun encode(spec: AnimationSpec<*>): JsonElement = spec.wire.json
 
   /** The range [json] is, or null when it is none. */
   public fun intRange(json: JsonElement?): IntRange? {

@@ -47,7 +47,7 @@ else
   CR_PID=$!
   for _ in $(seq 1 30); do curl -sf --cacert "$W3/tls/ca.pem" -m 2 -o /dev/null https://localhost:8443/bundles/index.json && break; sleep 1; done
   xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-  xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl install "$UDID" "$APPB"
+  sim_uninstall > /dev/null 2>&1; sim_install "$APPB"
 
   # C1: sequence 1 loads and, shown for the crash window with no failure, proves healthy.
   launch ws6-C1
@@ -119,7 +119,7 @@ PY
   C="$EV/ws6-C9.console.txt"
   for try in 1 2; do
     xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-    xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl install "$UDID" "$APPB"
+    sim_uninstall > /dev/null 2>&1; sim_install "$APPB"
     xcrun simctl launch --console-pty "$UDID" "$BID" > "$C" 2>&1 &
     C9_PID=$!
     for _ in $(seq 1 120); do grep -q "crash rollback: sequence 3 is on trial: shown" "$C" && break; sleep 0.5; done
@@ -148,7 +148,7 @@ PY
   cr_publish v4 && grep -q "published v4 (sequence 4" "$EV/ws6-publish-v4.log" \
     && ok "C8: keliver-publish wrote sequence 4, whose screen throws as it shows" || { bad "C8: publish sequence 4"; tail -20 "$EV/ws6-publish-v4.log"; }
   xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-  xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl install "$UDID" "$APPB"
+  sim_uninstall > /dev/null 2>&1; sim_install "$APPB"
   launch ws6-C8a
   grep -q "KeliverHost: crash rollback: sequence 4 failed on this install (its code threw): 1 of 2" "$EV/ws6-C8a.console.txt" \
     && ok "C8: a fresh install loaded sequence 4, which threw: 1 of 2" \
@@ -176,7 +176,7 @@ PY
   w3_title Pantry "$CR_TITLE" || bad "C8: could not put the title back to $CR_TITLE"
   kill "$CR_PID" 2>/dev/null; wait "$CR_PID" 2>/dev/null
   xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-  xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl install "$UDID" "$APPB"
+  sim_uninstall > /dev/null 2>&1; sim_install "$APPB"
   # The hosts later scenarios build (M0's Benchmark and Release, W8's) have crash rollback off.
   CR_CFG="$(find "$APP/host-ios/src/iosMain/kotlin" -name HostConfig.kt | head -1)"
   sed -i '' 's|CRASH_THRESHOLD: Int = [0-9]*|CRASH_THRESHOLD: Int = 0|' "$CR_CFG"

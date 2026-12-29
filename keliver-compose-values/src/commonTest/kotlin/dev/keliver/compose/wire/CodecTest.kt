@@ -64,6 +64,8 @@ class CodecTest {
   @Test fun units() {
     roundTrip(Dp.serializer(), 16.dp, "16")
     roundTrip(Dp.serializer(), 1.5.dp, "1.5")
+    roundTrip(Dp.serializer(), Dp.Infinity, "\"inf\"")
+    roundTrip(Dp.serializer(), Dp(Float.NEGATIVE_INFINITY), "\"-inf\"")
     roundTrip(TextUnit.serializer(), 14.sp, "\"14sp\"")
     roundTrip(TextUnit.serializer(), TextUnit.Unspecified, "\"u\"")
   }

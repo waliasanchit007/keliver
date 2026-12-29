@@ -41,13 +41,13 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `BottomSheetScaffoldState`: `import dev.keliver.compose.material3.BottomSheetScaffoldState`
 
-- Make: `BottomSheetScaffoldState(bottomSheetState: SheetState, snackbarHostState: SnackbarHostState)`; `rememberBottomSheetScaffoldState(bottomSheetState: SheetState = rememberStandardBottomSheetState(), snackbarHostState: SnackbarHostState = remember { SnackbarHostState() })`
+- Make: `BottomSheetScaffoldState(bottomSheetState: SheetState, snackbarHostState: SnackbarHostState)`; `rememberBottomSheetScaffoldState(bottomSheetState: SheetState = rememberStandardBottomSheetState(), snackbarHostState: SnackbarHostState = remember { SnackbarHostState() })` (`import dev.keliver.compose.material3.rememberBottomSheetScaffoldState`)
 - `bottomSheetState: SheetState`
 - `snackbarHostState: SnackbarHostState`
 
 ### `SheetState`: `import dev.keliver.compose.material3.SheetState`
 
-- Make: `rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = false, confirmValueChange: (SheetValue) -> Boolean = { true })`; `rememberStandardBottomSheetState(initialValue: SheetValue = SheetValue.PartiallyExpanded, confirmValueChange: (SheetValue) -> Boolean = { true }, skipHiddenState: Boolean = true)`
+- Make: `rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = false, confirmValueChange: (SheetValue) -> Boolean = { true })` (`import dev.keliver.compose.material3.rememberModalBottomSheetState`); `rememberStandardBottomSheetState(initialValue: SheetValue = SheetValue.PartiallyExpanded, confirmValueChange: (SheetValue) -> Boolean = { true }, skipHiddenState: Boolean = true)` (`import dev.keliver.compose.material3.rememberStandardBottomSheetState`)
 - `currentValue: SheetValue`
 - `hasExpandedState: Boolean`
 - `hasPartiallyExpandedState: Boolean`
@@ -61,7 +61,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TooltipState`: `import dev.keliver.compose.material3.TooltipState`
 
-- Make: `rememberTooltipState(initialIsVisible: Boolean = false, isPersistent: Boolean = false)`
+- Make: `rememberTooltipState(initialIsVisible: Boolean = false, isPersistent: Boolean = false)` (`import dev.keliver.compose.material3.rememberTooltipState`) (without Compose's `mutatorMutex`: a lock object of the host's; the host uses Compose's global one, so one tooltip shows at a time)
 - `dismiss()`
 - `isPersistent: Boolean`
 - `isVisible: Boolean`
@@ -74,7 +74,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ## Default factories
 
-Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.
+Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes. A parameter may be left out unless it is marked (required).
 
 - `MenuDefaults.itemColors()`
 - `MenuDefaults.itemColors(textColor: Color, leadingIconColor: Color, trailingIconColor: Color, disabledTextColor: Color, disabledLeadingIconColor: Color, disabledTrailingIconColor: Color)`
@@ -83,6 +83,6 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
-- `TooltipDefaults.rememberTooltipPositionProvider(positioning: TooltipAnchorPosition, spacingBetweenTooltipAndAnchor: Dp)`
+- `TooltipDefaults.rememberTooltipPositionProvider(positioning: TooltipAnchorPosition (required), spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.richTooltipColors()`
 - `TooltipDefaults.richTooltipColors(containerColor: Color, contentColor: Color, titleContentColor: Color, actionContentColor: Color)`

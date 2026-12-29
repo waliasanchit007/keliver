@@ -38,14 +38,19 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp as NativeDp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp as nativeDp
 import androidx.compose.ui.unit.em as nativeEm
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp as nativeSp
+import androidx.compose.ui.unit.width
 import dev.keliver.compose.animation.core.animateDpAsState
 import dev.keliver.compose.animation.core.keyframes
 import dev.keliver.compose.core.modifier.GenDefaultMinSize1
@@ -372,10 +377,10 @@ class HugeSizesTest {
       TopAppBar({ Text("a") }, expandedHeight = v.dp, scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior())
     },
     Triple("a scrolling top app bar's offsets", fractions) { v ->
-      TopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState(v, v)))
+      TopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState(v, v, v)))
     },
     Triple("a scrolling large app bar's offsets", fractions) { v ->
-      LargeTopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState(v, v)))
+      LargeTopAppBar({ Text("a") }, scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState(v, v, v)))
     },
     Triple("an icon's own size", lengths) { v ->
       // In a row that scrolls in a column that does, neither side of it is limited.
@@ -463,7 +468,7 @@ class HugeSizesTest {
 
   /**
    * `Infinity` means something in the size modifiers only, where nothing changes; anywhere else it is as any other length that is too
-   * large. The test's guest cannot write one, so these are the modifiers as the host reads them.
+   * large. These are the modifiers as the host reads them; [aGuestsInfinityIsNoLimit] writes one.
    */
   @Test fun infinityEndsNoHost() {
     val thrown = mutableListOf<String>()
@@ -479,6 +484,34 @@ class HugeSizesTest {
       }
     }
     assertTrue(thrown.isEmpty(), "${thrown.size} throw:\n" + thrown.joinToString("\n"))
+  }
+
+  /** A guest's `widthIn(max = Dp.Infinity)` once reached the host as 0 (JSON has no infinity), and what it held had no width. */
+  @Test fun aGuestsInfinityIsNoLimit() {
+    val reports = mutableListOf<String>()
+    quietly({ reports += it }) {
+      val free = boundsOfText(Modifier)
+      assertTrue(free.width > NativeDp(0f) && free.height > NativeDp(0f), "$free")
+      assertEquals(free, boundsOfText(Modifier.widthIn(max = GuestDp.Infinity).heightIn(max = GuestDp.Infinity)))
+      assertEquals(free, boundsOfText(Modifier.sizeIn(maxWidth = GuestDp.Infinity, maxHeight = GuestDp.Infinity)))
+    }
+    assertTrue(reports.isEmpty(), "$reports")
+  }
+
+  private fun boundsOfText(modifier: Modifier): DpRect {
+    var bounds: DpRect? = null
+    runComposeUiTest {
+      val host = guestOnHost { Box(modifier) { Text("infinite") } }
+      try {
+        setContent { MaterialTheme { host.root.Render(null) } }
+        waitForIdle()
+        host.pump()
+        bounds = onNodeWithText("infinite").getUnclippedBoundsInRoot()
+      } finally {
+        host.close()
+      }
+    }
+    return bounds!!
   }
 
   private fun modifiersOf(long: GuestDp): Map<String, Modifier> = mapOf(

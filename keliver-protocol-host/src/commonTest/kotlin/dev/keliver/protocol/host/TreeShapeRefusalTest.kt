@@ -354,9 +354,10 @@ class TreeShapeRefusalTest {
   }
 
   @Test fun manyRemovesUnderOneParentReadItsChildrenOnce() {
-    // 99,000 removes: as many as the caps let one session hold (11 parents of 9,000 children, under the widget cap).
+    // The steps are counted, not timed, so a ninth of what the caps let one session hold (11 parents of 9,000 children) will do:
+    // all of it takes a browser on a busy CI Mac longer than a test may (15 s).
     val parents = 11
-    val perParent = 9_000
+    val perParent = 1_000
     val build = mutableListOf<UiChange>(create(1), addToRoot(1))
     var id = 100
     for (p in 0 until parents) {
@@ -372,7 +373,7 @@ class TreeShapeRefusalTest {
     host.sendChanges(build)
     val before = host.heightSteps
     // One batch removes every child, one at a time: each parent is lowered once, at the batch's end. Lowered at each Remove, as
-    // before, the 99,000 removes read about 400 million children.
+    // before, these 11,000 removes would read about 5.5 million children.
     val batch = mutableListOf<UiChange>()
     for (p in 0 until parents) {
       repeat(perParent) { batch += UiChildrenChange(Remove(Id(2 + p), ChildrenTag(1), 0, detach = false)) }

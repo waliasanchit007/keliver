@@ -140,6 +140,19 @@ fun TimeInputThenPicker(step: Int, read: (String) -> Unit) {
   Column { if (step % 2 == 0) TimeInput(time) else TimePicker(time) }
 }
 
+/** The clock of 24 hours, of 12, and (null) the one Compose picks when the argument is left out. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePickerHours(is24Hour: Boolean?, read: (String) -> Unit) {
+  val time = when (is24Hour) {
+    null -> rememberTimePickerState(14, 30)
+    true -> rememberTimePickerState(14, 30, true)
+    false -> rememberTimePickerState(initialHour = 14, initialMinute = 30, is24Hour = false)
+  }
+  read("${time.hour}:${time.minute} of 24: ${time.is24hour}")
+  TimePicker(time)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatePickerThatMoves(step: Int, read: (String) -> Unit) {

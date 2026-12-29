@@ -25,7 +25,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `DatePickerState`: `import dev.keliver.compose.material3.DatePickerState`
 
-- Make: `rememberDatePickerState(initialSelectedDateMillis: Long? = null, initialDisplayedMonthMillis: Long? = initialSelectedDateMillis, yearRange: IntRange = DatePickerDefaults.YearRange, initialDisplayMode: DisplayMode = DisplayMode.Picker, selectableDates: SelectableDates = DatePickerDefaults.AllDates)`
+- Make: `rememberDatePickerState(initialSelectedDateMillis: Long? = null, initialDisplayedMonthMillis: Long? = initialSelectedDateMillis, yearRange: IntRange = DatePickerDefaults.YearRange, initialDisplayMode: DisplayMode = DisplayMode.Picker, selectableDates: SelectableDates = DatePickerDefaults.AllDates)` (`import dev.keliver.compose.material3.rememberDatePickerState`)
 - `var displayMode: DisplayMode`
 - `var displayedMonthMillis: Long`
 - `var selectedDateMillis: Long?`
@@ -34,7 +34,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `DateRangePickerState`: `import dev.keliver.compose.material3.DateRangePickerState`
 
-- Make: `rememberDateRangePickerState(initialSelectedStartDateMillis: Long? = null, initialSelectedEndDateMillis: Long? = null, initialDisplayedMonthMillis: Long? = initialSelectedStartDateMillis, yearRange: IntRange = DatePickerDefaults.YearRange, initialDisplayMode: DisplayMode = DisplayMode.Picker, selectableDates: SelectableDates = DatePickerDefaults.AllDates)`
+- Make: `rememberDateRangePickerState(initialSelectedStartDateMillis: Long? = null, initialSelectedEndDateMillis: Long? = null, initialDisplayedMonthMillis: Long? = initialSelectedStartDateMillis, yearRange: IntRange = DatePickerDefaults.YearRange, initialDisplayMode: DisplayMode = DisplayMode.Picker, selectableDates: SelectableDates = DatePickerDefaults.AllDates)` (`import dev.keliver.compose.material3.rememberDateRangePickerState`)
 - `selectedEndDateMillis: Long?`
 - `selectedStartDateMillis: Long?`
 - `setSelection(startDateMillis: Long?, endDateMillis: Long?)`
@@ -45,7 +45,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TimePickerState`: `import dev.keliver.compose.material3.TimePickerState`
 
-- Make: `rememberTimePickerState(initialHour: Int = 0, initialMinute: Int = 0)`
+- Make: `rememberTimePickerState(initialHour: Int = 0, initialMinute: Int = 0, is24Hour: Boolean? = null)` (`import dev.keliver.compose.material3.rememberTimePickerState`)
 - `var hour: Int`
 - `var is24hour: Boolean`
 - `var minute: Int`
@@ -56,7 +56,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ## Default factories
 
-Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.
+Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes. Every parameter may be left out.
 
 - `DatePickerDefaults.colors()`
 - `DatePickerDefaults.colors(containerColor: Color, titleContentColor: Color, headlineContentColor: Color, weekdayContentColor: Color, subheadContentColor: Color, navigationContentColor: Color, yearContentColor: Color, disabledYearContentColor: Color, currentYearContentColor: Color, selectedYearContentColor: Color, disabledSelectedYearContentColor: Color, selectedYearContainerColor: Color, disabledSelectedYearContainerColor: Color, dayContentColor: Color, disabledDayContentColor: Color, selectedDayContentColor: Color, disabledSelectedDayContentColor: Color, selectedDayContainerColor: Color, disabledSelectedDayContainerColor: Color, todayContentColor: Color, todayDateBorderColor: Color, dayInSelectionRangeContentColor: Color, dayInSelectionRangeContainerColor: Color, dividerColor: Color, dateTextFieldColors: TextFieldColors?)`

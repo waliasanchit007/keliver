@@ -1186,7 +1186,7 @@ Frame rules (NF5; for contributors and host authors):
   are replayed empty, timer-driven widgets are held at the guest's value, and every corpus sample recorded at `Shell` is
   as tall as the live host (#496). A text Material never lays out no longer blocks the Shell frame (U82) (#500).
 - `@Scrolls` is now `@AtOrigin` and `ScrollOrigin` is `FrameOrigin`; the generated lists `scrollingWidgets` and
-  `scrollingModifiers` are `atOriginWidgets` and `atOriginModifiers` (all new in 0.5.0, unreleased) (#493).
+  `scrollingModifiers` are `atOriginWidgets` and `atOriginModifiers` (all new in 0.5.0) (#493).
 - CI refuses a pull request that writes a lock level the base branch already holds
   (`scripts/keliver-lock-levels-check.py`) (#482).
 
@@ -1506,7 +1506,8 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
   1,000 sp (10 em), `minLines` to 1,000, a `fillParentMax*` fraction to 10, the spacing of an `Arrangement.spacedBy` to 1,000 dp,
   a window inset a screen gives to 8,190 pixels, and two sizes too large to be laid out together, or an `aspectRatio` that makes
   them, to what fits. Carousels, tab rows, segmented button rows, adaptive grids and collapsing app bars limit the widths, heights
-  and spacings Compose cannot lay out. `Dp.Unspecified` is unchanged, and so is `Dp.Infinity` in the size modifiers.
+  and spacings Compose cannot lay out. `Dp.Unspecified` is unchanged, and so is `Dp.Infinity` in the size modifiers
+  (a guest's JavaScript once wrote it as null, which the host read as 0: it crosses as `"inf"` since #676).
 - **A start does not wait for a slow server (#661).** With a stored bundle that has run, a new 0.5 host shows the screen 3 seconds
   after the start at the latest, while the server has not answered or a newer release is still loading. What they bring is an
   ordinary update. A release that the server took back is not shown early.
@@ -1622,6 +1623,14 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
 - CI and repository scripts only: only the repository owner's own pull requests from this repository go to a self-hosted
   runner; the release workflows use no shared build cache in their preflight; `keliver-dev.sh` and
   `keliver-consumer-smoke.sh` write to new private temporary directories.
+
+### Arguments that were missing
+
+- **`rememberTimePickerState(initialHour, initialMinute, is24Hour)`, `PagerState.animateScrollToPage(…, animationSpec)`,
+  `CarouselState.animateScrollToItem(…, animationSpec)` and `rememberTopAppBarState(initialHeightOffsetLimit, …)` take the
+  argument Compose has.** Left out, Compose's own default stands (for `is24Hour` the phone's setting). The app bar's limit is the
+  first argument, as in Compose: a call that passed the offsets by position now has to pass the limit before them. A state's
+  factory that still lacks one of Compose's arguments says so in its KDoc and on its catalog page, with the reason.
 
 ### The security round: what a guest sends has limits (#669)
 

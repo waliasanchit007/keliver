@@ -28,7 +28,7 @@ class HandWritten(val pkg: String, val name: String, val signature: String) {
 }
 
 /** The parameters of a list, split at its top-level commas. */
-private fun splitParameters(list: String): List<String> {
+internal fun splitParameters(list: String): List<String> {
   val out = mutableListOf<String>()
   var depth = 0
   var from = 0
@@ -85,7 +85,7 @@ internal fun scanHandWritten(root: File): List<HandWritten> {
 }
 
 /** The text between a declaration's first `(` and its closing one, on one line; a default that names a private constant is `…`. */
-private fun parameterList(declaration: String): String {
+internal fun parameterList(declaration: String): String {
   val open = declaration.indexOf('(')
   var depth = 0
   val close = (open until declaration.length).first { i ->
@@ -130,7 +130,7 @@ internal fun StringBuilder.appSections(input: LlmsInput) {
   iconsSection()
   if (input.appExample.isEmpty()) return
   append("### An example app of plain screens\n\n")
-  append("Data over HTTP, a sign-in that back does not return to, a search that survives back, prices, going back one screen, ")
+  append("Data over HTTP, a sign-in that back does not return to, a search that survives back, prices and dates, going back one screen, ")
   append("and a snackbar shown from a coroutine scope (a sheet's `show()` and `hide()` are called the same way). ")
   append("The build compiles this file (`AgentGuideApp.kt` in `keliver-compose-core-composeui`).\n\n")
   append("```kotlin\n").append(input.appExample).append("\n```\n\n")
@@ -158,6 +158,10 @@ private fun StringBuilder.dataSection(input: LlmsInput) {
   append("The development host never calls a real API. It answers from `portal-fixtures/http/field-researcher.json`, ")
   append("through the relay on port 8077 (`keliver-portal .`); without that file every request fails ")
   append("([what the file holds](${repoDoc(input, "docs/PORTAL_USAGE.md", "PORTAL_USAGE.md")}#deterministic-http-replay)).\n\n")
+  if (input.groups.any { it.name == "coil" }) {
+    append("Pictures are not HostHttp: `AsyncImage` takes any `https` address by default, and a 0.5 host with a request policy limits which ")
+    append("([where a picture may come from](agent/coil.md)).\n\n")
+  }
 }
 
 private fun StringBuilder.stateSection(retentionExample: String) {
@@ -175,7 +179,8 @@ private fun StringBuilder.stateSection(retentionExample: String) {
   append("A new release of your app starts them clean. ")
   append("`rememberSaveable` keeps `null`, `String`, `Boolean`, `Char`, numbers, enum constants, pairs, triples, lists, sets, maps and arrays of these, ")
   append("and snapshot state holding them (`mutableStateOf`, `mutableIntStateOf`, `mutableStateListOf`, …). A class of your own needs a `Saver`; ")
-  append("an enum needs nothing, except two cases, which the log names. ")
+  append("an enum needs nothing, except a library's enum that your module never names (by a constant or as a type), and the second of two enums with one full name ")
+  append("in two modules: the log names it, and a `Saver` keeps it. ")
   append("Over 128 KB, nothing that the screens saved is kept. With accounts, the host calls `session(id)` before every `start()`. ")
   append("On iOS a rotation loses nothing; the end of the process loses `remember`, `rememberSaveable`, the stack and your class.\n\n")
   append("- **Sign-out:** the app keeps running, so replace what holds that person's data, as the example app does with a new `ProductsState`. ")
@@ -195,6 +200,7 @@ private fun StringBuilder.notAJvmSection() {
   append("### Not a JVM\n\n")
   append("The guest is Kotlin/JS: no `java.*`, `String.format`, `SimpleDateFormat` or `NumberFormat`. Format in Kotlin, as `dollars()` in the example app does: ")
   append("`val cents = (price * 100).roundToLong()`, then `\"$\" + cents / 100 + \".\" + (cents % 100).toString().padStart(2, '0')` (prices of 0 or more). ")
+  append("A picked date (UTC milliseconds) is formatted in UTC, as `utcDate()` there does. ")
   append("For a text field that groups digits, write a `VisualTransformation` of your own, as in Compose, and keep the plain digits in the state.\n\n")
 }
 

@@ -100,7 +100,7 @@ phase_table(){
 # `swift ocr.swift` compiles it again for each. A compiler that refuses leaves the old way.
 OCR_BIN=""
 ocr_once(){ if [ -n "$OCR_BIN" ]; then "$OCR_BIN" "$@"; else swift "$HERE/ocr.swift" "$@"; fi; }
-# Vision itself can throw on a busy Mac (run 52021379794: e5rtError), which says nothing about the screen: the same picture is
+# Vision itself can throw (run 52021379794: e5rtError; see ocr.swift), which says nothing about the screen: the same picture is
 # read again, twice at most, and the retry is logged. A picture that stays unreadable still fails.
 ocr(){
   local n=1 text
@@ -149,6 +149,8 @@ echo "ROUTE $ROUTE" >> "$EV/ios.results"; echo "$ROUTE" > "$EV/route.txt"
 echo "==> route: $ROUTE"
 trap phase_table EXIT   # cleanup (below) takes the trap over, and prints it too
 phase "the app"
+free_gb="$(df -g "$WORK" | awk 'NR == 2 {print $4}')"
+[ "${free_gb:-99}" -ge 18 ] || echo "::warning::only $free_gb GB of disk are free: below about 18 macOS may delete Vision's compiled models at once, and screenshots cannot be read (ocr.swift)" | tee -a "$EV/ios.retries"
 xcrun swiftc -O "$HERE/ocr.swift" -o "$WORK/ocr" > "$EV/ocr-build.log" 2>&1 && OCR_BIN="$WORK/ocr" \
   || echo "    ocr.swift did not compile (ocr-build.log); each screenshot runs it with swift instead"
 # The relay's port: KELIVER_RELAY_PORT, 8077 by default (hosted CI), as
@@ -391,12 +393,25 @@ SIM_NAME="keliver-ios-ci-local"
 [ -n "${GITHUB_RUN_ID:-}" ] && SIM_NAME="keliver-ios-ci-$GITHUB_RUN_ID-${GITHUB_RUN_ATTEMPT:-1}"
 UDID="$(xcrun simctl create "$SIM_NAME" ${SIM#* } ${SIM% *})" || { bad "could not create a simulator ($SIM)"; exit 1; }
 echo "simulator: $UDID ($SIM)" | tee "$EV/simulator.txt"
-xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1
-# The status bar is the same on every run and on both legs of the legacy-to-Compose comparison (the clock would
-# otherwise differ between the two legs' screenshots): a fixed time, a full battery, full bars.
-xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
-  --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3 --dataNetwork wifi > /dev/null 2>&1 \
-  || echo "    (the simulator's status bar could not be overridden; the comparison drops the status-bar inset anyway)"
+sim_boot(){
+  xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1
+  # The status bar is the same on every run and on both legs of the legacy-to-Compose comparison (the clock would
+  # otherwise differ between the two legs' screenshots): a fixed time, a full battery, full bars.
+  xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 \
+    --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3 --dataNetwork wifi > /dev/null 2>&1 \
+    || echo "    (the simulator's status bar could not be overridden; the comparison drops the status-bar inset anyway)"
+}
+# sim_up: another program on a Mac someone uses can shut this simulator down: Xcode's Device Hub shuts down every
+# running one when it quits (run 52450278720, attempt 3: every later check failed). It is started again, and noted;
+# the installed app and its data stay. Never silent: ios.retries says so.
+sim_up(){
+  xcrun simctl list devices | grep -F "$UDID" | grep -q '(Shutdown)' || return 0
+  echo "    the simulator was shut down by something else on this Mac; starting it again" | tee -a "$EV/ios.retries"
+  sim_boot
+}
+sim_install(){ sim_up; xcrun simctl install "$UDID" "$1"; }
+sim_uninstall(){ sim_up; xcrun simctl uninstall "$UDID" "$BID"; }
+sim_boot
 xcrun simctl install "$UDID" "$APPB" && ok "P1: the host installed as its own app ($BID)" \
   || { bad "P1: install failed (the simulator is $(xcrun simctl list devices | grep -F "$UDID" | grep -oE '\((Booted|Shutdown|Shutting Down|Booting)\)'))"; exit 1; } # Every later check waits for this app.
 # The tap driver for P3 and M0's T3, built once.
@@ -423,6 +438,7 @@ banner(){ ocr "$1" 2>/dev/null | head -4 | grep -qx now; }
 launch(){  # $1 = label; any further arguments go to the app (`-key value`: its UserDefaults)
   local label="$1" pid; shift
   rm -f "$(slow_log "$EV/$label.console.txt")"
+  sim_up
   xcrun simctl terminate "$UDID" "$BID" >/dev/null 2>&1
   xcrun simctl launch --console-pty "$UDID" "$BID" "$@" > "$EV/$label.console.txt" 2>&1 &
   pid=$!
@@ -463,6 +479,8 @@ launch(){  # $1 = label; any further arguments go to the app (`-key value`: its 
   # below, and only a second look that cannot be read either fails (run 52076785797: Vision threw three times on one picture).
   if ocr "$EV/$label.png" "$EV/$label.ocr.boxes.tsv" > "$EV/$label.ocr.txt" 2>"$EV/$label.ocr.err" && [ -s "$EV/$label.ocr.txt" ]; then
     printf '    %s: %s\n' "$label" "$(head -3 "$EV/$label.ocr.txt" | tr '\n' '|')"
+    ! grep -q 'the fast recognizer' "$EV/$label.ocr.err" \
+      || echo "    $label: read with the fast recognizer, which finds fewer lines ($label.png is the evidence)" | tee -a "$EV/ios.retries"
   else
     : > "$EV/$label.ocr.txt"
     echo "    $label: the screenshot could not be read ($(head -1 "$EV/$label.ocr.err"))" | tee -a "$EV/ios.retries"
@@ -616,7 +634,7 @@ sed -e "s/\"baseVersion\": [0-9]*/\"baseVersion\": $FV/" -e 's/"Stockroom"/"Fore
 curl -s -X POST --data-binary @"$WORK/op-foreign.json" "http://localhost:$RELAY_PORT/ops?project=default&screen=inventory" > "$EV/ops-foreign.json"
 curl -s -m 900 -X POST http://localhost:$RELAY_PORT/publish > "$EV/publish-foreign.log" 2>&1
 grep -q 'publish OK' "$EV/publish-foreign.log" && ok "P5: the copy published a bundle signed with ITS key" || bad "P5: the copy did not publish"
-xcrun simctl uninstall "$UDID" "$BID" && xcrun simctl install "$UDID" "$APPB"
+sim_uninstall && sim_install "$APPB"
 launch P5-foreign
 C="$EV/P5-foreign.console.txt"
 grep -q "verifying manifests with portal-ed25519 ${PUB:0:8}" "$C" && ok "P5: verification still uses this app's key" || bad "P5: verification key not seen"

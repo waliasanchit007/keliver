@@ -912,8 +912,10 @@ differs from Compose, each a compile error or a documented difference, not a sil
     does not throw on every platform was not run; if one does, that span fails natively too.
   - **`SpanStyle.alpha` of a colour span is its colour's alpha** (Compose's; NaN with no colour or brush). It is not on the
     wire: only a gradient's `alpha` is.
-  - **Infinity and NaN on the wire.** A gradient writes a non-finite coordinate as null; a `Shadow`, `TextGeometricTransform`,
-    `Stroke` or `alpha` float writes a non-finite value as the JSON `Infinity`/`NaN` literal (not exercised by a test), and
+  - **Infinity and NaN on the wire.** A gradient writes a non-finite coordinate as null, a `Dp` an infinity as `"inf"` or `"-inf"`; a `Shadow`,
+    `TextGeometricTransform`, `Stroke` or `alpha` float, and a length inside padding, a corner, a grid's cells or a page size,
+    writes a non-finite value as the JSON `Infinity`/`NaN` literal, which a guest's JavaScript turns into null, so the host
+    draws the value's harmless form and reports it (not exercised by a test), and
     an explicitly set `BaselineShift.Unspecified` is dropped on the wire, so its round trip is not `==`. Recorded, not
     changed (no guest builds these).
   - **A gradient `Brush` is parsed on every composition** of the span that holds it (`BrushCodec.parts`); strings are small,
@@ -1156,7 +1158,8 @@ during a finger drag too, so a first read mid-drag shows that anchor, possibly f
 at drag frame 5, guest 0.0 on frames 5 and 6 against 54 and 66, right from frame 7; `AnchoredReadGateTest` case 4). Not fixable guest-side
 (only the host knows the offset); the same latency as every read of `offset` outside a per-frame lambda (13). `lastVelocity` keeps its
 last reported value (0 only if none came) until its first report. A guest from before this (its wire lacks the marker `ReadGatedReports`) is
-still reported both on every change.
+still reported both on every change. **Two more first reads that differ, for the same two frames:** `SliderState.coercedValueAsFraction` is 0
+(the guest's copy has no range), and `SwipeToDismissBoxState.progress` is 0 where Compose at rest says 1 (its anchors are the host's).
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)
 
@@ -1235,7 +1238,7 @@ What stays different from Compose:
 - `carouselItemDrawInfo` (a synchronous read of the item's size and mask) and `rememberMaskShape` are error stubs; `maskClip` and
   `maskBorder` work, on the host's real scope.
 - A custom `flingBehavior` is an error (the carousel's own applies). `CarouselState.scroll` and `dispatchRawDelta` (a lambda, a
-  synchronous answer) and `scrollIndicatorState` are error stubs; `animateScrollToItem`'s `animationSpec` is Compose's default.
+  synchronous answer) and `scrollIndicatorState` are error stubs. (`animateScrollToItem` takes an `animationSpec` since 0.5.0: design §45.8.)
 - `CarouselState` has no public layout info, so the guest's window follows the items the host composed (widened to `currentItem`): a
   very fast fling shows placeholders until the window's report arrives (the pager's and the staggered grid's behaviour).
 - **No fling prediction (review-419, L2).** The uncontained carousel's default fling does not snap, so an ordinary fling there

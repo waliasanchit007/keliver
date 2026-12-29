@@ -88,6 +88,8 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
 /**
  * Creates the proxy of a host `SwipeToDismissBoxState`, made on the host by `rememberSwipeToDismissBoxState` with these arguments. A lambda is sampled: its value is sent
  * whenever it changes.
+ * Without Compose's `confirmValueChange`: it must answer the host during the drag; act on the swipe in `SwipeToDismissBox`'s `onDismiss`.
+ * Without Compose's `positionalThreshold`: it must answer the host during the drag; the host uses Compose's own threshold.
  */
 @Composable
 public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.material3.SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled): SwipeToDismissBoxState {
@@ -181,6 +183,8 @@ public class SliderState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `value`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `onValueChangeFinished`: a state's lambda does not cross; use the `Slider` that takes `value` and `onValueChangeFinished`.
+ * Without Compose's `valueRange`: it does not cross here, so the range is 0..1; use the `Slider` that takes `value` and `valueRange`.
  */
 @Composable
 public fun rememberSliderState(value: kotlin.Float = 0f, steps: kotlin.Int = 0): SliderState {
@@ -258,6 +262,8 @@ public class RangeSliderState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `activeRangeStart`, `activeRangeEnd`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `onValueChangeFinished`: a state's lambda does not cross; use the `RangeSlider` that takes `value` and `onValueChangeFinished`.
+ * Without Compose's `valueRange`: it does not cross here, so the range is 0..1; use the `RangeSlider` that takes `value` and `valueRange`.
  */
 @Composable
 public fun rememberRangeSliderState(activeRangeStart: kotlin.Float = 0f, activeRangeEnd: kotlin.Float = 1f, steps: kotlin.Int = 0): RangeSliderState {
@@ -333,35 +339,40 @@ public class TopAppBarState(public val remote: RemoteObject) {
 
 
   /** The host's `collapsedFraction`, as last reported (observed from the first read; at most once a frame). */
-  public val collapsedFraction: kotlin.Float get() = remote.read(7)?.jsonPrimitive?.floatOrNull ?: 0f
+  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).
+  public val collapsedFraction: kotlin.Float get() = remote.read(7)?.jsonPrimitive?.floatOrNull ?: (remote.peek(1)?.jsonPrimitive?.floatOrNull ?: 0f).let { limit -> if (limit < 0f) (remote.peek(3)?.jsonPrimitive?.floatOrNull ?: 0f) / limit else 0f }
 
   /** The host's `overlappedFraction`, as last reported (observed from the first read; at most once a frame). */
-  public val overlappedFraction: kotlin.Float get() = remote.read(8)?.jsonPrimitive?.floatOrNull ?: 0f
+  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).
+  public val overlappedFraction: kotlin.Float get() = remote.read(8)?.jsonPrimitive?.floatOrNull ?: (remote.peek(1)?.jsonPrimitive?.floatOrNull ?: 0f).let { limit -> if (limit < 0f) 1 - (limit - (remote.peek(5)?.jsonPrimitive?.floatOrNull ?: 0f)).coerceIn(limit, 0f) / limit else 0f }
 }
 
 /**
  * Creates the proxy of a host `TopAppBarState`, made on the host by `rememberTopAppBarState` with these arguments. A lambda is sampled: its value is sent
  * whenever it changes.
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialHeightOffset`, `initialContentOffset`'s fields (once the state has been still: a scroll reports nothing per frame unless the
+ * reported of `initialHeightOffsetLimit`, `initialHeightOffset`, `initialContentOffset`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
  */
 @Composable
-public fun rememberTopAppBarState(initialHeightOffset: kotlin.Float = 0f, initialContentOffset: kotlin.Float = 0f): TopAppBarState {
+public fun rememberTopAppBarState(initialHeightOffsetLimit: kotlin.Float = -Float.MAX_VALUE, initialHeightOffset: kotlin.Float = 0f, initialContentOffset: kotlin.Float = 0f): TopAppBarState {
   val visit = dev.keliver.compose.foundation.LocalContentVisit.current
   val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember(visit) {
-    RemoteObject(RemoteObject.nextId(), 12, "TopAppBarState", listOf(3, 5)) {
+    RemoteObject(RemoteObject.nextId(), 12, "TopAppBarState", listOf(1, 3, 5)) {
       kotlinx.serialization.json.buildJsonObject {
+        put("initialHeightOffsetLimit", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffsetLimit))
         put("initialHeightOffset", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffset))
         put("initialContentOffset", peek(5) ?: kotlinx.serialization.json.JsonPrimitive(initialContentOffset))
       }
     }.also { r ->
+      r.seed(1, restore.saved?.get("initialHeightOffsetLimit") ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffsetLimit))
       r.seed(3, restore.saved?.get("initialHeightOffset") ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffset))
       r.seed(5, restore.saved?.get("initialContentOffset") ?: kotlinx.serialization.json.JsonPrimitive(initialContentOffset))
       restore.saved = null
       restore.live = {
         kotlinx.serialization.json.buildJsonObject {
+          r.peek(1)?.let { put("initialHeightOffsetLimit", it) }
           r.peek(3)?.let { put("initialHeightOffset", it) }
           r.peek(5)?.let { put("initialContentOffset", it) }
         }
@@ -389,10 +400,12 @@ public class DrawerState(public val remote: RemoteObject) {
   }
 
   /** The host's `isOpen`, as last reported (observed from the first read; at most once a frame). */
-  public val isOpen: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: false
+  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).
+  public val isOpen: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: (remote.peek(3)?.jsonPrimitive?.contentOrNull == "Open")
 
   /** The host's `isClosed`, as last reported (observed from the first read; at most once a frame). */
-  public val isClosed: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: false
+  // Until the first report, Compose's own formula over the fields the guest has (peeked: they are not observed for it).
+  public val isClosed: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: (remote.peek(3)?.jsonPrimitive?.contentOrNull != "Open")
 
   /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
   public val currentValue: dev.keliver.compose.material3.DrawerValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.DrawerValue.entries.first()
@@ -440,6 +453,7 @@ public class DrawerState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `initialValue`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `confirmStateChange`: it must answer the host during the drag; `gesturesEnabled = false` on the drawer keeps the user from dragging it.
  */
 @Composable
 public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.DrawerValue): DrawerState {

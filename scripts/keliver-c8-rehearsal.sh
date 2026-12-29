@@ -42,6 +42,7 @@
 # is C8's evidence. Heavy: 25-45 minutes (the publish and two Gradle builds), 6 GB free.
 # Run it from a normal shell: inside a sandboxed agent session Apple's Vision cannot run (ocr.swift stops with
 # CRImageReaderError.e5rtError ... 13), the OCR step is a SKIP, and --candidate turns that SKIP into a failure.
+# The same error comes when the disk is nearly full (reference/inventory/ci/ocr.swift): keep 18 GB free with --ios.
 #
 # --check-manifest and --check-deps are the pure checks of steps 3 and 4, runnable on fixtures (the self-test,
 # scripts/keliver-c8-rehearsal-selftest.sh, needs no device and no Gradle).
