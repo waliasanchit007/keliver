@@ -303,7 +303,7 @@ From docs/KNOWN_BUGS.md unless another source is named.
   (docs/nf5-b5/BIND_GAP.md). A cold start's first list came about 1.1 s after native's on 2026-12-05
   (docs/SHOW_BEFORE_COMPUTE.md, section 0). Newer changes, such as saved state and the new text fields, have not been
   timed on a phone.
-- **Size.** Measured once for this release, on 2026-12-26, against an app that draws the same three small screens with Compose
+- **Size.** Measured on 2026-12-26, before the security round's changes, against an app that draws the same three small screens with Compose
   alone (docs/SIZE_OPTIONS.md has the method):
 
   | | Compose alone | with Keliver 0.5 | more | the budget |
@@ -316,7 +316,8 @@ From docs/KNOWN_BUGS.md unless another source is named.
   All three budgets are missed; the project's owner accepted that for 0.5.0. An app that already uses Compose's text fields, sheets
   and lists has a part of the iOS code anyway (about 7.5 MB of the 21 are Compose's own). The optional pickers and overlays add
   0.18 MB on Android and 2.8 MB on iOS, packed not measured.
-- **Speed against the 0.5 line of a month before.** On a Galaxy A12, charging, the 2026-11-26 build and this one in turn, medians: a
+- **Speed against the 0.5 line of a month before.** On a Galaxy A12, charging, the 2026-11-26 build and
+  the one of 2026-12-26 (before the security round) in turn, medians: a
   cold start to data 1 to 2 % later, a light screen's data 8 to 13 ms later, a heavy one's 27 ms sooner, back 0 to 4 ms later. In
   a fast fling 77 refreshes of about 870 are missed against 51.5, but frames over 33 ms fell from 14.6 % to 7.9 %.
 - **iPhone.** The check app was walked through on an iPhone 13 on 2026-12-26 and 27, release build, by a program that taps and swipes:
