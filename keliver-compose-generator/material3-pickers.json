@@ -15,12 +15,12 @@
   ],
   "drawingLayers": {
     "layers": [
-      {"name": "GenTimeInput1", "count": 2, "why": "the hour and minute fields' scroll clip and overscroll"},
-      {"name": "GenTimePicker1", "count": 2, "why": "the clock face's graphicsLayer and its selector's clip"},
-      {"name": "GenDatePicker1", "count": 9, "why": "the mode cross-fade (graphicsLayer), a pager (clip, placement, overscroll), the year list (clip, placement, overscroll), the headline's animated content"},
-      {"name": "GenDateRangePicker1", "count": 5, "why": "the mode cross-fade (graphicsLayer) and a lazy list of months (clip, placement layer, overscroll), a Surface clip"},
-      {"name": "GenDatePickerDialog1", "count": 1, "why": "its window; a Surface without elevation: its clip"},
-      {"name": "GenTimePickerDialog1", "count": 2, "why": "its window; a Surface (shadow, clip)"}
+      {"name": "GenTimeInput1", "count": 2, "why": "TimePicker.kt TimePickerTextField: BasicTextField's scroll clip + Android stretch (as core's GenBasicTextField1); TimeSelector/period TextButton Surfaces are sibling paths of 1"},
+      {"name": "GenTimePicker1", "count": 1, "why": "TimePicker.kt ClockFace: Crossfade's graphicsLayer (alpha); TimeSelector's and ToggleItem's Surface clips are sibling paths of 1; drawSelector draws without a layer"},
+      {"name": "GenDatePicker1", "count": 10, "why": "DatePicker.kt SwitchableDateEntryContent AnimatedContent (SizeTransform clip, graphicsLayer, placeWithLayer); DatePickerContent AnimatedVisibility (clipToBounds + 2); YearPicker LazyVerticalGrid (clip, placement, Android stretch); Year Surface clip"},
+      {"name": "GenDateRangePicker1", "count": 5, "why": "DateRangePicker.kt SwitchableDateEntryContent Crossfade graphicsLayer; VerticalMonthsList LazyColumn (clip, placement, Android stretch); DatePicker.kt Day Surface clip"},
+      {"name": "GenDatePickerDialog1", "count": 2, "why": "dialog window's layer (Dialog.skiko.kt drawWithGraphicsLayer); DatePickerDialog.skiko.kt DatePickerDialog: Surface without shadow, its clip"},
+      {"name": "GenTimePickerDialog1", "count": 2, "why": "dialog window's layer (Dialog.skiko.kt drawWithGraphicsLayer); TimePickerDialog.kt TimePickerDialogLayout: Surface without shadow, its clip"}
     ],
     "plain": []
   },

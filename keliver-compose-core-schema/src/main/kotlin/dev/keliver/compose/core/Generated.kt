@@ -876,7 +876,7 @@ public data class GenHorizontalDivider1(
 
 /** `androidx.compose.material3.TopAppBar`: [Material Design small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @Replayable
-@DrawingLayers(3)
+@DrawingLayers(2)
 @Widget(23)
 public data class GenTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1202,7 +1202,7 @@ public data class GenElevatedAssistChip1(
 
 /** `androidx.compose.material3.FilterChip`: [Material Design filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
-@DrawingLayers(2)
+@DrawingLayers(4)
 @Widget(58)
 public data class GenFilterChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1222,7 +1222,7 @@ public data class GenFilterChip1(
 
 /** `androidx.compose.material3.ElevatedFilterChip`: [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
-@DrawingLayers(2)
+@DrawingLayers(4)
 @Widget(59)
 public data class GenElevatedFilterChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1242,7 +1242,7 @@ public data class GenElevatedFilterChip1(
 
 /** `androidx.compose.material3.InputChip`: [Material Design input chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @Replayable
-@DrawingLayers(3)
+@DrawingLayers(5)
 @Widget(60)
 public data class GenInputChip1(
   @Property(1) val selected: kotlin.Boolean,
@@ -1428,7 +1428,7 @@ public data class GenRadioButton1(
 
 /** `androidx.compose.material3.Slider`: [Material Design slider](https://m3.material.io/components/sliders/overview) Sliders allow users to make selections from a range of values. */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(0)
 @Widget(76)
 public data class GenSlider1(
   @Property(1) val value: kotlin.Float,
@@ -1443,7 +1443,7 @@ public data class GenSlider1(
 
 /** `androidx.compose.material3.RangeSlider`: [Material Design range slider](https://m3.material.io/components/sliders/overview) Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values. */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(0)
 @Widget(116)
 public data class GenRangeSlider1(
   @Property(1) val value: dev.keliver.compose.wire.FloatRangeWire,
@@ -1931,7 +1931,7 @@ public data class GenRowScopeAnimatedVisibility1(
 
 /** `androidx.compose.material3.CenterAlignedTopAppBar`: [Material Design center-aligned small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @Replayable
-@DrawingLayers(3)
+@DrawingLayers(2)
 @Widget(82)
 public data class GenCenterAlignedTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1947,7 +1947,7 @@ public data class GenCenterAlignedTopAppBar1(
 
 /** `androidx.compose.material3.MediumTopAppBar`: [Material Design medium top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @Replayable
-@DrawingLayers(3)
+@DrawingLayers(2)
 @Widget(83)
 public data class GenMediumTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -1964,7 +1964,7 @@ public data class GenMediumTopAppBar1(
 
 /** `androidx.compose.material3.LargeTopAppBar`: [Material Design large top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @Replayable
-@DrawingLayers(3)
+@DrawingLayers(2)
 @Widget(84)
 public data class GenLargeTopAppBar1(
   @Children(1) val title: () -> Unit,
@@ -2055,7 +2055,7 @@ public data class GenNavigationRailItem1(
 /** `androidx.compose.material3.WideNavigationRail`: Material design wide navigation rail. */
 @Replayable
 @AtOrigin
-@DrawingLayers(2)
+@DrawingLayers(1)
 @Widget(114)
 public data class GenWideNavigationRail1(
   @Property(2) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2296,7 +2296,7 @@ public data class GenModalNavigationDrawer1(
 /** `androidx.compose.material3.DismissibleNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
 @Replayable
 @AtOrigin
-@DrawingLayers(1)
+@DrawingLayers(0)
 @Widget(101)
 public data class GenDismissibleNavigationDrawer1(
   @Children(1) val drawerContent: () -> Unit,
@@ -2319,7 +2319,7 @@ public data class GenPermanentNavigationDrawer1(
 
 /** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(3)
 @Widget(103)
 public data class GenModalDrawerSheet1(
   @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
@@ -2334,7 +2334,7 @@ public data class GenModalDrawerSheet1(
 /** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
 @Replayable
 @AtOrigin
-@DrawingLayers(3)
+@DrawingLayers(5)
 @Widget(104)
 public data class GenModalDrawerSheet2(
   @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2351,7 +2351,7 @@ public data class GenModalDrawerSheet2(
 
 /** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(3)
 @Widget(105)
 public data class GenDismissibleDrawerSheet1(
   @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape,
@@ -2366,7 +2366,7 @@ public data class GenDismissibleDrawerSheet1(
 /** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
 @Replayable
 @AtOrigin
-@DrawingLayers(3)
+@DrawingLayers(5)
 @Widget(106)
 public data class GenDismissibleDrawerSheet2(
   @Property(1) @StyleToken val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2383,7 +2383,7 @@ public data class GenDismissibleDrawerSheet2(
 
 /** `androidx.compose.material3.PermanentDrawerSheet`: Content inside of a permanent navigation drawer. */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(3)
 @Widget(107)
 public data class GenPermanentDrawerSheet1(
   @Property(2) @StyleToken val drawerShape: dev.keliver.compose.ui.graphics.Shape,
@@ -2415,7 +2415,7 @@ public data class GenNavigationDrawerItem1(
 /** `androidx.compose.material3.SnackbarHost`: Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
 @Replayable
 @AtOrigin
-@DrawingLayers(4)
+@DrawingLayers(5)
 @Widget(109)
 public data class GenSnackbarHost1(
   @Property(1) @StyleToken val hostState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2445,7 +2445,7 @@ public data class GenSnackbar1(
 /** `androidx.compose.material3.SwipeToDismissBox`: A composable that can be dismissed by swiping left or right. */
 @Replayable
 @AtOrigin
-@DrawingLayers(1)
+@DrawingLayers(0)
 @Widget(111)
 public data class GenSwipeToDismissBox1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2462,7 +2462,7 @@ public data class GenSwipeToDismissBox1(
 /** `androidx.compose.material3.pulltorefresh.PullToRefreshBox`: [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
 @Replayable
 @AtOrigin
-@DrawingLayers(1)
+@DrawingLayers(0)
 @Widget(112)
 public data class GenPullToRefreshBox1(
   @Property(1) @BlocksFrameWhenTrue val isRefreshing: kotlin.Boolean,
@@ -2478,7 +2478,7 @@ public data class GenPullToRefreshBox1(
 /** `androidx.compose.material3.pulltorefresh.Indicator`: The default indicator for [PullToRefreshBox]. */
 @Replayable
 @AtOrigin
-@DrawingLayers(3)
+@DrawingLayers(2)
 @Widget(113)
 public data class GenPullToRefreshDefaultsIndicator1(
   @Property(1) @StyleToken val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -2492,7 +2492,7 @@ public data class GenPullToRefreshDefaultsIndicator1(
 
 /** `androidx.compose.material3.TrailingIcon`: Default trailing icon for Exposed Dropdown Menu. */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(2)
 @Widget(124)
 public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
   @Property(1) val expanded: kotlin.Boolean,
@@ -2500,7 +2500,7 @@ public data class GenExposedDropdownMenuDefaultsTrailingIcon1(
 )
 
 /** `androidx.compose.material3.InputField`: A text field to input a query in a search bar. */
-@DrawingLayers(1)
+@DrawingLayers(2)
 @Widget(137)
 public data class GenSearchBarDefaultsInputField1(
   @Property(1) val query: kotlin.String,
@@ -2554,7 +2554,7 @@ public data class GenMultiChoiceSegmentedButtonRow1(
 
 /** `androidx.compose.material3.SegmentedButton`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(4)
 @Widget(97)
 public data class GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
   @Property(1) val selected: kotlin.Boolean,
@@ -2569,7 +2569,7 @@ public data class GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
 
 /** `androidx.compose.material3.SegmentedButton`: [Material Design segmented Button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(4)
 @Widget(98)
 public data class GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(
   @Property(1) val checked: kotlin.Boolean,
@@ -3235,7 +3235,7 @@ public data class GenLazyItemScopeFillParentMaxHeight1(
 
 /** `androidx.compose.foundation.lazy.LazyItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(0)
 @Modifier(30, GenLazyItemScope::class)
 public data class GenLazyItemScopeAnimateItem1(
   @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
@@ -3248,7 +3248,7 @@ public data class GenLazyItemScopeAnimateItem1(
 
 /** `androidx.compose.foundation.lazy.grid.LazyGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(0)
 @Modifier(60, GenLazyGridItemScope::class)
 public data class GenLazyGridItemScopeAnimateItem1(
   @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
@@ -3261,7 +3261,7 @@ public data class GenLazyGridItemScopeAnimateItem1(
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
-@DrawingLayers(1)
+@DrawingLayers(0)
 @Modifier(61, GenLazyStaggeredGridItemScope::class)
 public data class GenLazyStaggeredGridItemScopeAnimateItem1(
   @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,

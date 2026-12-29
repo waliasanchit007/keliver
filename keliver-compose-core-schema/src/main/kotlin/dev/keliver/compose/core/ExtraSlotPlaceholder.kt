@@ -30,7 +30,8 @@ import dev.keliver.schema.Widget
  * the real composable its parent gave the host. [slot] is a code (the slot's name, `innerTextField`), not guest text: `@StyleToken`.
  */
 @Replayable
-@DrawingLayers(0) // the text field's own layers are its parent widget's
+// 0: host SlotPlaceholder.kt ComposeUiExtraSlotPlaceholder invokes the slot; innerTextField's clip + stretch count in the parent's (core.json GenBasicTextField*)
+@DrawingLayers(0)
 @Widget(504)
 public data class ExtraSlotPlaceholder(
   @Property(1) @StyleToken val slot: String,
