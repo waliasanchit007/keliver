@@ -45,6 +45,9 @@ DEFAULT_SIGNATURE+='|(plugins\.gradle\.org|repo[0-9]*\.maven\.org).*(Read timed 
 # two bounded retries, then fails with its own status.
 DEFAULT_SIGNATURE+="|Gradle could not resolve the embed's classpath"
 DEFAULT_SIGNATURE+='|Failed to fetch maven artifact org\.robolectric:android-all-instrumented'
+# The same download as Gradle's short test log prints it (a scaffolded host's tests, 2026-12-29, #674): only Robolectric's
+# fetcher and its line, no artifact and no host.
+DEFAULT_SIGNATURE+='|AssertionError at MavenArtifactFetcher\.java:'
 SIGNATURE="${RETRY_SIGNATURE:-$DEFAULT_SIGNATURE}"
 DIR="${RETRY_LOG:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}}"
 LOG="$(mktemp "${DIR%/}/ci-retry.XXXXXX")" || exit 2
