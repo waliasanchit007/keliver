@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,18 +36,24 @@ import dev.keliver.treehouse.Crashed
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.Loading
 
-/** [problem] in place of the app. */
+/** [problem] in place of the app. [retry] loads the app again, and [retrying] is while it does; null when that cannot help. */
 @Composable
-internal fun ProblemScreen(problem: HostProblem) {
-  SelectionContainer {
-    Column(
-      modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      Text(problem.title, style = MaterialTheme.typography.titleLarge)
-      problem.hint?.let { Text(it) }
-      Text(problem.detail, style = MaterialTheme.typography.bodySmall)
+internal fun ProblemScreen(problem: HostProblem, retrying: Boolean = false, retry: (() -> Unit)? = null) {
+  Column(
+    modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    SelectionContainer {
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(problem.title, style = MaterialTheme.typography.titleLarge)
+        problem.hint?.let { Text(it) }
+      }
     }
+    // Above the error, which can be longer than the screen.
+    if (retry != null) {
+      Button(onClick = retry, enabled = !retrying) { Text(if (retrying) "Loading…" else "Retry") }
+    }
+    SelectionContainer { Text(problem.detail, style = MaterialTheme.typography.bodySmall) }
   }
 }
 

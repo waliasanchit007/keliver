@@ -40,7 +40,7 @@ internal fun loadProblem(failure: Throwable): HostProblem {
     refused("bridge") ->
       "This ready-made host has none of your app's own native code. Run your own host: docs/DEVICE_HOST.md, section 2."
     causes.any { it is ConnectException || it is SocketTimeoutException } ->
-      "Nothing answered. Run ./gradlew serveDevelopmentZipline in your app, then open this host again. " +
+      "Nothing answered. Run ./gradlew serveDevelopmentZipline in your app, then tap Retry. " +
         "The address 10.0.2.2 is your computer as an emulator sees it; a phone does not have it."
     else -> null
   }
@@ -49,10 +49,10 @@ internal fun loadProblem(failure: Throwable): HostProblem {
 
 /** Code that threw while it ran, and is no longer running. */
 internal fun crashProblem(failure: Throwable): HostProblem =
-  HostProblem("The app stopped with an error", failure.toString(), "The whole stack trace is in logcat, under the tag $TAG. Fix it, then open this host again.")
+  HostProblem("The app stopped with an error", failure.toString(), "The whole stack trace is in logcat, under the tag $TAG. Fix it, serve the bundle again, then tap Retry.")
 
 /** The relay at [server] did not say which bundles there are. */
 internal fun lookupProblem(failure: Throwable, server: String): HostProblem =
-  HostProblem("The bundle lookup failed", failure.message ?: failure.toString(), "Is the relay running? This host asks $server.")
+  HostProblem("The bundle lookup failed", failure.message ?: failure.toString(), "Is the relay running? This host asks $server. Tap Retry once it is.")
 
 private fun Throwable.causes(): List<Throwable> = generateSequence(this) { it.cause }.take(8).toList()

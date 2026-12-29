@@ -77,8 +77,9 @@ private const val MANIFEST_URL = "http://10.0.2.2:8080/manifest.zipline.json"
 internal const val PORTAL_SERVER = "http://10.0.2.2:8077"
 
 class MainActivity : ComponentActivity() {
-  /** What keeps the app from being shown, over whatever is on the screen; null: nothing does. */
-  private val problem = MutableStateFlow<HostProblem?>(null)
+  /** Null until [onCreate] has made them, and for good when it refused production mode. */
+  private var app: TreehouseApp<PortalPresenter>? = null
+  private var sql: AndroidSqlHost? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     // The screens handle the window insets themselves, as in a scaffolded host.
@@ -136,12 +137,12 @@ class MainActivity : ComponentActivity() {
     // U28: nothing is emitted before the lookup has a URL — an empty one made
     // every production start log a false codeLoadFailed ("no scheme was found").
     val manifestFlow = MutableStateFlow<String?>(if (prodMode) null else MANIFEST_URL)
-    if (prodMode) {
+    fun lookUp(attempt: LoadProblems.Attempt) {
       lifecycleScope.launch {
         val pick = withContext(Dispatchers.IO) { runCatching { newestBundle(okhttp, engine) } }
           .onFailure {
             Log.e(TAG, "prod mode: bundle lookup failed", it)
-            problem.value = lookupProblem(it, PORTAL_SERVER)
+            attempt.failed(lookupProblem(it, PORTAL_SERVER))
           }.getOrNull() ?: return@launch
         pick.onSuccess {
           val url = "$PORTAL_SERVER/bundles/${it.manifestPath}"
@@ -150,12 +151,27 @@ class MainActivity : ComponentActivity() {
           manifestFlow.value = url
         }.onFailure {
           Log.e(TAG, "prod mode: no compatible bundle (${it.message})")
-          problem.value = HostProblem("No bundle for this host", it.message.orEmpty())
+          attempt.failed(HostProblem("No bundle for this host", it.message.orEmpty()))
         }
       }
     }
 
-    val sql = AndroidSqlHost(applicationContext)
+    // Trying again keeps the app, its database and its image loader. Stopping ends the earlier load and closes its
+    // Zipline, whether it failed or crashed; starting loads from the first step, production's lookup included.
+    lateinit var problems: LoadProblems
+    problems = LoadProblems {
+      Log.d(TAG, "retry: loading again")
+      app?.stop()
+      if (prodMode) {
+        manifestFlow.value = null
+        lookUp(problems.attempt())
+      }
+      app?.start()
+    }
+    if (prodMode) lookUp(problems.attempt())
+
+    val sql = AndroidSqlHost(applicationContext).also { this.sql = it }
+    val http = ReplayHostHttp(okhttp, PORTAL_SERVER)
     val spec = object : KeliverSpec<PortalPresenter>(httpBound = true) {
       override val name = "portal-device"
       override val manifestUrl = manifestFlow.filterNotNull()
@@ -167,7 +183,7 @@ class MainActivity : ComponentActivity() {
         zipline.bind<HostStorage>(HOST_STORAGE_SERVICE, SqlHostStorage(sql))
         // #16 H1 dogfood: one generic transport, pointed at deterministic
         // relay replay. Real adopters point the same service at their API base.
-        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, ReplayHostHttp(okhttp, PORTAL_SERVER))
+        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, http)
       }
 
       override fun create(zipline: Zipline): PortalPresenter = zipline.take("PortalPresenter")
@@ -177,10 +193,10 @@ class MainActivity : ComponentActivity() {
       appScope = lifecycleScope,
       spec = spec,
       eventListenerFactory = object : EventListener.Factory {
-        override fun create(app: TreehouseApp<*>, manifestUrl: String?): EventListener = ProblemListener(problem)
+        override fun create(app: TreehouseApp<*>, manifestUrl: String?): EventListener = ProblemListener(problems.attempt())
         override fun close() {}
       },
-    )
+    ).also { this.app = it }
 
     val widgetSystem = lineWidgetSystem(
       lineGuestImageLoader(applicationContext, shareAppImageLoader = false, origins = null, debug = BuildConfig.DEBUG) { Log.w(TAG, it) },
@@ -189,7 +205,7 @@ class MainActivity : ComponentActivity() {
       override fun get(app: PortalPresenter) = app.launch()
     }
     setContent {
-      val shown by problem.collectAsState()
+      val shown by problems.shown.collectAsState()
       val waiting = remember { WaitingContent() }
       Box(Modifier.fillMaxSize()) {
         KeliverTreehouseContent(
@@ -201,9 +217,16 @@ class MainActivity : ComponentActivity() {
           backEnabled = shown == null,
           stateKey = screenStateKey(),
         )
-        shown?.let { KeliverTheme { ProblemScreen(it) } }
+        shown?.let { KeliverTheme { ProblemScreen(it.problem, it.retrying, problems::retry) } }
       }
     }
+  }
+
+  /** A rotation makes another activity, with an app and a database connection of its own. */
+  override fun onDestroy() {
+    super.onDestroy()
+    app?.close()
+    sql?.closeDatabase() // A statement still running fails: nothing is left to show its answer.
   }
 }
 
@@ -233,21 +256,21 @@ private class RealHostApi(private val client: OkHttpClient) : HostApi {
   }
 }
 
-/** Logs each load, and keeps [problem] at what the last one, or the running code, failed with. */
-private class ProblemListener(private val problem: MutableStateFlow<HostProblem?>) : KeliverEventListener() {
+/** Logs one load, and tells [attempt] how it, or the code it brought, ends. */
+private class ProblemListener(private val attempt: LoadProblems.Attempt) : KeliverEventListener() {
   override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {
     Log.d(TAG, "codeLoadSuccess modules=${manifest.modules.keys.size}")
-    problem.value = null
+    attempt.loaded()
   }
 
   override fun codeLoadFailed(exception: Exception, startValue: Any?) {
     Log.e(TAG, "codeLoadFailed: ${exception.message}", exception)
-    problem.value = loadProblem(exception)
+    attempt.failed(loadProblem(exception))
   }
 
   override fun uncaughtException(exception: Throwable) {
     Log.e(TAG, "uncaughtException: ${exception.message}", exception)
-    problem.value = crashProblem(exception)
+    attempt.failed(crashProblem(exception))
   }
 
   override fun onSchemaMismatch(detail: String) {
