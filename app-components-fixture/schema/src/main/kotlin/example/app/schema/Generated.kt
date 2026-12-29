@@ -5,6 +5,7 @@
 package example.app.schema
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -24,7 +25,8 @@ import dev.keliver.schema.Widget
 )
 public interface FixtureComponents
 
-/** `example.app.PriceTag`: A price label, on a tinted chip when highlighted. */
+/** `example.app.PriceTag`: A price label, on a tinted chip when highlighted (a background draws no layer of its own). */
+@DrawingLayers(0)
 @Widget(1)
 public data class GenPriceTag1(
   @Property(1) val amount: kotlin.String,
@@ -33,6 +35,7 @@ public data class GenPriceTag1(
 )
 
 /** `example.app.SectionCard`: A card with a title, and the caller's content below it (a slot). */
+@DrawingLayers(2)
 @Widget(2)
 public data class GenSectionCard1(
   @Property(1) val title: kotlin.String,
@@ -41,6 +44,7 @@ public data class GenSectionCard1(
 )
 
 /** `example.app.ProductRow`: A product row: an event (`onAdd`), a nullable parameter with a literal default (`subtitle`) and a parameter whose default is an expression the host evaluates under its theme (`tint`). */
+@DrawingLayers(2)
 @Widget(3)
 public data class GenProductRow1(
   @Property(1) val title: kotlin.String,

@@ -499,6 +499,15 @@ which you commit beside the module. `checkKeliverAppComponents` runs as part of 
 when a generated file is stale, when a component was removed or its signature changed (old bundles
 still send its tag), or when the lock was edited by hand.
 
+**Drawing layers.** A host refuses a frame whose tree is too deep for its drawing thread (see
+[`DEVICE_HOST.md`](DEVICE_HOST.md), "Android's drawing thread"), and weighs your component by the layers
+it draws: `@KeliverAppComponent(drawingLayers = n)`. Count 1 for each clip, `graphicsLayer`, alpha,
+rotation, scale or shadow, 2 for a `Surface` or `Card` and 3 for a `verticalScroll` or `horizontalScroll`:
+a Card around a clip around a scroll is 6. Left out, the count is 2, so a component that says nothing may
+still nest about four real layers per level before Android's drawing thread ends. Write the number itself,
+0 to 16 (a constant's name is refused). The lock keeps it: after a release it may go down, never up (a
+released host would refuse a bundle that draws today); a component that needs more is a new component.
+
 To change a signature, keep the old function annotated beside the new one. Mark it
 `@Deprecated(level = HIDDEN)` when the new one only adds parameters with defaults, as Compose does.
 Leave it as a plain annotated overload when a parameter's type changes. The plugin refuses, and says
