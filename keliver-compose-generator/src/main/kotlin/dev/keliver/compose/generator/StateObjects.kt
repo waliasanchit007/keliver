@@ -351,6 +351,45 @@ internal fun constantsOf(api: GuestApi, pkg: String, name: String, propertiesOf:
   return out.distinct().joinToString(", ").takeIf { it.isNotEmpty() }
 }
 
+/** Longer lists (`TextStyle`, `darkColorScheme`) are Compose's own, every one optional: they would be most of the page. */
+private const val MAX_FORM_PARAMETERS = 6
+
+private fun form(name: String, parameters: List<KtParameter>): String? {
+  if (parameters.size > MAX_FORM_PARAMETERS) return null
+  val text = parameters(parameters)
+  // `DefaultsCall` is how a `*Defaults` call travels: those values are made by the factories the widget pages list.
+  if (wireType.containsMatchIn(text) || "DefaultsCall" in text) return null
+  return "`$name($text)`"
+}
+
+/**
+ * How a screen makes a mirror, or what a class of its own would implement: the public constructors of a concrete class and the
+ * functions with the type's name (`ColorPainter(color: Color)`, the three `PaddingValues(…)`), and the members of an interface
+ * that is not sealed (`SelectableDates`). A state has its own block on a widget's page. Null when there is nothing to list.
+ */
+internal fun formsOf(api: GuestApi, pkg: String, name: String): String? {
+  // A lowercase name is a function (`tween`), not a type to construct.
+  if (stateName.matches(name) || !name.first().isUpperCase()) return null
+  val node = api.types[name]?.takeIf { it.pkg == pkg }?.node as? KtClass
+  val forms = mutableListOf<String>()
+  val concrete = node != null && !node.isInterface() && !node.isEnum() && !node.isAnnotation() && !node.isSealed() &&
+    !node.hasModifier(KtTokens.ABSTRACT_KEYWORD)
+  if (node != null && concrete) {
+    for (c in listOfNotNull(node.primaryConstructor) + node.secondaryConstructors) {
+      if (c.isForScreens() && c.valueParameters.isNotEmpty()) form(name, c.valueParameters)?.let(forms::add)
+    }
+  }
+  for (top in api.tops) {
+    val fn = top.node as? KtNamedFunction ?: continue
+    if (top.pkg != pkg || fn.name != name || fn.receiverTypeReference != null) continue
+    form(name, fn.valueParameters)?.let(forms::add)
+  }
+  if (forms.isNotEmpty()) return "Make: " + forms.distinct().joinToString("; ")
+  if (node == null || !node.isInterface() || node.isSealed()) return null
+  val members = node.declarations.mapNotNull { memberLine(it) }.distinct()
+  return if (members.isEmpty()) null else "Members: " + members.joinToString("; ") { "`$it`" }
+}
+
 /** The constants of a type that has no public constructor, so that they are how a screen gets one (`FocusDirection.Next`). */
 private fun ownConstants(t: GuestType): List<String> {
   val node = t.node as? KtClass ?: return emptyList()
