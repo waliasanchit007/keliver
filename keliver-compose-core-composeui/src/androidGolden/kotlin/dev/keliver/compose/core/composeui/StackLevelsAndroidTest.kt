@@ -16,6 +16,7 @@
 package dev.keliver.compose.core.composeui
 
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.keliver.protocol.host.TreeWeights
@@ -96,8 +97,8 @@ class StackLevelsAndroidTest {
   }
 
   /**
-   * Kinds that take too long to nest to the limit, by name, with the most levels drawn instead (the Compose test gives up after a
-   * minute). A search bar in a search bar's input field multiplies the time at each level: on the JVM 14 levels took 2 s, 16 took
+   * Kinds that cannot be nested to the limit in this test, most of them because it takes too long, by name, with the most levels
+   * drawn instead (the Compose test gives up after a minute). A search bar in a search bar's input field multiplies the time at each level: on the JVM 14 levels took 2 s, 16 took
    * 20 s and 18 more than a minute. Lazy lists, grids, pagers and carousels: 33 nested lazy lists took more than a minute; today's
    * weights keep them under 24 levels at the limit, so this bounds them only if their weight drops.
    */
@@ -115,11 +116,17 @@ class StackLevelsAndroidTest {
     "horizontalUncontainedCarousel" to 24,
     "horizontalCenteredHeroCarousel" to 24,
     "honest" to 24,
+    // Not slow, but each level's paddings take width: with none left (at 14 levels on a 320 dp screen, at 19 on a 360 dp one)
+    // Compose's segmented button starts its content's animation again at every measure and the screen never comes to rest. On a
+    // screen wide enough 19 levels draw in 2 s.
+    "singleChoiceSegmentedButtonRow" to 12,
+    "multiChoiceSegmentedButtonRow" to 12,
   )
 
   /**
    * Every kind of [NestedLevels.kinds] at the limit, in one process: each must draw. A stack that ends takes the process with it, so
-   * the last "trying" line names the kind.
+   * the last "trying" line names the kind. The runner argument `kinds` (names with commas between) runs only those,
+   * and `levels` draws that many levels where the limit allows them (for how the time grows with the depth).
    */
   @Test fun everyKindAtTheLimit() {
     assumeTrue(
@@ -127,14 +134,19 @@ class StackLevelsAndroidTest {
       InstrumentationRegistry.getArguments().getString("stackLevels") == "true",
     )
     val failures = mutableListOf<String>()
-    for (kind in NestedLevels.kinds.keys) {
+    val kinds = InstrumentationRegistry.getArguments().getString("kinds")?.split(',') ?: NestedLevels.kinds.keys
+    val asked = InstrumentationRegistry.getArguments().getString("levels")?.toInt()
+    for (kind in kinds) {
       val result = runCatching {
         val perLevel = NestedLevels.draw(kind, 1).weightPerLevel
         val atLimit = (TreeWeights.MAX_TREE_WEIGHT - 2 * TreeWeights.WIDGET_WEIGHT) / perLevel
-        val levels = minOf(atLimit, slowKinds[kind] ?: atLimit)
-        if (levels < atLimit) log("$kind: slow to nest, tried $levels levels instead of $atLimit")
+        val levels = minOf(atLimit, asked ?: slowKinds[kind] ?: atLimit)
+        val why = if (asked == null) "not drawn to the limit (slowKinds)" else "asked for fewer"
+        if (levels < atLimit) log("$kind: $why, tried $levels levels instead of $atLimit")
         log("$kind: trying $levels levels at the limit (weight ${2 * TreeWeights.WIDGET_WEIGHT + levels * perLevel})")
+        val start = SystemClock.elapsedRealtime()
         val drawn = NestedLevels.draw(kind, levels)
+        log("$kind: $levels levels took ${SystemClock.elapsedRealtime() - start} ms")
         check(drawn.refused == null && drawn.markerShown) { "at $levels levels: ${drawn.refused}, shown ${drawn.markerShown}" }
         levels
       }
@@ -146,7 +158,7 @@ class StackLevelsAndroidTest {
         },
       )
     }
-    log("every kind at the limit: ${NestedLevels.kinds.size} kinds, ${failures.size} failed")
+    log("every kind at the limit: ${kinds.size} kinds, ${failures.size} failed")
     assertTrue(failures.joinToString("\n"), failures.isEmpty())
   }
 

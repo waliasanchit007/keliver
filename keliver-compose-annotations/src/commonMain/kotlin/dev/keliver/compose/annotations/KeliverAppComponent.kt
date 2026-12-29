@@ -37,12 +37,15 @@ package dev.keliver.compose.annotations
  * says why.
  *
  * @property drawingLayers the most drawing layers the function nests along one path down to its content,
- * counting 1 for each clip, `graphicsLayer`, `alpha`, rotation, scale or shadow, 2 for a `Surface` or
- * `Card` and 3 for a `verticalScroll` or `horizontalScroll` (so a Card around a clip around a scroll is
- * 6), also for a layer that exists only while it animates. Android draws a frame on a thread that ends
+ * counting 1 for each clip, `graphicsLayer`, `alpha`, rotation, scale or shadow, 2 for a `Surface`,
+ * `Card` or `AnimatedVisibility`, and 3 for a `verticalScroll` or `horizontalScroll`, a lazy list or
+ * grid, a pager or an `AnimatedContent` (so a Card around a clip around a scroll is 6), also for a layer
+ * that exists only while it animates; docs/DEVICE_HOST.md, "Android's drawing thread", has a table with
+ * the other widgets. When in doubt, take the higher number. Android draws a frame on a thread that ends
  * the app at about 215 nested layers, so the host weighs each component by this count (11 units a
  * layer, at least 14). Left out, it is 2: up to four real layers per level fit before that thread ends.
- * Write the number itself, 0 to 16. The lock keeps it: after a release it may go down, never up.
+ * Write the number itself, 0 to 16. Once the lock records it, it may go down, never up
+ * (docs/USAGE.md, "App components", says what to do for a component that was never released).
  */
 @ExperimentalKeliverAppComponentsApi
 @Target(AnnotationTarget.FUNCTION)

@@ -1169,10 +1169,12 @@ thread, or where the stack cannot be read, gets 559 (1,032,192 bytes) without
 fixing it. Every part that draws or keeps a tree in the process uses that one
 value: a live screen's adapter, a preloaded tree, a cached frame
 (`CachedFrameContent`, `ChangeListRenderer`), the frame recorder's fold and the
-cached-frame wiring. A frame is therefore never replayed under a smaller limit
-than it was recorded under, but for one case: a cached frame prepared off the
-UI thread before the value is fixed gets 559, and a frame recorded under more is
-refused there, so the live screen draws instead.
+cached-frame wiring. A frame is replayed under a smaller limit than it was
+recorded under in two cases only: a cached frame prepared off the UI thread
+before the value is fixed gets 559, and a frame kept from before an app update
+meets the new build's limit, which is lower when the update names a smaller
+`maxTreeWeight`. A frame heavier than that is refused, and the live screen draws
+instead.
 An app may name its own limit with `TreehouseApp.Spec.maxTreeWeight` (the
 protocol host's `maxTreeWeight`). It applies to the whole process; it must be
 positive (0 or less is refused when the app is created). Give every app of the
@@ -1211,8 +1213,21 @@ popup's content is laid out in a window of its own, from the bottom of the
 stack, and a lazy list's prefetch runs from the frame loop, so neither adds to
 the path above it; the guest counts a dialog's content on its path anyway. A
 debug build's frames are about three times larger (about 3.1 MB at 1,134, under
-half of 8 MB; see above for 559). Nested lazy lists and pagers end differently:
-33 levels did not overflow, but the frame took longer than a minute.
+half of 8 MB; see above for 559).
+
+**Time and memory are not limited.** The weight bounds how deep the stack goes,
+not how long a frame takes or how much memory it needs, and some widgets
+multiply the work with each level they are nested in themselves. Measured on
+the JVM: a search bar in a search bar's input field takes 2 s at 14 levels,
+20 s at 16 and more than a minute at 18 (on an Android 15 emulator, a debug
+build: 4 s at 9 levels, 9 s at 11, 23 s at 13); a medium or large top app bar in
+another one's title (Compose composes that title twice) ran out of memory at 50
+levels, which weigh less than 1,134; 33 nested lazy lists took more than a
+minute. No screen nests these more than two or three deep, and plain Compose
+takes as long, but a faulty guest can hold the UI thread with them. On Android
+11 and later the system's "not responding" end counts for the crash rollback
+below; on iOS nothing ends a screen that hangs, and a user's swipe-away does not
+count.
 
 **Android's drawing thread.** Measured on arm64 emulators (Android 7 and 15)
 with `StackLevelsAndroidTest`, an instrumented test in
@@ -1230,11 +1245,13 @@ draws. The other half is for the window's and the platform's layers above the
 root, and for a layer a member's count missed. iOS replays Compose's frame on
 a queue of 536,576 bytes and drew at least 804 nested layers.
 
-Each widget and modifier of Keliver's schemas (the generated groups, and since
-round 8 the older material, layout, lazy layout and basic schemas too) declares the layers its host
+Each widget and modifier of Keliver's schemas (the generated groups, and the older
+material, layout, lazy layout and basic schemas) declares the layers its host
 code nests around its content (`@DrawingLayers` in the schema, counted
 whenever a layer exists in some state, a clip while animating, for example),
-and the host weighs by them, the same on every platform:
+and the host weighs by them, the same on every platform. The table lists the
+generated groups' members; a member of an older schema may count differently (its
+`TopAppBar` declares 3):
 
 | Kind | Layers | Weight |
 |---|---|---|

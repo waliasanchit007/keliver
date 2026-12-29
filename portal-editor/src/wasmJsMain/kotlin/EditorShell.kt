@@ -276,7 +276,7 @@ internal suspend fun <W : Any> CoroutineScope.runGuest(
           hostAdapter.sendChanges(changes.mapNotNull { UiChange.fromProtocol(hostProtocol, it) })
         } catch (e: IllegalArgumentException) {
           val message = e.message
-          if (message == null || "past this host's limit of" !in message) throw e
+          if (message == null || "this host's limit of" !in message) throw e
           throw IllegalArgumentException("$message. $EDITOR_LIMIT_NOTE", e)
         }
       }

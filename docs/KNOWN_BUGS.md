@@ -3988,6 +3988,12 @@ imports. Annotated text in the value: a debug host throws, a release host report
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
 
+### U93. A few widgets nested in themselves multiply the time of a frame: a faulty guest can hold the UI thread — OPEN, RECORDED (2026-12-29)
+
+The host refuses a tree whose stack would be too deep (`docs/DEVICE_HOST.md`, "A tree or a value too deep for the UI thread"), but it does not limit time or memory. Measured on the JVM: a search bar in a search bar's input field takes 2 s at 14 levels, 20 s at 16, more than a minute at 18 (on an Android 15 emulator, a debug build: 4 s at 9 levels, 23 s at 13); a medium or large top app bar in another one's title, which Compose composes twice, runs out of memory at 50 levels; 33 nested lazy lists take more than a minute. All of these weigh less than the limit. Plain Compose takes as long, and no real screen nests them more than two or three deep, so only a faulty or hostile bundle that the app's own key signed does this. On Android 11 and later an ANR counts for the crash rollback; on iOS nothing ends the hanging screen, and a swipe-away does not count.
+
+Not limited in 0.5.0, on purpose: a wrong count would refuse screens that work. A limit can still come later without breaking the rule that a host's limits never go down, if it refuses only trees that take minutes to draw today.
+
 ### U92. How deep a value may nest is bounded after the protocol library has read the message — OPEN, A LIMIT (recorded 2026-12-27)
 A host leaves out a value nested deeper than 100 arrays and objects (`WireDepth.MAX`) and reports it once. The check sits in the values' codecs, so the JSON library has read the whole message by then.
 That reading has the library's own bound: kotlinx.serialization 1.13.0, which the 0.5 line pins, reads 400 levels (`maxNestingDepth`) and refuses a deeper message as a whole, with an exception, so nothing of that message is drawn; a value of

@@ -623,8 +623,8 @@ public data class ExtraSharedTransitionLayout(
  * left of it is its parent, what is right of it its content). [layout] and [visibility] are RELATIVE scope references, computed
  * by the guest where the widget carrying the modifier is emitted: the distance up the chain of enclosing
  * `SharedTransitionScope`s (0 = the nearest) and of enclosing `AnimatedVisibilityScope`s (0 = the nearest; an
- * `AnimatedContentScope` is one); the host resolves them on its own scope chain. [kind] is 0 for `sharedElement`; slice 2 adds
- * `sharedBounds` (1) and `sharedElementWithCallerManagedVisibility` (2, [visibility] -1, [visible]). [key] is the content key
+ * `AnimatedContentScope` is one); the host resolves them on its own scope chain. [kind] is 0 for `sharedElement`, the only one
+ * today; 2 is kept for `sharedElementWithCallerManagedVisibility` ([visibility] -1, [visible]). [key] is the content key
  * typed as a lazy item's, an object key being the guest's integer id for it. [boundsTransform] is empty for Compose's default
  * (slice 2: a spec). [placeholderSize] is 0 for `ContentSize` and 1 for `AnimatedSize`.
  *

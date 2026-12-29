@@ -447,7 +447,8 @@ fun checkAppendOnly(old: Lock, new: Lock): List<String> = buildList {
         entry.drawingLayers != null && (now.drawingLayers ?: Int.MAX_VALUE) > entry.drawingLayers -> add(
           "$kind $key (${entry.name}) raised its drawing layers from ${entry.drawingLayers} to ${now.drawingLayers}: a released host " +
             "weighs its tree by them, so a bundle that draws now would be refused after the update. Keep the count (or lower it); " +
-            "a component that nests more layers is a new component, with a new name",
+            "a component that nests more layers is a new component, with a new name. If it was never released, put the lock back as " +
+            "it was before it and generate again",
         )
         entry.types.any { (k, t) -> now.types[k] != t } -> add("$kind $key changed the type of a member or of a factory argument, or dropped one (the wire changed: a new key, or the old guests stay on the old shape)")
         // A remote object's defaults are its factory arguments', which its `types` name: one that joins with its default is an append.

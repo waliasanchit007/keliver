@@ -24,17 +24,18 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 /**
  * The one limit of a widget tree's heaviest path in this process, in `TreeWeights` units: the live screen's adapter, a preloaded
  * screen's, the frame recorder's fold, a cached frame's replay (`CachedFrameContent`) and [ChangeListRenderer] all take it from here,
- * so a frame that was recorded is never refused when it is replayed, nor a screen drawn live refused in a picture of it.
+ * so a frame that was recorded is refused when it is replayed only in the two cases below, and a screen drawn live is not refused
+ * in a picture of it.
  *
  * It is fixed once for the process, and from then on every call returns that value:
  * - an app's `TreehouseApp.Spec.maxTreeWeight`, when an app that names one is created before the value is fixed;
  * - otherwise, at the first call on the UI thread whose stack can be read, `TreeWeights.forStackBytes` of that stack (1,134 on
  *   an Android main thread and on an iPhone linked with an 8 MB main stack, 559 on an iPhone's default 1,032,192 bytes).
  *
- * Until then, a call on another thread, or where the stack cannot be read (the JVM), answers 559 and fixes nothing. A frame
- * recorded or replayed under that answer is never recorded under more than its replay allows: once fixed, the value never
- * changes; before, the fold and the replay both get 559 or a value fixed later. A replay under a smaller limit than its
- * recording is refused, and the live screen draws instead.
+ * Until then, a call on another thread, or where the stack cannot be read (the JVM), answers 559 and fixes nothing. Two frames
+ * meet a smaller limit than they were recorded under: one prepared off the UI thread before the value is fixed (559), and one kept
+ * from before an app update whose limit is lower (a smaller `maxTreeWeight`). Where it weighs more than that limit it is refused,
+ * and the live screen draws instead.
  *
  * Call it on the UI thread: Treehouse does, when it makes an adapter and when the recorder applies its first batch.
  */

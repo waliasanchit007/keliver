@@ -1502,7 +1502,10 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
 
 ### Security
 
-A faulty or taken-over guest ends at most its own screen, never the app or the UI thread:
+With these, what a faulty or taken-over guest sends ends at most its own screen, not the app. Time and memory are not
+limited: widgets nested so that each level doubles the work can still hold the UI thread or use up the memory
+([`docs/DEVICE_HOST.md`](docs/DEVICE_HOST.md), "Time and memory are not limited").
+
 
 - A text field value whose selection or composition lies outside its text is kept inside it, and reported once.
 - An anchored draggable's start, target or anchors that are not numbers are left at their defaults, and reported once.
