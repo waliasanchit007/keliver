@@ -74,14 +74,16 @@ jobs:
     # sharded run (45302672562, 2026-11-24) ran every project's build in 3-16 minutes of Gradle time
     # per shard. The graph has grown since: from 2026-12-23 two shards were still working when the old limit of
     # 90 cut them off (keliver-compose-generator:test alone is about half an hour). 180 lets them end and still
-    # catches a stall. Shards may queue for hosted macOS runners behind ci.yml and ios-host; the
-    # timeout counts from job start.
+    # catches a stall. Five shards from 2026-12-29: with four, shard 0 held both long ones, the generator's tests and
+    # keliver-compose-core-composeui's, and took 132 to over 180 minutes (run 52498433023 was cut off, no task failed).
+    # Projects are cut in path order, so check with -PnightlyShardList that those two stay apart.
+    # Shards may queue for hosted macOS runners behind ci.yml and ios-host; the timeout counts from job start.
     timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         # The shard count is the number of entries here (strategy.job-total), nowhere else.
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
