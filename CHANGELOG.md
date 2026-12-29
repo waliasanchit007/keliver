@@ -303,19 +303,21 @@ From docs/KNOWN_BUGS.md unless another source is named.
   (docs/nf5-b5/BIND_GAP.md). A cold start's first list came about 1.1 s after native's on 2026-12-05
   (docs/SHOW_BEFORE_COMPUTE.md, section 0). Newer changes, such as saved state and the new text fields, have not been
   timed on a phone.
-- **Size.** Measured on 2026-12-26, before the security round's changes, against an app that draws the same three small screens with Compose
+- **Size.** Measured on 2026-12-29 on the code of this release, against an app that draws the same three small screens with Compose
   alone (docs/SIZE_OPTIONS.md has the method):
 
   | | Compose alone | with Keliver 0.5 | more | the budget |
   |---|---|---|---|---|
-  | Android, arm64 release APK | 1.40 MB | 5.23 MB | **3.83 MB** | 2.5 MB |
-  | iOS, stripped arm64 executable | 21.9 MB | 43.0 MB | **21.1 MB** | 5 MB |
-  | iOS, the same packed, about its part of a download | 8.0 MB | 13.9 MB | **5.8 MB** | none |
+  | Android, arm64 release APK | 1.40 MB | 5.27 MB | **3.87 MB** | 2.5 MB |
+  | iOS, stripped arm64 executable | 21.9 MB | 43.2 MB | **21.2 MB** | 5 MB |
+  | iOS, the same packed, about its part of a download | 8.0 MB | 13.9 MB | **5.9 MB** | none |
+  | iOS, both with the `smallBinary` option a new host has, stripped | 19.7 MB | 36.1 MB | **16.4 MB** | none |
+  | iOS, the same packed | 7.3 MB | 12.0 MB | **4.7 MB** | none |
   | the screens' bundle, as it is / packed | - | 2.77 / 1.15 MB | - | 2.5 MB / none |
 
   All three budgets are missed; the project's owner accepted that for 0.5.0. An app that already uses Compose's text fields, sheets
   and lists has a part of the iOS code anyway (about 7.5 MB of the 21 are Compose's own). The optional pickers and overlays add
-  0.18 MB on Android and 2.8 MB on iOS, packed not measured.
+  0.18 MB on Android and 2.8 MB on iOS (0.8 MB packed).
 - **Speed against the 0.5 line of a month before.** On a Galaxy A12, charging, the 2026-11-26 build and
   the one of 2026-12-26 (before the security round) in turn, medians: a
   cold start to data 1 to 2 % later, a light screen's data 8 to 13 ms later, a heavy one's 27 ms sooner, back 0 to 4 ms later. In
@@ -1490,8 +1492,8 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
 - **The relay answers only the editor's web pages (#656).** List others in `editorOrigins` in `keliver.portal.json`. Requests
   without an `Origin` are unaffected, unless a browser marks them as another site's or another localhost port's. It refuses the
   project names `.`, `..` and `keys`, and request bodies above 4 KiB (names) or 16 MiB (documents).
-- **A smaller iOS host (#652).** A new 0.5 host builds its release framework with Kotlin/Native's `smallBinary` option: 43.0 to
-  36.0 MB for an app of three small screens, about 2 MB less to download. The code loads about 16 ms later, once per start, on an
+- **A smaller iOS host (#652).** A new 0.5 host builds its release framework with Kotlin/Native's `smallBinary` option: 43.2 to
+  36.1 MB for an app of three small screens, about 2 MB less to download. The code loads about 16 ms later, once per start, on an
   iPhone 13. Gradle gets 6 GB to link it.
 - **Debug hosts no longer end when a sheet, a dialog, a menu or a popup opens (#653).**
 - **Releases (#657).** Uploads to Maven Central are held for review, both library release workflows refuse a commit that is not on

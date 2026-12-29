@@ -2694,12 +2694,12 @@ none in a release build.
 
 **App size** (0.5 hosts; unreleased, tools after 0.3.18). A new host builds its release framework with Kotlin/Native's
 `smallBinary` option (`build.gradle`, in `t.binaries.framework`): smaller code, which Kotlin calls experimental and says can cost
-speed in some cases. Measured on 2026-12-26 with one app of three small screens, all of its code in one stripped arm64 executable:
+speed in some cases. Measured on 2026-12-29 with one app of three small screens, all of its code in one stripped arm64 executable:
 
 | | without the option | with it | the same screens in Compose alone, without the option |
 |---|---|---|---|
-| the executable | 43.0 MB | 36.0 MB | 21.9 MB |
-| packed (gzip), about its part of a download | 13.9 MB | 11.9 MB | 8.0 MB |
+| the executable | 43.2 MB | 36.1 MB | 21.9 MB |
+| packed (gzip), about its part of a download | 13.9 MB | 12.0 MB | 8.0 MB |
 
 On an iPhone 13 (2026-12-27, 16 starts of each build in turn, medians, without / with the option): the stored bundle's code was
 loaded 101 / 117 ms after the start, the first frame came 76 / 77 ms after the tap that opens the Keliver screen, and ten flings
