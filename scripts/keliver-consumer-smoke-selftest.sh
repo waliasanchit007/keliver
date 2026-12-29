@@ -140,6 +140,7 @@ kotlin { js { browser() } }
 dependencies { }
 // pinned so the smoke script's version assertion is satisfied
 // dev.keliver:keliver-material-compose:${KELIVER_VERSION}
+// dev.keliver:keliver-compose-core-compose:${KELIVER_VERSION}
 INNER
 echo 'this is not valid kotlin' > "$dir/src/jsMain/kotlin/Broken.kt"
 cp -R "$(dirname "$0")/wrapper/." "$dir/" 2>/dev/null || true

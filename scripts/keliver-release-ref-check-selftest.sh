@@ -24,6 +24,13 @@ mkdir scripts; : > scripts/keliver-central-manifest.sh
 version 1.0.0; git tag v1.0.0; git tag -a v9.9.9 -m wrong
 version 1.1.0; git tag -a v1.1.0 -m release
 version 1.2.0-SNAPSHOT; git tag v1.2.0-SNAPSHOT
+# A release branch: the version, then one more commit, merged. Three commits say 1.3.0; one is main's.
+git checkout -q -b release
+version 1.3.0; bump="$(git rev-parse HEAD)"
+git commit -q --allow-empty -m "a late fix"
+git checkout -q main
+git merge -q --no-ff -m "merge the release" release
+merge="$(git rev-parse HEAD)"
 git update-ref refs/remotes/origin/main HEAD
 git checkout -q -b side
 version 2.0.0; git tag v2.0.0
@@ -68,6 +75,12 @@ expect_refusal "packages: a tag off main" "is not on main" packages refs/tags/v2
 expect_refusal "packages: a branch off main" "is not on main" packages side
 expect_refusal "packages: a tag naming another version" "does not match" packages v9.9.9
 expect_refusal "packages: nothing by that name" "is not a tag, branch or commit" packages nothing
+git tag v1.3.0 "$bump"
+expect_refusal "central: a commit inside the merged release branch" "inside a branch that was merged" central v1.3.0 1.3.0
+expect_refusal "packages: the same" "inside a branch that was merged" packages refs/tags/v1.3.0
+git tag -f v1.3.0 "$merge" > /dev/null
+expect_ok "central: the release's merge commit" central v1.3.0 1.3.0
+expect_ok "packages: the same" packages refs/tags/v1.3.0
 expect_refusal "an option for a ref" "is not a tag, branch or commit name" packages --all
 
 [ "$failed" = 0 ] || exit 1

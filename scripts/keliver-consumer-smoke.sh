@@ -2,10 +2,13 @@
 #
 # keliver-consumer-smoke — post-publication consumer acceptance check.
 #
-#   scripts/keliver-consumer-smoke.sh <version> [--scaffolder PATH] [--out DIR]
+#   scripts/keliver-consumer-smoke.sh [version] [--scaffolder PATH] [--out DIR]
 #
 # Answers one question: can a consumer who has never seen this repo resolve
 # `dev.keliver:*:<version>` from Maven Central and compile a scaffolded app?
+# Without a version: the one keliver-init gives a new app. It asks for that
+# version's own libraries: the generated groups from 0.5, keliver-material before.
+# There is no local Maven switch on purpose (below): it proves Central.
 #
 # WHY THIS EXISTS, AND WHY THE WEAKER SIGNALS ARE NOT ENOUGH. Publishing
 # 0.3.2/0.3.3 produced four signals that each looked conclusive and were each
@@ -34,8 +37,9 @@
 #
 set -uo pipefail
 
-VERSION="${1:-}"
-shift || true
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION=""
+case "${1:-}" in ''|-*) ;; *) VERSION="$1"; shift ;; esac
 SCAFFOLDER=""
 OUT_DIR=""
 while [ $# -gt 0 ]; do
@@ -44,17 +48,19 @@ while [ $# -gt 0 ]; do
                   SCAFFOLDER="$2"; shift 2 ;;
     --out)        [ $# -ge 2 ] || { echo "--out needs a value" >&2; exit 2; }
                   OUT_DIR="$2"; shift 2 ;;
-    -h|--help)    sed -n '2,30p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help)    sed -n '2,36p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *)            echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
-[ -n "$VERSION" ] || { echo "usage: $0 <version> [--scaffolder PATH] [--out DIR]" >&2; exit 2; }
+[ -n "$VERSION" ] || VERSION="$(sed -nE 's/^KELIVER_VERSION="\$\{KELIVER_VERSION:-([^}]+)\}"$/\1/p' "$ROOT/scripts/keliver-init")"
+[ -n "$VERSION" ] || { echo "scripts/keliver-init names no default version; usage: $0 [version] [--scaffolder PATH] [--out DIR]" >&2; exit 2; }
 case "$VERSION" in
   *SNAPSHOT*) echo "refusing: $VERSION is a snapshot; Central does not serve it from repo1" >&2; exit 2 ;;
 esac
-
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=keliver-runtime-line.sh
+. "$ROOT/scripts/keliver-runtime-line.sh"
+keliver_zipline_line "$VERSION" || { echo "refusing: $KELIVER_LINE_ERROR" >&2; exit 2; }
 : "${SCAFFOLDER:=$ROOT/scripts/keliver-init}"
 # The default is a new owner-only directory, never a name someone else could have made first.
 if [ -z "$OUT_DIR" ]; then
@@ -66,7 +72,16 @@ CENTRAL="https://repo1.maven.org/maven2/dev/keliver"
 # Every coordinate keliver-init actually generates a dependency on, plus the
 # host/guest entry points. keliver-host alone is NOT sufficient: 0.3.3 synced
 # host before material-compose and portal-sql.
-COORDS=(keliver-host keliver-guest keliver-material-compose keliver-layout-compose portal-sql)
+if [ "$KELIVER_LINE" = 0.4 ]; then
+  WIDGETS=keliver-material-compose
+  COORDS=(keliver-host keliver-guest keliver-material-compose keliver-layout-compose portal-sql)
+else
+  WIDGETS=keliver-compose-core-compose
+  # The last two are the Gradle plugin keliver-init applies, dev.keliver.compose-manifest, and its compiler plugin.
+  COORDS=(keliver-host keliver-guest keliver-compose-core-compose keliver-compose-values
+          keliver-compose-icons-core-compose keliver-compose-coil-compose portal-sql
+          keliver-gradle-plugin keliver-saved-enums-compiler)
+fi
 
 mkdir -p "$OUT_DIR"
 LOG="$OUT_DIR/smoke.log"
@@ -127,7 +142,7 @@ done
 if [ ${#missing[@]} -gt 0 ]; then
   # ${missing[*]+...}: safe even if the count test above ever stops dominating
   # this line. Expanding an empty array under `set -u` is fatal on bash 3.2.
-  finish 1 "FAIL: not on Central: ${missing[*]+${missing[*]}}"
+  finish 1 "FAIL: not on Central: ${missing[*]+${missing[*]}}. Keliver $VERSION is not published there, or not completely yet: this check passes only after its release has reached Maven Central."
 fi
 
 # ------------------------------------------------------------- scaffolding --
@@ -147,7 +162,7 @@ if grep -rn "mavenLocal" "$APP" >>"$LOG" 2>&1; then
   finish 1 "FAIL: generated project contains mavenLocal() — resolution would not prove Central"
 fi
 info "no mavenLocal() in the generated project"
-if ! grep -q "dev.keliver:keliver-material-compose:$VERSION" "$APP/build.gradle"; then
+if ! grep -q "dev.keliver:$WIDGETS:$VERSION" "$APP/build.gradle"; then
   finish 1 "FAIL: generated build.gradle does not pin $VERSION"
 fi
 info "dependencies pinned to $VERSION"
@@ -186,8 +201,8 @@ KLIB_DIR="$APP/build/classes/kotlin/js/main"
 IR_FILES="$(find "$KLIB_DIR/default/ir" -type f 2>/dev/null | wc -l | tr -d ' ')"
 [ "${IR_FILES:-0}" -gt 0 ] || finish 1 "FAIL: KLIB manifest present but no IR output"
 info "KLIB manifest + $IR_FILES IR files"
-if ! grep -q "keliver-material-compose" "$KLIB_DIR/default/manifest"; then
-  finish 1 "FAIL: KLIB manifest does not depend on keliver-material-compose"
+if ! grep -q "$WIDGETS" "$KLIB_DIR/default/manifest"; then
+  finish 1 "FAIL: KLIB manifest does not depend on $WIDGETS"
 fi
 info "manifest resolves the expected dependency graph"
 
