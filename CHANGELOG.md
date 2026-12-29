@@ -1617,12 +1617,11 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
   runner; the release workflows use no shared build cache in their preflight; `keliver-dev.sh` and
   `keliver-consumer-smoke.sh` write to new private temporary directories.
 
-### Security
+### The security round: what a guest sends has limits (#669)
 
 With these, what a faulty or taken-over guest sends ends at most its own screen, not the app. Time and memory are not
 limited: widgets nested so that each level doubles the work can still hold the UI thread or use up the memory
 ([`docs/DEVICE_HOST.md`](docs/DEVICE_HOST.md), "Time and memory are not limited").
-
 
 - A text field value whose selection or composition lies outside its text is kept inside it, and reported once.
 - An anchored draggable's start, target or anchors that are not numbers are left at their defaults, and reported once.
@@ -1650,8 +1649,8 @@ limited: widgets nested so that each level doubles the work can still hold the U
   stack draw up to 1,134). The stack is read once, on the UI thread, and the process draws, records and
   replays with that one value (new `TreeWeightLimit`, opt-in `KeliverFrameFoldApi`): a live screen, a preloaded tree, a cached
   frame and the frame recorder's fold. Asked off the UI thread, or with a stack it cannot read, it answers 559 without fixing
-  it; a frame prepared that way under a larger limit is refused and the live screen draws, so no frame replays under a smaller
-  limit than it was recorded with. An app may name its own with `TreehouseApp.Spec.maxTreeWeight` (new, nullable; the protocol host's `maxTreeWeight`, new
+  it. A frame that weighs more than the limit it meets when it is replayed (prepared that way, or kept from before an app update
+  that lowered `maxTreeWeight`) is refused and the live screen draws. An app may name its own with `TreehouseApp.Spec.maxTreeWeight` (new, nullable; the protocol host's `maxTreeWeight`, new
   `TreeWeights`): positive (0 or less is refused when the app is created), the same for every app of the process, set before
   anything is drawn (another value than the one the process already draws with is logged, naming both and the app, and the
   one in use stays); a value far past the stack switches the protection off. The refusal names the weight, the limit and the
