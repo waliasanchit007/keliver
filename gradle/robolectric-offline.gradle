@@ -16,7 +16,7 @@
 
 def robolectricSdks = [
   26: '8.0.0_r4-robolectric-r1-i7',
-  // Android 13: ImageDecoder, which Coil decodes an image in its disk cache with from Android 9 on.
+  // Android 13: ImageDecoder, which Coil decodes an image in its disk cache with from Android 10 on.
   33: '13-robolectric-9030017-i7',
 ]
 

@@ -100,12 +100,17 @@ jobs:
             *) echo "not a tag build; using the recorded version" ;;
           esac
           echo "version=$file" >> "$GITHUB_OUTPUT"
+      # The version is a file of the ref being built: data, so it goes through env:.
       - name: Build the tools bundle
-        run: scripts/build-portal-tools.sh "${{ steps.v.outputs.version }}"
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: scripts/build-portal-tools.sh "$VERSION"
       - name: Identify what was packaged
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
         run: |
           set -euo pipefail
-          zip="build/portal-tools/keliver-portal-tools-${{ steps.v.outputs.version }}.zip"
+          zip="build/portal-tools/keliver-portal-tools-$VERSION.zip"
           echo "--- VERSION.json"
           unzip -p "$zip" '*/VERSION.json' | tee version.json
           get() { python3 -c "import json,sys;print(json.load(open('version.json'))[sys.argv[1]])" "$1"; }
@@ -115,7 +120,7 @@ jobs:
           # and a tag push already had to agree with it. Asserting a literal here
           # only made this workflow reject the next candidate. The MAVEN line stays
           # hardcoded on purpose: that is the one that must not move.
-          test "$tv" = "${{ steps.v.outputs.version }}"
+          test "$tv" = "$VERSION"
           test "$mv" = "0.4.1"                 # pinned: only a tools release that means to move it changes this (tools 0.3.13 moved it, on purpose)
           test "$sc" = "$(git rev-parse HEAD)" # the package names the commit actually built
           echo "--- hashes"
@@ -128,9 +133,11 @@ jobs:
           fi
           echo "no assets/portal_ed25519.pub - ok"
       - name: Portable checks on Linux
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
         run: |
           set -euo pipefail
-          zip="$PWD/build/portal-tools/keliver-portal-tools-${{ steps.v.outputs.version }}.zip"
+          zip="$PWD/build/portal-tools/keliver-portal-tools-$VERSION.zip"
           echo "::group::unit tests"
           ./gradlew --console=plain :portal-relay:test :portal-mcp:test :portal-device-android:testDebugUnitTest
           echo "::endgroup::"
@@ -356,6 +363,9 @@ jobs:
 
       - name: Boot an emulator and run the device checks
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          # A path made from a downloaded artifact's file name: data, not script text.
+          TOOLS_ZIP: ${{ steps.apk.outputs.zip }}
         with:
           api-level: 33
           # aosp_atd is the smallest x86_64 image and is built for CI. API 33
@@ -370,7 +380,7 @@ jobs:
           # and put the actual checks in a reviewable script that a local run
           # against an attached device can use unchanged.
           script: |
-            bash scripts/keliver-device-verify.sh "${{ steps.apk.outputs.zip }}" "$RUNNER_TEMP/devverify" "$GITHUB_WORKSPACE/device-evidence"
+            bash scripts/keliver-device-verify.sh "$TOOLS_ZIP" "$RUNNER_TEMP/devverify" "$GITHUB_WORKSPACE/device-evidence"
 
       - name: Keep the device evidence
         if: always()

@@ -77,6 +77,19 @@ good; edit 's/echo done/echo ${{ github.ref_type }}/' $W; expect_ok "a ref type 
 good; edit '/environment: maven-central/d' $W; expect_refusal "secrets outside the environment" "outside the maven-central environment"
 good; edit '/distributionSha256Sum/d' sample/wrapper.properties; expect_refusal "a wrapper without a sum" "no distributionSha256Sum"
 good; edit "s/=$sum/=$(printf 'b%.0s' $(seq 64))/" sample/wrapper.properties; expect_refusal "two sums for one distribution" "another wrapper"
+good; edit "s/runs-on: ubuntu-latest/runs-on: \${{ vars.CI_RUNNER || 'x' }}/" $W; expect_refusal "a runner variable for anyone" "runner variable"
+good; edit "s/runs-on: ubuntu-latest/runs-on: \${{ github.event.pull_request.user.login == github.repository_owner \&\& vars.CI_RUNNER || 'x' }}/" $W; expect_ok "a runner variable for the owner"
+for q in "'" '"'; do
+  good; edit "s/runs-on: ubuntu-latest/runs-on: \${{ vars[${q}IOS_RUNNER${q}] || 'x' }}/" $W; expect_refusal "a runner variable by index ($q)" "runner variable"
+done
+good; edit 's/runs-on: ubuntu-latest/runs-on: self-hosted/' $W; expect_refusal "a literal self-hosted label" "self-hosted runner"
+good; edit 's/runs-on: ubuntu-latest/runs-on: [Self-Hosted, macOS]/' $W; expect_refusal "a self-hosted label in a list" "self-hosted runner"
+for list in '\n      - self-hosted' '\n    - self-hosted' '\n      labels: self-hosted'; do
+  good; awk -v r="    runs-on:$list" '/runs-on: ubuntu-latest/ && !done { gsub(/\\n/, "\n", r); print r; done = 1; next } { print }' \
+    "$WORK/r/$W" > "$WORK/t" && cp "$WORK/t" "$WORK/r/$W"
+  expect_refusal "a self-hosted label on its own line (${list#\\n})" "self-hosted runner"
+done
+good; edit "s/echo done/echo self-hosted/" $W; expect_ok "the words outside runs-on"
 
 [ "$failed" = 0 ] || exit 1
 echo "keliver-workflow-guard-selftest: ok"

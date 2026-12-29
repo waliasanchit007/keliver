@@ -17,6 +17,11 @@ import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HostHttpResponse
 import java.io.File
 import java.net.InetAddress
+import java.net.URI
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -63,6 +68,35 @@ class HttpRecordingTest {
 
     val replacement = service(repo, store)
     assertFalse(replacement.authorize(InetAddress.getLoopbackAddress(), null, token))
+  }
+
+  @Test fun theTokenFileIsOwnerOnlyAlsoOverAnOlderReadableOne() = withRepo { repo, store ->
+    store.mkdirs()
+    val file = File(store, "http-record.token").apply { writeText("stale-token") }
+    Files.setPosixFilePermissions(file.toPath(), PosixFilePermissions.fromString("rw-r--r--"))
+
+    service(repo, store)
+
+    assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath())))
+    assertEquals(listOf("http-record.token"), store.list()!!.toList(), "no temporary file left")
+  }
+
+  @Test fun anOwnerOnlyFileNeedsNoPosixPermissionsAndReplacesNothing() {
+    val dir = createTempDirectory("owner-only-").toFile()
+    try {
+      // A zip file system has no POSIX attribute view, as FAT on Windows has none.
+      FileSystems.newFileSystem(URI.create("jar:" + File(dir, "fs.zip").toURI()), mapOf("create" to "true")).use { fs ->
+        val file = fs.getPath("/token")
+        createOwnerOnly(file, "one".encodeToByteArray())
+        assertEquals("one", Files.readString(file))
+        assertFailsWith<FileAlreadyExistsException> { createOwnerOnly(file, "two".encodeToByteArray()) }
+      }
+      val onDisk = File(dir, "token").toPath()
+      createOwnerOnly(onDisk, "one".encodeToByteArray())
+      assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(onDisk)))
+    } finally {
+      dir.deleteRecursively()
+    }
   }
 
   @Test fun missingAuthFailsBeforeAProcessTokenIsCreated() = withRepo { repo, store ->

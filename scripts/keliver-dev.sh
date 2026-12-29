@@ -74,20 +74,25 @@ step() { printf "\n\033[1;35m▸ %s\033[0m\n" "$1"; }
 step "Building portal-server + editor (first run compiles; later runs are incremental)…"
 ./gradlew -q :portal-relay:installDist :web-spike:wasmJsBrowserDevelopmentExecutableDistribution
 
+# A new owner-only directory each time: a fixed name in a shared /tmp can be taken,
+# or be a link to some other file, before this script writes to it.
+LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/keliver-dev.XXXXXX")"
+echo "keliver-dev: logs in $LOG_DIR"
+
 step "Starting portal-server on :$SERVER_PORT"
 lsof -ti ":$SERVER_PORT" | xargs kill 2>/dev/null || true
-"$ROOT/portal-relay/build/install/portal-relay/bin/portal-relay" >/tmp/keliver-dev-server.log 2>&1 &
+"$ROOT/portal-relay/build/install/portal-relay/bin/portal-relay" >"$LOG_DIR/server.log" 2>&1 &
 pids+=($!)
 
 step "Serving the editor on :$EDITOR_PORT"
 DIST="$ROOT/web-spike/build/dist/wasmJs/developmentExecutable"
 lsof -ti ":$EDITOR_PORT" | xargs kill 2>/dev/null || true
-( cd "$DIST" && python3 -m http.server --bind 127.0.0.1 "$EDITOR_PORT" >/tmp/keliver-dev-editor.log 2>&1 ) &
+( cd "$DIST" && python3 -m http.server --bind 127.0.0.1 "$EDITOR_PORT" >"$LOG_DIR/editor.log" 2>&1 ) &
 pids+=($!)
 
 step "Serving the live device bundle on :$ZIPLINE_PORT (for on-device preview)"
 lsof -ti ":$ZIPLINE_PORT" | xargs kill 2>/dev/null || true
-./gradlew -q :portal-device-guest:serveDevelopmentZipline >/tmp/keliver-dev-zipline.log 2>&1 &
+./gradlew -q :portal-device-guest:serveDevelopmentZipline >"$LOG_DIR/zipline.log" 2>&1 &
 pids+=($!)
 
 if $WITH_ANDROID; then
