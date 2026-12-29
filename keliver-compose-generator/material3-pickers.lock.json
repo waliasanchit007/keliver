@@ -320,5 +320,6 @@
         "@init.initialMinute": "kotlin.Int"
       }
     }
-  }
+  },
+  "frozen": true
 }

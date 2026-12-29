@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 14,
+  "level": 1,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -52,13 +52,13 @@
         "property:3": {
           "name": "revealAnswers",
           "type": "kotlin.String",
-          "since": 6,
+          "since": 1,
           "default": true
         },
         "property:4": {
           "name": "revealAck",
           "type": "kotlin.String",
-          "since": 6,
+          "since": 1,
           "default": true
         },
         "event:2": {
@@ -70,19 +70,19 @@
         "event:5": {
           "name": "reveal",
           "type": "(kotlin.Int,kotlin.String)?",
-          "since": 6,
+          "since": 1,
           "default": true
         },
         "event:6": {
           "name": "cancelReveal",
           "type": "(kotlin.Int)?",
-          "since": 6,
+          "since": 1,
           "default": true
         },
         "event:7": {
           "name": "revealLive",
           "type": "(kotlin.Int)?",
-          "since": 6,
+          "since": 1,
           "default": true
         },
         "children:1": {
@@ -112,13 +112,13 @@
         "property:3": {
           "name": "state",
           "type": "kotlin.Int",
-          "since": 4,
+          "since": 1,
           "default": true
         },
         "property:4": {
           "name": "epoch",
           "type": "kotlin.Int",
-          "since": 4,
+          "since": 1,
           "default": true
         },
         "children:1": {
@@ -233,228 +233,228 @@
     },
     "508": {
       "name": "ExtraSharedTransitionLayout",
-      "since": 2,
+      "since": 1,
       "members": {
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 2,
+          "since": 1,
           "default": false
         }
       }
     },
     "509": {
       "name": "ExtraContentEpoch",
-      "since": 4,
+      "since": 1,
       "members": {
         "property:1": {
           "name": "epoch",
           "type": "kotlin.Int",
-          "since": 4,
+          "since": 1,
           "default": false
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 4,
+          "since": 1,
           "default": false
         }
       }
     },
     "510": {
       "name": "ExtraEntrySection",
-      "since": 5,
+      "since": 1,
       "members": {
         "property:1": {
           "name": "contentEpoch",
           "type": "kotlin.Int",
-          "since": 5,
+          "since": 1,
           "default": false
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 5,
+          "since": 1,
           "default": false
         }
       }
     },
     "511": {
       "name": "ExtraThemeScope",
-      "since": 13,
+      "since": 1,
       "members": {
         "property:1": {
           "name": "materialTheme",
           "type": "kotlin.Boolean",
-          "since": 13,
+          "since": 1,
           "default": true
         },
         "property:2": {
           "name": "colorScheme",
           "type": "dev.keliver.compose.material3.ColorScheme?",
-          "since": 13,
+          "since": 1,
           "default": true
         },
         "property:3": {
           "name": "typography",
           "type": "dev.keliver.compose.material3.Typography?",
-          "since": 13,
+          "since": 1,
           "default": true
         },
         "property:4": {
           "name": "shapes",
           "type": "dev.keliver.compose.material3.Shapes?",
-          "since": 13,
+          "since": 1,
           "default": true
         },
         "property:5": {
           "name": "contentColor",
           "type": "dev.keliver.compose.ui.graphics.Color?",
-          "since": 13,
+          "since": 1,
           "default": true
         },
         "property:6": {
           "name": "textStyle",
           "type": "dev.keliver.compose.ui.text.TextStyle?",
-          "since": 13,
+          "since": 1,
           "default": true
         },
         "property:7": {
           "name": "textStyleMerges",
           "type": "kotlin.Boolean",
-          "since": 13,
+          "since": 1,
           "default": true
         },
         "property:8": {
           "name": "minimumInteractiveComponentSize",
           "type": "dev.keliver.compose.ui.unit.Dp?",
-          "since": 13,
+          "since": 1,
           "default": true
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 13,
+          "since": 1,
           "default": false
         }
       }
     },
     "512": {
       "name": "ExtraSnackbarHost",
-      "since": 14,
+      "since": 1,
       "members": {
         "property:1": {
           "name": "hostState",
           "type": "dev.keliver.compose.remote.RemoteObjectWire",
-          "since": 14,
+          "since": 1,
           "default": false
         },
         "property:3": {
           "name": "key",
           "type": "kotlin.String?",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "event:2": {
           "name": "hostStateReport",
           "type": "(dev.keliver.compose.remote.RemoteReport)?",
-          "since": 14,
+          "since": 1,
           "default": false
         },
         "event:1000": {
           "name": "modifierEvent",
           "type": "(kotlin.Int)?",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "children:1": {
           "name": "content",
           "type": "",
-          "since": 14,
+          "since": 1,
           "default": false
         }
       }
     },
     "513": {
       "name": "ExtraSnackbar",
-      "since": 14,
+      "since": 1,
       "members": {
         "property:1": {
           "name": "message",
           "type": "kotlin.String",
-          "since": 14,
+          "since": 1,
           "default": false
         },
         "property:2": {
           "name": "actionLabel",
           "type": "kotlin.String?",
-          "since": 14,
+          "since": 1,
           "default": false
         },
         "property:3": {
           "name": "withDismissAction",
           "type": "kotlin.Boolean",
-          "since": 14,
+          "since": 1,
           "default": false
         },
         "property:4": {
           "name": "actionOnNewLine",
           "type": "kotlin.Boolean",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "property:5": {
           "name": "shape",
           "type": "dev.keliver.compose.ui.graphics.Shape?",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "property:6": {
           "name": "containerColor",
           "type": "dev.keliver.compose.ui.graphics.Color?",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "property:7": {
           "name": "contentColor",
           "type": "dev.keliver.compose.ui.graphics.Color?",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "property:8": {
           "name": "actionColor",
           "type": "dev.keliver.compose.ui.graphics.Color?",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "property:9": {
           "name": "actionContentColor",
           "type": "dev.keliver.compose.ui.graphics.Color?",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "property:10": {
           "name": "dismissActionContentColor",
           "type": "dev.keliver.compose.ui.graphics.Color?",
-          "since": 14,
+          "since": 1,
           "default": true
         },
         "event:11": {
           "name": "onAction",
           "type": "()",
-          "since": 14,
+          "since": 1,
           "default": false
         },
         "event:12": {
           "name": "onDismiss",
           "type": "()",
-          "since": 14,
+          "since": 1,
           "default": false
         },
         "event:1000": {
           "name": "modifierEvent",
           "type": "(kotlin.Int)?",
-          "since": 14,
+          "since": 1,
           "default": true
         }
       }
@@ -468,7 +468,7 @@
         "property:label": {
           "name": "label",
           "type": "kotlin.String",
-          "since": 2,
+          "since": 1,
           "default": true,
           "value": "\"\""
         },
@@ -887,7 +887,7 @@
         "property:canPan": {
           "name": "canPan",
           "type": "kotlin.Int",
-          "since": 11,
+          "since": 1,
           "default": true,
           "value": "-1"
         },
@@ -924,7 +924,7 @@
         "property:fling": {
           "name": "fling",
           "type": "kotlin.String",
-          "since": 3,
+          "since": 1,
           "default": true,
           "value": "\"\""
         },
@@ -986,64 +986,64 @@
     },
     "518": {
       "name": "ExtraSharedElement",
-      "since": 2,
+      "since": 1,
       "members": {
         "property:boundsTransform": {
           "name": "boundsTransform",
           "type": "kotlin.String",
-          "since": 2,
+          "since": 1,
           "default": true,
           "value": "\"\""
         },
         "property:key": {
           "name": "key",
           "type": "kotlin.String",
-          "since": 2,
+          "since": 1,
           "default": false
         },
         "property:kind": {
           "name": "kind",
           "type": "kotlin.Int",
-          "since": 2,
+          "since": 1,
           "default": false
         },
         "property:layout": {
           "name": "layout",
           "type": "kotlin.Int",
-          "since": 2,
+          "since": 1,
           "default": false
         },
         "property:placeholderSize": {
           "name": "placeholderSize",
           "type": "kotlin.Int",
-          "since": 2,
+          "since": 1,
           "default": true,
           "value": "0"
         },
         "property:renderInOverlayDuringTransition": {
           "name": "renderInOverlayDuringTransition",
           "type": "kotlin.Boolean",
-          "since": 2,
+          "since": 1,
           "default": true,
           "value": "true"
         },
         "property:visibility": {
           "name": "visibility",
           "type": "kotlin.Int",
-          "since": 2,
+          "since": 1,
           "default": false
         },
         "property:visible": {
           "name": "visible",
           "type": "kotlin.Boolean",
-          "since": 2,
+          "since": 1,
           "default": true,
           "value": "true"
         },
         "property:zIndexInOverlay": {
           "name": "zIndexInOverlay",
           "type": "kotlin.Float",
-          "since": 2,
+          "since": 1,
           "default": true,
           "value": "0f"
         }
@@ -1051,36 +1051,36 @@
     },
     "519": {
       "name": "ExtraRevealsPrepared",
-      "since": 7,
+      "since": 1,
       "members": {
         "property:kind": {
           "name": "kind",
           "type": "kotlin.String",
-          "since": 7,
+          "since": 1,
           "default": false
         }
       }
     },
     "520": {
       "name": "ExtraEntryKind",
-      "since": 7,
+      "since": 1,
       "members": {
         "property:kind": {
           "name": "kind",
           "type": "kotlin.String",
-          "since": 7,
+          "since": 1,
           "default": false
         }
       }
     },
     "521": {
       "name": "ExtraRevealBack",
-      "since": 8,
+      "since": 1,
       "members": {
         "property:enabled": {
           "name": "enabled",
           "type": "kotlin.Boolean",
-          "since": 8,
+          "since": 1,
           "default": true,
           "value": "true"
         }
@@ -1088,74 +1088,74 @@
     },
     "522": {
       "name": "ExtraPlatformCommands",
-      "since": 9,
+      "since": 1,
       "members": {
         "property:commands": {
           "name": "commands",
           "type": "dev.keliver.compose.remote.RemoteObjectWire",
-          "since": 9,
+          "since": 1,
           "default": false
         },
         "property:onReport": {
           "name": "onReport",
           "type": "kotlin.Int",
-          "since": 9,
+          "since": 1,
           "default": false
         }
       }
     },
     "523": {
       "name": "ExtraInteraction",
-      "since": 10,
+      "since": 1,
       "members": {
         "property:ack": {
           "name": "ack",
           "type": "kotlin.Int",
-          "since": 10,
+          "since": 1,
           "default": false
         },
         "property:mask": {
           "name": "mask",
           "type": "kotlin.Int",
-          "since": 10,
+          "since": 1,
           "default": false
         },
         "property:onState": {
           "name": "onState",
           "type": "kotlin.Int",
-          "since": 10,
+          "since": 1,
           "default": false
         },
         "property:target": {
           "name": "target",
           "type": "kotlin.Int",
-          "since": 10,
+          "since": 1,
           "default": false
         }
       }
     },
     "524": {
       "name": "ExtraScrollStateReport",
-      "since": 12,
+      "since": 1,
       "members": {
         "property:onReport": {
           "name": "onReport",
           "type": "kotlin.Int",
-          "since": 12,
+          "since": 1,
           "default": true,
           "value": "-1"
         },
         "property:state": {
           "name": "state",
           "type": "kotlin.String",
-          "since": 12,
+          "since": 1,
           "default": true,
           "value": "\"\""
         },
         "property:stateId": {
           "name": "stateId",
           "type": "kotlin.String",
-          "since": 12,
+          "since": 1,
           "default": true,
           "value": "\"\""
         }

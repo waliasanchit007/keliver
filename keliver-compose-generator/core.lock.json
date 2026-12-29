@@ -9009,5 +9009,6 @@
     "remote object androidx.compose.material3.TimePickerState": "material3-pickers",
     "remote object androidx.compose.material3.TooltipState": "material3-overlays",
     "widget androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": "material3-pickers"
-  }
+  },
+  "frozen": true
 }
