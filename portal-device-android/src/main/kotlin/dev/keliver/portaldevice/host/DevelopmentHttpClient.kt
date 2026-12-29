@@ -54,14 +54,18 @@ internal class DevelopmentHttpClient(
     if (url != manifestUrl) return current.download(url, requestHeaders)
     manifest = null
     current = withoutName
-    return try {
-      withoutName.download(url, requestHeaders)
+    try {
+      val accepted = withoutName.download(url, requestHeaders)
+      if (!namesAnEngine()) return accepted
     } catch (e: IOException) {
-      if (manifest?.let { manifestEngine(it.utf8()) } == null) throw e
-      current = withName
-      withName.download(url, requestHeaders)
+      if (!namesAnEngine()) throw e
     }
+    // Also when it was accepted: the name may be the older engine's.
+    current = withName
+    return withName.download(url, requestHeaders)
   }
+
+  private fun namesAnEngine(): Boolean = manifest?.let { manifestEngine(it.utf8()) } != null
 
   override suspend fun openDevelopmentServerWebSocket(url: String, requestHeaders: List<Pair<String, String>>): Flow<String> =
     network.openDevelopmentServerWebSocket(url, requestHeaders)
