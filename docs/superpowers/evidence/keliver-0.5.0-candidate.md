@@ -55,5 +55,10 @@ goes on. Known and written down: a single frame has no limit in time (U93), and 
 ## What the owner decides
 
 1. **F1:** every channel or device that may hold a bundle or a host built before the freeze is reset: the test apps on the A12 and the
-   iPhone, the emulators and simulators of this work, and the owner's own dev apps. The owner's line: **PENDING**
-2. **The go** for the tag `v0.5.0` (it publishes to GitHub Packages) and for Maven Central, after R1a's repository settings. **PENDING**
+   iPhone, the emulators and simulators of this work, and the owner's own dev apps. The owner's line (2026-12-29): no device
+   outside those holds Keliver. Their pre-freeze test apps are reinstalled or cleared before they load a 0.5.0 bundle.
+2. **The go** for the tag `v0.5.0` (it publishes to GitHub Packages) and for Maven Central, after R1a's repository settings:
+   **given by the owner on 2026-12-29.** R1a: the `maven-central` environment asks the owner's approval and allows only
+   `main` (set 2026-12-29), and release tags (`v*`, `portal-tools-v*`, `zipline-fork-v*`) may be created, moved or deleted
+   only by the repository admin (ruleset 30808311). Moving the four secrets into the environment and deleting the
+   repository copies is the owner's step before R2.
