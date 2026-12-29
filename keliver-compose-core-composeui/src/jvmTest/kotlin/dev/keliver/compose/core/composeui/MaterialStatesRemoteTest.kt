@@ -546,6 +546,7 @@ class MaterialStatesRemoteTest {
   /** Compose's own saver keeps the limit: what the app bar measured comes back, whatever the factory says after the restore. */
   @Test fun topAppBarStateRestoresItsLimit() {
     var saved: Map<String, List<Any?>> = emptyMap()
+
     // One call in the source, as a screen's: what is saved is found by the place of the call.
     fun ComposeUiTest.start(run: Run<TopAppBarStateOfGuest>, registry: SaveableStateRegistry, limit: Float) = startAppBar(run, registry) { guestTopAppBarState(limit) }
     runComposeUiTest {
