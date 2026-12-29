@@ -6087,6 +6087,7 @@ final object dev.keliver.compose.remote/CommandLedger { // dev.keliver.compose.r
 }
 
 final object dev.keliver.compose.remote/RemoteValues { // dev.keliver.compose.remote/RemoteValues|null[0]
+    final fun encode(dev.keliver.compose.animation.core/AnimationSpec<*>): kotlinx.serialization.json/JsonElement // dev.keliver.compose.remote/RemoteValues.encode|encode(dev.keliver.compose.animation.core.AnimationSpec<*>){}[0]
     final fun encode(kotlin.ranges/IntRange): kotlinx.serialization.json/JsonElement // dev.keliver.compose.remote/RemoteValues.encode|encode(kotlin.ranges.IntRange){}[0]
     final fun intRange(kotlinx.serialization.json/JsonElement?): kotlin.ranges/IntRange? // dev.keliver.compose.remote/RemoteValues.intRange|intRange(kotlinx.serialization.json.JsonElement?){}[0]
 }

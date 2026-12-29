@@ -6,7 +6,7 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 
 **Depend on:** `dev.keliver:keliver-compose-calls`. Always present.
 
-31 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
+30 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
 
 ## Values
 
@@ -189,15 +189,6 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 
 `import dev.keliver.compose.ui.graphics.RenderEffect`
 
-
-### `TileMode`
-
-`import dev.keliver.calls.compose.ui.graphics.TileMode`
-
-- `TileMode.Clamp`
-- `TileMode.Decal`
-- `TileMode.Mirror`
-- `TileMode.Repeated`
 
 ### `TransformOrigin`
 

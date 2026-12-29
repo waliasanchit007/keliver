@@ -52,6 +52,23 @@ class DynamicCodecTest {
     same(Shape.serializer(), RoundedCornerShape(12.dp))
   }
 
+  /** JSON has no infinity: `widthIn(max = Dp.Infinity)` is ordinary Compose, and must reach the host as itself. */
+  @Test fun anInfiniteDpCrosses() {
+    for (value in listOf(Dp.Infinity, Dp(Float.NEGATIVE_INFINITY))) {
+      val text = JSON.stringify(Json.encodeToDynamic(Dp.serializer(), value))
+      assertEquals(value, Json.decodeFromString(Dp.serializer(), text), text)
+      assertEquals(value, Json.decodeFromString(Dp.serializer(), Json.encodeToString(Dp.serializer(), value)), "as text")
+    }
+  }
+
+  /** Its width crosses as any size does. */
+  @Test fun aBordersWidthCrosses() {
+    for (width in listOf(Dp.Unspecified, Dp.Infinity, Dp.Hairline)) {
+      val text = JSON.stringify(Json.encodeToDynamic(BorderStroke.serializer(), BorderStroke(width, Color.White)))
+      assertEquals(width.toString(), Json.decodeFromString(BorderStroke.serializer(), text).width.toString(), text)
+    }
+  }
+
   @Test fun gateBValuesDynamicEqualsText() {
     // Objects holding arrays and nested objects: a scroll command, a recorded `*Defaults` call.
     same(LazyListStateWire.serializer(), LazyListStateWire(0, 0, ScrollCommand(2, 42, 8, true)))

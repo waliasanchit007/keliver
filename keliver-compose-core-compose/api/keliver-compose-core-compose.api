@@ -1693,8 +1693,8 @@ public final class dev/keliver/compose/foundation/pager/PagerState {
 	public static final field $stable I
 	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public final fun animateScrollToPage (IFLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun animateScrollToPage$default (Ldev/keliver/compose/foundation/pager/PagerState;IFLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun animateScrollToPage (IFLdev/keliver/compose/animation/core/AnimationSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun animateScrollToPage$default (Ldev/keliver/compose/foundation/pager/PagerState;IFLdev/keliver/compose/animation/core/AnimationSpec;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun dispatchRawDelta ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
 	public static synthetic fun dispatchRawDelta$default (Ldev/keliver/compose/foundation/pager/PagerState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
 	public final fun getCanScrollBackward ()Z
@@ -2253,7 +2253,7 @@ public final class dev/keliver/compose/material3/GeneratedRemoteKt {
 	public static final fun rememberRangeSliderState (FFILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/RangeSliderState;
 	public static final fun rememberSliderState (FILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SliderState;
 	public static final fun rememberSwipeToDismissBoxState (Ldev/keliver/compose/material3/SwipeToDismissBoxValue;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SwipeToDismissBoxState;
-	public static final fun rememberTopAppBarState (FFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarState;
+	public static final fun rememberTopAppBarState (FFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarState;
 	public static final fun rememberWideNavigationRailState (Ldev/keliver/compose/material3/WideNavigationRailValue;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/WideNavigationRailState;
 }
 
@@ -2567,7 +2567,8 @@ public final class dev/keliver/compose/material3/carousel/CarouselState {
 	public static final field $stable I
 	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public final fun animateScrollToItem (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun animateScrollToItem (ILdev/keliver/compose/animation/core/AnimationSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun animateScrollToItem$default (Ldev/keliver/compose/material3/carousel/CarouselState;ILdev/keliver/compose/animation/core/AnimationSpec;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun dispatchRawDelta ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
 	public static synthetic fun dispatchRawDelta$default (Ldev/keliver/compose/material3/carousel/CarouselState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
 	public final fun getCanScrollBackward ()Z

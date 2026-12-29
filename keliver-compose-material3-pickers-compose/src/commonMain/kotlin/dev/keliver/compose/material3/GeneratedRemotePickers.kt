@@ -214,27 +214,32 @@ public class TimePickerState(public val remote: RemoteObject) {
  * Creates the proxy of a host `TimePickerState`, made on the host by `rememberTimePickerState` with these arguments. A lambda is sampled: its value is sent
  * whenever it changes.
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
- * reported of `initialHour`, `initialMinute`'s fields (once the state has been still: a scroll reports nothing per frame unless the
+ * reported of `initialHour`, `initialMinute`, `is24Hour`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * `is24Hour` left out (null) is not sent: the host uses Compose's own default (`is24HourFormat`), which the guest does not know.
+ * The field it sets then reads `false` until the host's first report, whatever that default is.
  */
 @Composable
-public fun rememberTimePickerState(initialHour: kotlin.Int = 0, initialMinute: kotlin.Int = 0): TimePickerState {
+public fun rememberTimePickerState(initialHour: kotlin.Int = 0, initialMinute: kotlin.Int = 0, is24Hour: kotlin.Boolean? = null): TimePickerState {
   val visit = dev.keliver.compose.foundation.LocalContentVisit.current
   val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember(visit) {
-    RemoteObject(RemoteObject.nextId(), 3, "TimePickerState", listOf(3, 1)) {
+    RemoteObject(RemoteObject.nextId(), 3, "TimePickerState", listOf(3, 1, 5)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialHour", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialHour))
         put("initialMinute", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialMinute))
+        (peek(5) ?: is24Hour?.let { kotlinx.serialization.json.JsonPrimitive(it) })?.let { put("is24Hour", it) }
       }
     }.also { r ->
       r.seed(3, restore.saved?.get("initialHour") ?: kotlinx.serialization.json.JsonPrimitive(initialHour))
       r.seed(1, restore.saved?.get("initialMinute") ?: kotlinx.serialization.json.JsonPrimitive(initialMinute))
+      (restore.saved?.get("is24Hour") ?: is24Hour?.let { kotlinx.serialization.json.JsonPrimitive(it) })?.let { r.seed(5, it) }
       restore.saved = null
       restore.live = {
         kotlinx.serialization.json.buildJsonObject {
           r.peek(3)?.let { put("initialHour", it) }
           r.peek(1)?.let { put("initialMinute", it) }
+          r.peek(5)?.let { put("is24Hour", it) }
         }
       }
     }

@@ -1,6 +1,6 @@
 {
   "group": "material3-pickers",
-  "level": 4,
+  "level": 5,
   "nextWidgetTag": 7,
   "nextModifierTag": 1,
   "widgets": {
@@ -317,8 +317,13 @@
         "is24hour": "kotlin.Boolean",
         "is24hour=": "kotlin.Boolean",
         "@init.initialHour": "kotlin.Int",
-        "@init.initialMinute": "kotlin.Int"
+        "@init.initialMinute": "kotlin.Int",
+        "@init.is24Hour": "kotlin.Boolean"
+      },
+      "defaults": {
+        "@init.is24Hour": "is24HourFormat"
       }
     }
-  }
+  },
+  "frozen": true
 }

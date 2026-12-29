@@ -177,7 +177,7 @@ public class TooltipState(public val remote: RemoteObject) {
   /** The host's `isPersistent`, as last reported (observed from the first read; at most once a frame). */
   public val isPersistent: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: false
 
-  /** `show(mutatePriority:androidx.compose.foundation.MutatePriority)` on the host's state; returns when the host's call returns. Left to Compose's defaults: mutatePriority. */
+  /** `show(mutatePriority:androidx.compose.foundation.MutatePriority)` on the host's state; returns when the host's call returns. Left to Compose's defaults: mutatePriority (which tooltip gives way, on the host's lock object; the host uses Compose's `MutatePriority.Default`, so the newest one shows). */
   public suspend fun show() {
     remote.call(3, kotlinx.serialization.json.buildJsonObject {
 
@@ -205,6 +205,7 @@ public class TooltipState(public val remote: RemoteObject) {
  * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
  * reported of `initialIsVisible`'s fields (once the state has been still: a scroll reports nothing per frame unless the
  * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ * Without Compose's `mutatorMutex`: a lock object of the host's; the host uses Compose's global one, so one tooltip shows at a time.
  */
 @Composable
 public fun rememberTooltipState(initialIsVisible: kotlin.Boolean = false, isPersistent: kotlin.Boolean = false): TooltipState {

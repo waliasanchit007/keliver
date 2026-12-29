@@ -4,11 +4,9 @@ For whoever changes Keliver itself.
 
 Store apps stay on people's phones. A bundle published today must run on a host built months ago,
 or that host must refuse it cleanly. A new host must also still draw the bundles already published.
-Once `v0.5.0` is tagged, the generated locks are frozen and these rules hold for every change.
-
-Until then they may still be broken on purpose: no lock says `"frozen": true` yet, and they can be reset
-([`RELEASING.md`](../RELEASING.md), "Before the freeze"). No bundle carrying `keliver.compose` goes to a
-channel a 0.5 host reads before the freeze.
+The generated locks were frozen for 0.5.0 (`"frozen": true`, with copies in
+`keliver-compose-generator/src/test/resources/product-0.5.0/`), and these rules hold for every change. A lock is never reset
+again. A bundle or a host built from `main` before the freeze fits no released one: build it again.
 
 This page is about the **wire**: what hosts and bundles send each other. Source and binary API of
 the Kotlin libraries is [`API_STABILITY.md`](API_STABILITY.md). The design and reasons are in
@@ -65,7 +63,7 @@ generated file.
 | **A value's JSON never changes without a level you raise by hand** ([how](#when-a-level-goes-up)) | A brush sends `"to"` where it sent `"end"` | Released hosts take the bundle, as no level moved, and draw a stand-in | Forms with a `@form` line: `FormsLockTest`, `FormGoldensTest`, `CoreFormGoldensTest`, `RevealFormGoldensTest`. They notice only what a golden contains. **Any other JSON: nothing** |
 | A recorded golden never changes, and a form is never removed | Editing `forms.goldens.json` to make a test pass | As above | `FormsLockTest.aFormNeedsAGoldenAtItsVersionAndARecordedGoldenCannotChange`; `keliver-lock-levels-check.py` against the base branch |
 | **A value decoder never throws on a name or key it does not know.** It draws a stated stand-in and reports it once | A `when` that ends in `error(...)` | One new name in a bundle takes the content down | `UnknownFormsAreNeverThrownTest`, `UnknownFormTest`, `UnknownNamesAreReportedTest`. Per-frame forms are refused whole and draw their fallback value |
-| A new name inside a value (a shape, a colour, an arrangement) is a change of its JSON | A new `*Defaults` shape name with no level | A stand-in, reported once (`UnknownNamesAreReportedTest`) | **Nothing** (KNOWN_BUGS U60) |
+| A new name inside a value (a shape, a colour, an arrangement) is a change of its JSON | A new `*Defaults` shape name with no level | A stand-in, reported once (`UnknownNamesAreReportedTest`) | **Nothing**. The two such names 0.5.0 ships with are accepted (KNOWN_BUGS U60) |
 | **Which slots are places never changes for an existing widget** (a Button's content is one, a Row's is none), nor does the meaning of `up`: how many places further out than its widget a colour, text style or `*Defaults` value was read (design §51) | A Row's content becomes a place; a theme scope (widget 511) stops being one | A colour or text style read outside a slot and used inside it is another one, silently | `PlacesEmitTest.aSlotNeverStartsOrStopsBeingAPlace`, against `place-slots.txt` (review every line that changes), and `guestAndHostCountTheSameSlots`. `PlacesTest` for `up`. **The slots of extras: nothing** |
 | A JSON string member of an extra keeps its declared `@jsonShape` line. Add a new member instead | A new key in modifier 511's `actions` | Released hosts miss it, or misread the string | `ExtrasLockTest.aChangeOfAJsonInStringMembersShapeIsRefused`. **It locks the comment's text**, not the encoder or decoder |
 

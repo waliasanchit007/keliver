@@ -24,6 +24,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePickerState
+import androidx.compose.material3.carousel.CarouselState
+import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,12 +39,16 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.animation.core.tween as guestTween
 import dev.keliver.compose.foundation.pager.PagerState as GuestPagerState
 import dev.keliver.compose.foundation.pager.rememberPagerState as guestRememberPagerState
 import dev.keliver.compose.material3.TimeInput
 import dev.keliver.compose.material3.TimePickerState as GuestTimePickerState
+import dev.keliver.compose.material3.carousel.CarouselState as GuestCarouselState
+import dev.keliver.compose.material3.carousel.rememberCarouselState as guestRememberCarouselState
 import dev.keliver.compose.material3.rememberTimePickerState as guestRememberTimePickerState
 import dev.keliver.compose.remote.RemoteCommandException
+import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -58,6 +64,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -402,6 +409,119 @@ class RemoteObjectTest {
     mainClock.autoAdvance = true
     until("the host's command was cancelled") { !h.real!!.isScrollInProgress }
     assertTrue(h.reports.none { it.cancelled.isNotEmpty() || it.failed.isNotEmpty() }, "nobody waits, so nothing is reported")
+  }
+
+  private class CarouselHarness {
+    lateinit var proxy: GuestCarouselState
+    var real: CarouselState? = null
+  }
+
+  private fun ComposeUiTest.carouselContent(h: CarouselHarness) {
+    fakeHost(
+      make = { guestRememberCarouselState { 8 }.also { h.proxy = it } },
+      remoteOf = { it.remote },
+      widget = { state ->
+        state as CarouselState
+        h.real = state
+        HorizontalUncontainedCarousel(state, itemWidth = 100.dp, modifier = Modifier.size(200.dp, 80.dp)) { Box(Modifier.fillMaxSize()) }
+      },
+    )
+  }
+
+  /** How long the host's scroll ran on the test clock, and what the guest's [command] put on the wire. */
+  private fun ComposeUiTest.scrollMillis(
+    wire: () -> RemoteObjectWire,
+    inProgress: () -> Boolean,
+    command: suspend () -> Unit,
+  ): Pair<Long, JsonObject> {
+    mainClock.autoAdvance = false
+    val call = GlobalScope.async(Dispatchers.Unconfined) { command() }
+    val args = wire().commands.single().args
+    var started = -1L
+    var ended = -1L
+    repeat(400) {
+      if (ended >= 0) return@repeat
+      Snapshot.sendApplyNotifications()
+      mainClock.advanceTimeByFrame()
+      if (started < 0 && inProgress()) started = mainClock.currentTime
+      if (started >= 0 && !inProgress()) ended = mainClock.currentTime
+    }
+    mainClock.autoAdvance = true
+    until("the command returned") { call.isCompleted }
+    call.getCompleted()
+    assertTrue(started >= 0 && ended >= 0, "the host's scroll started and ended")
+    return ended - started to args
+  }
+
+  /** Design §45.8: the guest's spec is the one the host runs; left out, nothing is sent and Compose's own runs. */
+  @Test fun aPagersAnimationSpecIsTheOneTheHostRuns() = runComposeUiTest {
+    val h = PagerHarness()
+    pagerContent(h)
+    idle()
+    val (tween, sent) = scrollMillis({ h.proxy.remote.wire }, { h.real!!.isScrollInProgress }) {
+      h.proxy.animateScrollToPage(1, animationSpec = guestTween(2_000))
+    }
+    assertEquals(1, h.real!!.currentPage)
+    assertTrue(tween in 1_950L..2_100L, "a tween of 2 s ran for $tween ms")
+    assertTrue("animationSpec" in sent, "$sent")
+    val (default, unsent) = scrollMillis({ h.proxy.remote.wire }, { h.real!!.isScrollInProgress }) { h.proxy.animateScrollToPage(2) }
+    assertEquals(2, h.real!!.currentPage)
+    assertTrue(default in 1L..1_500L, "Compose's own spring ran for $default ms")
+    assertEquals(setOf("page", "pageOffsetFraction"), unsent.keys, "nothing says that the argument was left out")
+  }
+
+  @Test fun aCarouselsAnimationSpecIsTheOneTheHostRuns() = runComposeUiTest {
+    val h = CarouselHarness()
+    carouselContent(h)
+    idle()
+    val (tween, sent) = scrollMillis({ h.proxy.remote.wire }, { h.real!!.isScrollInProgress }) {
+      h.proxy.animateScrollToItem(1, guestTween(2_000))
+    }
+    assertEquals(1, h.real!!.currentItem)
+    assertTrue(tween in 1_950L..2_100L, "a tween of 2 s ran for $tween ms")
+    assertTrue("animationSpec" in sent, "$sent")
+    val (default, unsent) = scrollMillis({ h.proxy.remote.wire }, { h.real!!.isScrollInProgress }) { h.proxy.animateScrollToItem(2) }
+    assertEquals(2, h.real!!.currentItem)
+    assertTrue(default in 1L..1_500L, "Compose's own spring ran for $default ms")
+    assertEquals(setOf("item"), unsent.keys)
+  }
+
+  /** A spec the host cannot read is Compose's own, said once; the scroll still happens and the host lives. */
+  @Test fun aHostileAnimationSpecIsComposesDefaultReportedOnce() = runComposeUiTest {
+    val h = PagerHarness()
+    pagerContent(h)
+    idle()
+    val command = h.proxy.remote.let { r ->
+      GlobalScope.launch(Dispatchers.Unconfined) { h.proxy.animateScrollToPage(0) }
+      r.wire.commands.single().member
+    }
+    until("the first command left") { h.proxy.remote.wire.commands.isEmpty() }
+    val said = mutableListOf<String>()
+    val sink = GeneratedMismatches.sink
+    GeneratedMismatches.reset()
+    GeneratedMismatches.sink = { said += it }
+    try {
+      // As deep as the wire lets through (WireDepth refuses the whole command beyond that).
+      val deep = "{\"tween\":" + "[".repeat(80) + "]".repeat(80) + "}"
+      val unreadable = listOf("7", "\"zz\"", "[]", "{\"tween\":[1]}", "{\"tween\":[\"a\",0,null]}", "{\"spring\":[-1,0]}", "{\"spring\":[1,\"Infinity\"]}", "{\"null\":1}", deep)
+      val harmless = listOf("null", "{}", "{\"zz\":1}", "{\"tween\":[-5,-5,null]}", "{\"repeat\":[{\"snap\":0},0,0,0,0]}")
+      for ((i, spec) in (unreadable + harmless).withIndex()) {
+        val page = i % 2 + 1
+        val args = JsonObject(
+          mapOf("page" to JsonPrimitive(page), "pageOffsetFraction" to JsonPrimitive(0f), "animationSpec" to Json.parseToJsonElement(spec)),
+        )
+        val call = GlobalScope.async(Dispatchers.Unconfined) { runCatching { h.proxy.remote.call(command, args) } }
+        until("the call returned: ${spec.take(40)}") { call.isCompleted }
+        assertNull(call.getCompleted().exceptionOrNull(), "the call of ${spec.take(40)}")
+        assertEquals(page, h.real!!.currentPage, "the page after ${spec.take(40)}")
+      }
+    } finally {
+      GeneratedMismatches.sink = sink
+      GeneratedMismatches.reset()
+    }
+    val defaults = said.filter { "Compose's default instead" in it }
+    assertTrue(defaults.isNotEmpty(), "$said")
+    assertEquals(said.distinct(), said, "each is said once")
   }
 
   @Test fun aFieldFirstReadInsideSnapshotFlowIsObservedOnThePager() = runComposeUiTest {

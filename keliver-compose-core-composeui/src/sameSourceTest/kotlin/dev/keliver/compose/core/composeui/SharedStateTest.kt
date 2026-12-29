@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
@@ -74,6 +76,7 @@ import dev.keliver.compose.core.composeui.sharedstate.guest.SheetThatChanges as 
 import dev.keliver.compose.core.composeui.sharedstate.guest.SnackbarThatMoves as GuestSnackbarThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.guest.SourceOfTwoButtons as GuestSourceOfTwoButtons
 import dev.keliver.compose.core.composeui.sharedstate.guest.TimeInputThenPicker as GuestTimeInputThenPicker
+import dev.keliver.compose.core.composeui.sharedstate.guest.TimePickerHours as GuestTimePickerHours
 import dev.keliver.compose.core.composeui.sharedstate.guest.TwoBars as GuestTwoBars
 import dev.keliver.compose.core.composeui.sharedstate.guest.TwoFocusTargets as GuestTwoFocusTargets
 import dev.keliver.compose.core.composeui.sharedstate.guest.TwoLists as GuestTwoLists
@@ -100,6 +103,7 @@ import dev.keliver.compose.core.composeui.sharedstate.native.SheetThatChanges as
 import dev.keliver.compose.core.composeui.sharedstate.native.SnackbarThatMoves as NativeSnackbarThatMoves
 import dev.keliver.compose.core.composeui.sharedstate.native.SourceOfTwoButtons as NativeSourceOfTwoButtons
 import dev.keliver.compose.core.composeui.sharedstate.native.TimeInputThenPicker as NativeTimeInputThenPicker
+import dev.keliver.compose.core.composeui.sharedstate.native.TimePickerHours as NativeTimePickerHours
 import dev.keliver.compose.core.composeui.sharedstate.native.TwoBars as NativeTwoBars
 import dev.keliver.compose.core.composeui.sharedstate.native.TwoFocusTargets as NativeTwoFocusTargets
 import dev.keliver.compose.core.composeui.sharedstate.native.TwoLists as NativeTwoLists
@@ -134,7 +138,7 @@ class SharedStateTest {
   private fun compare(
     native: @Composable (step: Int, read: (String) -> Unit) -> Unit,
     guest: @Composable (step: Int, read: (String) -> Unit) -> Unit,
-    start: String,
+    start: String?,
     vararg steps: Step,
   ) {
     val expected = seen(false, native, steps)
@@ -228,6 +232,28 @@ class SharedStateTest {
     Step("11:45") { onAllNodes(hasSetTextAction())[1].performTextReplacement("45") },
     Step("11:45", to = 3),
   )
+
+  /** Design §45.8: `is24Hour` passed is the clock drawn; left out, the guest's clock is the one native Compose picks here. */
+  @Test fun aTimePickerOf24HoursOr12() {
+    for (is24Hour in listOf(true, false, null)) {
+      compare(
+        { _, read -> NativeTimePickerHours(is24Hour, read) },
+        { _, read -> GuestTimePickerHours(is24Hour, read) },
+        is24Hour?.let { "14:30 of 24: $it" },
+      )
+      fun picture(onHost: Boolean): ImageBitmap {
+        lateinit var image: ImageBitmap
+        runComposeUiTest {
+          val host = if (onHost) guestOnHost { GuestTimePickerHours(is24Hour) {} }.also { hosts += it } else null
+          setContent { MaterialTheme { Box(Modifier.size(400.dp, 700.dp)) { if (host != null) host.root.Render(null) else NativeTimePickerHours(is24Hour) {} } } }
+          settle(host)
+          image = onRoot().captureToImage()
+        }
+        return image
+      }
+      assertEquals(0, differingPixels(picture(false), picture(true), "time-picker/hours-$is24Hour-diff.png"), "is24Hour = $is24Hour: pixels that differ")
+    }
+  }
 
   @Test fun aDatePickerThatMoves() = compare(
     { step, read -> NativeDatePickerThatMoves(step, read) },

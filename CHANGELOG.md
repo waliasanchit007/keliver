@@ -7,7 +7,9 @@
 > its own line (`docs/RELEASE_NOTES_TOOLS_*.md`). Compatibility policy:
 > `docs/API_STABILITY.md`.
 
-## Unreleased (0.5.0)
+## Unreleased (0.5.1)
+
+## Keliver 0.5.0 - 2026-12-30
 
 *Written for someone who has never seen Keliver. Each claim names the document it comes from. The running log of
 every pull request follows this block under "0.5.0: the running log".*
@@ -69,9 +71,15 @@ the project has adopted Keliver").
   tools 0.3.18. Each bundle lists the widget groups it needs; an app that lacks one keeps its current screens instead
   of loading one it cannot draw (#404). A first start on a bad connection is tried again, and the "unavailable" screen
   has a "Try again" button (#565, #571). A bundle is signed for its channel, a module over 8 MiB or a bundle over 16 MiB
-  is refused, and `keliver.minSequence` (iOS `MIN_SEQUENCE`) names the lowest bundle a store build runs: set it before
-  each store release, it is 0, no minimum, until you do (docs/DEVICE_HOST.md, "The build's minimum"; #592). Crash rollback, start policies and prefetch are built but not yet in a
-  published tools release (see "Tools bundle" in the running log).
+  is refused, and `keliver.minSequence` (iOS `MIN_SEQUENCE`) names the lowest bundle a store build runs: raise it at each
+  store release. A new host starts at 1, and a release build at 0 fails unless you say so (docs/DEVICE_HOST.md, "The
+  build's minimum"; #592, #659). Crash rollback, start policies and prefetch are built but not yet in a published tools
+  release (see "Tools bundle" in the running log).
+- **Limits on what a bundle can do.** A bundle runs only when it is signed with your key. Even then the host limits it:
+  guest code that keeps its thread for 10 seconds or uses more than 256 MiB is ended, and your app goes on. The guest's SQL
+  reaches only the guest's own database, and its pictures cannot name a file on the phone. `https`, `http`, `tel`, `mailto`
+  and `sms` links open, on Android also `intent:` links as a browser opens them, and the rest is refused
+  (docs/DEVICE_HOST.md; #654, #655, #659). `SECURITY.md` says how to report a problem.
 - **Rules for later versions.** After 0.5.0 a new bundle and an installed host keep working together by written rules
   (docs/COMPATIBILITY_RULES.md, which also says which of them no test checks).
 
@@ -80,6 +88,11 @@ the project has adopted Keliver").
 Kotlin 2.4.21, minSdk 23, compileSdk 37, Compose Multiplatform 1.12.2, AGP 9.1.1 or later on Gradle 9.3.1 or later
 with JDK 17, and the Keliver fork of Zipline (`dev.keliver.zipline`) instead of `app.cash.zipline`. There is no
 `iosX64`. The exact list, with the reasons, is in the running log below.
+
+**Builds take longer than on 0.4.1.** Our reference app, on an M4 Pro without a Gradle daemon: after a change to the app's
+own files, the bundle took 20 s (14 on 0.4.1), the Android host 24 s (17) and the iOS host 31 s (21). A build from nothing
+took more than twice as long: 30, 34 and 35 s (13, 14 and 16), mostly for the modules of the app's own components, which its
+0.4.1 version does not have. With Kotlin/Native's caches empty, as on a fresh CI machine, the iOS host took 202 s on both.
 
 ### If your app is on 0.4
 
@@ -170,25 +183,29 @@ All of this is opt-in, for one screen at a time. An app that does none of it beh
   scaffolders write has it.
 - **The reveal.** A row you mark with `Modifier.revealsPrepared(kind)` draws the prepared screen's loading look at once,
   while the screen gets its data. The 0.5 hosts can do it; nothing happens until you mark a row (#560).
-- **What it gives, on one slow phone.** Measured on a Galaxy A12 on 2026-12-24, in milliseconds from the finger's lift to
-  the end of the frame that shows the result, medians of three launches (docs/nf5-b5/BIND_GAP.md, #589):
+- **What it gives, on one slow phone.** Measured on a Galaxy A12 on 2026-12-26, in milliseconds from the finger's lift to
+  the end of the frame that shows the result, medians of three launches (the kit is docs/nf5-b5/README.md):
 
   | | Simple screen: loading look | data | back | Heavy screen: loading look | data | back |
   |---|---|---|---|---|---|---|
-  | Not prepared (the list kept for back, the opt-in below) | none | 224 | 94 | none | 635 | 129 |
-  | Prepared | none | 145 | 101 | none | 213 | 105 |
-  | Prepared, with the reveal | 22 | 162 | 111 | 25 | 228 | 110 |
+  | Not prepared (the list kept for back, the opt-in below) | none | 189 | 83 | none | 477 | 107 |
+  | Prepared | none | 135 | 118 | none | 188 | 100 |
+  | Prepared, with the reveal | 24 | 162 | 117 | 27 | 200 | 112 |
 
-  **The goal of 100 ms to a simple screen's data is not met**, and the simple screen's back is no faster. After a back,
-  the guest works for another 45 ms (simple) or 91 ms (heavy), and a tap in that time waits. A second tap right after a
-  back had become slower in that run; it was then fixed, and the fix was timed only on a Mac. The reference app has
-  preparation behind a flag that is off. **Measure it on your own slowest phone before your users get it.**
+  **The goal of 100 ms to a simple screen's data is not met**, and a simple screen's back is about two display frames
+  slower. The numbers are for opening the screen again after a back; a simple screen opened for the first time with the
+  reveal showed its loading look after 22 ms and its data after 151. **A heavy screen may not be prepared at all:** a
+  fresh preparation of this one took 250 to 340 ms, and after two that long Keliver stops preparing it until the app
+  starts again; it then opens as if it were not prepared. After a back, the guest works for about another 55 ms (simple)
+  or 85 ms (heavy), and a tap in that time waits. The reference app has preparation behind a flag that is off.
+  **Measure it on your own slowest phone before your users get it.**
 - **The cached first frame.** At a cold start the host can draw a stored copy of a screen's last first frame while the code
   loads. Both 0.5 hosts have all of it, **off as shipped**: one switch, `HostFeatures.cachedFrames`, and the modifier
   `Modifier.cachedFrame(…)` on each screen that wants it. An app with accounts must call `session(id)`, or it gets no
-  frames. On a Galaxy A12 on 2026-12-05 a benchmark app drew the stored list about 0.63 s after the start, where the live
-  list came at about 1.77 s. The cost: the live screen took over 15 to 134 ms later than without the stored copy, which
-  misses our own limit (docs/SHOW_BEFORE_COMPUTE.md, section 0). The scaffolded hosts have not been timed with it
+  frames. On a Galaxy A12 on 2026-12-26 a benchmark app drew the stored list about 0.72 s after the start, where the live
+  list came at about 1.83 s. The cost: the live screen took over 46 ms (network and stored bundle tried together) to
+  150 ms (stored bundle first) later than without the stored copy, and a start with no stored copy was 42 ms slower.
+  Both miss our own limits (docs/SHOW_BEFORE_COMPUTE.md, section 0). The scaffolded hosts have not been timed with it
   (docs/DEVICE_HOST.md, "The cached first frame"; #575).
 - **The retained back stack in `keliver-nav`.** Opt-in. An app that provides `LocalKeliverNavDefaults` keeps covered
   screens composed, so an effect that ran every time the screen was shown no longer runs on back. Move it to
@@ -283,18 +300,33 @@ From docs/KNOWN_BUGS.md unless another source is named.
   (#511, #515). The made-up root of a file whose root it cannot
   name is selectable and shows an inspector with inert controls (U71).
 - **Slower than native on a slow phone.** The goal is a first response within one frame and a destination within a
-  provisional 100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). On that phone on 2026-12-24 a simple screen that was not
-  prepared showed its data 224 ms after the tap, a heavy one after 635 ms; the best prepared simple screen took 131 ms, a native one 28
-  (docs/nf5-b5/BIND_GAP.md). A cold start's first list came about 1.1 s after native's on 2026-12-05
-  (docs/SHOW_BEFORE_COMPUTE.md, section 0). Newer changes, such as saved state and the new text fields, have not been
-  timed on a phone.
-- **Size grows.** On 2026-12-03 the iOS app grew by 10.71 MB over 0.4.1 against a 5 MB budget, and the Android
-  arm64 app by 2.76 MB against 2.5 MB (docs/DELIVERY_PLAN.md, 2026-12-05). A link map on 2026-12-04 gave +11.78 MB
-  for iOS (docs/size/LINKMAP_2026-12-04.md). The pickers and overlays became optional groups after that (#385). The
-  release has not been measured since.
-- **No iPhone run of the 0.5 line is recorded.** iOS is checked on the simulator in CI. Not checked
-  anywhere yet: whether the iOS keyboard moves a screen that also has `imePadding()` twice (docs/DEVICE_HOST.md, "Edge to
-  edge").
+  provisional 100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). On that phone on 2026-12-26 a simple screen that was not
+  prepared showed its data 189 ms after the tap, a heavy one after 477 ms, and a prepared simple one after 135 ms (the table under
+  "Experimental" above); a native one took 28 ms on 2026-12-24 (docs/nf5-b5/BIND_GAP.md). A cold start's first list came about 1.1 s after native's on 2026-12-05
+  (docs/SHOW_BEFORE_COMPUTE.md, section 0). Typing in the new text fields and the security round (#652
+  to #675) have not been timed on a phone.
+- **Size.** Measured on 2026-12-29 on the code of this release, against an app that draws the same three small screens with Compose
+  alone (docs/SIZE_OPTIONS.md has the method):
+
+  | | Compose alone | with Keliver 0.5 | more | the budget |
+  |---|---|---|---|---|
+  | Android, arm64 release APK | 1.40 MB | 5.27 MB | **3.87 MB** | 2.5 MB |
+  | iOS, stripped arm64 executable | 21.9 MB | 43.2 MB | **21.2 MB** | 5 MB |
+  | iOS, the same packed, about its part of a download | 8.0 MB | 13.9 MB | **5.9 MB** | none |
+  | iOS, both with the `smallBinary` option a new host has, stripped | 19.7 MB | 36.1 MB | **16.4 MB** | none |
+  | iOS, the same packed | 7.3 MB | 12.0 MB | **4.7 MB** | none |
+  | the screens' bundle, as it is / packed | - | 2.77 / 1.15 MB | - | 2.5 MB / none |
+
+  All three budgets are missed; the project's owner accepted that for 0.5.0. An app that already uses Compose's text fields, sheets
+  and lists has a part of the iOS code anyway (about 7.5 MB of the 21 are Compose's own). The optional pickers and overlays add
+  0.18 MB on Android and 2.8 MB on iOS (0.8 MB packed).
+- **Speed against the 0.5 line of a month before.** On a Galaxy A12, charging, the 2026-11-26 build and
+  the one of 2026-12-26 (before the security round) in turn, medians: a
+  cold start to data 1 to 2 % later, a light screen's data 8 to 13 ms later, a heavy one's 27 ms sooner, back 0 to 4 ms later. In
+  a fast fling 77 refreshes of about 870 are missed against 51.5, but frames over 33 ms fell from 14.6 % to 7.9 %.
+- **iPhone.** The check app was walked through on an iPhone 13 on 2026-12-26 and 27, release build, by a program that taps and swipes:
+  every row passes. Medians: the stored bundle's code is loaded 101 ms after the host starts, and a screen's first frame comes 76 ms
+  after the tap that opens it. No earlier numbers exist to compare with. Not tried by hand: how scrolling and gestures feel, VoiceOver.
 - **A few things differ in silence**, most of them in prepared screens and in themes inside a screen: the list, with what
   to write instead, is in docs/ADOPTER_NOTES_0.5.0.md, "What is not in 0.5.0".
 
@@ -307,11 +339,11 @@ Version 0.4.1 stays on Maven Central, and an app on 0.4 keeps working on its 0.4
 legacy modules stay in the repository, unpublished unless built with `-PkeliverLegacy`. When they are deleted is not
 decided.
 
-## 0.5.0: the running log (unreleased)
+## 0.5.0: the running log
 
 One entry per change, with its pull request. The block above is the summary. An entry says what was true when its pull
 request merged; where a later one changed it, the later entry holds. #222 to #431, #520 to #553, #557, #558 and #579
-are in the groups below; #432 to #519 and #555 to #640 are in the sections at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
+are in the groups below; #432 to #519, #555 to #651, the security round (#652 to #675) and #669 are in the sections at the end of this log. Docs-only pull requests (#524, #525, #527) have no entry.
 
 **Window insets and unknown values (#579).** `WindowInsets` and its `*Defaults` insets, `only`/`union`/`add`/`exclude`,
 `asPaddingValues()`, the inset modifiers and `contentWindowInsets`/`windowInsets` compile; `UiConfiguration.fontScale` and
@@ -1153,7 +1185,7 @@ Frame rules (NF5; for contributors and host authors):
   are replayed empty, timer-driven widgets are held at the guest's value, and every corpus sample recorded at `Shell` is
   as tall as the live host (#496). A text Material never lays out no longer blocks the Shell frame (U82) (#500).
 - `@Scrolls` is now `@AtOrigin` and `ScrollOrigin` is `FrameOrigin`; the generated lists `scrollingWidgets` and
-  `scrollingModifiers` are `atOriginWidgets` and `atOriginModifiers` (all new in 0.5.0, unreleased) (#493).
+  `scrollingModifiers` are `atOriginWidgets` and `atOriginModifiers` (all new in 0.5.0) (#493).
 - CI refuses a pull request that writes a lock level the base branch already holds
   (`scripts/keliver-lock-levels-check.py`) (#482).
 
@@ -1175,7 +1207,7 @@ and #502 (main repaired after merge skew), #466 (local-maven lows), #475 (a rela
 samples in the corpus), #499 (U73 was the corpus harness), #501 (U70 tests), #516 and #519 (the speed spike and the
 first sections step, test and bench code).
 
-### Pull requests #555 to #640 (merged from 2026-12-22)
+### Pull requests #555 to #651 (merged from 2026-12-22)
 
 Written from the pull request texts. The lock levels these pull requests name in their texts were renumbered when they
 were merged together; the current ones are in `keliver-compose-generator/*.lock.json`, and the freeze resets them.
@@ -1400,7 +1432,98 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   `keliver.hostSql@1`, for the guest's own database.
 - **An iOS host made with `--embed` leaves your app's Coil image loader alone (#636).** Before, it replaced the loader, and the
   app lost its image cache and its login headers.
-- **What a host library writes to the platform's log holds no value of a screen or a user:** no text, date, number, address or
+- **An app start does not stop to collect garbage (#646).** The guest's engine first looks for garbage at 32 MiB instead of
+  256 KiB. On a Galaxy A12 a cold start shows its data about 145 ms sooner. An app that sets its own `memoryLimit` sets a
+  `gcThreshold` below it.
+- **The guest builds a serializer when it first sends the thing (#645),** not all of them at the first screen. On the A12 the
+  first screen's first message leaves 131 ms sooner. With #646, a cold start to data went from 1,804 to 1,542 ms.
+- **A large text post no longer holds the screen to measure itself (#644).** A text post of 5 or 10 MiB was counted byte by
+  byte in the guest first. Now the host counts it, and refuses one over the limit with the same `TooLarge`.
+- **`keliver-publish` takes `--set-start-policy` (#643),** as the guide says. Its program had the option, the script refused it.
+- **`keliver-new-device-target.sh` shows what your app builds in `<Name>Root()` (#650),** on Keliver 0.5: navigation, a menu, a
+  presenter's arguments. Before, it called one screen with one presenter, and did not compile when the presenter took a
+  parameter. `--root` chooses one. The pages for coding agents (`docs/agent/`) list state objects, their members and
+  constants, and grid items beside the grids.
+- **A server that hangs up during the TLS handshake is `Offline` (#651),** on Android and iOS, where the 0.5 hosts said `Tls`. A
+  certificate that is not trusted stays `Tls`. An older Android may still say `Tls` for both.
+- CI and tests only, nothing an app author notices: #630 (the iOS checks), #634 (the Linux build in three parts), #638
+  (released wire strings are read back by the host's own readers), #640 and #642 (the nightly runs), #641 (a retried
+  download), #647 (golden pictures of two machines) and #649 (Android lint on pull requests).
+
+### The security round (#652 to #675, merged from 2026-12-27)
+
+Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came in through #660.
+
+- **A guest that does not answer is ended (#654).** After 10 seconds in one task it is a failure of its screens
+  (`TreehouseApp.Spec.guestTurnLimitMillis`, 0 = off), and your app goes on. A guest's engine may use 256 MiB
+  (`guestMemoryLimitBytes`, 0 = none). Host reports have the new reasons `no-answer` and `memory-limit`: **update the relay
+  before the hosts**, because an older relay drops these reports. The relay now stores a reason it does not know as `other`.
+- **An exception in a guest's timer no longer ends the app (#654),** nor one in handing the guest the host's answer. It ends the
+  guest and is told to `EventListener.uncaughtException`. Hosts of both lines: a bundle proves healthy only when its code still
+  answers at the end of the crash window. A restored screen state is not saved again once the first composition has run for more
+  than 2 seconds without ending.
+- **A guest's images have limits (#655):** 20 MiB to download, 210 million pixels on Android and 50 million on iOS
+  (`KeliverImageLimits`). A download that was cut off is not repeated until the app starts again.
+  `KeliverImage.guestImageLoader` is the loader that has them, and `ComposeUiKeliverComposeCoilWidgetFactory` takes the host's
+  `ImageLoader`; without one it uses Coil's singleton, as before.
+- **An `--embed` host of the 0.5 line loads a guest's images with its own loader (#655),** without your app's interceptors and
+  cookies. `KeliverConfig.shareAppImageLoader` (iOS `Keliver.shareAppImageLoader`) shares your app's instead.
+- **Values out of range no longer throw in the host (#655):** counts and sizes in lazy lists, grids, pagers and sliders, values
+  nested deeper than 100 levels, and a shared element in a window whose layout is outside of it. Each is limited or left out, and
+  reported once.
+- **A guest's SQL uses only its own database (#659).** `ATTACH`, `DETACH`, `VACUUM` and pragmas that name files or change
+  limits of the process are refused with a message.
+- **A bundle names its app (#659).** The signed manifest holds `keliver.app`, from `appName` in `keliver.portal.json`, and a 0.5
+  host refuses another app's bundle. A bundle can require the check with `app` in `keliver.requires`.
+- **Release hosts of the 0.5 line are stricter (#659).** A new host starts at lowest sequence 1, and a release build at 0 or
+  empty fails unless `keliver.allowAnySequence=true` (iOS `ALLOW_ANY_SEQUENCE = true`). It loads only bundles that
+  `bundles/index.json` names; `bundles/latest` is for debug builds. With an API base it prints a note about `requestPolicy`.
+- **Your app's cookies stay out of bundle downloads on iOS (#659),** and so do its credentials and its cache. The Android
+  standalone host has an empty `taskAffinity`, and rules that keep the host's preferences and the guest's database out of a
+  move to another phone.
+- **A key of its own for production (#656).** `--production-key <file>` in `keliver-new-production-host.sh` and
+  `keliver-new-ios-host.sh`: the release build trusts that key, debug builds keep the development key. The scaffolders warn when
+  a release host trusts the development key.
+- **Signing apart from building (#656).** `keliver-publish --skip-build --sign --approved-manifest <sha256>` signs a finished,
+  unsigned build in a job that runs no app code, and only the manifest that hash names. `--inspect` shows the hash and what the
+  signature covers, without a key.
+- **`keliver-publish --republish <version>` needs `--expect-sequence <n>` (#656),** the sequence that version was published as.
+  Without it the command stops with exit 2, says what the version holds and what to run, and publishes nothing. `--republish` and
+  `--promote` refuse a bundle whose signed sequence is not its index entry's, or that has none. A publish takes its next sequence
+  from signed manifests, so the newest bundle's manifest must be downloaded with the index.
+- **The relay answers only the editor's web pages (#656).** List others in `editorOrigins` in `keliver.portal.json`. Requests
+  without an `Origin` are unaffected, unless a browser marks them as another site's or another localhost port's. It refuses the
+  project names `.`, `..` and `keys`, and request bodies above 4 KiB (names) or 16 MiB (documents).
+- **A smaller iOS host (#652).** A new 0.5 host builds its release framework with Kotlin/Native's `smallBinary` option: 43.2 to
+  36.1 MB for an app of three small screens, about 2 MB less to download. The code loads about 16 ms later, once per start, on an
+  iPhone 13. Gradle gets 6 GB to link it.
+- **Debug hosts no longer end when a sheet, a dialog, a menu or a popup opens (#653).**
+- **Releases (#657).** Uploads to Maven Central are held for review, both library release workflows refuse a commit that is not on
+  `main`, workflows pin their actions to commits, and `SECURITY.md` is new.
+- **Sizes no layout can hold no longer end the app (#663).** Compose throws on them while it lays out, where nothing can catch it.
+  The host now limits them and says so once in the log: a size to 50,000 dp, any other length to 25,000 dp, a text size to
+  1,000 sp (10 em), `minLines` to 1,000, a `fillParentMax*` fraction to 10, the spacing of an `Arrangement.spacedBy` to 1,000 dp,
+  a window inset a screen gives to 8,190 pixels, and two sizes too large to be laid out together, or an `aspectRatio` that makes
+  them, to what fits. Carousels, tab rows, segmented button rows, adaptive grids and collapsing app bars limit the widths, heights
+  and spacings Compose cannot lay out. `Dp.Unspecified` is unchanged, and so is `Dp.Infinity` in the size modifiers
+  (a guest's JavaScript once wrote it as null, which the host read as 0: it crosses as `"inf"` since #676).
+- **A start does not wait for a slow server (#661).** With a stored bundle that has run, a new 0.5 host shows the screen 3 seconds
+  after the start at the latest, while the server has not answered or a newer release is still loading. What they bring is an
+  ordinary update. A release that the server took back is not shown early.
+- **`wipeGuestData()` for a sign-out (#661):** a 0.5 host ends the guest, deletes what guests stored on the phone and starts the
+  guest again.
+- **`hideContent` (#661),** off by default: the app is left out of screenshots, recordings and the list of recent apps on Android,
+  and covered in the app switcher on iOS, which has no switch against screenshots.
+- **`bundleHttp` (#661)** sets key pins, a client certificate or headers for the connection to the bundle server. A failed pin is a
+  server that was not reached, with the reason `pin-mismatch`.
+- **A guest's SQL has limits (#661),** in new hosts of both lines. One result holds at most 8 Mi characters: read more in pages. A
+  read ends after 30 seconds and a write or batch after 2 minutes, and each with its guest. `PRAGMA writable_schema` is refused.
+- **Only a release that has run on the phone starts from the cache (#661),** or the one recorded as the last good one. After crash
+  rollback the kept release starts from its own manifest, without the server.
+- **The Zipline fork `1.28.0-keliver.3` (#658)** frees memory that calls between Kotlin and JavaScript kept, passes exceptions of a
+  host's code to the guest on iOS where some ended the app, limits what a guest can make the engine build for the host, and takes the
+  engine's own fixes up to 2026-12-27. `zipline-fork/zipline-fork/README.md` has the list.
+- **What a host library writes to the platform's log holds no value of a screen or a user (#665):** no text, date, number, address or
   error message. A report names the argument, the kind of error and the host's own limit; a name from the bundle is shown only
   when it is written as a name in code is, else as `(not a name)`. A host tells at most 256 different
   reports in all, then says once that it tells no more.
@@ -1500,12 +1623,19 @@ After #624, merged through #632 and #639 (#622, #626 and #628 have not been run 
   runner; the release workflows use no shared build cache in their preflight; `keliver-dev.sh` and
   `keliver-consumer-smoke.sh` write to new private temporary directories.
 
-### Security
+### Arguments that were missing
+
+- **`rememberTimePickerState(initialHour, initialMinute, is24Hour)`, `PagerState.animateScrollToPage(…, animationSpec)`,
+  `CarouselState.animateScrollToItem(…, animationSpec)` and `rememberTopAppBarState(initialHeightOffsetLimit, …)` take the
+  argument Compose has.** Left out, Compose's own default stands (for `is24Hour` the phone's setting). The app bar's limit is the
+  first argument, as in Compose: a call that passed the offsets by position now has to pass the limit before them. A state's
+  factory that still lacks one of Compose's arguments says so in its KDoc and on its catalog page, with the reason.
+
+### The security round: what a guest sends has limits (#669)
 
 With these, what a faulty or taken-over guest sends ends at most its own screen, not the app. Time and memory are not
 limited: widgets nested so that each level doubles the work can still hold the UI thread or use up the memory
 ([`docs/DEVICE_HOST.md`](docs/DEVICE_HOST.md), "Time and memory are not limited").
-
 
 - A text field value whose selection or composition lies outside its text is kept inside it, and reported once.
 - An anchored draggable's start, target or anchors that are not numbers are left at their defaults, and reported once.
@@ -1533,8 +1663,8 @@ limited: widgets nested so that each level doubles the work can still hold the U
   stack draw up to 1,134). The stack is read once, on the UI thread, and the process draws, records and
   replays with that one value (new `TreeWeightLimit`, opt-in `KeliverFrameFoldApi`): a live screen, a preloaded tree, a cached
   frame and the frame recorder's fold. Asked off the UI thread, or with a stack it cannot read, it answers 559 without fixing
-  it; a frame prepared that way under a larger limit is refused and the live screen draws, so no frame replays under a smaller
-  limit than it was recorded with. An app may name its own with `TreehouseApp.Spec.maxTreeWeight` (new, nullable; the protocol host's `maxTreeWeight`, new
+  it. A frame that weighs more than the limit it meets when it is replayed (prepared that way, or kept from before an app update
+  that lowered `maxTreeWeight`) is refused and the live screen draws. An app may name its own with `TreehouseApp.Spec.maxTreeWeight` (new, nullable; the protocol host's `maxTreeWeight`, new
   `TreeWeights`): positive (0 or less is refused when the app is created), the same for every app of the process, set before
   anything is drawn (another value than the one the process already draws with is logged, naming both and the app, and the
   one in use stays); a value far past the stack switches the protection off. The refusal names the weight, the limit and the

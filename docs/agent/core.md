@@ -455,32 +455,32 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `progress(from: T, to: T): Float`
 - `requireOffset(): Float`
 - `settledValue: T`
-- `suspend animateTo(targetValue: T, animationSpec: AnimationSpec<Float> = …)`
-- `suspend animateToWithDecay(targetValue: T, velocity: Float, snapAnimationSpec: AnimationSpec<Float> = …): Float`
-- `suspend snapTo(targetValue: T)`
+- `suspend animateTo(targetValue: T, animationSpec: AnimationSpec<Float> = …)` (`import dev.keliver.compose.foundation.gestures.animateTo`)
+- `suspend animateToWithDecay(targetValue: T, velocity: Float, snapAnimationSpec: AnimationSpec<Float> = …): Float` (`import dev.keliver.compose.foundation.gestures.animateToWithDecay`)
+- `suspend snapTo(targetValue: T)` (`import dev.keliver.compose.foundation.gestures.snapTo`)
 - `targetValue: T`
 - `updateAnchors(newAnchors: DraggableAnchors<T>)`
 
 ### `CarouselState`: `import dev.keliver.compose.material3.carousel.CarouselState`
 
-- Make: `rememberCarouselState(initialItem: Int = 0, itemCount: () -> Int)`
+- Make: `rememberCarouselState(initialItem: Int = 0, itemCount: () -> Int)` (`import dev.keliver.compose.material3.carousel.rememberCarouselState`)
 - `canScrollBackward: Boolean`
 - `canScrollForward: Boolean`
 - `currentItem: Int`
 - `isScrollInProgress: Boolean`
 - `lastScrolledBackward: Boolean`
 - `lastScrolledForward: Boolean`
-- `suspend animateScrollToItem(item: Int)`
+- `suspend animateScrollToItem(item: Int, animationSpec: AnimationSpec<Float>? = null)`
 - `suspend scrollToItem(item: Int)`
 
 ### `DraggableState`: `import dev.keliver.compose.foundation.gestures.DraggableState`
 
-- Make: `rememberDraggableState(onDelta: (Float) -> Unit)`
+- Make: `rememberDraggableState(onDelta: (Float) -> Unit)` (`import dev.keliver.compose.foundation.gestures.rememberDraggableState`)
 - `dispatchRawDelta(delta: Float)`
 
 ### `DrawerState`: `import dev.keliver.compose.material3.DrawerState`
 
-- Make: `rememberDrawerState(initialValue: DrawerValue)`
+- Make: `rememberDrawerState(initialValue: DrawerValue)` (`import dev.keliver.compose.material3.rememberDrawerState`) (without Compose's `confirmStateChange`: it must answer the host during the drag; `gesturesEnabled = false` on the drawer keeps the user from dragging it)
 - `currentOffset: Float`
 - `currentValue: DrawerValue`
 - `isAnimationRunning: Boolean`
@@ -509,7 +509,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `LazyGridState`: `import dev.keliver.compose.foundation.lazy.grid.LazyGridState`
 
-- Make: `rememberLazyGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)`
+- Make: `rememberLazyGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)` (`import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState`) (without Compose's `prefetchStrategy`: an object whose code would run in the host's layout; the host uses Compose's own strategy)
 - `canScrollBackward: Boolean`
 - `canScrollForward: Boolean`
 - `firstVisibleItemIndex: Int`
@@ -526,7 +526,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `LazyListState`: `import dev.keliver.compose.foundation.lazy.LazyListState`
 
-- Make: `LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrollOffset: Int = 0)`; `rememberLazyListState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)`
+- Make: `LazyListState(firstVisibleItemIndex: Int = 0, firstVisibleItemScrollOffset: Int = 0)`; `rememberLazyListState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)` (`import dev.keliver.compose.foundation.lazy.rememberLazyListState`)
 - `canScrollBackward: Boolean`
 - `canScrollForward: Boolean`
 - `firstVisibleItemIndex: Int`
@@ -543,7 +543,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `LazyStaggeredGridState`: `import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState`
 
-- Make: `rememberLazyStaggeredGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)`
+- Make: `rememberLazyStaggeredGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0)` (`import dev.keliver.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState`)
 - `canScrollBackward: Boolean`
 - `canScrollForward: Boolean`
 - `firstVisibleItemIndex: Int`
@@ -560,7 +560,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `PagerState`: `import dev.keliver.compose.foundation.pager.PagerState`
 
-- Make: `rememberPagerState(initialPage: Int = 0, initialPageOffsetFraction: Float = 0f, pageCount: () -> Int)`
+- Make: `rememberPagerState(initialPage: Int = 0, initialPageOffsetFraction: Float = 0f, pageCount: () -> Int)` (`import dev.keliver.compose.foundation.pager.rememberPagerState`)
 - `canScrollBackward: Boolean`
 - `canScrollForward: Boolean`
 - `currentPage: Int`
@@ -573,14 +573,14 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 - `requestScrollToPage(page: Int, pageOffsetFraction: Float = 0.0f)`
 - `settledPage: Int`
 - `suspend animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float` (`import dev.keliver.compose.foundation.gestures.animateScrollBy`)
-- `suspend animateScrollToPage(page: Int, pageOffsetFraction: Float = 0f)`
+- `suspend animateScrollToPage(page: Int, pageOffsetFraction: Float = 0f, animationSpec: AnimationSpec<Float>? = null)`
 - `suspend scrollBy(value: Float): Float` (`import dev.keliver.compose.foundation.gestures.scrollBy`)
 - `suspend scrollToPage(page: Int, pageOffsetFraction: Float = 0f)`
 - `targetPage: Int`
 
 ### `PullToRefreshState`: `import dev.keliver.compose.material3.pulltorefresh.PullToRefreshState`
 
-- Make: `rememberPullToRefreshState()`
+- Make: `rememberPullToRefreshState()` (`import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState`)
 - `distanceFraction: Float`
 - `isAnimating: Boolean`
 - `suspend animateToHidden()`
@@ -589,7 +589,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `ScrollState`: `import dev.keliver.compose.foundation.ScrollState`
 
-- Make: `ScrollState(initial: Int)`; `rememberScrollState(initial: Int = 0)`
+- Make: `ScrollState(initial: Int)`; `rememberScrollState(initial: Int = 0)` (`import dev.keliver.compose.foundation.rememberScrollState`)
 - `canScrollBackward: Boolean`
 - `canScrollForward: Boolean`
 - `initial: Int`
@@ -613,7 +613,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `SwipeToDismissBoxState`: `import dev.keliver.compose.material3.SwipeToDismissBoxState`
 
-- Make: `rememberSwipeToDismissBoxState(initialValue: SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled)`
+- Make: `rememberSwipeToDismissBoxState(initialValue: SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled)` (`import dev.keliver.compose.material3.rememberSwipeToDismissBoxState`) (without Compose's `confirmValueChange`: it must answer the host during the drag; act on the swipe in `SwipeToDismissBox`'s `onDismiss`) (without Compose's `positionalThreshold`: it must answer the host during the drag; the host uses Compose's own threshold)
 - `currentValue: SwipeToDismissBoxValue`
 - `dismissDirection: SwipeToDismissBoxValue`
 - `progress: Float`
@@ -626,24 +626,24 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TextFieldState`: `import dev.keliver.compose.foundation.text.input.TextFieldState`
 
-- Make: `TextFieldState(initialText: String = "", initialSelection: TextRange = TextRange(initialText.length))`; `rememberTextFieldState(initialText: String = "", initialSelection: TextRange = TextRange(initialText.length))`
-- `clearText()`
+- Make: `TextFieldState(initialText: String = "", initialSelection: TextRange = TextRange(initialText.length))`; `rememberTextFieldState(initialText: String = "", initialSelection: TextRange = TextRange(initialText.length))` (`import dev.keliver.compose.foundation.text.input.rememberTextFieldState`)
+- `clearText()` (`import dev.keliver.compose.foundation.text.input.clearText`)
 - `edit(block: TextFieldBuffer.() -> Unit)`
 - `selection: TextRange`
-- `setTextAndPlaceCursorAtEnd(text: String)`
-- `setTextAndSelectAll(text: String)`
+- `setTextAndPlaceCursorAtEnd(text: String)` (`import dev.keliver.compose.foundation.text.input.setTextAndPlaceCursorAtEnd`)
+- `setTextAndSelectAll(text: String)` (`import dev.keliver.compose.foundation.text.input.setTextAndSelectAll`)
 - `text: String`
 
 ### `TopAppBarScrollBehavior`: `import dev.keliver.compose.material3.TopAppBarScrollBehavior`
 
-- Make: `TopAppBarDefaults.enterAlwaysScrollBehavior(state: TopAppBarState = rememberTopAppBarState())`; `TopAppBarDefaults.exitUntilCollapsedScrollBehavior(state: TopAppBarState = rememberTopAppBarState())`; `TopAppBarDefaults.pinnedScrollBehavior(state: TopAppBarState = rememberTopAppBarState())`
+- Make: `TopAppBarDefaults.enterAlwaysScrollBehavior(state: TopAppBarState = rememberTopAppBarState())` (`import dev.keliver.compose.material3.TopAppBarDefaults`); `TopAppBarDefaults.exitUntilCollapsedScrollBehavior(state: TopAppBarState = rememberTopAppBarState())` (`import dev.keliver.compose.material3.TopAppBarDefaults`); `TopAppBarDefaults.pinnedScrollBehavior(state: TopAppBarState = rememberTopAppBarState())` (`import dev.keliver.compose.material3.TopAppBarDefaults`)
 - `isPinned: Boolean`
 - `nestedScrollConnection: NestedScrollConnection`
 - `state: TopAppBarState`
 
 ### `TopAppBarState`: `import dev.keliver.compose.material3.TopAppBarState`
 
-- Make: `rememberTopAppBarState(initialHeightOffset: Float = 0f, initialContentOffset: Float = 0f)`
+- Make: `rememberTopAppBarState(initialHeightOffsetLimit: Float = -Float.MAX_VALUE, initialHeightOffset: Float = 0f, initialContentOffset: Float = 0f)` (`import dev.keliver.compose.material3.rememberTopAppBarState`)
 - `collapsedFraction: Float`
 - `overlappedFraction: Float`
 - `var contentOffset: Float`
@@ -652,12 +652,12 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ### `TransformableState`: `import dev.keliver.compose.foundation.gestures.TransformableState`
 
-- Make: `rememberTransformableState(onTransformation: (zoomChange: Float, panChange: Offset, rotationChange: Float) -> Unit)`
+- Make: `rememberTransformableState(onTransformation: (zoomChange: Float, panChange: Offset, rotationChange: Float) -> Unit)` (`import dev.keliver.compose.foundation.gestures.rememberTransformableState`)
 - `isTransformInProgress: Boolean`
 
 ### `WideNavigationRailState`: `import dev.keliver.compose.material3.WideNavigationRailState`
 
-- Make: `rememberWideNavigationRailState(initialValue: WideNavigationRailValue = WideNavigationRailValue.Collapsed)`
+- Make: `rememberWideNavigationRailState(initialValue: WideNavigationRailValue = WideNavigationRailValue.Collapsed)` (`import dev.keliver.compose.material3.rememberWideNavigationRailState`)
 - `currentValue: WideNavigationRailValue`
 - `isAnimating: Boolean`
 - `suspend collapse()`

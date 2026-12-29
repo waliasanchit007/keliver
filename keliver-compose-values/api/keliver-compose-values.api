@@ -3234,6 +3234,7 @@ public final class dev/keliver/compose/remote/RemoteRestore$Companion {
 public final class dev/keliver/compose/remote/RemoteValues {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/remote/RemoteValues;
+	public final fun encode (Ldev/keliver/compose/animation/core/AnimationSpec;)Lkotlinx/serialization/json/JsonElement;
 	public final fun encode (Lkotlin/ranges/IntRange;)Lkotlinx/serialization/json/JsonElement;
 	public final fun intRange (Lkotlinx/serialization/json/JsonElement;)Lkotlin/ranges/IntRange;
 }

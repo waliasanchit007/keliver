@@ -470,7 +470,7 @@
     "androidx.compose.material3.SwipeToDismissBoxState",
     "androidx.compose.material3.SliderState|value=value",
     "androidx.compose.material3.RangeSliderState|activeRangeStart=activeRangeStart,activeRangeEnd=activeRangeEnd",
-    "androidx.compose.material3.TopAppBarState|initialHeightOffset=heightOffset,initialContentOffset=contentOffset",
+    "androidx.compose.material3.TopAppBarState|initialHeightOffsetLimit=heightOffsetLimit,initialHeightOffset=heightOffset,initialContentOffset=contentOffset",
     "androidx.compose.material3.DrawerState|initialValue=currentValue",
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState",
@@ -518,6 +518,20 @@
   ],
   "extraConstants": ["androidx.compose.material3.SnackbarDefaults.actionColor"],
   "enumDefaultCommands": ["androidx.compose.material3.SnackbarHostState.showSnackbar"],
+  "optionalArguments": [
+    "androidx.compose.foundation.pager.PagerState.animateScrollToPage#animationSpec",
+    "androidx.compose.material3.carousel.CarouselState.animateScrollToItem#animationSpec"
+  ],
+  "droppedArguments": {
+    "androidx.compose.foundation.lazy.grid.rememberLazyGridState#prefetchStrategy": "an object whose code would run in the host's layout; the host uses Compose's own strategy",
+    "androidx.compose.material3.rememberSwipeToDismissBoxState#confirmValueChange": "it must answer the host during the drag; act on the swipe in `SwipeToDismissBox`'s `onDismiss`",
+    "androidx.compose.material3.rememberSwipeToDismissBoxState#positionalThreshold": "it must answer the host during the drag; the host uses Compose's own threshold",
+    "androidx.compose.material3.rememberSliderState#onValueChangeFinished": "a state's lambda does not cross; use the `Slider` that takes `value` and `onValueChangeFinished`",
+    "androidx.compose.material3.rememberSliderState#valueRange": "it does not cross here, so the range is 0..1; use the `Slider` that takes `value` and `valueRange`",
+    "androidx.compose.material3.rememberRangeSliderState#onValueChangeFinished": "a state's lambda does not cross; use the `RangeSlider` that takes `value` and `onValueChangeFinished`",
+    "androidx.compose.material3.rememberRangeSliderState#valueRange": "it does not cross here, so the range is 0..1; use the `RangeSlider` that takes `value` and `valueRange`",
+    "androidx.compose.material3.rememberDrawerState#confirmStateChange": "it must answer the host during the drag; `gesturesEnabled = false` on the drawer keeps the user from dragging it"
+  },
   "enumDefaultFactories": [
     "androidx.compose.material3.rememberSwipeToDismissBoxState",
     "androidx.compose.material3.rememberWideNavigationRailState"

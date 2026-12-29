@@ -281,10 +281,11 @@ you are most likely to meet:
   drag is at least one frame behind the finger, except an `AnchoredDraggableState`'s offset read in `Modifier.offset { … }`.
 - **Must stay simple:** `progress = { … }`, `offset { … }` and `graphicsLayer { … }` are read once and replayed on the
   device. Anything but simple arithmetic fails in a debug build and shows the starting value in a release build.
-- **Is slower than native on a slow phone.** On a Galaxy A12 on 2026-12-24 a simple screen that was not prepared showed its
-  data 224 ms after the tap; a native one took 28 ms ([`nf5-b5/BIND_GAP.md`](nf5-b5/BIND_GAP.md)).
-- **Makes the app larger.** On 2026-12-03 iOS grew by 10.71 MB and Android arm64 by 2.76 MB over 0.4.1, both over our own
-  budget; the release has not been measured since.
+- **Is slower than native on a slow phone.** On a Galaxy A12 on 2026-12-26 a simple screen that was not prepared showed its
+  data 189 ms after the tap; a native one took 28 ms on 2026-12-24 ([`nf5-b5/BIND_GAP.md`](nf5-b5/BIND_GAP.md)).
+- **Makes the app larger.** Over the same three small screens in Compose alone, an arm64 Android APK grows by 3.87 MB and the
+  stripped iOS executable by 21.2 MB (5.9 MB packed), or 16.4 MB (4.7 MB) with the `smallBinary` option a new host has. All are
+  over our own budget. Measured on the code of this release on 2026-12-29 (the CHANGELOG's "Size").
 
 **Differs in silence.** Nothing fails and nothing is reported. Each is rare:
 

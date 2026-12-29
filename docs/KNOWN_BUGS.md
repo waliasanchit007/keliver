@@ -912,8 +912,10 @@ differs from Compose, each a compile error or a documented difference, not a sil
     does not throw on every platform was not run; if one does, that span fails natively too.
   - **`SpanStyle.alpha` of a colour span is its colour's alpha** (Compose's; NaN with no colour or brush). It is not on the
     wire: only a gradient's `alpha` is.
-  - **Infinity and NaN on the wire.** A gradient writes a non-finite coordinate as null; a `Shadow`, `TextGeometricTransform`,
-    `Stroke` or `alpha` float writes a non-finite value as the JSON `Infinity`/`NaN` literal (not exercised by a test), and
+  - **Infinity and NaN on the wire.** A gradient writes a non-finite coordinate as null, a `Dp` an infinity as `"inf"` or `"-inf"`; a `Shadow`,
+    `TextGeometricTransform`, `Stroke` or `alpha` float, and a length inside padding, a corner, a grid's cells or a page size,
+    writes a non-finite value as the JSON `Infinity`/`NaN` literal, which a guest's JavaScript turns into null, so the host
+    draws the value's harmless form and reports it (not exercised by a test), and
     an explicitly set `BaselineShift.Unspecified` is dropped on the wire, so its round trip is not `==`. Recorded, not
     changed (no guest builds these).
   - **A gradient `Brush` is parsed on every composition** of the span that holds it (`BrushCodec.parts`); strings are small,
@@ -1067,7 +1069,12 @@ differs from Compose, each a compile error or a documented difference, not a sil
 
 Owner: MS4-51b's remainder (the MS4_PLAN row).
 
-### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — OPEN, RECORDED (found 2026-12-09, MS4-45c)
+### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — RULED, ACCEPTED FOR 0.5.0 (found 2026-12-09, MS4-45c; the owner's ruling 2026-12-26)
+
+**The owner's ruling, 2026-12-26:** the two constant-shape names `PullToRefreshDefaults.shape` and `.indicatorShape` stay
+without a level for good. Every 0.5 host knows both. Another such name added later is a change of a value's JSON
+(docs/COMPATIBILITY_RULES.md, "JSON inside values"). The constants with an ERROR stub can be added later: a guest that uses
+one does not compile today, so no released bundle holds one.
 
 The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of each mirrored object's public constants (design §39)
 are snapshots: the number Compose's jar held at generation. A host on a newer Compose renders its own value for a parameter left
@@ -1151,7 +1158,8 @@ during a finger drag too, so a first read mid-drag shows that anchor, possibly f
 at drag frame 5, guest 0.0 on frames 5 and 6 against 54 and 66, right from frame 7; `AnchoredReadGateTest` case 4). Not fixable guest-side
 (only the host knows the offset); the same latency as every read of `offset` outside a per-frame lambda (13). `lastVelocity` keeps its
 last reported value (0 only if none came) until its first report. A guest from before this (its wire lacks the marker `ReadGatedReports`) is
-still reported both on every change.
+still reported both on every change. **Two more first reads that differ, for the same two frames:** `SliderState.coercedValueAsFraction` is 0
+(the guest's copy has no range), and `SwipeToDismissBoxState.progress` is 0 where Compose at rest says 1 (its anchors are the host's).
 
 ### U63. The recognizer reads `Modifier.padding()` (no arguments) as ambiguous where Kotlin 2 accepts it — FIXED in MS4-29d (found 2026-12-10, MS4-29c)
 
@@ -1230,7 +1238,7 @@ What stays different from Compose:
 - `carouselItemDrawInfo` (a synchronous read of the item's size and mask) and `rememberMaskShape` are error stubs; `maskClip` and
   `maskBorder` work, on the host's real scope.
 - A custom `flingBehavior` is an error (the carousel's own applies). `CarouselState.scroll` and `dispatchRawDelta` (a lambda, a
-  synchronous answer) and `scrollIndicatorState` are error stubs; `animateScrollToItem`'s `animationSpec` is Compose's default.
+  synchronous answer) and `scrollIndicatorState` are error stubs. (`animateScrollToItem` takes an `animationSpec` since 0.5.0: design §45.8.)
 - `CarouselState` has no public layout info, so the guest's window follows the items the host composed (widened to `currentItem`): a
   very fast fling shows placeholders until the window's report arrives (the pager's and the staggered grid's behaviour).
 - **No fling prediction (review-419, L2).** The uncontained carousel's default fling does not snap, so an ordinary fling there
@@ -3887,7 +3895,10 @@ Found in the same run (PR #460's screens). The first is fixed in MS4-30 slice 3;
   schema) component stays opaque on a local it cannot read, as K6 says.
 - **A component with a multi-statement body overlaps in component editing.** The statements' boxes overlap on the canvas.
 
-### U72. A carousel left part of an item off its first item records as if it were at item 0 — OPEN (found 2026-12-18, MS4-36 slice 2, PR #478)
+### U72. A carousel left part of an item off its first item records as if it were at item 0 — OPEN, AFTER 0.5.0 (found 2026-12-18, MS4-36 slice 2, PR #478)
+
+**The owner's ruling, 2026-12-26:** it may wait until after 0.5.0. The cached first frame is off as shipped, and the live screen
+corrects the picture.
 
 NF5's frame recorder records a scroller only at its origin (docs/SHOW_BEFORE_COMPUTE.md, FrameOrigin). Material 3's
 `CarouselState` exposes no scroll offset (its pager state is internal, and it does not override `canScrollBackward`), so a
@@ -3988,11 +3999,11 @@ imports. Annotated text in the value: a debug host throws, a release host report
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
 
-### U93. A few widgets nested in themselves multiply the time of a frame: a faulty guest can hold the UI thread — OPEN, RECORDED (2026-12-29)
+### U93. The time and memory of a frame are not limited: widgets nested in themselves, or one very long text — OPEN, RECORDED (2026-12-29)
 
-The host refuses a tree whose stack would be too deep (`docs/DEVICE_HOST.md`, "A tree or a value too deep for the UI thread"), but it does not limit time or memory. Measured on the JVM: a search bar in a search bar's input field takes 2 s at 14 levels, 20 s at 16, more than a minute at 18 (on an Android 15 emulator, a debug build: 4 s at 9 levels, 23 s at 13); a medium or large top app bar in another one's title, which Compose composes twice, runs out of memory at 50 levels; 33 nested lazy lists take more than a minute. All of these weigh less than the limit. Plain Compose takes as long, and no real screen nests them more than two or three deep, so only a faulty or hostile bundle that the app's own key signed does this. On Android 11 and later an ANR counts for the crash rollback; on iOS nothing ends the hanging screen, and a swipe-away does not count.
+The host refuses a tree whose stack would be too deep (`docs/DEVICE_HOST.md`, "A tree or a value too deep for the UI thread"), but it does not limit time or memory. Measured on the JVM: a search bar in a search bar's input field takes 2 s at 14 levels, 20 s at 16, more than a minute at 18 (on an Android 15 emulator, a debug build: 4 s at 9 levels, 23 s at 13); a medium or large top app bar in another one's title, which Compose composes twice, runs out of memory at 50 levels; 33 nested lazy lists take more than a minute. All of these weigh less than the limit. A text's length is not limited either: one `Text` of 5 million characters took the app to 1.7 GB on an Android 15 emulator (it went on running; Android ended other apps to make room) and to about 460 MB on Android 7. Plain Compose takes as long, and no real screen nests them more than two or three deep, so only a faulty or hostile bundle that the app's own key signed does this. On Android 11 and later an ANR counts for the crash rollback; on iOS nothing ends the hanging screen, and a swipe-away does not count.
 
-Not limited in 0.5.0, on purpose: a wrong count would refuse screens that work. A limit can still come later without breaking the rule that a host's limits never go down, if it refuses only trees that take minutes to draw today.
+Not limited in 0.5.0, on purpose: a wrong count would refuse screens that work. A limit can still come later without breaking the rule that a host's limits never go down, if it refuses only what takes minutes to draw, or more than a gigabyte, today.
 
 ### U92. How deep a value may nest is bounded after the protocol library has read the message — OPEN, A LIMIT (recorded 2026-12-27)
 A host leaves out a value nested deeper than 100 arrays and objects (`WireDepth.MAX`) and reports it once. The check sits in the values' codecs, so the JSON library has read the whole message by then.
@@ -4114,5 +4125,5 @@ One state object given to two widgets is now one real state on the host, as in C
 - **A scroll by a distance (`scrollBy`, `animateScrollBy`) that is still running when its widget is replaced** by another one with the same state is cancelled: the screen stops where it was and the calling coroutine is cancelled. In Compose the scroll belongs to the state and goes on. A scroll to a place (`animateScrollToPage`, `scrollTo`) is finished by the new widget.
 - **Closed: a `BackHandler` inside a drawer's sheet, or inside an expanded `SearchBar` or `DockedSearchBar`,** came after the widget's own back; it has Compose's place now, which is first (`WindowBackTest`, on the JVM; Android's own back path is seen only on a device).
 - **Back in a kept screen that is not on show** (a drawer or a search bar left open in it) goes to the screen on show, and the drawer is still open on return. Three things differ. On Android before activity 1.12 the drawer's own back handler is added again when the screen returns, so it can come before a `BackHandler` that the app put after the drawer in the same screen; Compose adds both again, in their order. Off Android, and on Android from activity 1.12, a back swipe that began on the drawer and is under way when another screen covers it still ends with the drawer; Compose drops it. And a dialog of an app's own host widget that is still open over a screen when another one covers it: on Android before activity 1.12 back closes the dialog, whatever a `BackHandler` inside it would do. On iOS an app that such a dialog shows with `TreehouseContent` does not get the back swipe then (seen by reading, not run).
-- **Android 14 and later: a `BackHandler` of `RedwoodContent` that is disabled while its back swipe is under way** is still called when the swipe ends (seen by reading, not run). An app shown with `TreehouseContent` passes that back on to the next handler.
+- **Android 14 and later: a `BackHandler` of `RedwoodContent` that is disabled while its back swipe is under way** is still called when the swipe ends (seen by reading, not run). An app shown with `TreehouseContent` passes that back on to the next handler. **The owner's ruling, 2026-12-26:** it may wait until after 0.5.0.
 - **Closed: an app (`TreehouseContent`) or a `RedwoodContent` that a host widget shows inside a covered screen.** On iOS the inner app took the back swipe of the screen on show, unseen; on Android a `RedwoodContent` kept the back dispatcher of its first composition. Neither takes a back while a screen around it is covered, and both do again once they are on show, without starting again (`CoveredAppBackTest`, on the JVM with the callbacks iOS uses; `CoveredRedwoodContentTest`, on Robolectric; not run on a device). A swipe that the inner app follows when it is covered is cancelled for it, and the end of that swipe is a back of the screen on show.

@@ -40,8 +40,9 @@
   "remoteObjects": [
     "androidx.compose.material3.DatePickerState",
     "androidx.compose.material3.DateRangePickerState",
-    "androidx.compose.material3.TimePickerState|initialHour=hour,initialMinute=minute"
+    "androidx.compose.material3.TimePickerState|initialHour=hour,initialMinute=minute,is24Hour=is24hour"
   ],
+  "optionalArguments": ["androidx.compose.material3.rememberTimePickerState#is24Hour"],
   "handWrittenFactories": [
     "androidx.compose.material3.DatePickerState",
     "androidx.compose.material3.DateRangePickerState"

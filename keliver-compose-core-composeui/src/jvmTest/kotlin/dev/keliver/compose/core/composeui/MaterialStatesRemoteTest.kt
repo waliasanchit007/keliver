@@ -39,6 +39,7 @@ import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.TooltipState
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,6 +55,8 @@ import dev.keliver.compose.material3.SnackbarDuration as GuestSnackbarDuration
 import dev.keliver.compose.material3.SnackbarHostState as GuestSnackbarHostState
 import dev.keliver.compose.material3.SnackbarResult as GuestSnackbarResult
 import dev.keliver.compose.material3.SwipeToDismissBoxValue as GuestSwipeValue
+import dev.keliver.compose.material3.TimePickerState as TimePickerStateOfGuest
+import dev.keliver.compose.material3.TopAppBarState as TopAppBarStateOfGuest
 import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState as guestPullToRefreshState
 import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
 import dev.keliver.compose.material3.rememberDrawerState as guestDrawerState
@@ -68,6 +71,7 @@ import dev.keliver.compose.remote.RemoteCommandException
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -77,6 +81,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -431,7 +437,164 @@ class MaterialStatesRemoteTest {
 
   @Test fun timePickerStateRestoresAfterProcessDeath() = restores(timePicker)
 
+  /** What a time picker's two ends hold of `is24Hour`, in a locale of 12 hours and one of 24. */
+  private fun ComposeUiTest.startHours(run: Run<TimePickerStateOfGuest>, is24Hour: Boolean?, compose: MutableList<Boolean>, registry: SaveableStateRegistry? = null) {
+    fakeHost(
+      registry = registry,
+      make = { guestTimePickerState(10, 30, is24Hour).also { run.proxy = it } },
+      remoteOf = { it.remote },
+      hostOf = { w, r -> PickersRemoteObjects.host(w, r) },
+      widget = { s ->
+        run.real = s
+        compose += rememberTimePickerState().is24hour
+      },
+    )
+  }
+
+  private fun inLocales(body: (Locale) -> Unit) {
+    val before = Locale.getDefault()
+    try {
+      listOf(Locale.US, Locale.GERMANY).forEach { locale ->
+        Locale.setDefault(locale)
+        body(locale)
+      }
+    } finally {
+      Locale.setDefault(before)
+    }
+  }
+
+  /** Design §45.8: sent, it is the host's; left out, nothing is sent and the host's state has Compose's own default, whatever the phone's setting. */
+  @Test fun timePickerStateTakesIs24HourOrLeavesItToCompose() {
+    val defaults = mutableSetOf<Boolean>()
+    inLocales { locale ->
+      for (is24Hour in listOf(true, false, null)) {
+        runComposeUiTest {
+          val run = Run<TimePickerStateOfGuest>()
+          val compose = mutableListOf<Boolean>()
+          startHours(run, is24Hour, compose)
+          // Before the host's first report: what the guest passed, and `false` when it passed nothing.
+          assertEquals(is24Hour ?: false, run.proxy.is24hour, "$locale, $is24Hour: the first read")
+          assertEquals(is24Hour?.let { JsonPrimitive(it) }, run.proxy.remote.wire.init["is24Hour"], "$locale, $is24Hour: the wire")
+          val expected = is24Hour ?: compose.last().also { defaults += it }
+          assertEquals(expected, (run.real as TimePickerState).is24hour, "$locale, $is24Hour: the host's state")
+          until("$locale, $is24Hour: the guest reads the host's") { run.proxy.is24hour == expected && run.proxy.remote.wire.observed.isNotEmpty() }
+          idle()
+          assertEquals(expected, (run.real as TimePickerState).is24hour, "$locale, $is24Hour: and it stays")
+        }
+      }
+    }
+    assertEquals(setOf(true, false), defaults, "the two locales have different defaults, so the comparison means something")
+  }
+
+  /** Compose's own saver keeps `is24hour`: what was passed comes back, whatever the factory says after the restore. */
+  @Test fun timePickerStateRestoresIs24Hour() = inLocales { locale ->
+    for (is24Hour in listOf(true, false)) {
+      var saved: Map<String, List<Any?>> = emptyMap()
+      runComposeUiTest {
+        val registry = SaveableStateRegistry(null) { true }
+        startHours(Run(), is24Hour, mutableListOf(), registry)
+        idle()
+        mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
+        idle()
+        saved = registry.performSave()
+      }
+      runComposeUiTest {
+        val run = Run<TimePickerStateOfGuest>()
+        startHours(run, null, mutableListOf(), SaveableStateRegistry(saved) { true })
+        assertEquals(is24Hour, run.proxy.is24hour, "$locale: the field before the host's first report")
+        assertEquals(is24Hour, (run.real as TimePickerState).is24hour, "$locale: the host's new state")
+      }
+    }
+  }
+
   @Test fun topAppBarStateRestoresAfterProcessDeath() = restores(topAppBar)
+
+  private fun ComposeUiTest.startAppBar(run: Run<TopAppBarStateOfGuest>, registry: SaveableStateRegistry? = null, make: @Composable () -> TopAppBarStateOfGuest) {
+    fakeHost(
+      registry = registry,
+      make = { make().also { run.proxy = it } },
+      remoteOf = { it.remote },
+      widget = { s -> run.real = s },
+    )
+  }
+
+  /** Design §45.8: Compose's three arguments in Compose's order, so a call by position means what it means there. */
+  @Test fun topAppBarStateTakesItsLimitFirstAsInCompose() {
+    val calls = listOf<Triple<String, @Composable () -> TopAppBarStateOfGuest, TopAppBarState>>(
+      Triple("nothing", { guestTopAppBarState() }, TopAppBarState(-Float.MAX_VALUE, 0f, 0f)),
+      Triple("by position", { guestTopAppBarState(-100f) }, TopAppBarState(-100f, 0f, 0f)),
+      Triple("all three", { guestTopAppBarState(-100f, -40f, -8f) }, TopAppBarState(-100f, -40f, -8f)),
+      Triple("by name", { guestTopAppBarState(initialHeightOffset = -40f) }, TopAppBarState(-Float.MAX_VALUE, -40f, 0f)),
+      Triple("no limit", { guestTopAppBarState(0f, -40f, -8f) }, TopAppBarState(0f, -40f, -8f)),
+    )
+    for ((name, make, compose) in calls) {
+      runComposeUiTest {
+        val run = Run<TopAppBarStateOfGuest>()
+        startAppBar(run, make = make)
+        // Before the host's first report the guest reads what a new state of Compose's has.
+        assertEquals(compose.heightOffsetLimit, run.proxy.heightOffsetLimit, "$name: the first read")
+        assertEquals(compose.heightOffset, run.proxy.heightOffset, "$name: the first read")
+        assertEquals(compose.collapsedFraction, run.proxy.collapsedFraction, 0f, "$name: the first read")
+        assertEquals(compose.overlappedFraction, run.proxy.overlappedFraction, 0f, "$name: the first read")
+        val real = run.real as TopAppBarState
+        assertEquals(listOf(compose.heightOffsetLimit, compose.heightOffset, compose.contentOffset), listOf(real.heightOffsetLimit, real.heightOffset, real.contentOffset), name)
+      }
+    }
+  }
+
+  /** Compose's own saver keeps the limit: what the app bar measured comes back, whatever the factory says after the restore. */
+  @Test fun topAppBarStateRestoresItsLimit() {
+    var saved: Map<String, List<Any?>> = emptyMap()
+
+    // One call in the source, as a screen's: what is saved is found by the place of the call.
+    fun ComposeUiTest.start(run: Run<TopAppBarStateOfGuest>, registry: SaveableStateRegistry, limit: Float) = startAppBar(run, registry) { guestTopAppBarState(limit) }
+    runComposeUiTest {
+      val registry = SaveableStateRegistry(null) { true }
+      val run = Run<TopAppBarStateOfGuest>()
+      start(run, registry, -100f)
+      assertEquals(-100f, run.proxy.heightOffsetLimit)
+      until("the host has the guest's state") { run.real != null }
+      (run.real as TopAppBarState).heightOffsetLimit = -64f
+      (run.real as TopAppBarState).heightOffset = -16f
+      until("the guest reads the measured limit") { run.proxy.heightOffsetLimit == -64f && run.proxy.heightOffset == -16f }
+      saved = registry.performSave()
+    }
+    runComposeUiTest {
+      val run = Run<TopAppBarStateOfGuest>()
+      start(run, SaveableStateRegistry(saved) { true }, -Float.MAX_VALUE)
+      assertEquals(-64f, run.proxy.heightOffsetLimit, "the field before the host's first report")
+      assertEquals(0.25f, run.proxy.collapsedFraction, "computed from the restored fields")
+      assertEquals(-64f, (run.real as TopAppBarState).heightOffsetLimit, "the host's new state")
+    }
+  }
+
+  /** Compose computes both from `currentValue`, so a new state says which it is from its first frame. */
+  @Test fun drawerStateIsOpenOrClosedBeforeTheHostsFirstReport() {
+    for (value in GuestDrawerValue.entries) {
+      runComposeUiTest {
+        val run = Run<dev.keliver.compose.material3.DrawerState>()
+        fakeHost(make = { guestDrawerState(value).also { run.proxy = it } }, remoteOf = { it.remote }, widget = { s -> run.real = s })
+        assertEquals(value == GuestDrawerValue.Open, run.proxy.isOpen, "$value")
+        assertEquals(value == GuestDrawerValue.Closed, run.proxy.isClosed, "$value")
+      }
+    }
+  }
+
+  /** A bundle that does not send it, or sends what is no number, has Compose's default; one above zero is kept at zero, or the next scroll throws. */
+  @Test fun topAppBarStateKeepsAHostileLimitOut() {
+    val limits = listOf(null, "\"NaN\"", "\"x\"", "null", "{}", "1e999", "-1e999").associateWith { -Float.MAX_VALUE } + ("50.0" to 0f)
+    for ((sent, limit) in limits) {
+      runComposeUiTest {
+        val init = Json.parseToJsonElement(if (sent == null) "{}" else """{"initialHeightOffsetLimit":$sent}""") as JsonObject
+        var real: TopAppBarState? = null
+        setContent { real = GeneratedRemoteObjects.hostTopAppBarState(RemoteObjectWire("a", 12, init, emptyList(), emptyList())) { } }
+        waitForIdle()
+        assertEquals(limit, real!!.heightOffsetLimit, "$sent")
+        real!!.heightOffset = -10f
+        assertEquals(if (limit == 0f) 0f else -10f, real!!.heightOffset, 0f, "$sent")
+      }
+    }
+  }
 
   @Test fun tooltipStateRestoresAfterProcessDeath() = restores(tooltip)
 

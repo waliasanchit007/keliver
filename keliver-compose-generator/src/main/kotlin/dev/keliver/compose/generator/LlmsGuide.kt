@@ -28,7 +28,7 @@ class HandWritten(val pkg: String, val name: String, val signature: String) {
 }
 
 /** The parameters of a list, split at its top-level commas. */
-private fun splitParameters(list: String): List<String> {
+internal fun splitParameters(list: String): List<String> {
   val out = mutableListOf<String>()
   var depth = 0
   var from = 0
@@ -85,7 +85,7 @@ internal fun scanHandWritten(root: File): List<HandWritten> {
 }
 
 /** The text between a declaration's first `(` and its closing one, on one line; a default that names a private constant is `…`. */
-private fun parameterList(declaration: String): String {
+internal fun parameterList(declaration: String): String {
   val open = declaration.indexOf('(')
   var depth = 0
   val close = (open until declaration.length).first { i ->

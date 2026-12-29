@@ -56,7 +56,10 @@ internal object PagerStateRemote : RemoteDispatcher<androidx.compose.foundation.
       JsonNull
     }
     13 -> {
-      state.animateScrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("pageOffsetFraction"), "a command's number"))
+      run {
+        val animationSpecSent = args["animationSpec"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { dev.keliver.compose.core.composeui.floatSpecOrNull(it) }
+        if (animationSpecSent == null) state.animateScrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("pageOffsetFraction"), "a command's number")) else state.animateScrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = dev.keliver.compose.wire.WireNumbers.finiteFloat(args.getValue("pageOffsetFraction"), "a command's number"), animationSpec = animationSpecSent)
+      }
       JsonNull
     }
     else -> null
@@ -387,7 +390,10 @@ internal object CarouselStateRemote : RemoteDispatcher<androidx.compose.material
       JsonNull
     }
     4 -> {
-      state.animateScrollToItem(item = args.getValue("item").jsonPrimitive.int)
+      run {
+        val animationSpecSent = args["animationSpec"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { dev.keliver.compose.core.composeui.floatSpecOrNull(it) }
+        if (animationSpecSent == null) state.animateScrollToItem(item = args.getValue("item").jsonPrimitive.int) else state.animateScrollToItem(item = args.getValue("item").jsonPrimitive.int, animationSpec = animationSpecSent)
+      }
       JsonNull
     }
     else -> null
@@ -499,6 +505,7 @@ internal object GeneratedRemoteObjects {
     if (wire.type != 12) return null
     return hostedRemoteState(wire, TopAppBarStateRemote, report) {
       androidx.compose.material3.rememberTopAppBarState(
+            initialHeightOffsetLimit = (dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialHeightOffsetLimit"]) ?: -Float.MAX_VALUE).coerceAtMost(0f),
             initialHeightOffset = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialHeightOffset"]) ?: 0f,
             initialContentOffset = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(wire.init["initialContentOffset"]) ?: 0f
       )

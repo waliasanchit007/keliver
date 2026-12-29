@@ -87,5 +87,6 @@
   },
   "modifiers": {},
   "nextFactoryTag": 1,
-  "factories": {}
+  "factories": {},
+  "frozen": true
 }

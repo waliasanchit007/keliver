@@ -310,6 +310,9 @@ emit() {
   echo "## Required at 0.5.0 (C2 / MS4-54)"
   echo
   if grep -qx 'keliver-compose-generator' "$TMP/head.pub"; then echo "- \`keliver-compose-generator\` is published."
+  # The generator is a tool: it calls toolPublishing(), and has no API dump to compare.
+  elif git -C "$REPO" show "$HEAD_REF:keliver-compose-generator/build.gradle" 2>/dev/null | grepq -Eq '^[[:space:]]*toolPublishing\(\)'; then
+    echo "- \`keliver-compose-generator\` is published in tool mode (no API dump)."
   else echo "- \`keliver-compose-generator\` is **not** published at $HEAD_SHA (MS4-54 not landed)."; fi
   echo
   echo "## Guarded (prototype-only) \`publishing()\`: not diffed, local Maven at most"

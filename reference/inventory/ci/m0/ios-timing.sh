@@ -130,7 +130,7 @@ if grep -rqs "interface KeliverTrace" "$APP/host-ios/src/timing"; then
       ok "T2: the Benchmark configuration built (a release Kotlin framework)"
       BAPP="$(find "$WORK/dd-m0/Build/Products/Benchmark-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)"
       # Installed over the Debug build: the app's data (cache, rollback floor) stays for W8.
-      xcrun simctl install "$UDID" "$BAPP"
+      sim_install "$BAPP"
       m0_launch T2 tap
       C="$EV/T2.console.txt"
       grep -q "codeLoadSuccess modules=[0-9]* sequence=9" "$C" && ok "T2: the Benchmark build verified and ran v9" \
@@ -175,7 +175,7 @@ if grep -rqs "interface KeliverTrace" "$APP/host-ios/src/timing"; then
     fi
     cp "$WORK/m0-info.plist.saved" "$PLIST"
     # Back to the Debug build for the rows after this one, its data kept.
-    xcrun simctl install "$UDID" "$APPB"
+    sim_install "$APPB"
   else
     echo "  SKIP  T2: KELIVER_IOS_T2=skip (this pull request touches no timing path; main and the nightly run cover it)"
   fi

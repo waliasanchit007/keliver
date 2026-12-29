@@ -669,7 +669,12 @@ private fun unsupportedMatchers(input: LlmsInput): List<Regex> =
 
 private fun StringBuilder.valuesBody(g: LlmsGroup, input: LlmsInput) {
   // A record without an `import` is Keliver's own copy of a type (it has the marker): the screen writes the one on the mirrors page.
-  val all = (g.editor?.get("types") as? JsonObject)?.entries.orEmpty().filter { "import" in it.value.jsonObject }.sortedBy { it.key }
+  // So is a recorded type of another package than the mirror of its name (`TileMode`): `BlurEffect` takes the mirror.
+  val mirrors = input.groups.flatMap { it.mirrors }.map { it.pkg + "." + it.name }.toSet()
+  fun isMirrored(fq: String, import: String): Boolean =
+    ("dev.keliver.compose." + fq.removePrefix("androidx.compose.")).let { it != import && it in mirrors }
+  val all = (g.editor?.get("types") as? JsonObject)?.entries.orEmpty()
+    .filter { (fq, v) -> v.jsonObject.str("import")?.let { !isMirrored(fq, it) } ?: false }.sortedBy { it.key }
   // A type that Compose has but a group's config declares unsupported (`Indication`, `Flex*`) is not offered here, or this page
   // would say a screen may construct what the core page says does not compile.
   val unsupported = unsupportedMatchers(input)

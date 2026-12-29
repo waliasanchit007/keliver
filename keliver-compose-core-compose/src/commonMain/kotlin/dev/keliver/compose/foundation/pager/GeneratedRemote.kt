@@ -94,11 +94,12 @@ public class PagerState(public val remote: RemoteObject) {
     })
   }
 
-  /** `animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)` on the host's state; returns when the host's call returns. Left to Compose's defaults: animationSpec. */
-  public suspend fun animateScrollToPage(page: kotlin.Int, pageOffsetFraction: kotlin.Float = 0f) {
+  /** `animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)` on the host's state; returns when the host's call returns. Without `animationSpec` (null), Compose's own default. */
+  public suspend fun animateScrollToPage(page: kotlin.Int, pageOffsetFraction: kotlin.Float = 0f, animationSpec: dev.keliver.compose.animation.core.AnimationSpec<kotlin.Float>? = null) {
     remote.call(13, kotlinx.serialization.json.buildJsonObject {
       put("page", kotlinx.serialization.json.JsonPrimitive(page))
       put("pageOffsetFraction", kotlinx.serialization.json.JsonPrimitive(pageOffsetFraction))
+      animationSpec?.let { put("animationSpec", dev.keliver.compose.remote.RemoteValues.encode(it)) }
     })
   }
 

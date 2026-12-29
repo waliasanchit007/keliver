@@ -96,8 +96,7 @@ apart from the CI harness.**
     on), unsigned and without Dokka, only the publications the platform needs,
     into a fresh directory in the runner's temp space (never `~/.m2`), at
     `<KELIVER_VERSION on this checkout's line>-local.<commit>`:
-    `0.5.0-local.<commit>` on today's `main`, where `KELIVER_VERSION` is still the
-    0.4.1 release and the catalog builds the 0.5 line (`lm_publish_version`);
+    `0.5.0-local.<commit>` while `KELIVER_VERSION` is 0.5.0 (`lm_publish_version`);
   - `ci/local-maven/route.sh` moves the bootstrapped app to that version and its
     line (Kotlin 2.4.21, Compose 1.12.2, the Zipline fork, `-Xes-long-as-bigint`,
     Gradle 9.7.1, from `keliver-runtime-line.sh`), and makes the app and the

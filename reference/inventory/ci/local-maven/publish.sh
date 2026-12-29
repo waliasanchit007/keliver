@@ -18,8 +18,8 @@
 # The version is KELIVER_VERSION (RedwoodBuildPlugin.kt) on the line this checkout builds,
 # "-local.", and this checkout's commit (route.sh's lm_publish_version): a version Maven Central
 # never has, on the line whose Kotlin and Zipline this checkout's libraries are built with, so the
-# scaffolders give the app that toolchain. 0.5.0-local.<commit> while KELIVER_VERSION is the 0.4.1
-# release and main builds the 0.5 line. No CHANGELOG heading is read.
+# scaffolders give the app that toolchain: 0.5.0-local.<commit> while KELIVER_VERSION is 0.5.0.
+# No CHANGELOG heading is read.
 # The repository gets keliver-ref-app.env (KELIVER_LOCAL_VERSION, KELIVER_LOCAL_COMMIT,
 # KELIVER_LOCAL_PLATFORM, KELIVER_LOCAL_SECONDS); route.sh reads it.
 set -euo pipefail
