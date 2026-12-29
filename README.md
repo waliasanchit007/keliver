@@ -41,7 +41,7 @@ fun TripCard(trip: Trip, onOpen: () -> Unit) {
             }
             IconToggleButton(checked = saved, onCheckedChange = { saved = it }) {
                 Icon(
-                    imageVector = if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription = "Save this trip",
                 )
             }
