@@ -54,6 +54,12 @@ run 1 "Gradle could not resolve the embed's classpath (log: /tmp/x/gradle.log)."
 run 1 "Caused by: java.lang.RuntimeException: Failed to fetch maven artifact org.robolectric:android-all-instrumented:14-robolectric-10818077-i7"
 { [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "Robolectric's android-all download failure is retried (#457)" || bad "robolectric: rc=$RC runs=$RUNS"
 
+run 1 "    java.lang.AssertionError at MavenArtifactFetcher.java:129"
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "the same failure in Gradle's short test log is retried (#674)" || bad "robolectric, short: rc=$RC runs=$RUNS"
+
+run 1 "    java.lang.AssertionError at GuestImageLoadTest.kt:52"
+{ [ $RC = 1 ] && [ "$RUNS" = 1 ]; } && ok "a failed assertion of a test is not retried" || bad "assertion: rc=$RC runs=$RUNS"
+
 run 1 "Failed to fetch maven artifact org.example:other:1"
 { [ $RC = 1 ] && [ "$RUNS" = 1 ]; } && ok "another artifact's fetch failure is not retried" || bad "other fetch: rc=$RC runs=$RUNS"
 
