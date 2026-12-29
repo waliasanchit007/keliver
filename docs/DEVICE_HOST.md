@@ -1224,7 +1224,11 @@ build: 4 s at 9 levels, 9 s at 11, 23 s at 13); a medium or large top app bar in
 another one's title (Compose composes that title twice) ran out of memory at 50
 levels, which weigh less than 1,134; 33 nested lazy lists took more than a
 minute. No screen nests these more than two or three deep, and plain Compose
-takes as long, but a faulty guest can hold the UI thread with them. On Android
+takes as long, but a faulty guest can hold the UI thread with them. The length
+of a text is not limited either: one `Text` of 5 million characters took the app
+to 1.7 GB on an Android 15 emulator (about 460 MB on Android 7), and a phone
+with less memory can end the app over it. Cut a text that comes from a server to what the
+screen can show. On Android
 11 and later the system's "not responding" end counts for the crash rollback
 below; on iOS nothing ends a screen that hangs, and a user's swipe-away does not
 count.
