@@ -26,14 +26,19 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * screen's, the frame recorder's fold, a cached frame's replay (`CachedFrameContent`) and [ChangeListRenderer] all take it from here,
  * so a frame that was recorded is never refused when it is replayed, nor a screen drawn live refused in a picture of it.
  *
- * The first call fixes it for the process, and every later call returns the same value:
- * - an app's `TreehouseApp.Spec.maxTreeWeight`, when an app that names one was created before;
- * - otherwise `TreeWeights.forStackBytes` of the stack of the thread it is called on, when that is the UI thread (1,134 on an
- *   Android main thread and on an iPhone linked with an 8 MB main stack, 559 on an iPhone's default 1,032,192 bytes);
- * - otherwise (called on another thread, or on the JVM) that of a stack that cannot be read: 559.
+ * It is fixed once for the process, and from then on every call returns that value:
+ * - an app's `TreehouseApp.Spec.maxTreeWeight`, when an app that names one is created before the value is fixed;
+ * - otherwise, at the first call on the UI thread whose stack can be read, `TreeWeights.forStackBytes` of that stack (1,134 on
+ *   an Android main thread and on an iPhone linked with an 8 MB main stack, 559 on an iPhone's default 1,032,192 bytes).
  *
- * So call it on the UI thread: Treehouse does, when it makes an adapter and when the recorder applies its first batch.
+ * Until then, a call on another thread, or where the stack cannot be read (the JVM), answers 559 and fixes nothing. A frame
+ * recorded or replayed under that answer is never recorded under more than its replay allows: once fixed, the value never
+ * changes; before, the fold and the replay both get 559 or a value fixed later. A replay under a smaller limit than its
+ * recording is refused, and the live screen draws instead.
+ *
+ * Call it on the UI thread: Treehouse does, when it makes an adapter and when the recorder applies its first batch.
  */
+@KeliverFrameFoldApi
 public object TreeWeightLimit {
   /** 0 until fixed. */
   private val fixed = AtomicInt(0)
@@ -42,26 +47,27 @@ public object TreeWeightLimit {
   public fun current(): Int {
     val now = fixed.load()
     if (now != 0) return now
-    val read = TreeWeights.forStackBytes(uiThreadStackBytes())
+    val bytes = uiThreadStackBytes() ?: return TreeWeights.forStackBytes(null)
+    val read = TreeWeights.forStackBytes(bytes)
     return if (fixed.compareAndSet(0, read)) read else fixed.load()
   }
 
   /**
-   * An app's `Spec.maxTreeWeight`, when the app is created: refused when it is not positive, or when the process already uses
-   * another value (read from the stack before this app was created, or named by another app).
+   * An app's `Spec.maxTreeWeight`, when the app is created. Refused when it is not positive. When the process already draws with
+   * another value (read from the UI thread's stack before this app was created, or named by another app), that value stays, since
+   * a recorded frame must be replayed under the limit it was recorded under, and the returned line says so for the log.
    */
-  internal fun setFromSpec(value: Int, appName: String) {
+  internal fun setFromSpec(value: Int, appName: String): String? {
     require(value > 0) {
       "TreehouseApp.Spec.maxTreeWeight of $appName is $value; it must be positive (leave it null for the limit the UI thread's " +
         "stack holds)"
     }
-    if (fixed.compareAndSet(0, value)) return
+    if (fixed.compareAndSet(0, value)) return null
     val was = fixed.load()
-    check(was == value) {
-      "TreehouseApp.Spec.maxTreeWeight of $appName is $value, but this process already draws with $was (read from the UI " +
-        "thread's stack, or named by another app's Spec): a recorded frame must be replayed under the limit it was recorded " +
-        "under. Create the app before any screen or cached frame is drawn, and give every app the same value"
-    }
+    if (was == value) return null
+    return "TreehouseApp.Spec.maxTreeWeight of $appName is $value, but this process already draws with $was (read from the UI " +
+      "thread's stack, or named by another app's Spec) and keeps it. Create the app before any screen is drawn, and give every " +
+      "app the same value"
   }
 
   /** Tests only: forget the fixed value. */

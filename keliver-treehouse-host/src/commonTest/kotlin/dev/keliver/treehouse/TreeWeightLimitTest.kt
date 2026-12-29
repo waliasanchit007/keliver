@@ -21,8 +21,9 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
-import assertk.assertions.message
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.host.TreeWeights
@@ -106,16 +107,30 @@ class TreeWeightLimitTest {
   }
 
   @Test fun theLimitIsFixedOnceForTheProcess() {
+    TreeWeightLimit.setFromSpec(700, "first")
+    assertThat(TreeWeightLimit.current()).isEqualTo(700)
+    // The same value from a Spec is accepted silently; another keeps the one in use and returns one line for the log.
+    assertThat(TreeWeightLimit.setFromSpec(700, "same")).isNull()
+    assertThat(TreeWeightLimit.setFromSpec(701, "other")).isEqualTo(
+      "TreehouseApp.Spec.maxTreeWeight of other is 701, but this process already draws with 700 (read from the UI thread's " +
+        "stack, or named by another app's Spec) and keeps it. Create the app before any screen is drawn, and give every app " +
+        "the same value",
+    )
+    assertThat(TreeWeightLimit.current()).isEqualTo(700)
+  }
+
+  @Test fun aStackThatCannotBeReadAnswersTheSmallLimitWithoutFixingIt() {
     val first = TreeWeightLimit.current()
-    assertThat(TreeWeightLimit.current()).isEqualTo(first)
-    // The same value from a Spec is accepted; another is refused, with what the process uses.
-    TreeWeightLimit.setFromSpec(first, "same")
-    assertThat(assertFailsWith<IllegalStateException> { TreeWeightLimit.setFromSpec(first + 1, "other") })
-      .message().isEqualTo(
-        "TreehouseApp.Spec.maxTreeWeight of other is ${first + 1}, but this process already draws with $first (read from the UI " +
-          "thread's stack, or named by another app's Spec): a recorded frame must be replayed under the limit it was recorded " +
-          "under. Create the app before any screen or cached frame is drawn, and give every app the same value",
-      )
+    if (uiThreadStackBytes() == null) {
+      // The JVM, or a thread that is not the UI thread: 559, and an app created later still names the process's value.
+      assertThat(first).isEqualTo(TreeWeights.forStackBytes(null))
+      assertThat(TreeWeightLimit.setFromSpec(TreeWeights.MAX_TREE_WEIGHT, "later")).isNull()
+      assertThat(TreeWeightLimit.current()).isEqualTo(TreeWeights.MAX_TREE_WEIGHT)
+    } else {
+      // A UI thread whose stack is read: fixed by the first call.
+      assertThat(TreeWeightLimit.setFromSpec(first + 1, "later")).isNotNull()
+      assertThat(TreeWeightLimit.current()).isEqualTo(first)
+    }
   }
 
   @Test fun aLimitThatIsNotPositiveIsRefused() {

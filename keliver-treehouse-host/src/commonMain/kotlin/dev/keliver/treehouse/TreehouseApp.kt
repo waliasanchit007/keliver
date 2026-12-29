@@ -300,17 +300,19 @@ public abstract class TreehouseApp<A : AppService> : AutoCloseable {
       get() = DEFAULT_GUEST_MEMORY_LIMIT_BYTES
 
     /**
-     * The heaviest path from the root a guest's widget tree may have, in `TreeWeights` units (14 for each widget, 3 for each of
-     * its modifier elements): a change past it is refused, with a message that names the weight, this limit and this setting,
-     * and the guest's session ends as for any faulty change; the app goes on.
+     * The heaviest path from the root a guest's widget tree may have, in `TreeWeights` units (a widget weighs 14, or 11 for each
+     * drawing layer its host code nests when that is more; a modifier element 3, or 11 for each layer it makes): a change past it
+     * is refused, with a message that names the weight, this limit and this setting, and the guest's session ends as for any
+     * faulty change; the app goes on.
      *
      * Null (the default): half of what the UI thread's stack holds, read on the UI thread when the first screen is drawn
      * (`TreeWeights.forStackBytes`): 1,134 on Android's main thread and on an iPhone app linked with an 8 MB main stack, 559 on
      * an iPhone's default 1,032,192 bytes and wherever the stack cannot be read. A value is the limit of the whole process
-     * ([TreeWeightLimit]): the frame recorder and a cached frame's replay use it too. It must be positive, and the same for every
-     * app of the process; it must be set before any screen or cached frame is drawn: otherwise creating the app throws. A value
-     * past what the stack holds (docs/DEVICE_HOST.md gives the bytes per unit) switches the protection off: a deep tree then
-     * overflows the stack and ends the process. Read once, when the app is created. Added in 0.5.0.
+     * (`TreeWeightLimit`): the frame recorder and a cached frame's replay use it too. It must be positive (creating the app throws
+     * otherwise). Give every app of the process the same value and create the app before any screen is drawn: when the process
+     * already draws with another value, that one stays and the platform's log says so, naming both and the app. A value past what
+     * the stack holds (docs/DEVICE_HOST.md gives the bytes per unit) switches the protection off: a deep tree then overflows the
+     * stack and ends the process. Read once, when the app is created. Added in 0.5.0.
      */
     public open val maxTreeWeight: Int?
       get() = null

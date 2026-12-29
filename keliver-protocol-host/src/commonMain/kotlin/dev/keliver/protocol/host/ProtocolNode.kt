@@ -48,12 +48,15 @@ public abstract class ProtocolNode<W : Any>(
   /** The node whose children hold this one; null while it is in no children (`HostProtocolAdapter` keeps it). */
   internal var parent: ProtocolNode<W>? = null
 
-  /** What this node weighs on a path: [NODE_WEIGHT] and one for each of its modifier elements (`HostProtocolAdapter` keeps it). */
+  /**
+   * What this node weighs on a path: its widget's weight (`TreeWeights.widgetWeight` of its drawing layers) and its modifier
+   * elements' (`HostProtocolAdapter` keeps it).
+   */
   internal var weight: Int = NODE_WEIGHT
 
   /**
    * The weight of the heaviest path from this node down, itself included; never less than the truth (`HostProtocolAdapter`
-   * keeps it, to refuse a path heavier than [MAX_PATH_WEIGHT]).
+   * keeps it, to refuse a path heavier than its `maxTreeWeight`).
    */
   internal var height: Int = NODE_WEIGHT
 

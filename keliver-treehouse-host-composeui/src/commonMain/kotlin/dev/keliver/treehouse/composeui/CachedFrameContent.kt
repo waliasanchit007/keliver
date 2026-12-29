@@ -214,7 +214,8 @@ private class PreparedFrame(
         widgetSystem = widgetSystem,
         eventSink = { },
         leakDetector = LeakDetector.none(),
-        // The limit the recorder's fold recorded under (the process has one): a recorded frame is never refused here.
+        // The process's one limit, the fold's too. Before it is fixed (prepared off the UI thread) this is 559: a frame recorded
+        // under more is refused here and the live screen draws instead.
         maxTreeWeight = TreeWeightLimit.current(),
       )
       val applied = try {

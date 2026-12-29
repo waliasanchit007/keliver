@@ -72,7 +72,8 @@ public object TreeWeights {
 
   /**
    * What a widget whose host code nests [layers] drawing layers around its content weighs: the larger of [WIDGET_WEIGHT] and
-   * [LAYER_WEIGHT] per layer (a Card's one layer: 14; AnimatedVisibility's two: 22). [layers] is taken in 0..16.
+   * [LAYER_WEIGHT] per layer (no layer or one: 14; two: 22; three: 33). [layers] is taken
+   * in 0..16.
    */
   public fun widgetWeight(layers: Int): Int = maxOf(WIDGET_WEIGHT, layers.coerceIn(0, MAX_LAYERS) * LAYER_WEIGHT)
 

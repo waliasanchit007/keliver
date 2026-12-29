@@ -272,7 +272,13 @@ internal suspend fun <W : Any> CoroutineScope.runGuest(
   guestAdapter.initChangesSink(
     object : ChangesSink {
       override fun sendChanges(changes: List<Change>) {
-        hostAdapter.sendChanges(changes.mapNotNull { UiChange.fromProtocol(hostProtocol, it) })
+        try {
+          hostAdapter.sendChanges(changes.mapNotNull { UiChange.fromProtocol(hostProtocol, it) })
+        } catch (e: IllegalArgumentException) {
+          val message = e.message
+          if (message == null || "past this host's limit of" !in message) throw e
+          throw IllegalArgumentException("$message. $EDITOR_LIMIT_NOTE", e)
+        }
       }
     },
   )
@@ -303,6 +309,11 @@ internal suspend fun <W : Any> CoroutineScope.runGuest(
     guestAdapter.emitChanges() // flush whatever the recomposition produced
   }
 }
+
+/** Added to the canvas's refusal of a tree too heavy: the setting the adapter's message names does not apply here. */
+internal const val EDITOR_LIMIT_NOTE: String =
+  "The editor's canvas uses a browser's limit (559, a stack of about 1 MB). Android and an iPhone app linked with an 8 MB main " +
+    "stack draw up to 1,134, so the screen may draw there: try it on a device"
 
 /** The canvas's image loader: the browser's fetch, and a broken image drawn as one. */
 internal fun editorImageLoader(): ImageLoader =

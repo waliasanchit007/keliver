@@ -36,6 +36,7 @@ public class ChangeListRenderer<W : Any>(
     throw IllegalStateException("unexpected event: $event")
   }
 
+  @OptIn(KeliverFrameFoldApi::class)
   public fun render(
     view: TreehouseView<W>,
     changeList: SnapshotChangeList,
