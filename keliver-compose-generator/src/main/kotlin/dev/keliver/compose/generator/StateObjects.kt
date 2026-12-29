@@ -25,10 +25,12 @@ import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtEnumEntry
+import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtModifierListOwner
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
@@ -112,6 +114,10 @@ private fun parameters(list: List<KtParameter>): String = list.joinToString(", "
 /** One member line's text, or null when it is plumbing or an `Any` override. */
 private fun memberLine(d: KtDeclaration, receiverShown: String = ""): String? {
   if (d !is KtModifierListOwner || !d.isForScreens()) return null
+  // A member extension keeps its receiver (`Density`'s `Dp.toPx()`); a top-level one is listed under its receiver, without it.
+  val own = (d as? KtCallableDeclaration)?.receiverTypeReference?.text
+    ?.takeIf { d.parent !is KtFile }?.let { shortTypes(it) + "." }.orEmpty()
+  val receiver = receiverShown + own
   return when (d) {
     is KtNamedFunction -> {
       val name = d.name ?: return null
@@ -120,7 +126,7 @@ private fun memberLine(d: KtDeclaration, receiverShown: String = ""): String? {
       val result = d.typeReference?.text?.let(::shortTypes)?.takeIf { it != "Unit" }
       if (wireType.containsMatchIn(params) || (result != null && wireType.containsMatchIn(result))) return null
       val suspend = if (d.hasModifier(KtTokens.SUSPEND_KEYWORD)) "suspend " else ""
-      "$suspend$receiverShown$name($params)" + result?.let { ": $it" }.orEmpty()
+      "$suspend$receiver$name($params)" + result?.let { ": $it" }.orEmpty()
     }
 
     is KtProperty -> {
@@ -130,7 +136,7 @@ private fun memberLine(d: KtDeclaration, receiverShown: String = ""): String? {
       val setter = d.setter
       val settable = d.isVar &&
         (setter == null || !(setter.hasModifier(KtTokens.PRIVATE_KEYWORD) || setter.hasModifier(KtTokens.INTERNAL_KEYWORD)))
-      (if (settable) "var " else "") + receiverShown + name + type?.let { ": $it" }.orEmpty()
+      (if (settable) "var " else "") + receiver + name + type?.let { ": $it" }.orEmpty()
     }
 
     else -> null
@@ -362,6 +368,11 @@ private fun form(name: String, parameters: List<KtParameter>): String? {
   return "`$name($text)`"
 }
 
+/** A constructor names its class's own nested types bare; a screen writes them with their owner. */
+private fun qualifyNested(type: KtClass, form: String): String = type.declarations.filterIsInstance<KtClassOrObject>()
+  .mapNotNull { it.name }
+  .fold(form) { text, nested -> text.replace(Regex("""(?<![\w.])$nested(?![\w.])"""), "${type.name}.$nested") }
+
 /**
  * How a screen makes a mirror, or what a class of its own would implement: the public constructors of a concrete class and the
  * functions with the type's name (`ColorPainter(color: Color)`, the three `PaddingValues(…)`), and the members of an interface
@@ -376,7 +387,7 @@ internal fun formsOf(api: GuestApi, pkg: String, name: String): String? {
     !node.hasModifier(KtTokens.ABSTRACT_KEYWORD)
   if (node != null && concrete) {
     for (c in listOfNotNull(node.primaryConstructor) + node.secondaryConstructors) {
-      if (c.isForScreens() && c.valueParameters.isNotEmpty()) form(name, c.valueParameters)?.let(forms::add)
+      if (c.isForScreens() && c.valueParameters.isNotEmpty()) form(name, c.valueParameters)?.let { forms += qualifyNested(node, it) }
     }
   }
   for (top in api.tops) {

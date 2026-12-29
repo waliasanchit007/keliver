@@ -6,7 +6,7 @@ The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arra
 
 **Depend on:** `dev.keliver:keliver-compose-values`. Always present.
 
-The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties. *Make:* is how one is constructed (long parameter lists, as `TextStyle`'s, are not repeated here).*Members:* is what an interface has: a class of your own may implement it.
+The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties. *Make:* is how one is constructed (long parameter lists, as `TextStyle`'s, are not repeated here). *Members:* is what an interface has.
 
 ## Imports
 
@@ -56,7 +56,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `AnimationVector4D` — class. Make: `AnimationVector4D(v1: Float, v2: Float, v3: Float, v4: Float)`
 - `CubicBezierEasing` — class. Make: `CubicBezierEasing(a: Float, b: Float, c: Float, d: Float)`
 - `DurationBasedAnimationSpec` — interface
-- `Easing` — interface. Members: `transform(fraction: Float): Float`
+- `Easing` — interface. Members: `transform(fraction: Float): Float`. A spec runs on the host, which cannot run an `Easing` of yours (it uses `FastOutSlowInEasing` and the log says so): use `CubicBezierEasing` or a named easing (`LinearEasing`, `FastOutSlowInEasing`).
 - `FastOutLinearInEasing` — property
 - `FastOutSlowInEasing` — property
 - `FiniteAnimationSpec` — interface
@@ -64,7 +64,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `InfiniteTransition` — class
 - `KeliverGuestClockedAnimation` — class
 - `KeyframeEntity` — class
-- `KeyframesSpec` — class. Make: `KeyframesSpec(config: KeyframesSpecConfig<T>)`
+- `KeyframesSpec` — class. Make: `KeyframesSpec(config: KeyframesSpec.KeyframesSpecConfig<T>)`
 - `LinearEasing` — property
 - `LinearOutSlowInEasing` — property
 - `RepeatMode` — class: Restart, Reverse
@@ -265,7 +265,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `SegmentedButtonDefaults` — object
 - `SelectableChipColors` — class
 - `SelectableChipElevation` — class
-- `SelectableDates` — interface. Members: `isSelectableDate(utcTimeMillis: Long): Boolean`; `isSelectableYear(year: Int): Boolean`
+- `SelectableDates` — interface. Members: `isSelectableDate(utcTimeMillis: Long): Boolean`; `isSelectableYear(year: Int): Boolean`. Yours to implement.
 - `Shapes` — class: extraSmall, small, medium, large, extraLarge
 - `SliderColors` — class
 - `SliderDefaults` — object
@@ -301,7 +301,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.*`
 
-- `Alignment` — interface: TopStart, TopCenter, TopEnd, CenterStart, Center, CenterEnd, BottomStart, BottomCenter, BottomEnd, Top, CenterVertically, Bottom, Start, CenterHorizontally, End. Members: `horizontalBias: Float`; `verticalBias: Float`
+- `Alignment` — interface: TopStart, TopCenter, TopEnd, CenterStart, Center, CenterEnd, BottomStart, BottomCenter, BottomEnd, Top, CenterVertically, Bottom, Start, CenterHorizontally, End. Members: `horizontalBias: Float`; `verticalBias: Float`. A class of your own works (the two biases are what the host gets); `BiasAlignment` is the usual way.
 - `BiasAlignment` — class. Make: `BiasAlignment(horizontalBias: Float, verticalBias: Float)`
 - `Modifier` — typealias
 
@@ -363,7 +363,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DefaultTrimPathOffset` — property
 - `DefaultTrimPathStart` — property
 - `EmptyPath` — property
-- `ImageVector` — class. Make: `ImageVector(name: String)`
+- `ImageVector` — class. Make: `ImageVector(name: String)`. That is an icon the host already has, by name (what `Icons.Filled.…` is); draw your own with `ImageVector.Builder`.
 - `PathBuilder` — class
 - `PathData` — function. Make: `PathData(block: PathBuilder.() -> Unit)`
 - `PathNode` — class: Close, RelativeMoveTo(dx: Float, dy: Float), MoveTo(x: Float, y: Float), RelativeLineTo(dx: Float, dy: Float), LineTo(x: Float, y: Float), RelativeHorizontalTo(dx: Float), HorizontalTo(x: Float), RelativeVerticalTo(dy: Float), VerticalTo(y: Float), RelativeCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float, dx3: Float, dy3: Float), CurveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float), RelativeReflectiveCurveTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), ReflectiveCurveTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeQuadTo(dx1: Float, dy1: Float, dx2: Float, dy2: Float), QuadTo(x1: Float, y1: Float, x2: Float, y2: Float), RelativeReflectiveQuadTo(dx: Float, dy: Float), ReflectiveQuadTo(x: Float, y: Float), RelativeArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartDx: Float, arcStartDy: Float), ArcTo(horizontalEllipseRadius: Float, verticalEllipseRadius: Float, theta: Float, isMoreThanHalf: Boolean, isPositiveArc: Boolean, arcStartX: Float, arcStartY: Float)
@@ -392,7 +392,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `AnnotatedString` — class; function. Make: `AnnotatedString(text: String)`; `AnnotatedString(text: String, spanStyle: SpanStyle, paragraphStyle: ParagraphStyle? = null)`; `AnnotatedString(text: String, paragraphStyle: ParagraphStyle)`
 - `LinkAnnotation` — class: Url(url: String, styles: TextLinkStyles? = null, linkInteractionListener: LinkInteractionListener? = null), Clickable(tag: String, styles: TextLinkStyles? = null, linkInteractionListener: LinkInteractionListener?)
-- `LinkInteractionListener` — interface. Members: `onClick(link: LinkAnnotation)`
+- `LinkInteractionListener` — interface. Members: `onClick(link: LinkAnnotation)`. Yours to implement, or a lambda.
 - `ParagraphStyle` — class
 - `Placeholder` — class. Make: `Placeholder(width: TextUnit, height: TextUnit, placeholderVerticalAlign: PlaceholderVerticalAlign)`
 - `PlaceholderVerticalAlign` — class: AboveBaseline, Top, Bottom, Center, TextTop, TextBottom, TextCenter
@@ -419,10 +419,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.text.input.*`
 
-- `OffsetMapping` — interface: Identity. Members: `originalToTransformed(offset: Int): Int`; `transformedToOriginal(offset: Int): Int`
+- `OffsetMapping` — interface: Identity. Members: `originalToTransformed(offset: Int): Int`; `transformedToOriginal(offset: Int): Int`. Yours to implement.
 - `PasswordVisualTransformation` — class. Make: `PasswordVisualTransformation(mask: Char = '\u2022')`
 - `TransformedText` — class. Make: `TransformedText(text: AnnotatedString, offsetMapping: OffsetMapping)`
-- `VisualTransformation` — interface: None. Members: `filter(text: AnnotatedString): TransformedText`
+- `VisualTransformation` — interface: None. Members: `filter(text: AnnotatedString): TransformedText`. Yours to implement, or a lambda.
 
 ### `import dev.keliver.compose.ui.text.intl.*`
 
@@ -434,7 +434,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `BaselineShift` — class: Superscript, Subscript, None, Unspecified. Make: `BaselineShift(multiplier: Float)`
 - `Hyphens` — class: None, Auto, Unspecified
 - `LineBreak` — class: Simple, Heading, Paragraph, Unspecified
-- `LineHeightStyle` — class: Default, Alignment.Top, Alignment.Center, Alignment.Proportional, Alignment.Bottom, Trim.FirstLineTop, Trim.LastLineBottom, Trim.Both, Trim.None, Mode.Fixed, Mode.Minimum, Mode.Tight. Make: `LineHeightStyle(alignment: Alignment, trim: Trim, mode: Mode = Mode.Fixed)`
+- `LineHeightStyle` — class: Default, Alignment.Top, Alignment.Center, Alignment.Proportional, Alignment.Bottom, Trim.FirstLineTop, Trim.LastLineBottom, Trim.Both, Trim.None, Mode.Fixed, Mode.Minimum, Mode.Tight. Make: `LineHeightStyle(alignment: LineHeightStyle.Alignment, trim: LineHeightStyle.Trim, mode: LineHeightStyle.Mode = Mode.Fixed)`
 - `TextAlign` — class: Left, Right, Center, Justify, Start, End, Unspecified
 - `TextDecoration` — class: None, Underline, LineThrough, combine(decorations)
 - `TextDirection` — class: Ltr, Rtl, Content, ContentOrLtr, ContentOrRtl, Unspecified
@@ -446,7 +446,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.unit.*`
 
-- `Density` — interface. Members: `density: Float`; `toPx(): Float`; `roundToPx(): Int`; `toDp(): Dp`; `fontScale: Float`
+- `Density` — interface. Members: `density: Float`; `Dp.toPx(): Float`; `Dp.roundToPx(): Int`; `Int.toDp(): Dp`; `Float.toDp(): Dp`; `fontScale: Float`. Not one to implement: the host's is `LocalDensity.current` (`dev.keliver.compose.ui.platform`), and the conversions are called inside `with(LocalDensity.current) { … }`.
 - `Dp` — class: Hairline, Infinity, Unspecified. Make: `Dp(value: Float)`
 - `DpOffset` — class: Zero, Unspecified. Make: `DpOffset(x: Dp, y: Dp)`
 - `DpSize` — class: Zero, Unspecified. Make: `DpSize(width: Dp, height: Dp)`

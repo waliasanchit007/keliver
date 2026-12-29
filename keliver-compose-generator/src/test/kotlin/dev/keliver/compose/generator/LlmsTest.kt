@@ -734,6 +734,15 @@ class LlmsTest {
       assertTrue(mirrors.any { it.startsWith("- `$type` ") && form in it }, "$type shows $form")
     }
     assertFalse(mirrors.any { "DefaultsCall" in it }, "a *Defaults value is made by its factory")
+    // A member extension is called on its receiver, and two that differ only in it are two.
+    val density = mirrors.single { it.startsWith("- `Density` ") }
+    for (member in listOf("`Dp.toPx(): Float`", "`Dp.roundToPx(): Int`", "`Int.toDp(): Dp`", "`Float.toDp(): Dp`")) {
+      assertTrue(member in density, "Density lists $member: $density")
+    }
+    // Nothing is said to be implementable that the host would not run.
+    assertTrue("CubicBezierEasing" in mirrors.single { it.startsWith("- `Easing` ") }, "an Easing of the screen's own does not reach the host")
+    assertTrue(mirrors.none { "may implement" in it })
+    assertTrue(mirrors.any { "KeyframesSpec(config: KeyframesSpec.KeyframesSpecConfig<T>)" in it }, "a nested type is named with its owner")
     val states = files.getValue("docs/agent/core.md")
     assertFalse("component1" in states, "destructuring is not how a requester is made")
     assertTrue(mirrors.none { it.substringBefore(" — ").removeSuffix("`").run { endsWith("Wire") || endsWith("WireCheck") || endsWith("HapticCodes") } }, "wire types are not listed")

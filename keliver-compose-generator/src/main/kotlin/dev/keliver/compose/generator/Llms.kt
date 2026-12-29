@@ -69,6 +69,8 @@ class LlmsGroup(
   val stateNotes: Map<String, String> = emptyMap(),
   /** A hand-written paragraph of the group's page (where a picture may come from). */
   val note: String = "",
+  /** A hand-written sentence after a value mirror's line, by type name. */
+  val mirrorNotes: Map<String, String> = emptyMap(),
 )
 
 /** One public top-level declaration of the value mirrors: `Color` in `dev.keliver.compose.ui.graphics`. */
@@ -148,6 +150,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
       propertiesOf = g.arr("propertiesOf").map { it.jsonPrimitive.content }.toSet(),
       stateNotes = g["stateNotes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
       note = g.str("note").orEmpty(),
+      mirrorNotes = g["mirrorNotes"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     )
   }
   val stateRoots = o.arr("stateSources").map { file(it.jsonPrimitive.content) }
@@ -736,7 +739,7 @@ private fun StringBuilder.mirrorsBody(g: LlmsGroup, input: LlmsInput) {
   append("only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). ")
   append("This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). ")
   append("After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties. ")
-  append("*Make:* is how one is constructed (long parameter lists, as `TextStyle`'s, are not repeated here).*Members:* is what an interface has: a class of your own may implement it.\n\n")
+  append("*Make:* is how one is constructed (long parameter lists, as `TextStyle`'s, are not repeated here). *Members:* is what an interface has.\n\n")
   append("## Imports\n\n")
   for ((pkg, inPackage) in g.mirrors.groupBy { it.pkg }.toSortedMap()) {
     append("### `import ").append(pkg).append(".*`\n\n")
@@ -747,10 +750,13 @@ private fun StringBuilder.mirrorsBody(g: LlmsGroup, input: LlmsInput) {
       append("- `").append(leaf).append("` — ").append(kinds.joinToString("; "))
       constantsOf(input.guestApi, pkg, leaf, g.propertiesOf)?.let { append(": ").append(it) }
       if (leaf !in g.propertiesOf && decls.any { '.' !in it.name }) formsOf(input.guestApi, pkg, leaf)?.let { append(". ").append(it) }
+      g.mirrorNotes[leaf]?.let { append(". ").append(it) }
       append('\n')
     }
     append('\n')
   }
+  val unlisted = g.mirrorNotes.keys - g.mirrors.map { it.name.substringAfterLast('.') }.toSet()
+  require(unlisted.isEmpty()) { "${g.name}: llms.json's `mirrorNotes` names types its page does not list: $unlisted" }
 }
 
 private fun optionalGroups(input: LlmsInput) = input.groups.filter { it.optional }
