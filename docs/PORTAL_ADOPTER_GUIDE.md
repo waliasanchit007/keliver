@@ -3,10 +3,12 @@
 For teams using the **`keliver-portal-tools` package** on their own app. Every
 command here comes from that package or from your app's Gradle wrapper.
 
-**This guide is the 0.4 line** (tools 0.3.18, libraries 0.4.1) except where it says 0.5. Keliver 0.5
-(**0.5.0, not yet published**) needs the tools release that follows 0.5.0; tools 0.3.18 makes only 0.4
-apps. Start a 0.5 app at the
-[0.5 quick start](https://github.com/waliasanchit007/keliver/blob/main/docs/QUICKSTART_0.5.md).
+**Which line.** Tools 0.3.19 makes a Keliver **0.5.0** app: start at the
+[0.5 quick start](https://github.com/waliasanchit007/keliver/blob/main/docs/QUICKSTART_0.5.md), and use this
+guide for the portal, publishing and your own hosts. Much of its code and widget detail was written for
+the 0.4 line. **If your app is on Keliver 0.4.x, keep
+[tools 0.3.18](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.18)**: the
+development device host in tools 0.3.19 does not run it.
 
 > Contributors working inside the Keliver repository itself want
 > [`PORTAL_USAGE.md`](PORTAL_USAGE.md) instead. That guide drives Keliver's own
@@ -19,15 +21,16 @@ apps. Start a 0.5 app at the
   point `JAVA_HOME` at a 17+ JDK.
 * **Python 3** — a few of the packaged scripts use it.
 * The unpacked **`keliver-portal-tools`** package. The current release is
-  **[tools 0.3.18](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.18)**:
+  **[tools 0.3.19](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.19)**
+  (on a 0.4.x app, use 0.3.18 in these commands):
 
   ```bash
-  curl -LO https://github.com/waliasanchit007/keliver/releases/download/portal-tools-v0.3.18/keliver-portal-tools-0.3.18.zip
-  curl -LO https://github.com/waliasanchit007/keliver/releases/download/portal-tools-v0.3.18/keliver-portal-tools-0.3.18.zip.sha256
-  shasum -a 256 -c keliver-portal-tools-0.3.18.zip.sha256   # sha256sum -c on Linux
+  curl -LO https://github.com/waliasanchit007/keliver/releases/download/portal-tools-v0.3.19/keliver-portal-tools-0.3.19.zip
+  curl -LO https://github.com/waliasanchit007/keliver/releases/download/portal-tools-v0.3.19/keliver-portal-tools-0.3.19.zip.sha256
+  shasum -a 256 -c keliver-portal-tools-0.3.19.zip.sha256   # sha256sum -c on Linux
 
-  unzip keliver-portal-tools-0.3.18.zip
-  export KP="$PWD/keliver-portal-tools-0.3.18/bin"
+  unzip keliver-portal-tools-0.3.19.zip
+  export KP="$PWD/keliver-portal-tools-0.3.19/bin"
   ```
 
   The `.sha256` file is published beside the zip on the release page, so the
@@ -35,9 +38,9 @@ apps. Start a 0.5 app at the
   document ships *inside* the bundle, so it deliberately does not quote the
   hash of its own container.)
 
-  The tools version and the library version are **separate lines**: tools 0.3.18
-  scaffolds projects against Maven libraries **`dev.keliver:*:0.4.1`**. The
-  bundle records both in its `VERSION.json`.
+  The tools version and the library version are **separate lines**: tools 0.3.19
+  scaffolds projects against Maven libraries **`dev.keliver:*:0.5.0`** (0.3.18
+  against 0.4.1). The bundle records both in its `VERSION.json`.
 
 * For the device route only: the **Android SDK platform-tools** (`adb`) and a
   running emulator or a connected device. An emulator reaches your machine at
@@ -332,8 +335,10 @@ Type-check at any time:
 ./gradlew compileKotlinJs
 ```
 
-To see it running, add the device target once, install the generic host once,
-then serve:
+**With tools 0.3.19 the generic host below runs neither line**: it draws only the 0.4 widgets, so not a
+0.5 app, and its QuickJS is 0.5's, so not a 0.4 app. For a 0.5 app, publish and run your own host
+([Ship to production](#ship-to-production), then `keliver-run-android.sh`). For a 0.4 app, use the
+commands below from tools 0.3.18: add the device target once, install the generic host once, then serve:
 
 ```bash
 $KP/keliver-new-device-target.sh                 # once: adds device/Main.kt, edits build.gradle + settings.gradle
@@ -482,7 +487,7 @@ xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulato
   -configuration Debug CODE_SIGNING_ALLOWED=NO build                  # or open it in Xcode
 ```
 
-**On a simulator, in one command** (from the next tools release): with the
+**On a simulator, in one command** (tools 0.3.19 and later): with the
 portal running and a bundle published, run
 
 ```bash
@@ -566,6 +571,8 @@ The floor comes with the tools release, from tools 0.3.15 on. It is in
 `templates/production-host-embed/dependency-floor.json`, with the full resolved
 list. It describes the module the scaffolder writes by default; if your app
 asks for another Keliver version, the report says that the floor may differ.
+**Tools 0.3.19 ships the floor of the 0.4.1 module**, so for a 0.5 app do not rely on its rows; take the
+versions from the list below.
 
 It writes `../my-app/keliver-host/`, a `com.android.library` module with the
 same host Kotlin as `host-android/`. Then, in your app:
@@ -574,7 +581,7 @@ same host Kotlin as `host-android/`. Then, in your app:
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`. The
   module requests them without versions, so your build applies them. Zipline
   1.22.0's compiler plugin needs **Kotlin 2.2.0**, so your app must build with
-  it. **For a 0.5 host (0.5.0, not yet published)** your Android app must build
+  it. **For a 0.5 host** your Android app must build
   with Kotlin 2.4.21, AGP 9.1.1 or later, compileSdk 37 and the
   `dev.keliver.zipline` plugin 1.28.0-keliver.3 (not `app.cash.zipline`);
 - your app's `build.gradle`: `implementation project(':keliver-host')`;

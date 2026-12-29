@@ -7,16 +7,22 @@ The tools line and the library line are independent. `portal-tools-vX.Y.Z` fires
 listens on, so a tools release cannot publish a library. Bumping one to name the
 other is wrong.
 
-## Zipline line (NF2): the next tools release moves the scaffold default to 0.5.x
+## Zipline line (NF2): tools 0.3.19 moves the scaffold default to 0.5.0
 
 Since NF2 (PR #294) this checkout builds on Keliver's Zipline fork, so the
 bundled development host (`portal-device-android`, built from the checkout)
 runs only QuickJS 2026. It **no longer serves the 0.4 line**: a 0.4.x app
 compiles QuickJS 2021 bytecode (upstream Zipline 1.22.0), which that host
-cannot load. `keliver-init` still makes a new app on 0.4.1 (its
-`KELIVER_VERSION` default), because 0.5.0 is not on Maven Central yet. It is the
-only scaffolder with a default: the others take the app's own
-`appRuntime.keliverVersion` and refuse an app that names none.
+cannot load. From tools 0.3.19 `keliver-init` makes a new app on 0.5.0 (its
+`KELIVER_VERSION` default). It is the only scaffolder with a default: the others
+take the app's own `appRuntime.keliverVersion` and refuse an app that names none.
+
+**Open in the 0.3.19 tree, to settle before it is tagged.** The development host
+(`portal-device-android`) draws only the legacy 0.4 widgets, so it does not show
+a new 0.5 app either, and the packaged acceptance's device step ("the device does
+not show the edit") is expected to fail. `scripts/keliver-embed-floor.sh` still
+resolves the 0.4.1 module's floor. `scripts/keliver-consumer-smoke.sh` still asks
+for legacy 0.4 artifacts.
 
 So `scripts/build-portal-tools.sh` **refuses** to build a zip whose host
 engine (the catalog's Zipline group) and scaffold default
@@ -34,8 +40,8 @@ Gradle (`KELIVER_TOOLS_PREFLIGHT_ONLY=1`). The order is:
    `portal-flow`, `portal-editor` and `portal-compose-render` and no legacy
    artifact: that run is the 0.5 editor's check.
 1. Release the 0.5.0 libraries (on the fork) to Maven Central.
-2. In the next tools release, move `keliver-init`'s default to that 0.5.x, and
-   the pinned `mavenDependencyVersion` check in `portal-tools.yml` with it. The
+2. In tools 0.3.19, `keliver-init`'s default is 0.5.0, and the pinned
+   `mavenDependencyVersion` check in `portal-tools.yml` moved with it. The
    build then passes the check. (The build also refuses a sibling scaffolder
    that falls back to a fixed version.) A condition for moving the default:
    the editor of step 0, built for a 0.5 app against the published
@@ -64,8 +70,8 @@ step against a named, retained artifact.
 ## Procedure
 
 The notes for the latest published release are
-[`RELEASE_NOTES_TOOLS_0.3.18.md`](RELEASE_NOTES_TOOLS_0.3.18.md) (previous:
-[`RELEASE_NOTES_TOOLS_0.3.17.md`](RELEASE_NOTES_TOOLS_0.3.17.md)).
+[`RELEASE_NOTES_TOOLS_0.3.19.md`](RELEASE_NOTES_TOOLS_0.3.19.md) (previous:
+[`RELEASE_NOTES_TOOLS_0.3.18.md`](RELEASE_NOTES_TOOLS_0.3.18.md)).
 
 Everything below was executed for 0.3.4 on 2026-09-12, for 0.3.5 on 2026-09-22,
 for 0.3.6 and 0.3.7 on 2026-10-07, for 0.3.8 on 2026-10-11 (the draft download-back was blocked by the network again; the 0.3.5 route below was used), for 0.3.9 on 2026-10-13 (the draft download-back worked), for 0.3.10 on 2026-10-17 (the draft download-back was blocked; the 0.3.5 route below was used), for 0.3.11 on 2026-10-19 (the draft download-back worked), for 0.3.12 on 2026-10-21 (the draft download-back worked; `gh release create` was run in the background and the draft's assets checked for `state: uploaded`, as for 0.3.7), and for 0.3.13 on 2026-10-27 (the local artifact download failed once and worked through `gh api …/actions/artifacts/<id>/zip`; the draft download-back and the public URL were blocked, so the 0.3.5 route below was used, with the public check in the reference app's PR #154), for 0.3.14 on 2026-10-28 (the same: the artifact through `gh api`, the draft download-back and the public URL blocked, the public check in the reference app's PR #164), and for 0.3.15 on 2026-10-29 (the artifact through `gh api`; the draft download-back and the public URL both WORKED and matched; the tools build now also resolves the embed's dependency floor), and for 0.3.16 on 2026-10-31 (the artifact through `gh api`; the draft download-back and the public URL both answered 502, so the 0.3.5 route below was used, with the public check in the reference app's PR #183), and for 0.3.17 on 2026-11-01 (the artifact through `gh api`; `gh release create` in the background with the assets checked for `state: uploaded`; the draft download-back and the public URL both WORKED and matched), and for 0.3.18 on 2026-11-03 (the same as 0.3.17; a first candidate was replaced after the fact-check found a shipped doc still calling B5 "next", and its build cancelled). For 0.3.7, `gh release create`
