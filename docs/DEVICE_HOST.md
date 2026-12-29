@@ -3107,7 +3107,8 @@ process to itself and makes its loader the singleton too.
     process is logged once by the host, naming `imageOrigins`; a debug build's line (on Android, of a debuggable app: `showsDeveloperText`) adds
     the host the image's address names, and a release line holds no address, host, path or query. The image library logs one line of its own
     as well, once per process, naming its parameter `allowedImageOrigins` (the one `imageOrigins` sets) and no address. Later refusals are not
-    logged.
+    logged. An image that fails for any other reason is logged by a debug build only, once for each address, with the address and the reason (the
+    screen's `onError` has only the kind, in `it.result.throwable.message`: see below).
   - The list is read when the host makes its loader, at the first screen. On iOS neither `wipeGuestData()` nor `start()` makes it before then (a
     wipe before the first screen clears the images on disk without it), so the settings at the first screen are the ones that hold. Setting
     `requestPolicy` (unless `imageOrigins` is `AnyHttps`), `imageOrigins` or `shareAppImageLoader` after the first screen changes nothing until the next
