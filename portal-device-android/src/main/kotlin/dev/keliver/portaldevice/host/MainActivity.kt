@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class)
 
 package dev.keliver.portaldevice.host
 
@@ -21,69 +21,72 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import app.cash.zipline.QuickJs
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.ManifestVerifier
-import app.cash.zipline.loader.asZiplineHttpClient
-import coil3.ImageLoader
+import dev.keliver.capabilities.HOST_HTTP_CAPABILITY
+import dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2
 import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
-import dev.keliver.http.HttpRequest
-import dev.keliver.http.HttpResponse
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
-import dev.keliver.material.protocol.host.KeliverMaterialHostProtocol
+import dev.keliver.portal.sql.HOST_SQL_CAPABILITY
+import dev.keliver.portal.sql.HostSqlDriver
 import dev.keliver.portaldevice.HostApi
 import dev.keliver.portaldevice.PortalPresenter
+import dev.keliver.storage.HOST_STORAGE_CAPABILITY
+import dev.keliver.storage.HOST_STORAGE_SERVICE
+import dev.keliver.storage.HostStorage
 import dev.keliver.treehouse.EventListener
-import dev.keliver.treehouse.MemoryStateStore
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseAppFactory
 import dev.keliver.treehouse.TreehouseContentSource
-import dev.keliver.treehouse.composeui.TreehouseContent
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.EmptySerializersModule
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import okio.ByteString.Companion.decodeHex
 
 /*
- * spike/keliver-web portal M2 Option X — Android Treehouse HOST.
- * Loads the keliver-material guest bundle (unsigned, from the local serve task),
- * binds HostApi (OkHttp GET of the relay), and mounts TreehouseContent with the
- * published keliver-material renderers. Template: sample/host-android.
+ * The ready-made development host: it loads the bundle an app's `serveDevelopmentZipline` serves and shows it as a
+ * scaffolded 0.5 host does. What draws the guest, and what makes it feel native, is that host's own source, compiled
+ * into this module (build.gradle, hostTemplateSource): the widget system and protocol, theme, links, host signals, back,
+ * the download limits and the refusals. Here is only what is this host's own: where the bundle comes from, the
+ * relay's replay behind HostHttp, and a problem told on the screen.
  */
 
-private const val TAG = "PortalDevice"
+/** The host template's files log under it too. */
+internal const val TAG = "PortalDevice"
 
-// The Zipline dev server (:guest:serveDevelopmentZipline) serves the bundle on 8080;
+// The Zipline dev server (serveDevelopmentZipline) serves the bundle on 8080;
 // 10.0.2.2 is the emulator's alias for the host machine's localhost.
 private const val MANIFEST_URL = "http://10.0.2.2:8080/manifest.zipline.json"
-private const val PORTAL_SERVER = "http://10.0.2.2:8077"
+internal const val PORTAL_SERVER = "http://10.0.2.2:8077"
 
 class MainActivity : ComponentActivity() {
+  /** What keeps the app from being shown, over whatever is on the screen; null: nothing does. */
+  private val problem = MutableStateFlow<HostProblem?>(null)
+
   override fun onCreate(savedInstanceState: Bundle?) {
+    // The screens handle the window insets themselves, as in a scaffolded host.
+    enableEdgeToEdge()
     super.onCreate(savedInstanceState)
 
     // P4: `adb shell am start ... --es mode prod` loads the PUBLISHED, SIGNED
-    // bundle from the portal-server bundle store (no relay, no interpreter).
+    // bundle from the portal-server bundle store.
     val prodMode = intent.getStringExtra("mode") == "prod"
     val publicKeyHex = runCatching {
       assets.open("portal_ed25519.pub").bufferedReader().use { it.readText().trim() }
@@ -95,7 +98,7 @@ class MainActivity : ComponentActivity() {
     val verifier = when (val trust = decideHostTrust(prodMode, BuildConfig.DEV_ONLY, publicKeyHex)) {
       is HostTrust.Refused -> {
         Log.e(TAG, "refusing production mode: ${trust.message}")
-        setContent { RefusedScreen(trust.message) }
+        setContent { KeliverTheme { ProblemScreen(HostProblem("Production mode refused", trust.message)) } }
         return
       }
       is HostTrust.ProductionVerified -> {
@@ -106,12 +109,15 @@ class MainActivity : ComponentActivity() {
     }
     Log.d(TAG, "onCreate — mode=${if (prodMode) "prod" else "dev"}, devOnlyHost=${BuildConfig.DEV_ONLY}")
 
-    val ziplineHttpClient = OkHttpClient().asZiplineHttpClient()
     val okhttp = OkHttpClient()
+    val engine = engineOfQuickJsVersion(QuickJs.version)
+    // Both refuse, before any module is downloaded, a bundle this host cannot run, and say why.
+    val bundles = BoundedZiplineHttpClient(okhttp)
+    val production = ManifestPinningHttpClient(bundles, manifestUrl = "$PORTAL_SERVER/bundles/", sha256 = null, engine = engine)
 
     val factory = TreehouseAppFactory(
       context = applicationContext,
-      httpClient = ziplineHttpClient,
+      httpClient = if (prodMode) production else DevelopmentHttpClient(bundles, MANIFEST_URL, engine),
       manifestVerifier = verifier,
       embeddedFileSystem = null,
       embeddedDir = null,
@@ -120,9 +126,9 @@ class MainActivity : ComponentActivity() {
       cacheName = if (prodMode) "portal-device-zipline-prod" else "portal-device-zipline",
       cacheMaxSizeInBytes = 50L * 1024L * 1024L,
       concurrentDownloads = 4,
-      stateStore = MemoryStateStore(),
+      stateStore = GuestStates(),
       leakDetector = LeakDetector.none(),
-      hostProtocolFactory = KeliverMaterialHostProtocol.Factory,
+      hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
     )
 
     // Prod mode resolves the newest COMPATIBLE bundle from the store; the flow
@@ -131,42 +137,37 @@ class MainActivity : ComponentActivity() {
     // every production start log a false codeLoadFailed ("no scheme was found").
     val manifestFlow = MutableStateFlow<String?>(if (prodMode) null else MANIFEST_URL)
     if (prodMode) {
-      lifecycleScope.launch(Dispatchers.IO) {
-        runCatching {
-          val hostCapabilities = listOf(
-            dev.keliver.portal.sql.HOST_SQL_CAPABILITY,
-            dev.keliver.capabilities.HOST_HTTP_CAPABILITY,
-            dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2,
-          ).joinToString(",")
-          val body = okhttp.newCall(Request.Builder().url("$PORTAL_SERVER/bundles/latest?widgetVersion=1&caps=" + java.net.URLEncoder.encode(hostCapabilities, "UTF-8")).build())
-            .execute().use { it.body?.string() ?: "" }
-          val path = Regex("\"manifestUrl\":\"([^\"]+)\"").find(body)?.groupValues?.get(1)
-          if (path != null) {
-            Log.d(TAG, "prod mode: loading $PORTAL_SERVER$path")
-            manifestFlow.value = "$PORTAL_SERVER$path"
-          } else {
-            Log.e(TAG, "prod mode: no compatible bundle ($body)")
-          }
-        }.onFailure { Log.e(TAG, "prod mode: bundle lookup failed", it) }
+      lifecycleScope.launch {
+        val pick = withContext(Dispatchers.IO) { runCatching { newestBundle(okhttp, engine) } }
+          .onFailure {
+            Log.e(TAG, "prod mode: bundle lookup failed", it)
+            problem.value = lookupProblem(it, PORTAL_SERVER)
+          }.getOrNull() ?: return@launch
+        pick.onSuccess {
+          val url = "$PORTAL_SERVER/bundles/${it.manifestPath}"
+          Log.d(TAG, "prod mode: loading $url")
+          production.pin(url, it.manifestSha256, it.sequence)
+          manifestFlow.value = url
+        }.onFailure {
+          Log.e(TAG, "prod mode: no compatible bundle (${it.message})")
+          problem.value = HostProblem("No bundle for this host", it.message.orEmpty())
+        }
       }
     }
 
-    val spec = object : TreehouseApp.Spec<PortalPresenter>() {
+    val sql = AndroidSqlHost(applicationContext)
+    val spec = object : KeliverSpec<PortalPresenter>(httpBound = true) {
       override val name = "portal-device"
       override val manifestUrl = manifestFlow.filterNotNull()
       override val serializersModule = EmptySerializersModule()
 
-      // The relay's replay reads every field of a request (bytes, repeated names); the SQL database is bound below.
-      override val hostFeatures: Set<String>
-        get() = setOf(dev.keliver.capabilities.HOST_HTTP_FEATURE_2, "keliver.hostSql@1")
-
       override suspend fun bindServices(treehouseApp: TreehouseApp<PortalPresenter>, zipline: Zipline) {
         zipline.bind<HostApi>("HostApi", RealHostApi(okhttp))
-        // M7: the data-layer capability (declared to /bundles/latest as HostSqlDriver@1).
-        zipline.bind<dev.keliver.portal.sql.HostSqlDriver>("HostSqlDriver", AndroidSqlHost(applicationContext))
+        zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
+        zipline.bind<HostStorage>(HOST_STORAGE_SERVICE, SqlHostStorage(sql))
         // #16 H1 dogfood: one generic transport, pointed at deterministic
         // relay replay. Real adopters point the same service at their API base.
-        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, AndroidReplayHttpHost(okhttp))
+        zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, ReplayHostHttp(okhttp, PORTAL_SERVER))
       }
 
       override fun create(zipline: Zipline): PortalPresenter = zipline.take("PortalPresenter")
@@ -175,94 +176,81 @@ class MainActivity : ComponentActivity() {
     val app = factory.create(
       appScope = lifecycleScope,
       spec = spec,
-      eventListenerFactory = LoggingEventListenerFactory,
+      eventListenerFactory = object : EventListener.Factory {
+        override fun create(app: TreehouseApp<*>, manifestUrl: String?): EventListener = ProblemListener(problem)
+        override fun close() {}
+      },
     )
 
+    val widgetSystem = lineWidgetSystem(
+      lineGuestImageLoader(applicationContext, shareAppImageLoader = false, origins = null, debug = BuildConfig.DEBUG) { Log.w(TAG, it) },
+    )
+    val contentSource = object : TreehouseContentSource<PortalPresenter> {
+      override fun get(app: PortalPresenter) = app.launch()
+    }
     setContent {
-      MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-          val widgetSystem = remember {
-            ComposeUiKeliverMaterialWidgetSystem(
-              ImageLoader.Builder(applicationContext).build(),
-            )
-          }
-          val contentSource = remember {
-            object : TreehouseContentSource<PortalPresenter> {
-              override fun get(app: PortalPresenter) = app.launch()
-            }
-          }
-          TreehouseContent(
-            treehouseApp = app,
-            widgetSystem = widgetSystem,
-            contentSource = contentSource,
-            modifier = Modifier.fillMaxSize(),
-          )
-        }
+      val shown by problem.collectAsState()
+      val waiting = remember { WaitingContent() }
+      Box(Modifier.fillMaxSize()) {
+        KeliverTreehouseContent(
+          treehouseApp = app,
+          widgetSystem = widgetSystem,
+          contentSource = contentSource,
+          modifier = Modifier.fillMaxSize(),
+          dynamicContentWidgetFactory = waiting,
+          backEnabled = shown == null,
+          stateKey = screenStateKey(),
+        )
+        shown?.let { KeliverTheme { ProblemScreen(it) } }
       }
     }
   }
+}
+
+/** What this host has bound, as a published entry's required capabilities name it. */
+private val CAPABILITIES = listOf(HOST_SQL_CAPABILITY, HOST_HTTP_CAPABILITY, HOST_HTTP_CAPABILITY_2, HOST_STORAGE_CAPABILITY)
+
+/** The newest bundle in the relay's index that this host can run. Throws when the index cannot be read. */
+private fun newestBundle(client: OkHttpClient, engine: String): Result<IndexPick> {
+  val url = "$PORTAL_SERVER/bundles/index.json"
+  val body = client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+    if (!response.isSuccessful) throw IOException("failed to fetch $url: HTTP ${response.code}")
+    val source = response.body.source()
+    if (source.request(MAX_INDEX_BYTES + 1)) throw IOException(tooLarge(url, MAX_INDEX_BYTES))
+    source.readUtf8()
+  }
+  return pickFromIndex(
+    body,
+    CAPABILITIES,
+    facts = HostFacts(installId = "", hostVersion = BuildConfig.VERSION_CODE.toLong(), floor = 0, engine = engine),
+  )
 }
 
 /** Host impl of the guest's HostApi: does the actual OkHttp GET on Android. */
 private class RealHostApi(private val client: OkHttpClient) : HostApi {
   override suspend fun httpCall(url: String): String = withContext(Dispatchers.IO) {
-    client.newCall(Request.Builder().url(url).build()).execute().use { it.body?.string() ?: "{}" }
+    client.newCall(Request.Builder().url(url).build()).execute().use { it.body.string() }
   }
 }
 
-private class AndroidReplayHttpHost(
-  private val client: OkHttpClient,
-) : HostHttpProvider {
-  private val json = Json { ignoreUnknownKeys = true }
-
-  override suspend fun execute(request: HttpRequest): HttpResponse = withContext(Dispatchers.IO) {
-    val endpoint =
-      "$PORTAL_SERVER/http-replay?project=default&fixtureSet=field-researcher&session=device-android"
-    val body = json.encodeToString(request)
-      .toRequestBody("application/json".toMediaType())
-    client.newCall(Request.Builder().url(endpoint).post(body).build()).execute().use { response ->
-      val payload = response.body?.string().orEmpty()
-      check(response.isSuccessful) { "HTTP replay ${response.code}: $payload" }
-      json.decodeFromString(payload)
-    }
-  }
-}
-
-private object LoggingEventListenerFactory : EventListener.Factory {
-  override fun create(app: TreehouseApp<*>, manifestUrl: String?): EventListener = LoggingEventListener
-  override fun close() {}
-}
-
-private object LoggingEventListener : EventListener() {
+/** Logs each load, and keeps [problem] at what the last one, or the running code, failed with. */
+private class ProblemListener(private val problem: MutableStateFlow<HostProblem?>) : KeliverEventListener() {
   override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {
     Log.d(TAG, "codeLoadSuccess modules=${manifest.modules.keys.size}")
+    problem.value = null
   }
+
   override fun codeLoadFailed(exception: Exception, startValue: Any?) {
     Log.e(TAG, "codeLoadFailed: ${exception.message}", exception)
+    problem.value = loadProblem(exception)
   }
+
   override fun uncaughtException(exception: Throwable) {
     Log.e(TAG, "uncaughtException: ${exception.message}", exception)
+    problem.value = crashProblem(exception)
   }
-}
 
-/** What a refused production request looks like on the device: the reason, on screen. */
-@androidx.compose.runtime.Composable
-private fun RefusedScreen(message: String) {
-  MaterialTheme {
-    Surface(modifier = Modifier.fillMaxSize()) {
-      androidx.compose.foundation.layout.Column(
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(24.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-      ) {
-        androidx.compose.material.Text(
-          text = "Production mode refused",
-          style = MaterialTheme.typography.h6,
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
-        androidx.compose.material.Text(text = message)
-      }
-    }
+  override fun onSchemaMismatch(detail: String) {
+    Log.w(TAG, "schema mismatch: $detail (this host ignores it)")
   }
 }

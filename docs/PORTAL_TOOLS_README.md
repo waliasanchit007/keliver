@@ -9,7 +9,7 @@ into new projects — those are two independent version lines.
 From tools 0.3.19, `keliver-init` makes a Keliver **0.5.0** app: see the
 [0.5 quick start](https://github.com/waliasanchit007/keliver/blob/main/docs/QUICKSTART_0.5.md).
 **If your app is on Keliver 0.4.x, keep tools 0.3.18**: the development device host in this zip does
-not run it. It does not show a 0.5 app either (below); use `keliver-run-android.sh`.
+not run it.
 
 ```
 bin/keliver-init <AppName> [dir]   # scaffold a new keliver SDUI project
@@ -198,10 +198,10 @@ No install at all? The hosted playground: **http://keliver.me/keliver/**
 
 ### `host/` — the device host is DEVELOPMENT-ONLY
 
-`host/keliver-device-host-<version>.apk` was made to show your screens on an
-emulator without any Android code. **In tools 0.3.19 it shows neither a new app
-nor a 0.4.x one:** it draws only the 0.4 widgets, and its QuickJS cannot load a
-0.4.x bundle. Use `bin/keliver-run-android.sh`, or tools 0.3.18 for a 0.4.x app. It carries **no portal public key**,
+`host/keliver-device-host-<version>.apk` shows your screens on an emulator
+without any Android code. From tools 0.3.19 it is a 0.5 host, with every widget
+group of 0.5.0; for a 0.4.x app use the one in tools 0.3.18. A bundle that does
+not load, or stops with an error, says why on the screen. It carries **no portal public key**,
 loads only the unsigned bundle your own `serveDevelopmentZipline` is serving,
 and **refuses production mode** (`--es mode prod`) with an on-device message
 rather than loading a production bundle unverified.
@@ -249,7 +249,7 @@ coroutines, Compose, activity-compose, OkHttp, Coil, Zipline and the rest, as
 the module resolves them (`templates/production-host-embed/dependency-floor.json`),
 beside the versions your build declares. A declared version below the floor
 is marked RAISED: that is the version your app will get.
-Tools 0.3.19 ships the 0.4.1 module's floor: for a 0.5 app, use the versions above instead.
+From tools 0.3.19 the floor is a 0.5.0 module's.
 
 ### bin/keliver-run-android.sh (from 0.3.15)
 

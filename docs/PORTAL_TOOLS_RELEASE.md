@@ -17,12 +17,15 @@ cannot load. From tools 0.3.19 `keliver-init` makes a new app on 0.5.0 (its
 `KELIVER_VERSION` default). It is the only scaffolder with a default: the others
 take the app's own `appRuntime.keliverVersion` and refuse an app that names none.
 
-**Open in the 0.3.19 tree, to settle before it is tagged.** The development host
-(`portal-device-android`) draws only the legacy 0.4 widgets, so it does not show
-a new 0.5 app either, and the packaged acceptance's device step ("the device does
-not show the edit") is expected to fail. `scripts/keliver-embed-floor.sh` still
-resolves the 0.4.1 module's floor. `scripts/keliver-consumer-smoke.sh` still asks
-for legacy 0.4 artifacts.
+The development host draws the 0.5 groups at the checkout's levels, from the
+production host template's own source, and refuses a 0.4 bundle on the screen.
+`scripts/keliver-embed-floor.sh` and `scripts/keliver-consumer-smoke.sh` take the
+version from the same `KELIVER_VERSION` default. Both resolve published libraries,
+so they pass only once that version is on Maven Central, and say so until then.
+`scripts/build-portal-tools.sh` runs the first, so the zip is built after the
+libraries are published. To try the floor before that, publish the version to the
+local Maven repository and set `KELIVER_USE_MAVEN_LOCAL=1`; the smoke check has no
+such switch, because it is there to prove Maven Central.
 
 So `scripts/build-portal-tools.sh` **refuses** to build a zip whose host
 engine (the catalog's Zipline group) and scaffold default

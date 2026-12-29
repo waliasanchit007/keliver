@@ -10,12 +10,15 @@ makes a 0.5.0 app. It holds everything built since 0.3.18.
 ## Read this first
 
 - **If your app is on Keliver 0.4.x, keep tools 0.3.18.** The development device host in 0.3.19
-  cannot load a 0.4.x bundle.
-- **The development device host does not show a 0.5 app either.** It draws only the 0.4 widgets.
-  To see a 0.5 app on a phone or emulator, publish it and run a host of your own
-  (`keliver-run-android.sh`, or `keliver-run-ios.sh` for a simulator).
-- **The dependency floor that `--embed` prints is the 0.4.1 module's.** For a 0.5 app, take the
-  versions from `DEVICE_HOST.md`, "Toolchain per line".
+  cannot load a 0.4.x bundle, and says so on the screen.
+- **The dependency floor that `--embed` prints is a 0.5.0 module's.**
+
+## New: the development device host is a 0.5 host
+
+- The ready-made Android host in `host/` draws every widget group of 0.5.0, with the theme, dark mode,
+  window insets, back gesture, links and limits of a scaffolded host.
+- A bundle that does not load, or stops with an error, says why on the screen.
+- It stays development-only: an emulator, your own dev server, no production mode.
 
 ## New: a 0.5.0 app
 

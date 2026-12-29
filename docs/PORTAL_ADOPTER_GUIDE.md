@@ -335,10 +335,9 @@ Type-check at any time:
 ./gradlew compileKotlinJs
 ```
 
-**With tools 0.3.19 the generic host below runs neither line**: it draws only the 0.4 widgets, so not a
-0.5 app, and its QuickJS is 0.5's, so not a 0.4 app. For a 0.5 app, publish and run your own host
-([Ship to production](#ship-to-production), then `keliver-run-android.sh`). For a 0.4 app, use the
-commands below from tools 0.3.18: add the device target once, install the generic host once, then serve:
+On an emulator, without any Android code: add the device target once, install the generic host once, then
+serve. The host in tools 0.3.19 shows 0.5 apps; for a 0.4 app, run these commands from tools 0.3.18. If
+your app does not load, the screen says why.
 
 ```bash
 $KP/keliver-new-device-target.sh                 # once: adds device/Main.kt, edits build.gradle + settings.gradle
@@ -571,8 +570,7 @@ The floor comes with the tools release, from tools 0.3.15 on. It is in
 `templates/production-host-embed/dependency-floor.json`, with the full resolved
 list. It describes the module the scaffolder writes by default; if your app
 asks for another Keliver version, the report says that the floor may differ.
-**Tools 0.3.19 ships the floor of the 0.4.1 module**, so for a 0.5 app do not rely on its rows; take the
-versions from the list below.
+From tools 0.3.19 it is a 0.5.0 module's floor.
 
 It writes `../my-app/keliver-host/`, a `com.android.library` module with the
 same host Kotlin as `host-android/`. Then, in your app:

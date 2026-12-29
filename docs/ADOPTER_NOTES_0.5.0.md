@@ -54,9 +54,9 @@ The commands are in [`QUICKSTART_0.5.md`](QUICKSTART_0.5.md). In short:
    bundles. Back that key up: installed apps accept no other.
 4. **Make it a bundle:** `keliver-new-device-target.sh` writes the bundle's entry point, `device/Main.kt`, which calls
    the app's `HomeRoot()` (`logic/HomePresenter.kt`), and adds
-   `keliver-http`. To see it on a device, publish it and run a host of your own (`keliver-run-android.sh`,
-   [`DEVICE_HOST.md`](DEVICE_HOST.md), section 2). The development device host in tools 0.3.19 does not draw a
-   0.5 app.
+   `keliver-http`. To see it on an emulator, serve it to the ready-made development host
+   ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 1). For a phone, and for your users, publish it and run a host of
+   your own (`keliver-run-android.sh`, section 2 there).
 
 ## 3. What a screen needs beyond Compose
 

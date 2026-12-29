@@ -12,10 +12,9 @@ already installed is in [`COMPATIBILITY_RULES.md`](COMPATIBILITY_RULES.md).
 
 ## 1. The generic device host (zero Android code) — **development only**
 
-**With tools 0.3.19, this host runs neither line.** It draws only the 0.4 widgets, so it cannot show a 0.5
-app (what `keliver-init` now makes), and its QuickJS 2026 cannot load a 0.4.x app's bundle. For a 0.5 app,
-publish and run a production host of your own (§2; `keliver-run-android.sh` does it in one command). For a
-0.4.x app, this section describes the host of **tools 0.3.18**.
+**From tools 0.3.19 this host shows 0.5 apps**, with every widget group of 0.5.0: core, the extras, images,
+pickers and overlays. **For a 0.4.x app use the host of tools 0.3.18**: this one refuses a 0.4 bundle, and
+says so on the screen.
 
 `keliver-portal-tools` ships a prebuilt host APK in `host/`, plus an installer.
 In this guide `bin/` is the unpacked tools bundle's `bin/` folder, not a folder of your app: from your app's
@@ -75,6 +74,16 @@ It binds services your presenters can take by name:
 |---|---|---|
 | `HostHttp` | `HostHttpProvider` | your `KeliverHttp` calls; routed through the relay's `/http-replay` (never to a real API) |
 | `HostSqlDriver` | `HostSqlDriver` | SQLite for `portal-sql` (host feature `keliver.hostSql@1`, from 0.5.0) |
+| `HostStorage` | `HostStorage` | key-value storage, `keliver-storage` (from tools 0.3.19) |
+
+It draws and behaves as a 0.5 host of your own does (§2), because it is built from the same source: the
+Material theme with dark mode, edge to edge with the window insets, the locale and text size, the back
+gesture, links, and the limits on frames, code size and calls. It has no bridges: a bundle that needs one
+of your app's own is refused by name.
+
+**When something fails, the screen says so.** A bundle that does not load, an error while your code runs,
+a server that does not answer and a refused bundle each show a title, the error and, where there is one,
+what to do. The stack trace is in logcat, under the tag `PortalDevice`.
 
 The replay fixture set is **hardcoded** in this host, not chosen by you: every
 `HostHttp` request asks `http://10.0.2.2:8077/http-replay` for project

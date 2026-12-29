@@ -42,9 +42,9 @@ several Roots pass `--root <Name>Root`; an app without one needs exactly one scr
 
 For your API add `dev.keliver:keliver-http` to the guest (the step above does) and give each host
 your base URL (`--api-base-url`, below; an Android host keeps it as `keliver.apiBaseUrl`). To see the
-app on a device, use a host of your own (section 4): the development device host in tools 0.3.19 draws
-only the 0.4 widgets. How a screen calls your API: the guide's
-[Data over HTTP](AGENT_GUIDE.md#data-over-http).
+app on an emulator now, run `$KP/keliver-install-device-host.sh` once and `./gradlew serveDevelopmentZipline`,
+then open the installed host ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 1); a phone needs a host of your own
+(section 4). How a screen calls your API: the guide's [Data over HTTP](AGENT_GUIDE.md#data-over-http).
 
 ## 4. Your hosts
 

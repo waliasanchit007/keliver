@@ -1,7 +1,6 @@
-// spike/keliver-web portal M2 Option X — the Android Treehouse HOST. Loads the
-// keliver-material guest bundle, binds HostApi (OkHttp GET of the relay), and mounts
-// TreehouseContent with the published ComposeUiKeliverMaterialWidgetSystem renderers.
-// Template: sample/host-android.
+// The ready-made Android development host: loads a Keliver 0.5 app's bundle from its dev server (or the relay), binds
+// HostApi, HostSqlDriver, HostStorage and the relay's replay behind HostHttp, and draws every widget group of 0.5.
+// What a scaffolded 0.5 host does for any guest is that host's own source, compiled in here (hostTemplateSource).
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
@@ -49,6 +48,67 @@ def portalPubKey = providers.provider { new File(keliverPortalStore(project), 'k
 // all: it embeds no key, so there is no identity for it to consult.
 def embedPortalKey = providers.provider { !devOnlyHost && portalPubKey.get().exists() }
 
+// The production host template's files that need nothing of one app, as the 0.5 scaffolder writes them: the line's edits
+// and the two placeholders applied. Compiled from the template, never copied into this module.
+def hostTemplates = rootProject.file('scripts/templates/production-host/src')
+def hostTemplateFiles = [
+  'line-0.5/kotlin/KeliverLine.kt', // widget system, protocol, theme, links, content
+  'line-0.5/kotlin/HostFeatures.kt',
+  'line-0.5/kotlin/KeliverReveal.kt',
+  'line-0.5/kotlin/GuestImageOrigins.kt',
+  'line-0.5/kotlin/SqlHostStorage.kt',
+  'line-0.5/kotlin/EarlyStart.kt',
+  'line-0.5/kotlin/GuestWipe.kt',
+  'line-0.5/kotlin/BundleHttpRules.kt',
+  'line-0.5/groups/pickers.kt',
+  'line-0.5/groups/pickers-level.kt',
+  'line-0.5/groups/overlays.kt',
+  'line-0.5/groups/overlays-level.kt',
+  'line-0.5/android/KeliverPlatformTheme.kt',
+  'line-0.5/android/KeliverPlatformSignals.kt',
+  'line-0.5/android/KeliverPlatformReveal.kt',
+  'line-0.5/android/KeliverPlatformLinks.kt',
+  'line-0.5/android/KeliverPlatformFrames.kt',
+  'line-0.5/android-notiming/KeliverRevealMarks.kt',
+  'main/kotlin/ExternalLinkPolicy.kt',
+  'main/kotlin/BundleIndex.kt', // what a bundle must be to run here
+  'main/kotlin/BundleDownloads.kt', // the size limits
+  'main/kotlin/CrashRollback.kt',
+  'main/kotlin/StartPolicy.kt',
+  'main/kotlin/AndroidSqlHost.kt',
+  'main/kotlin/GuestSql.kt',
+  'main/kotlin/GuestDatabase.kt',
+]
+def hostTemplateOutput = layout.buildDirectory.dir('hostTemplate')
+def hostTemplateSource = tasks.register('hostTemplateSource') {
+  def edited = hostTemplates
+  def paths = hostTemplateFiles
+  def output = hostTemplateOutput
+  inputs.property('paths', paths)
+  inputs.dir(edited).withPropertyName('templates').withPathSensitivity(PathSensitivity.RELATIVE)
+  outputs.dir(output)
+  doLast {
+    def out = output.get().asFile
+    out.deleteDir()
+    out.mkdirs()
+    paths.each { path ->
+      def source = new File(edited, path)
+      def text = source.getText('UTF-8')
+      def edits = new File(edited, "line-0.5/patches/${source.name}.edits")
+      if (edits.exists()) {
+        (edits.getText('UTF-8') =~ /(?ms)^@@@FIND\n(.*?)\n@@@WITH\n(.*?)\n@@@END$/).each { block ->
+          if (text.split(java.util.regex.Pattern.quote(block[1]), -1).length != 2) {
+            throw new GradleException("${edits.name}: not exactly once in ${source.name}:\n${block[1]}")
+          }
+          text = text.replace(block[1], block[2])
+        }
+      }
+      text = text.replace('@@PACKAGE@@', 'dev.keliver.portaldevice.host').replace('@@OWNS_COIL_SINGLETON@@', 'true')
+      new File(out, source.name).setText(text, 'UTF-8')
+    }
+  }
+}
+
 android {
   namespace 'dev.keliver.portaldevice.host'
 
@@ -59,6 +119,8 @@ android {
     // Read by HostTrustPolicy. The generic tools host sets this; an adopter's
     // own production host leaves it false.
     buildConfigField 'boolean', 'DEV_ONLY', devOnlyHost.toString()
+    // Read by the template's AndroidSqlHost: the guest's database stays out of the device's backup.
+    buildConfigField 'boolean', 'KELIVER_BACKUP_GUEST_DATABASE', 'false'
   }
 
   buildFeatures {
@@ -69,8 +131,22 @@ android {
   sourceSets {
     main {
       assets.srcDirs += "$buildDir/portalKeys"
+      kotlin.srcDirs += hostTemplateOutput.get().asFile
+      res.srcDirs += new File(hostTemplates, 'line-0.5/android-res')
     }
   }
+}
+
+// AGP's source sets take no provider, so the tasks that read the generated source are named here.
+tasks.configureEach { task ->
+  def name = task.name.toLowerCase()
+  if ((name.startsWith('compile') && name.endsWith('kotlin')) || name.contains('lint')) task.dependsOn(hostTemplateSource)
+}
+
+// The unit tests compare the host with the widget groups' locks.
+tasks.withType(Test).configureEach {
+  inputs.files(fileTree(rootProject.file('keliver-compose-generator')) { include '*.lock.json' })
+    .withPropertyName('widgetLocks').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // P4/U22: prod mode verifies signed manifests against the portal's Ed25519
@@ -172,8 +248,19 @@ preBuild.dependsOn syncPortalKey
 dependencies {
   implementation projects.keliverTreehouseHost           // TreehouseAppFactory, Spec, MemoryStateStore
   implementation projects.keliverTreehouseHostComposeui  // TreehouseContent
-  implementation projects.keliverMaterialComposeui       // ComposeUiKeliverMaterialWidgetSystem
-  implementation projects.keliverMaterialProtocolHostWeb           // KeliverMaterialHostProtocol
+  implementation projects.keliverComposeRootComposeui    // keliverComposeWidgetSystem
+  implementation projects.keliverComposeRootProtocolHost // KeliverComposeHostProtocol
+  implementation projects.keliverComposeCoreComposeui
+  implementation projects.keliverComposeCoilComposeui
+  implementation projects.keliverComposeCallsComposeui
+  implementation projects.keliverComposeIconsCoreComposeui
+  implementation projects.keliverComposeMaterial3PickersComposeui
+  implementation projects.keliverComposeMaterial3OverlaysComposeui
+  implementation projects.keliverCompose
+  implementation projects.keliverImage
+  implementation projects.keliverLeakDetector
+  implementation projects.keliverStorage                 // HostStorage
+  implementation projects.keliverWidgetComposeui
   implementation projects.portalDeviceGuest              // HostApi / PortalPresenter interfaces
   implementation projects.portalSql                      // M7: HostSqlDriver wire (AndroidSqlHost)
   implementation projects.keliverHttp                    // #16 H1: generic HostHttpProvider
@@ -182,13 +269,14 @@ dependencies {
   implementation libs.okhttp
   implementation libs.androidx.activity.compose
   implementation libs.androidx.core
-  implementation libs.coil.compose                       // ImageLoader
-  implementation libs.coil.network.okhttp                // network images on Android
+  implementation 'androidx.browser:browser:1.8.0'        // the template opens web links in a Custom Tab
   implementation libs.jetbrains.compose.runtime
   implementation libs.jetbrains.compose.foundation
-  implementation libs.jetbrains.compose.material
+  implementation libs.jetbrains.compose.material3
   implementation libs.jetbrains.compose.ui
   implementation libs.kotlinx.coroutines.core
+  implementation libs.kotlinx.serialization.json
+  implementation libs.okio
   testImplementation libs.kotlin.test
   testImplementation libs.kotlin.test.junit
   testImplementation libs.junit
