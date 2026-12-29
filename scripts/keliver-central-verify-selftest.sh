@@ -37,6 +37,8 @@ check "a file with another sha1" 1 "ANOTHER sha1" "$WORK/manifest"
 check "an empty manifest" 1 "empty" "$WORK/empty"
 printf '%040d  dev/keliver/a/../../../x\n' 0 > "$WORK/dots"
 check "a path that climbs out" 1 "a path with .." "$WORK/dots"
+printf '%s' "$(cat "$WORK/manifest")" > "$WORK/cut"
+check "a manifest whose last line does not end" 1 "cut short" "$WORK/cut"
 echo "not a manifest" > "$WORK/text"
 check "something else than a manifest" 1 "not lines of" "$WORK/text"
 

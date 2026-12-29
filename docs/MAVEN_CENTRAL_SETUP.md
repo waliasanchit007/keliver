@@ -178,7 +178,12 @@ To release once Steps 1-3 are done ([`RELEASING.md`](../RELEASING.md),
 4. When every job is green, open [central.sonatype.com](https://central.sonatype.com)
    → **Publish** → **Deployments**. There is one deployment of this version,
    VALIDATED, not PUBLISHED. Download the artifact `central-sha1-<tag>` and
-   compare the Portal's file list and sha1s with the manifest.
+   compare the Portal's file list and sha1s with the manifest. The run has
+   already compared every module of the bundle with
+   `scripts/keliver-published-modules.txt`, so a sample is enough here: the
+   version, the number of components (the list's), and the sha1 of the files of
+   `keliver-bom` and of two libraries, one for Android and one for iOS. Step 6
+   then checks every file.
 5. Only if they match, press **Publish**. Otherwise press **Drop**. If the
    upload step failed or any job is red, Drop whatever is there. Maven Central
    has no undo.

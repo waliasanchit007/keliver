@@ -18,6 +18,7 @@ manifest="${1:?the SHA1SUMS manifest of the upload}"
 base="${KELIVER_CENTRAL_URL:-https://repo1.maven.org/maven2}"
 refuse() { echo "central-verify: $*" >&2; exit 1; }
 [ -s "$manifest" ] || refuse "no manifest $manifest, or an empty one."
+[ -z "$(tail -c 1 "$manifest")" ] || refuse "$manifest is cut short: its last line does not end."
 bad="$(grep -vE '^[0-9a-f]{40}  dev/keliver/[A-Za-z0-9._+/-]+$' "$manifest" || true)"
 [ -z "$bad" ] || refuse "not lines of a dev.keliver sha1 manifest: $(head -3 <<< "$bad")"
 if grep -F '/../' "$manifest" > /dev/null; then refuse "a path with .. in $manifest."; fi
@@ -66,6 +67,9 @@ fi
 if [ "$missing" != 0 ]; then
   echo "central-verify: not there yet (all in $work/missing.txt, curl's messages in $work/curl.log):" >&2
   head -20 "$work/missing.txt" >&2
+  if grep -q '429' "$work/curl.log" 2> /dev/null; then
+    echo "central-verify: Maven Central answered 429, too many requests: wait some minutes before the next run." >&2
+  fi
   echo "central-verify: run again later: $0 $manifest $work" >&2
 fi
 [ "$right" = "$total" ] || exit 1

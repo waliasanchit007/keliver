@@ -36,7 +36,8 @@ other.
    ```
 
    Go on only when the run whose `headSha` is the merge commit says `success`. `gh` needs `GH_REPO` here:
-   without it, it asks upstream's repository. One part locally:
+   without it, it asks upstream's repository. `--ref main` checks main's tip, so merge nothing else until the
+   tag is pushed; if something was merged, the tag's own gate run (step 4) is the one that counts. One part locally:
    `scripts/keliver-release-preflight.sh --part <name>`.
 4. Tag that commit by its sha, check it, push the tag:
 
@@ -72,11 +73,12 @@ other.
 every module, platform variant and plugin marker. The gate compares it with what the build stages, and the
 upload with the bundle; a pull request that adds or removes a published module or target edits it.
 
-**When it stops halfway.** Never move or recreate a pushed `v*` tag.
+**When it stops halfway.** Never move or recreate a pushed `v*` tag, except where this table says so.
 
 | State | What to do |
 |---|---|
-| The gate or a guard failed; nothing was published | A runner's or a repository's failure: `gh run rerun <run id> --failed`. A real defect: the next patch version, below |
+| The gate or a guard failed; nothing was published | A runner's or a repository's failure: `GH_REPO=waliasanchit007/keliver gh run rerun <run id> --failed`. A real defect: the next patch version, below |
+| The tag names the wrong commit, and the guard refused it | Nothing was published. Check that neither publishing workflow got past its guard, then the owner may delete that tag and tag the right commit |
 | GitHub Packages is partly published | It does not block Maven Central, which is where adopters read; step 5 may go on if the gate was green in that run. A re-run will probably be refused for the files that are already there (not tried). To complete it, the owner deletes that version's packages first, then re-runs the failed job |
 | The upload to Maven Central failed or was cancelled | In the Portal, **Drop** any deployment of this version, even one that looks complete. Then run step 5 again with the same tag |
 | The upload succeeded, a later step or another job is red | **Drop** it. Find out why before step 5 is run again |

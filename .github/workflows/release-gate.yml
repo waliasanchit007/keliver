@@ -32,6 +32,9 @@ on:
       - 'scripts/keliver-seed-ro-dep-cache.sh'
       - 'scripts/keliver-published-modules-check.sh'
       - 'scripts/keliver-published-modules.txt'
+      # Its callers: the self-test reads that they still wait for it.
+      - '.github/workflows/publish.yml'
+      - '.github/workflows/publish-maven-central.yml'
 
 permissions:
   contents: read
