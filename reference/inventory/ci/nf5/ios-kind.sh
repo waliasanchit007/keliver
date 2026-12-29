@@ -50,8 +50,8 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
       # A fresh install (no data, no floor), the same Debug build, launched against the relay. One launch, one console, no
       # relaunch (as M0's): the driver attaches to the running host.
       xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-      xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1
-      xcrun simctl install "$UDID" "$APPB" > "$EV/nf5-kind-install.log" 2>&1 \
+      sim_uninstall > /dev/null 2>&1
+      sim_install "$APPB" > "$EV/nf5-kind-install.log" 2>&1 \
         && ok "NF5-K0: the Debug host is installed again with no data (W3's floor is gone)" || bad "NF5-K0: the Debug host did not install again: $(tail -2 "$EV/nf5-kind-install.log" | tr '\n' ' ')"
       SIMCTL_CHILD_KELIVER_BUNDLE_SERVER="http://localhost:$RELAY_PORT" \
         xcrun simctl launch --console-pty "$UDID" "$BID" > "$EV/nf5-kind.console.txt" 2>&1 &

@@ -109,7 +109,7 @@ w8_publish v10 "$W8D/both.priv" && grep -q "published v10 (sequence 10, channel 
   || bad "K2: v10's signatures are $(w8_signatures 10)"
 
 # K3: the host every app has today.
-xcrun simctl install "$UDID" "$W8D/old.app"
+sim_install "$W8D/old.app"
 launch K3-old
 C="$EV/K3-old.console.txt"
 grep -q "KeliverHost: verifying manifests with portal-ed25519 ${PUB:0:8}…; updates" "$C" \
@@ -121,7 +121,7 @@ reads K3-old Vault && ok "K3: the screen reads 'Vault' (v10)" || bad "K3: 'Vault
 
 # K4: the app's next release trusts both keys.
 sed -i '' "s|PORTAL_NEXT_PUBLIC_KEY_HEX: String = \"[^\"]*\"|PORTAL_NEXT_PUBLIC_KEY_HEX: String = \"$NEXT_PUB\"|" "$CFG"
-grep -q "PORTAL_NEXT_PUBLIC_KEY_HEX: String = \"$NEXT_PUB\"" "$CFG" && w8_build both && xcrun simctl install "$UDID" "$W8D/both.app" \
+grep -q "PORTAL_NEXT_PUBLIC_KEY_HEX: String = \"$NEXT_PUB\"" "$CFG" && w8_build both && sim_install "$W8D/both.app" \
   && ok "K4: rebuilt trusting both keys (PORTAL_NEXT_PUBLIC_KEY_HEX) and installed over the old host" \
   || { bad "K4: the two-key host did not build or install"; grep -E '^e: |error:' "$EV/w8-xcodebuild-both.log" | head; }
 launch K4-both
@@ -148,7 +148,7 @@ loaded_new "$C" "https://localhost:8443/bundles/v11/manifest.zipline.json" 11 &&
 reads K5-both Bunker && ok "K5: the screen reads 'Bunker' (v11)" || bad "K5: 'Bunker' is not on the screen"
 
 # K6: a host that never learned the next key.
-xcrun simctl install "$UDID" "$W8D/old.app"
+sim_install "$W8D/old.app"
 launch K6-old
 C="$EV/K6-old.console.txt"
 refused_release "$C" https://localhost:8443/bundles/v11/manifest.zipline.json "$REFUSED_LINE" \
@@ -158,7 +158,7 @@ refused_release "$C" https://localhost:8443/bundles/v11/manifest.zipline.json "$
 # K7: the release after the rotation trusts only the next key.
 sed -i '' -e "s|PORTAL_PUBLIC_KEY_HEX: String = \"[^\"]*\"|PORTAL_PUBLIC_KEY_HEX: String = \"$NEXT_PUB\"|" \
   -e 's|PORTAL_NEXT_PUBLIC_KEY_HEX: String = "[^"]*"|PORTAL_NEXT_PUBLIC_KEY_HEX: String = ""|' "$CFG"
-grep -q "val PORTAL_PUBLIC_KEY_HEX: String = \"$NEXT_PUB\"" "$CFG" && w8_build next && xcrun simctl install "$UDID" "$W8D/next.app" \
+grep -q "val PORTAL_PUBLIC_KEY_HEX: String = \"$NEXT_PUB\"" "$CFG" && w8_build next && sim_install "$W8D/next.app" \
   && ok "K7: rebuilt trusting only the next key and installed (the floors the two-key host wrote are kept)" \
   || { bad "K7: the next-key host did not build or install"; grep -E '^e: |error:' "$EV/w8-xcodebuild-next.log" | head; }
 launch K7-next

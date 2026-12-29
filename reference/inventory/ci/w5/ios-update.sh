@@ -40,7 +40,7 @@ grep -q "UPDATES: String = \"$U1_UPDATES\"" "$CFG" && grep -q 'REPORT_URL: Strin
       CODE_SIGNING_ALLOWED=NO build ) > "$EV/w5-xcodebuild.log" 2>&1 \
   && ok "U1: the host rebuilt (Debug) with UPDATES = \"$U1_UPDATES\" and REPORT_URL" \
   || { bad "U1: the on-resume build failed"; grep -E '^e: |error:' "$EV/w5-xcodebuild.log" | head; }
-xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl install "$UDID" "$APPB"
+sim_uninstall > /dev/null 2>&1; sim_install "$APPB"
 python3 "$HERE/w3/static_https.py" "$W3/site" 8443 "$W3/tls/server.pem" "$W3/tls/server.key" "$EV/w5-server.log" &
 SPID=$!
 for _ in $(seq 1 30); do curl -sf --cacert "$W3/tls/ca.pem" -m 2 -o /dev/null https://localhost:8443/bundles/index.json && break; sleep 1; done
@@ -245,7 +245,7 @@ if [ "$W5_LIVE" = 1 ] && grep -rqs KELIVER_BUNDLE_SERVER "$APP/host-ios/src/iosM
   if grep -rqs "the first bundle did not load; loading" "$APP/host-ios/src/iosMain/kotlin"; then
     kill "$CPID" 2>/dev/null; wait "$CPID" 2>/dev/null
     xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-    xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl install "$UDID" "$APPB"
+    sim_uninstall > /dev/null 2>&1; sim_install "$APPB"
     mod="$(cd "$W3/site-live/bundles/v10" && ls -- *.zipline | head -1)"
     mv "$W3/site-live/bundles/v10/$mod" "$W3/lv5-$mod"
     SIMCTL_CHILD_KELIVER_BUNDLE_SERVER=https://localhost:8445 xcrun simctl launch --console-pty "$UDID" "$BID" > "$EV/LV5.console.txt" 2>&1 &
@@ -287,7 +287,7 @@ if [ "$W5_LIVE" = 1 ] && grep -rqs KELIVER_BUNDLE_SERVER "$APP/host-ios/src/iosM
   kill "$LVPID" 2>/dev/null; wait "$LVPID" 2>/dev/null
   w3_title Loft Cellar || bad "LV: could not put the title back to Cellar for W8"
   xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-  xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl install "$UDID" "$APPB"
+  sim_uninstall > /dev/null 2>&1; sim_install "$APPB"
 else
   echo "  SKIP  LV2-LV4: this host predates live updates or the launch-environment bundle server (not counted)"
 fi

@@ -149,7 +149,7 @@ if [ "$W3_BRIDGED" = 1 ] || w3_host_build; then
 else
   bad "W3: xcodebuild failed"; grep -E '^e: |error:' "$EV/w3-xcodebuild.log" | head
 fi
-xcrun simctl uninstall "$UDID" "$BID"; xcrun simctl install "$UDID" "$APPB"
+sim_uninstall; sim_install "$APPB"
 
 launch S2-static
 C="$EV/S2-static.console.txt"

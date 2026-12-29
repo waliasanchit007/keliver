@@ -48,7 +48,7 @@ SPID=$!
 for _ in $(seq 1 30); do curl -sf --cacert "$W3/tls/ca.pem" -m 2 -o /dev/null https://localhost:8443/bundles/index.json && break; sleep 1; done
 
 HOST_BID="$BID"; BID=com.example.existingios
-xcrun simctl install "$UDID" "$EAPP" && ok "W2: installed the existing app ($BID)" || bad "W2: the existing app did not install"
+sim_install "$EAPP" && ok "W2: installed the existing app ($BID)" || bad "W2: the existing app did not install"
 launch W2-embed
 C="$EV/W2-embed.console.txt"
 # I1: native views and the guest's screen in one screenshot.
@@ -105,8 +105,8 @@ fi
 HC="$(find "$EMB/keliver-host-ios/src/iosMain/kotlin" -name HostConfig.kt | head -1)"
 cp "$HC" "$WORK/embed-hostconfig.saved"
 sed -i '' "s/PORTAL_PUBLIC_KEY_HEX: String = \"[0-9a-f]*\"/PORTAL_PUBLIC_KEY_HEX: String = \"$(printf '%s' "$FPUB" | tr 'A-F' 'a-f')\"/" "$HC"
-xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1
-w2_build "$EV/w2-embed-foreign-xcodebuild.log" && xcrun simctl install "$UDID" "$EAPP" \
+sim_uninstall > /dev/null 2>&1
+w2_build "$EV/w2-embed-foreign-xcodebuild.log" && sim_install "$EAPP" \
   && ok "I5: rebuilt and reinstalled trusting another app's key" || bad "I5: the foreign-key build failed"
 launch W2-embed-foreign
 C="$EV/W2-embed-foreign.console.txt"
@@ -122,6 +122,6 @@ reads W2-embed-foreign "Native header" && ! reads W2-embed-foreign Attic && read
   && ok "I5: the native header is still shown, and the app's onUnavailable put its fallback there ($(sed -n 's/.*ExistingApp: keliver unavailable: \([a-z-]*\).*/\1/p' "$C" | head -1))" \
   || bad "I5: $(tr '\n' '|' < "$EV/W2-embed-foreign.ocr.txt" | cut -c1-200) $(grep -E 'ExistingApp' "$C" | head -2 | tr '\n' ' ')"
 cp "$WORK/embed-hostconfig.saved" "$HC"
-xcrun simctl uninstall "$UDID" "$BID" > /dev/null 2>&1
+sim_uninstall > /dev/null 2>&1
 BID="$HOST_BID"
 kill "$SPID" 2>/dev/null; wait "$SPID" 2>/dev/null; SPID=""
