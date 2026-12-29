@@ -21,8 +21,17 @@ import android.os.Looper
  * Android has no reliable reading of a thread's stack from Java. The main thread is the process's first thread, whose stack is
  * the process's stack limit: 8 MB (the zygote's), documented here rather than read. Another thread (a UI dispatcher that is not
  * the main thread) has a stack its creator chose, often 1 MB or less: null, the limit of a stack that cannot be read.
+ *
+ * A local unit test runs on the JVM against the stubs of `android.jar`, where [Looper] throws "not mocked", or answers null with
+ * `unitTests.returnDefaultValues`: null as well, as on the JVM. On a device neither happens.
  */
-internal actual fun uiThreadStackBytes(): Long? =
-  if (Looper.myLooper() == Looper.getMainLooper()) ANDROID_MAIN_THREAD_STACK_BYTES else null
+internal actual fun uiThreadStackBytes(): Long? {
+  val main = try {
+    Looper.getMainLooper()
+  } catch (_: RuntimeException) {
+    null
+  } ?: return null
+  return if (Looper.myLooper() === main) ANDROID_MAIN_THREAD_STACK_BYTES else null
+}
 
 internal const val ANDROID_MAIN_THREAD_STACK_BYTES: Long = 8L * 1024 * 1024
