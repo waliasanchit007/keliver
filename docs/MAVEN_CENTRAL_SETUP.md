@@ -147,34 +147,47 @@ A dedicated, **manual** workflow uploads the release:
 itself**: the upload is held in review until a person presses Publish.
 
 - It runs only when dispatched from `main`. It refuses a ref that is not the
-  tag `v<KELIVER_VERSION>`, a tag whose commit is not on `main`, a version
-  not typed out again in `confirm_version`, a `-SNAPSHOT` (a snapshot cannot
-  be held for review), and a commit older than this procedure.
-- It runs the release preflight on the tagged commit, then the `publish` job,
-  the only one that sees the secrets, in the `maven-central` environment
-  (below). A missing secret fails that job's first step.
+  tag `v<KELIVER_VERSION>`, a tag whose commit is not on `main`'s own line (a
+  commit inside a merged branch is refused too), a version not typed out again
+  in `confirm_version`, a `-SNAPSHOT` (a snapshot cannot be held for review), a
+  commit older than this procedure, and a `maven-central` environment that is
+  missing or has no required reviewer.
+- It runs the release gate on the tagged commit (`release-gate.yml`, one Mac
+  per part), then the `publish` job, the only one that sees the secrets, in the
+  `maven-central` environment (below). A missing secret fails that job's first
+  step.
 - It uploads with `-PkeliverAutoRelease=false`, and keeps the uploaded bundle
   and `SHA1SUMS-<tag>.txt` (the sha1 of every file and signature in it) as the
-  artifact `central-sha1-<tag>` for 90 days.
+  artifact `central-sha1-<tag>` for 90 days. The run is red if the bundle's
+  modules are not exactly those of `scripts/keliver-published-modules.txt`, or
+  a file is unsigned or of another version.
 
-To release once Steps 1-3 are done:
+To release once Steps 1-3 are done ([`RELEASING.md`](../RELEASING.md),
+"Libraries", has every command and what to do when it stops halfway):
 
-1. Bump `KELIVER_VERSION` in `RedwoodBuildPlugin.kt`, merge, and tag that
-   commit on `main` `vX.Y.Z`.
-2. GitHub → Actions → **Publish to Maven Central** → **Run workflow** from
-   `main`, with the tag and the version.
-3. When the reviewer prompt appears, approve the `publish` job.
+1. Bump `KELIVER_VERSION` in `RedwoodBuildPlugin.kt`, merge, run the release
+   gate on the merge commit, and tag that commit, by its sha, `vX.Y.Z`.
+2. Start the upload:
+
+   ```sh
+   GH_REPO=waliasanchit007/keliver gh workflow run publish-maven-central.yml --ref main -f ref=vX.Y.Z -f confirm_version=X.Y.Z
+   ```
+
+3. When the reviewer prompt appears, approve the `publish` job. If it starts
+   without asking, cancel the run and Drop any deployment.
 4. When every job is green, open [central.sonatype.com](https://central.sonatype.com)
-   → **Publish** → **Deployments**. The deployment is VALIDATED, not
-   PUBLISHED. Download the artifact `central-sha1-<tag>` and compare the
-   Portal's file list and sha1s with the manifest.
+   → **Publish** → **Deployments**. There is one deployment of this version,
+   VALIDATED, not PUBLISHED. Download the artifact `central-sha1-<tag>` and
+   compare the Portal's file list and sha1s with the manifest.
 5. Only if they match, press **Publish**. Otherwise press **Drop**. If the
    upload step failed or any job is red, Drop whatever is there. Maven Central
    has no undo.
+6. Check what is served: `scripts/keliver-central-verify.sh SHA1SUMS-<tag>.txt`,
+   then `scripts/keliver-consumer-smoke.sh X.Y.Z`.
 
 A `v*` tag also fires `publish.yml` (GitHub Packages). It refuses a commit
-that is not on `main`, and publishes only after the release preflight has
-passed on that commit in the same run.
+that is not on `main`'s own line, and publishes only after every part of the
+release gate has passed on that commit in the same run.
 
 **The limit of that check:** a tag push runs the `publish.yml` of the tagged
 commit, so the check applies only to commits that carry this version of the
@@ -185,8 +198,9 @@ Packages has no person's step after the tag.
 
 The upload jobs of `publish-maven-central.yml` and `zipline-fork.yml` run in a
 GitHub environment named `maven-central`. They keep working while the four
-secrets are repository-wide, but until the steps below are done nobody is
-asked to approve anything. Until the repository secrets are deleted (step 5),
+secrets are repository-wide, but until steps 1 and 2 are done nobody is asked
+to approve anything: `publish-maven-central.yml` then refuses to start its
+upload, `zipline-fork.yml` does not look. Until the repository secrets are deleted (step 5),
 every workflow file in the repository can read them, including older versions
 on other branches and tags, and the older Maven Central workflow releases what
 it uploads without review.
