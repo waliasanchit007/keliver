@@ -17,8 +17,11 @@
 
 package dev.keliver.compose.wire
 
+import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.foundation.pager.PageSize
 import dev.keliver.compose.foundation.pager.PageSizeCodec
+import dev.keliver.compose.remote.RemoteObjectWire
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -66,6 +69,39 @@ class WireDepthTest {
     assertEquals(2, left, "said once for each text")
   }
 
+  /** A recording is replayed on every draw: the commands after the first 10,000, or past 100,000 arrays and objects, are left out. */
+  @Test fun theCommandsPastTheCapAreLeftOut() {
+    var left = 0
+    fun commands(text: String) = WireDepth.parseCommands(text) { left++ } as JsonArray
+    val command = """{"c":820,"a":{"start":[0,0],"end":[1,1]}}"""
+
+    val honest = "[" + List(WireDepth.MAX_COMMANDS) { command }.joinToString(",") + "]"
+    assertEquals(Json.parseToJsonElement(honest), commands(honest))
+    assertEquals(0, left)
+
+    val many = "[" + List(100_000) { "{\"c\":$it}" }.joinToString(",") + "]"
+    val kept = commands(many)
+    assertEquals(WireDepth.MAX_COMMANDS, kept.size)
+    assertEquals(Json.parseToJsonElement("""{"c":9999}"""), kept.last())
+    assertEquals(1, left)
+
+    // One command whose nested block holds more than a recording may: left out, and with it the smaller commands after it.
+    val block = """{"c":1,"b":{"block":[""" + List(WireDepth.MAX_COMMAND_VALUES) { "{\"c\":2}" }.joinToString(",") + "]}}"
+    assertEquals(Json.parseToJsonElement("""[{"c":0},{"c":0}]"""), commands("[{\"c\":0},{\"c\":0},$block,{\"c\":3}]"))
+    assertEquals(2, left)
+
+    // Values add up across commands: the command that would pass the cap is left out, and every one after it.
+    val half = """{"c":1,"b":{"block":[""" + List(WireDepth.MAX_COMMAND_VALUES / 2 - 3) { "{\"c\":2}" }.joinToString(",") + "]}}"
+    val leftAt = commands("[$half,$half,$half,{\"c\":4}]")
+    assertEquals(2, leftAt.size)
+    assertEquals(3, left)
+
+    // A command left out for its depth takes nothing from the budget: the commands after it are kept.
+    val deep = "{\"c\":5,\"b\":" + arrays(WireDepth.MAX + 1) + "}"
+    assertEquals(Json.parseToJsonElement("""[{"c":6}]"""), commands("[$deep,{\"c\":6}]"))
+    assertEquals(4, left)
+  }
+
   @Test fun aTextThatIsNotJsonIsRefused() {
     for (text in listOf("", "[1", "[1]]", "[".repeat(100_000), "[1," + "[".repeat(100_000), "]".repeat(300) + arrays(100_000))) {
       assertFailsWith<IllegalArgumentException>(text.take(20)) { WireDepth.parseCommands(text) {} }
@@ -77,6 +113,30 @@ class WireDepthTest {
     for (levels in listOf(401, 100_000)) {
       assertFailsWith<SerializationException> { Json.decodeFromString(PageSizeCodec, arrays(levels)) }
     }
+  }
+
+  /**
+   * A remote object and its commands are plain @Serializable classes, read by no codec: their JSON is checked when they are made,
+   * so the decoding of a deeper one throws (the batch is refused, as the protocol host refuses any batch it cannot take).
+   */
+  @Test fun aRemoteObjectOrCommandTooDeepIsRefusedWhenDecoded() {
+    fun obj(init: String, args: String) =
+      """{"id":"a","type":1,"init":{"x":$init},"observed":[],"commands":[{"seq":1,"member":2,"args":{"spec":$args}}]}"""
+    val within = arrays(WireDepth.MAX - 2)
+    Json.decodeFromString(RemoteObjectWire.serializer(), obj(within, within))
+    for (deep in listOf(arrays(WireDepth.MAX), arrays(300))) {
+      assertFailsWith<IllegalArgumentException> { Json.decodeFromString(RemoteObjectWire.serializer(), obj(deep, "1")) }
+      assertFailsWith<IllegalArgumentException> { Json.decodeFromString(RemoteObjectWire.serializer(), obj("1", deep)) }
+    }
+  }
+
+  /** `repeat` inside `repeat`, which only a faulty guest sends: the decoding throws before it recurses, and a host falls back. */
+  @Test fun anAnimationSpecTooDeepIsNotDecoded() {
+    fun repeats(levels: Int): JsonElement = (1..levels).fold(Json.parseToJsonElement("""{"tween":[300,0,null]}""")) { inner, _ ->
+      Json.parseToJsonElement("""{"repeat":[2,$inner,0,0,0]}""")
+    }
+    assertFailsWith<IllegalArgumentException> { AnimationSpecWire(repeats(150)).decode() }
+    assertFailsWith<IllegalArgumentException> { AnimationSpecWire(repeats(WireDepth.MAX)).decode() }
   }
 
   /** From text, as a value arrives: deeper than a value may be, and within what Json reads. */

@@ -158,8 +158,15 @@ internal class ParsedAnnotatedString private constructor(
         reportMismatchOnce("annotated string: the wire is not [text, [annotation…]] (${e::class.simpleName}); drawn as an empty string")
         return ParsedAnnotatedString("", emptyList())
       }
+      // Each annotation is a style Compose keeps and lays out with the text: far more than honest text has are not read.
+      val read = if (annotations.size <= MAX_ANNOTATIONS) {
+        annotations
+      } else {
+        reportMismatchOnce("annotated string: more than $MAX_ANNOTATIONS annotations in one text; the rest are skipped")
+        annotations.subList(0, MAX_ANNOTATIONS)
+      }
       // One bad annotation (a newer guest's value form inside a known key, a short array) is skipped alone.
-      val list = annotations.mapNotNull { json ->
+      val list = read.mapNotNull { json ->
         try {
           parseAnnotation(json, text.length, send)
         } catch (e: InvalidStyle) {
@@ -188,8 +195,14 @@ internal class ParsedAnnotatedString private constructor(
       }
       if (dropped.isEmpty()) return this
       reportMismatchOnce("annotated string: paragraph styles that overlap, which Compose rejects; the later one skipped")
-      return filterNot { it in dropped }
+      // A set: a lookup in the list would be a step per dropped style for each annotation. `Paragraph` keeps the identity equality
+      // of a class, so the set holds these very objects.
+      val droppedSet = dropped.toHashSet()
+      return filterNot { it in droppedSet }
     }
+
+    /** The most annotations one text is read with: far above any honest text (a styled page has hundreds). */
+    const val MAX_ANNOTATIONS = 10_000
 
     /** An annotation's kind for a report. */
     private fun kindOf(json: JsonElement): String = (json as? JsonArray)?.getOrNull(0)?.let { (it as? JsonPrimitive)?.content }?.let(::wireName) ?: "?"

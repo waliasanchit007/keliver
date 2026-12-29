@@ -11,5 +11,8 @@ open annotation class dev.keliver.compose.annotations/ExperimentalKeliverAppComp
 }
 
 open annotation class dev.keliver.compose.annotations/KeliverAppComponent : kotlin/Annotation { // dev.keliver.compose.annotations/KeliverAppComponent|null[0]
-    constructor <init>() // dev.keliver.compose.annotations/KeliverAppComponent.<init>|<init>(){}[0]
+    constructor <init>(kotlin/Int = ...) // dev.keliver.compose.annotations/KeliverAppComponent.<init>|<init>(kotlin.Int){}[0]
+
+    final val drawingLayers // dev.keliver.compose.annotations/KeliverAppComponent.drawingLayers|{}drawingLayers[0]
+        final fun <get-drawingLayers>(): kotlin/Int // dev.keliver.compose.annotations/KeliverAppComponent.drawingLayers.<get-drawingLayers>|<get-drawingLayers>(){}[0]
 }

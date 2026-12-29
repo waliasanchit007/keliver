@@ -17,6 +17,7 @@ package dev.keliver.compose.core
 
 import dev.keliver.schema.AtOrigin
 import dev.keliver.schema.Children
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.HostReport
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.NeverCached
@@ -44,6 +45,8 @@ import dev.keliver.schema.Widget
  */
 
 /** An animated skeleton placeholder, drawn by the host (its renderer is the one hand-written one). */
+// 1: the shape's clip (host Extras.kt ComposeUiExtraShimmer: Box(Modifier.clip(shape).drawBehind {}))
+@DrawingLayers(1)
 @Widget(500)
 public data class ExtraShimmer(
   @Property(1) val shape: dev.keliver.compose.ui.graphics.Shape,
@@ -56,6 +59,8 @@ public data class ExtraShimmer(
  * `LazyItemScope`. Structure only; screens never name it.
  */
 @Replayable
+// 0: host Extras.kt ComposeUiExtraLazyItem composes its children in place, without a layer
+@DrawingLayers(0)
 @Widget(501)
 public data class ExtraLazyItem(
   @Property(1) @PositionKey val key: String?,
@@ -70,6 +75,8 @@ public data class ExtraLazyItem(
  * A host built before it ignores it (an unknown modifier) and renders the target with no animation.
  */
 @Replayable
+// 0: host Animation.kt trailingAnimated/animated only animate values; a layer the value drives is its member's
+@DrawingLayers(0)
 @Modifier(500)
 public data class ExtraAnimated(
   /** A parameter's name: a code. */
@@ -98,6 +105,8 @@ public data class ExtraAnimated(
  * back to the click.
  */
 @Replayable
+// 0: host Press.kt applyExtraPress adds pointer input only
+@DrawingLayers(0)
 @Modifier(501)
 public data class ExtraPress(
   /** Event handles: wire bookkeeping. */
@@ -125,6 +134,8 @@ public data class ExtraPress(
  * bundle at selection.
  */
 @Replayable
+// 0: host Retained.kt ComposeUiExtraRetained keeps compositions; no graphicsLayer, clip or layered placement
+@DrawingLayers(0)
 @Widget(502)
 public data class ExtraRetained(
   /** How many [onBack] calls the guest has handled (confirmed or refused). Back bookkeeping. */
@@ -163,6 +174,8 @@ public data class ExtraRetained(
 
 /** One entry of an [ExtraRetained] stack. Structure only; screens never name it. */
 @Replayable
+// 0: host Retained.kt ComposeUiExtraRetainedEntry composes its entry in place, without a layer
+@DrawingLayers(0)
 @Widget(503)
 public data class ExtraRetainedEntry(
   /** The guest's key for this entry, unique in its stack. */
@@ -208,6 +221,8 @@ public const val ENTRY_STATE_PREPARED: Int = 3
  * Structure only; screens never name it. A transparent wrapper: it adds no layout of its own.
  */
 @Replayable
+// 0: host Retained.kt ComposeUiExtraContentEpoch keys its content only
+@DrawingLayers(0)
 @Widget(509)
 public data class ExtraContentEpoch(
   @Property(1) @NotData val epoch: Int,
@@ -226,6 +241,8 @@ public data class ExtraContentEpoch(
  * section holds the entry `Pending`). A transparent wrapper: it adds no layout of its own. Structure only; screens never name it. Added at extras level 5.
  */
 @Replayable
+// 0: host Retained.kt ComposeUiExtraEntrySection composes its section in place, without a layer
+@DrawingLayers(0)
 @Widget(510)
 public data class ExtraEntrySection(
   @Property(1) @NotData val contentEpoch: Int,
@@ -239,6 +256,8 @@ public data class ExtraEntrySection(
  * the host places there. The widget's `inlineContent` children are these. Structure only; screens never name it.
  * A host built before it does not know tag 507 (an unknown widget: MS4-23 refuses the bundle on the core level).
  */
+// 0: host InlineContent.kt ComposeUiExtraInlineContent: an InlineTextContent placeholder, no layer
+@DrawingLayers(0)
 @Widget(507)
 public data class ExtraInlineContent(
   @Property(1) val id: String,
@@ -266,6 +285,8 @@ public data class ExtraInlineContent(
  */
 @Replayable
 @HostReport
+// 0: host RecordedDraw.kt applyExtraDrawBehind replays draw commands; replays make no layer
+@DrawingLayers(0)
 @Modifier(502)
 public data class ExtraDrawBehind(
   @TextPaths("@scope") val block: String,
@@ -275,6 +296,8 @@ public data class ExtraDrawBehind(
 /** `Modifier.drawWithContent {}`: until the guest has recorded at the real size, the host draws the content alone. As [ExtraDrawBehind]. */
 @Replayable
 @HostReport
+// 0: host RecordedDraw.kt applyExtraDrawWithContent replays draw commands; replays make no layer
+@DrawingLayers(0)
 @Modifier(503)
 public data class ExtraDrawWithContent(
   @TextPaths("@scope") val block: String,
@@ -284,6 +307,8 @@ public data class ExtraDrawWithContent(
 /** `Modifier.graphicsLayer {}`: the recording made at the last known size (zero before the first report) applies at once. As [ExtraDrawBehind]. */
 @Replayable
 @HostReport
+// 1: host RecordedDraw.kt applyExtraGraphicsLayer: one Modifier.graphicsLayer {}
+@DrawingLayers(1)
 @Modifier(504)
 public data class ExtraGraphicsLayer(
   @TextPaths("@scope") val block: String,
@@ -304,6 +329,8 @@ public data class ExtraGraphicsLayer(
  */
 
 /** `Modifier.focusRequester(requester)`: [requester] is the proxy's wire; [onReport] the handle of its acknowledgements. */
+// 0: host Focus.kt applyExtraFocusRequester: focus only
+@DrawingLayers(0)
 @Modifier(505)
 public data class ExtraFocusRequester(
   val requester: dev.keliver.compose.remote.RemoteObjectWire,
@@ -311,12 +338,16 @@ public data class ExtraFocusRequester(
 )
 
 /** `Modifier.onFocusChanged {}`: the host sends the new `FocusState` (one word), then [onFocusChanged]. */
+// 0: host Focus.kt applyExtraOnFocusChanged: focus only
+@DrawingLayers(0)
 @Modifier(506)
 public data class ExtraOnFocusChanged(
   val onFocusChanged: Int,
 )
 
 /** `Modifier.onFocusEvent {}`: as [ExtraOnFocusChanged], for every focus event. */
+// 0: host Focus.kt applyExtraOnFocusEvent: focus only
+@DrawingLayers(0)
 @Modifier(507)
 public data class ExtraOnFocusEvent(
   val onFocusEvent: Int,
@@ -326,6 +357,8 @@ public data class ExtraOnFocusEvent(
  * `Modifier.focusProperties {}`: what the guest's block set when it ran. [canFocus] is -1 when the block
  * did not set it, else 0 or 1; each requester is a name as above, "" when not set.
  */
+// 0: host Focus.kt applyExtraFocusProperties: focus only
+@DrawingLayers(0)
 @Modifier(508)
 public data class ExtraFocusProperties(
   val canFocus: Int,
@@ -340,6 +373,8 @@ public data class ExtraFocusProperties(
 )
 
 /** `Modifier.focusRestorer(fallback)`: the fallback requester's name (`Default` when none). */
+// 0: host Focus.kt applyExtraFocusRestorer: focus only
+@DrawingLayers(0)
 @Modifier(509)
 public data class ExtraFocusRestorer(
   val fallback: String,
@@ -350,6 +385,8 @@ public data class ExtraFocusRestorer(
  * one widget of that composition (the oldest one alive), whose renderer runs the commands on the host's
  * `LocalFocusManager`. Structure only; screens never name it.
  */
+// 0: host Focus.kt applyExtraFocusManager: focus only
+@DrawingLayers(0)
 @Modifier(510)
 public data class ExtraFocusManager(
   val manager: dev.keliver.compose.remote.RemoteObjectWire,
@@ -383,6 +420,8 @@ public data class ExtraFocusManager(
  * ignores them (no range, as before).
  */
 @Replayable
+// 0: host Semantics.kt applyExtraSemantics: semantics only
+@DrawingLayers(0)
 @Modifier(511)
 public data class ExtraSemantics(
   /** MS4-36 (8): JSON whose text (labels, descriptions, test tags) `Shell` replaces (`@scope`). */
@@ -416,6 +455,8 @@ public data class ExtraSemantics(
  * `Modifier.progressSemantics(value, valueRange, steps)` ([indeterminate] false) and `progressSemantics()`
  * ([indeterminate] true; the other fields are then ignored). The host calls Compose's own modifier.
  */
+// 0: host Semantics.kt applyExtraProgressSemantics: Modifier.progressSemantics, semantics only
+@DrawingLayers(0)
 @Modifier(512)
 public data class ExtraProgressSemantics(
   val value: Float,
@@ -433,6 +474,8 @@ public data class ExtraProgressSemantics(
  * report is sent only when [onStarted] / [onStopped] say the guest has the callback; deltas always (the state
  * has one). [orientation] is Compose's ordinal (0 Vertical, 1 Horizontal). Hand-written, outside the lock.
  */
+// 0: host Gestures.kt applyExtraDraggable: Modifier.draggable, pointer input only
+@DrawingLayers(0)
 @Modifier(513)
 public data class ExtraDraggable(
   val orientation: Int,
@@ -449,6 +492,8 @@ public data class ExtraDraggable(
  * [connection] names it in the host's registry. A guest-implemented connection is never sent. Hand-written, outside
  * the lock.
  */
+// 0: host Gestures.kt applyExtraNestedScroll: Modifier.nestedScroll, no layer
+@DrawingLayers(0)
 @Modifier(514)
 public data class ExtraNestedScroll(
   val connection: String,
@@ -459,6 +504,8 @@ public data class ExtraNestedScroll(
  * the host; each zoom, pan and rotation change, and whether a transformation is in progress, reach the guest as events on
  * [onEvent] (payload words, then the handle). Hand-written, outside the lock.
  */
+// 0: host Gestures.kt applyExtraTransformable: Modifier.transformable, pointer input only
+@DrawingLayers(0)
 @Modifier(515)
 public data class ExtraTransformable(
   val lockRotationOnZoomPan: Boolean,
@@ -483,6 +530,8 @@ public data class ExtraTransformable(
  * each distance between neighbouring anchors and 0; `spec`: the snap animation spec), or "" for the host's default fling.
  * Hand-written, outside the lock.
  */
+// 0: host Gestures.kt applyExtraAnchoredDraggable: Modifier.anchoredDraggable, pointer input only
+@DrawingLayers(0)
 @Modifier(516)
 public data class ExtraAnchoredDraggable(
   val state: dev.keliver.compose.remote.RemoteObjectWire,
@@ -503,6 +552,8 @@ public data class ExtraAnchoredDraggable(
  * `Modifier.scrollable(state: ScrollState, orientation, …)` (MS4-47 slice 3, §41.2): Compose's own `scrollable` over a real
  * `ScrollState` the host makes from [state], the same wire `verticalScroll` carries. Hand-written, outside the lock.
  */
+// 0: host Gestures.kt applyExtraScrollable: Modifier.scrollable without an overscroll effect (Scrollable.kt), no clip
+@DrawingLayers(0)
 @Modifier(517)
 public data class ExtraScrollable(
   val state: dev.keliver.compose.foundation.ScrollStateWire,
@@ -524,6 +575,8 @@ public data class ExtraScrollable(
  * `AnimatedContent`. [transition] is the `ContentTransform` the guest's `transitionSpec` returned for the change to
  * [key] (JSON; empty for the first content, which has no transition).
  */
+// 3: AnimatedContent.kt createSizeAnimationModifier clipToBounds, EnterExitTransition.kt createModifier graphicsLayer + placeWithLayer
+@DrawingLayers(3)
 @Widget(505)
 public data class ExtraAnimatedContent(
   @Property(1) val key: String,
@@ -537,6 +590,8 @@ public data class ExtraAnimatedContent(
 )
 
 /** `Crossfade`: [animationSpec] is its float spec. */
+// 1: Crossfade.kt Crossfade: Box(Modifier.graphicsLayer { alpha }) around each content
+@DrawingLayers(1)
 @Widget(506)
 public data class ExtraCrossfade(
   @Property(1) val key: String,
@@ -556,6 +611,8 @@ public data class ExtraCrossfade(
  * `SharedTransitionLayout`: the host renders Compose's own, with the widget's modifier, and gives its real
  * `SharedTransitionScope` to every descendant (the scope chain, design §31): a shared-element modifier names it by distance.
  */
+// 0: SharedTransitionScope.kt SharedTransitionLayout: a Box that draws the elements' own layers in its overlay (ExtraSharedElement's)
+@DrawingLayers(0)
 @Widget(508)
 public data class ExtraSharedTransitionLayout(
   @Children(1) val content: () -> Unit,
@@ -566,11 +623,17 @@ public data class ExtraSharedTransitionLayout(
  * left of it is its parent, what is right of it its content). [layout] and [visibility] are RELATIVE scope references, computed
  * by the guest where the widget carrying the modifier is emitted: the distance up the chain of enclosing
  * `SharedTransitionScope`s (0 = the nearest) and of enclosing `AnimatedVisibilityScope`s (0 = the nearest; an
- * `AnimatedContentScope` is one); the host resolves them on its own scope chain. [kind] is 0 for `sharedElement`; slice 2 adds
- * `sharedBounds` (1) and `sharedElementWithCallerManagedVisibility` (2, [visibility] -1, [visible]). [key] is the content key
+ * `AnimatedContentScope` is one); the host resolves them on its own scope chain. [kind] is 0 for `sharedElement`, the only one
+ * today; 2 is kept for `sharedElementWithCallerManagedVisibility` ([visibility] -1, [visible]). [key] is the content key
  * typed as a lazy item's, an object key being the guest's integer id for it. [boundsTransform] is empty for Compose's default
  * (slice 2: a spec). [placeholderSize] is 0 for `ContentSize` and 1 for `AnimatedSize`.
+ *
+ * Its count of one drawing layer is frozen with tag 518. A later kind that nests more layers (`sharedBounds`, for instance:
+ * its enter/exit graphicsLayer and layered placement, and the content's scaling) needs a member with its own tag rather than a
+ * new [kind] value.
  */
+// 1: SharedTransitionScope.kt sharedElement -> sharedBoundsImpl: SharedContentNode draws into one GraphicsLayer (its overlay reuses it)
+@DrawingLayers(1)
 @Modifier(518)
 public data class ExtraSharedElement(
   val kind: Int,
@@ -600,6 +663,8 @@ public data class ExtraSharedElement(
  * declares [ExtraRetainedEntry.kind] with the same id), if the host has one and no reveal is outstanding. The guest sends it only to
  * a host that declares `keliver.nav.reveal@1`. Draws and lays out nothing; where it stands in the chain does not matter.
  */
+// 0: host's click decision only (Retained.kt reveal path); no layer
+@DrawingLayers(0)
 @Modifier(519)
 public data class ExtraRevealsPrepared(
   val kind: String,
@@ -611,6 +676,8 @@ public data class ExtraRevealsPrepared(
  * [ExtraRetainedEntry] so that an entry of no kind, and every guest that declares none, sends exactly the bytes it always did (the
  * generated composable would send a property's default on every entry). Draws and lays out nothing.
  */
+// 0: a marker the host reads (Retained.kt); no layer
+@DrawingLayers(0)
 @Modifier(520)
 public data class ExtraEntryKind(
   val kind: String,
@@ -627,6 +694,8 @@ public data class ExtraEntryKind(
  * outstanding it is an ordinary widget and its own click is an ordinary click. The guest sends it only to a host that declares
  * `keliver.nav.reveal@1`. Draws and lays out nothing. [enabled] is always true: a modifier needs a member for the lock to hold.
  */
+// 0: host RevealBack.kt applyExtraRevealBack: pointer handling only
+@DrawingLayers(0)
 @Modifier(521)
 public data class ExtraRevealBack(
   val enabled: Boolean = true,
@@ -646,6 +715,8 @@ public data class ExtraRevealBack(
  * oldest one alive), whose renderer runs the commands on the host's platform locals. Structure only; screens never
  * name it.
  */
+// 0: host Platform.kt applyExtraPlatformCommands runs commands only
+@DrawingLayers(0)
 @Modifier(522)
 public data class ExtraPlatformCommands(
   /**
@@ -669,6 +740,8 @@ public data class ExtraPlatformCommands(
  * only; screens never name it.
  */
 @Replayable
+// 0: host Interactions.kt rememberReportedSource: an interaction source, no layer
+@DrawingLayers(0)
 @Modifier(523)
 public data class ExtraInteraction(
   /** An event handle: wire bookkeeping. */
@@ -687,6 +760,8 @@ public data class ExtraInteraction(
  */
 @HostReport
 @Replayable
+// 0: host ScrollStateHost.kt applyExtraScrollStateReport reports state only
+@DrawingLayers(0)
 @Modifier(524)
 public data class ExtraScrollStateReport(
   /**
@@ -710,6 +785,8 @@ public data class ExtraScrollStateReport(
  * scopes. A transparent wrapper: it adds no layout of its own. Structure only; screens never name it.
  */
 @Replayable
+// 0: host ThemeScope.kt ComposeUiExtraThemeScope: MaterialTheme / CompositionLocalProvider only
+@DrawingLayers(0)
 @Widget(511)
 public data class ExtraThemeScope(
   /** Compose's `MaterialTheme` is called (with the three below, or the ones around it), which also sets the text style and the ripple. */
@@ -735,6 +812,8 @@ public data class ExtraThemeScope(
  */
 @Replayable
 @AtOrigin
+// 1: SnackbarHost.kt FadeInFadeOutWithScale: Box(Modifier.graphicsLayer(scale, alpha)) around the message
+@DrawingLayers(1)
 @Widget(512)
 public data class ExtraSnackbarHost(
   @Property(1) @StyleToken val hostState: dev.keliver.compose.remote.RemoteObjectWire,
@@ -746,6 +825,8 @@ public data class ExtraSnackbarHost(
 )
 
 /** `Snackbar(snackbarData, …)`: Material's look of a message. A null colour or shape is Compose's default. */
+// 4: Snackbar.kt Snackbar: Surface shadow + clip; dismiss IconButton clip (IconButton.kt); Icon's tooling graphicsLayer, counted always (Icon.kt)
+@DrawingLayers(4)
 @Widget(513)
 public data class ExtraSnackbar(
   @Property(1) val message: String,

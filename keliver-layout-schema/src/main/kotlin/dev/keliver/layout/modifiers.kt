@@ -16,6 +16,7 @@
 package dev.keliver.layout
 
 import dev.keliver.layout.api.CrossAxisAlignment
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.ui.Dp
 
@@ -26,6 +27,7 @@ import dev.keliver.ui.Dp
  *
  * https://developer.mozilla.org/en-US/docs/Web/CSS/flex-grow
  */
+@DrawingLayers(0)
 @Modifier(1, RowScope::class, ColumnScope::class)
 public data class Grow(
   val value: Double,
@@ -38,6 +40,7 @@ public data class Grow(
  *
  * https://developer.mozilla.org/en-US/docs/Web/CSS/flex-shrink
  */
+@DrawingLayers(0)
 @Modifier(2, RowScope::class, ColumnScope::class)
 public data class Shrink(
   val value: Double,
@@ -46,6 +49,7 @@ public data class Shrink(
 /**
  * Add additional space around the item.
  */
+@DrawingLayers(0)
 @Modifier(3, RowScope::class, ColumnScope::class, BoxScope::class)
 public data class Margin(
   val margin: dev.keliver.ui.Margin,
@@ -54,6 +58,7 @@ public data class Margin(
 /**
  * Set the alignment for an item along the horizontal axis.
  */
+@DrawingLayers(0)
 @Modifier(4, ColumnScope::class, BoxScope::class)
 public data class HorizontalAlignment(
   val alignment: CrossAxisAlignment,
@@ -62,6 +67,7 @@ public data class HorizontalAlignment(
 /**
  * Set the alignment for an item along the vertical axis.
  */
+@DrawingLayers(0)
 @Modifier(5, RowScope::class, BoxScope::class)
 public data class VerticalAlignment(
   val alignment: CrossAxisAlignment,
@@ -70,6 +76,7 @@ public data class VerticalAlignment(
 /**
  * Set a required width for an item.
  */
+@DrawingLayers(0)
 @Modifier(6, RowScope::class, ColumnScope::class, BoxScope::class)
 public data class Width(
   val width: Dp,
@@ -78,6 +85,7 @@ public data class Width(
 /**
  * Set a required height for an item.
  */
+@DrawingLayers(0)
 @Modifier(7, RowScope::class, ColumnScope::class, BoxScope::class)
 public data class Height(
   val height: Dp,
@@ -86,6 +94,7 @@ public data class Height(
 /**
  * Set a required width and height for an item.
  */
+@DrawingLayers(0)
 @Modifier(8, RowScope::class, ColumnScope::class, BoxScope::class)
 public data class Size(
   val width: Dp,
@@ -99,6 +108,7 @@ public data class Size(
  *
  * https://developer.mozilla.org/en-US/docs/Web/CSS/flex
  */
+@DrawingLayers(0)
 @Modifier(9, RowScope::class, ColumnScope::class)
 public data class Flex(
   val value: Double,

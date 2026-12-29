@@ -5932,6 +5932,7 @@ public final class dev/keliver/compose/wire/CompiledPerFrameForm {
 	public final fun evalInt (IF)I
 	public final fun evalInt2 (IFF)I
 	public final fun evalInt2OrNull (IFF)Ljava/lang/Integer;
+	public final fun evalIntOrNull (IF)Ljava/lang/Integer;
 	public final fun getComponents ()Ljava/util/List;
 	public final fun getCtor ()Ljava/lang/String;
 	public final fun getFallback ()[F
@@ -6132,6 +6133,7 @@ public final class dev/keliver/compose/wire/LazyRuns {
 	public static final field Companion Ldev/keliver/compose/wire/LazyRuns$Companion;
 	public static final field FULL_LINE I
 	public static final field MAX_POSITIONS I
+	public static final field MAX_STICKY_POSITIONS I
 	public synthetic fun <init> ([I[ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getRuns ()I
 	public final fun getSize ()I
@@ -6142,7 +6144,9 @@ public final class dev/keliver/compose/wire/LazyRuns$Companion {
 	public final fun getNone ()Ldev/keliver/compose/wire/LazyRuns;
 	public final fun positionsText ([I)Ljava/lang/String;
 	public final fun read (Ljava/lang/String;)Ldev/keliver/compose/wire/LazyRuns;
+	public final fun readFirstPositions (Ljava/lang/String;ILkotlin/jvm/functions/Function0;)[I
 	public final fun readPositions (Ljava/lang/String;)[I
+	public final fun readPositions (Ljava/lang/String;I)[I
 }
 
 public final class dev/keliver/compose/wire/LazyRuns$Writer {
@@ -6162,6 +6166,7 @@ public abstract class dev/keliver/compose/wire/PerFrameComponent {
 	public fun evalInt (F)I
 	public fun evalInt2 (FF)I
 	public fun evalInt2OrNull (FF)Ljava/lang/Integer;
+	public fun evalIntOrNull (F)Ljava/lang/Integer;
 }
 
 public final class dev/keliver/compose/wire/PerFrameComponent$Constant : dev/keliver/compose/wire/PerFrameComponent {
@@ -6177,6 +6182,7 @@ public final class dev/keliver/compose/wire/PerFrameComponent$Lines : dev/kelive
 	public fun <init> ([F[F[F[ZZ)V
 	public fun eval (F)F
 	public fun evalInt (F)I
+	public fun evalIntOrNull (F)Ljava/lang/Integer;
 	public final fun getConstant ()[Z
 	public final fun getCuts ()[F
 	public final fun getIntercepts ()[F
@@ -6511,6 +6517,8 @@ public final class dev/keliver/compose/wire/WireDepth {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/wire/WireDepth;
 	public static final field MAX I
+	public static final field MAX_COMMANDS I
+	public static final field MAX_COMMAND_VALUES I
 	public final fun isWithin (Lkotlinx/serialization/json/JsonElement;I)Z
 	public static synthetic fun isWithin$default (Ldev/keliver/compose/wire/WireDepth;Lkotlinx/serialization/json/JsonElement;IILjava/lang/Object;)Z
 	public final fun parse (Ljava/lang/String;)Lkotlinx/serialization/json/JsonElement;
@@ -6529,5 +6537,15 @@ public final class dev/keliver/compose/wire/WireMismatches {
 public final class dev/keliver/compose/wire/WireMismatchesKt {
 	public static final fun wireCode (Ljava/lang/Integer;)Ljava/lang/String;
 	public static final fun wireName (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/wire/WireNumbers {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/WireNumbers;
+	public final fun finiteDouble (Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;)D
+	public final fun finiteDoubleOrNull (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Double;
+	public final fun finiteFloat (Lkotlinx/serialization/json/JsonElement;Ljava/lang/String;)F
+	public final fun finiteFloatOrNull (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Float;
+	public final fun finiteOr (FF)F
 }
 

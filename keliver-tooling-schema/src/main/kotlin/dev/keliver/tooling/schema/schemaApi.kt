@@ -79,6 +79,9 @@ public interface Widget {
   /** `@AtOrigin`: this widget has a recorded position, so a frame is recorded only at its origin (NF5). */
   public val atOrigin: Boolean get() = false
 
+  /** `@DrawingLayers`: the drawing layers its host code nests around its content; 0 without the annotation. */
+  public val drawingLayers: Int get() = 0
+
   public sealed interface Trait {
     public val name: String
     public val documentation: String?
@@ -151,6 +154,9 @@ public interface Modifier {
 
   /** `@HostReport`: the host answers this modifier's callback on its own, so its events are not input to a recording. */
   public val hostReport: Boolean get() = false
+
+  /** `@DrawingLayers`: the drawing layers one element nests; 0 without the annotation. */
+  public val drawingLayers: Int get() = 0
 
   public interface Property {
     public val name: String

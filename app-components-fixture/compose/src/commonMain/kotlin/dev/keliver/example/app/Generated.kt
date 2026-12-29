@@ -11,7 +11,7 @@ import example.app.schema.compose.GenPriceTag1
 import example.app.schema.compose.GenProductRow1
 import example.app.schema.compose.GenSectionCard1
 
-/** A price label, on a tinted chip when highlighted. */
+/** A price label, on a tinted chip when highlighted (a background draws no layer of its own). */
 @androidx.compose.runtime.Composable
 public fun PriceTag(
   amount: kotlin.String,

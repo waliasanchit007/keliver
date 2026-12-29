@@ -36,6 +36,7 @@ public class ChangeListRenderer<W : Any>(
     throw IllegalStateException("unexpected event: $event")
   }
 
+  @OptIn(KeliverFrameFoldApi::class)
   public fun render(
     view: TreehouseView<W>,
     changeList: SnapshotChangeList,
@@ -50,6 +51,8 @@ public class ChangeListRenderer<W : Any>(
       widgetSystem = view.widgetSystem,
       eventSink = refuseAllEvents,
       leakDetector = LeakDetector.none(),
+      // The process's one limit: what the live screen and the recorder take, so a tree drawn there is drawn here too.
+      maxTreeWeight = TreeWeightLimit.current(),
     )
     val uiChanges = changeList.changes.mapNotNull { change ->
       UiChange.fromProtocol(protocol, change)

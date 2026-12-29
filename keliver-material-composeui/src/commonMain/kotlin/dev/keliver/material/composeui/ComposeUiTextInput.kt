@@ -45,7 +45,8 @@ internal class ComposeUiTextInput : TextInput<@Composable (Modifier) -> Unit> {
       modifier = modifier,
       value = textFieldValue.copy(
         text = state.text,
-        selection = TextRange(state.selectionStart, state.selectionEnd),
+        // TextRange refuses a negative end; one past the text is kept inside it by the copy.
+        selection = TextRange(state.selectionStart.coerceAtLeast(0), state.selectionEnd.coerceAtLeast(0)),
       ),
       label = {
         if (hint.isNotEmpty()) {

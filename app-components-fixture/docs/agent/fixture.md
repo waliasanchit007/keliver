@@ -12,6 +12,6 @@ Widgets: 3 (overloads: 3). Modifiers: 0 (overloads: 0). Write them exactly as in
 
 ### `import dev.keliver.example.app.*`
 
-- `PriceTag(amount: String, modifier: Modifier = Modifier, highlighted: Boolean = false)` — A price label, on a tinted chip when highlighted.
+- `PriceTag(amount: String, modifier: Modifier = Modifier, highlighted: Boolean = false)` — A price label, on a tinted chip when highlighted (a background draws no layer of its own).
 - `ProductRow(title: String, onAdd: () -> Unit, modifier: Modifier = Modifier, subtitle: String? = null, tint: Color = MaterialTheme.colorScheme.primary)` — A product row: an event (`onAdd`), a nullable parameter with a literal default (`subtitle`) and a parameter whose default is an expression the host evaluates under its t…
 - `SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit)` — A card with a title, and the caller's content below it (a slot).

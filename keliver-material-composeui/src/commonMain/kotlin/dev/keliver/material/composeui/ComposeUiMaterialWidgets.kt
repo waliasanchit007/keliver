@@ -19,11 +19,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column as FoundationColumn
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
@@ -59,7 +57,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.ImageLoader
 import coil3.compose.AsyncImage as CoilAsyncImage
 import dev.keliver.Modifier as RedwoodModifier
@@ -102,7 +99,7 @@ internal class ComposeUiStyledText : StyledText<@Composable (Modifier) -> Unit> 
     }
     M3Text(
       text = text,
-      fontSize = fontSize.sp,
+      fontSize = fontSize.guestFontSize,
       fontWeight = when {
         weight in 100..900 -> FontWeight(weight)
         bold -> FontWeight.Bold
@@ -110,8 +107,8 @@ internal class ComposeUiStyledText : StyledText<@Composable (Modifier) -> Unit> 
       },
       fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
       textDecoration = decoration,
-      lineHeight = if (lineHeightSp > 0) lineHeightSp.sp else TextUnit.Unspecified,
-      letterSpacing = if (letterSpacingX100 != 0) (letterSpacingX100 / 100f).sp else TextUnit.Unspecified,
+      lineHeight = if (lineHeightSp > 0) lineHeightSp.guestFontSize else TextUnit.Unspecified,
+      letterSpacing = if (letterSpacingX100 != 0) letterSpacingX100.guestLetterSpacing else TextUnit.Unspecified,
       color = when {
         colorRole > 0 -> colorForRole(colorRole)
         colorArgb == 0 -> Color.Unspecified
@@ -292,7 +289,7 @@ internal class ComposeUiDivider : Divider<@Composable (Modifier) -> Unit> {
   private var thickness by mutableStateOf(1)
   override var modifier: RedwoodModifier = RedwoodModifier
   override val value: @Composable (Modifier) -> Unit = { m ->
-    HorizontalDivider(modifier = m, thickness = thickness.dp)
+    HorizontalDivider(modifier = m, thickness = thickness.guestThickness)
   }
   override fun thickness(thickness: Int) {
     this.thickness = thickness
@@ -354,9 +351,9 @@ internal class ComposeUiAsyncImage(
     if (fillWidth) {
       m = m.fillMaxWidth()
     } else if (widthDp > 0) {
-      m = m.width(widthDp.dp)
+      m = m.guestWidth(widthDp)
     }
-    if (heightDp > 0) m = m.height(heightDp.dp)
+    if (heightDp > 0) m = m.guestHeight(heightDp)
     if (blurDp > 0) m = m.blur(blurDp.dp)
     CoilAsyncImage(
       model = url,
@@ -453,7 +450,7 @@ internal class ComposeUiBottomSheet : BottomSheet<@Composable (Modifier) -> Unit
         // + imePadding so content (text fields) lifts above the soft keyboard,
         // matching native ModalBottomSheet ime insets.
         var m: Modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
-        if (contentPaddingDp > 0) m = m.padding(contentPaddingDp.dp)
+        if (contentPaddingDp > 0) m = m.padding(contentPaddingDp.guestDistance)
         FoundationColumn(modifier = m) {
           (children as ComposeWidgetChildren).Render()
         }

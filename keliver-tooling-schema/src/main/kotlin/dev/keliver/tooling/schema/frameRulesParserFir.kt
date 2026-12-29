@@ -73,6 +73,20 @@ internal fun List<FirAnnotation>.hasReplayable(session: FirSession): Boolean =
 internal fun List<FirAnnotation>.hasHostReport(session: FirSession): Boolean =
   any { it.fqName(session) == FqName("dev.keliver.schema.HostReport") }
 
+/** `@DrawingLayers(count)`'s count, 0 without it; a count outside 0..[MAX_DRAWING_LAYERS] is an error naming [where]. */
+internal fun List<FirAnnotation>.drawingLayers(session: FirSession, where: String): Int {
+  val annotation = firstOrNull { it.fqName(session) == FqName("dev.keliver.schema.DrawingLayers") } ?: return 0
+  val count = (annotation.argumentMapping.mapping[Name.identifier("count")] as? FirLiteralExpression)?.value as? Number
+    ?: error("@DrawingLayers $where: the count must be an Int literal")
+  require(count.toLong() in 0..MAX_DRAWING_LAYERS.toLong()) {
+    "@DrawingLayers $where: the count must be in 0..$MAX_DRAWING_LAYERS. Found: $count"
+  }
+  return count.toInt()
+}
+
+/** The most layers one member may declare: past it no path could hold the member at all. */
+internal const val MAX_DRAWING_LAYERS = 16
+
 internal fun List<FirAnnotation>.hasAtOrigin(session: FirSession): Boolean =
   any { it.fqName(session) == FrameFqNames.AtOrigin }
 

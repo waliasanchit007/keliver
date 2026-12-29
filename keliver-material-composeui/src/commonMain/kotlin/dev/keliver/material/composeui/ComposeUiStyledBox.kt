@@ -20,10 +20,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,17 +73,17 @@ internal class ComposeUiStyledBox : StyledBox<@Composable (Modifier) -> Unit> {
     // so the whole box (shadow/bg/border) shifts together.
     if (offsetYDp != 0) m = m.offset(y = offsetYDp.dp)
     if (fillWidth) m = m.fillMaxWidth()
-    if (widthDp > 0) m = m.width(widthDp.dp)
-    if (heightDp > 0) m = m.height(heightDp.dp)
+    if (widthDp > 0) m = m.guestWidth(widthDp)
+    if (heightDp > 0) m = m.guestHeight(heightDp)
     val hasPerCorner = cornerTopStartDp >= 0 ||
       cornerTopEndDp >= 0 ||
       cornerBottomStartDp >= 0 ||
       cornerBottomEndDp >= 0
-    fun corner(v: Int) = (if (v >= 0) v else cornerRadiusDp).dp
+    fun corner(v: Int) = (if (v >= 0) v else cornerRadiusDp).guestDistance
     val shape = if (hasPerCorner) {
       RoundedCornerShape(corner(cornerTopStartDp), corner(cornerTopEndDp), corner(cornerBottomEndDp), corner(cornerBottomStartDp))
     } else {
-      RoundedCornerShape(cornerRadiusDp.dp)
+      RoundedCornerShape(cornerRadiusDp.guestDistance)
     }
     val rounded = hasPerCorner || cornerRadiusDp > 0
     // shadow() must precede clip()/background() so the drop-shadow renders.
@@ -103,10 +101,10 @@ internal class ComposeUiStyledBox : StyledBox<@Composable (Modifier) -> Unit> {
       else -> m
     }
     if (borderWidthDp > 0 && borderColorArgb != 0) {
-      m = m.border(borderWidthDp.dp, Color(borderColorArgb), shape)
+      m = m.border(borderWidthDp.guestDistance, Color(borderColorArgb), shape)
     }
     onClick?.let { cb -> m = m.clickable { cb() } }
-    if (paddingDp > 0) m = m.padding(paddingDp.dp)
+    if (paddingDp > 0) m = m.padding(paddingDp.guestDistance)
     Box(modifier = m, contentAlignment = toAlignment(contentAlignment)) {
       (children as ComposeWidgetChildren).Render()
     }

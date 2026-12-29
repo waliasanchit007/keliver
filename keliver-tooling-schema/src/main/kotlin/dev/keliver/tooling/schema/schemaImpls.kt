@@ -122,6 +122,7 @@ internal data class ParsedProtocolWidget(
   override val internalComposable: Boolean = false,
   override val replayable: Boolean = false,
   override val atOrigin: Boolean = false,
+  override val drawingLayers: Int = 0,
 ) : ProtocolWidget
 
 @Serializable
@@ -181,6 +182,7 @@ internal data class ParsedProtocolModifier(
   override val replayable: Boolean = false,
   override val atOrigin: Boolean = false,
   override val hostReport: Boolean = false,
+  override val drawingLayers: Int = 0,
 ) : ProtocolModifier
 
 @Serializable

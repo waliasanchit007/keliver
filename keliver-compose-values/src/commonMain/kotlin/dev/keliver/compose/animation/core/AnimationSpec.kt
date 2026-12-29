@@ -26,6 +26,8 @@ import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.SaidOnce
+import dev.keliver.compose.wire.WireDepth
+import dev.keliver.compose.wire.WireNumbers
 import dev.keliver.compose.wire.toCompact
 import dev.keliver.compose.wire.unknownForm
 import kotlin.math.abs
@@ -504,7 +506,7 @@ private fun decodeSpec(json: JsonElement): DecodedSpec {
       val byTime = e[0].jsonPrimitive.int == 0
       DecodedSpec.Keyframe(
         timestamp = if (byTime) e[1].jsonPrimitive.int else null,
-        fraction = if (byTime) null else e[1].jsonPrimitive.float,
+        fraction = if (byTime) null else WireNumbers.finiteFloat(e[1], "a keyframe's fraction"),
         value = e[2],
         easingSet = e.size > 3,
         easing = if (e.size > 3) decodeEasing(e[3]) else null,
@@ -521,14 +523,29 @@ private fun decodeSpec(json: JsonElement): DecodedSpec {
   return decodeBasic(o)
 }
 
-public fun AnimationSpecWire.decode(): DecodedSpec = decodeSpec(json)
+/**
+ * The spec, decoded. A spec nested deeper than [WireDepth.MAX] (`repeat` inside `repeat`, which only a faulty guest sends; a spec
+ * can arrive in a remote command's arguments, which no codec checks) throws before the decoding, which calls itself per level, and
+ * so does what the host builds from it: the host's fallback takes it as any spec it cannot read.
+ */
+public fun AnimationSpecWire.decode(): DecodedSpec {
+  require(WireDepth.isWithin(json)) { "an animation spec nested deeper than ${WireDepth.MAX} levels" }
+  return decodeSpec(json)
+}
 
 private fun decodeBasic(o: JsonObject): DecodedSpec {
   o["tween"]?.jsonArray?.let { a ->
     val e = a[2]
     return DecodedSpec.Tween(a[0].jsonPrimitive.int, a[1].jsonPrimitive.int, if (e is JsonArray) e.map { it.jsonPrimitive.float } else null)
   }
-  o["spring"]?.jsonArray?.let { a -> return DecodedSpec.Spring(a[0].jsonPrimitive.float, a[1].jsonPrimitive.float, o["vt"]) }
+  o["spring"]?.jsonArray?.let { a ->
+    // Compose refuses a negative damping ratio and a stiffness that is not positive when the animation STARTS, out of reach of the
+    // host's fallback for a spec it cannot read; refused here, as a spec this side cannot decode.
+    val dampingRatio = WireNumbers.finiteFloat(a[0], "a spring's damping ratio")
+    val stiffness = WireNumbers.finiteFloat(a[1], "a spring's stiffness")
+    require(dampingRatio >= 0f && stiffness > 0f) { "Keliver: a spring with damping ratio $dampingRatio and stiffness $stiffness" }
+    return DecodedSpec.Spring(dampingRatio, stiffness, o["vt"])
+  }
   o["snap"]?.let { return DecodedSpec.Snap(it.jsonPrimitive.int) }
   check("null" !in o) { "AnimationSpecWire.ExplicitNull is a marker, not a spec: ask isExplicitNull() before decode() ($o)" }
   return unknownForm("an animation spec", o.keys.firstOrNull().orEmpty(), DecodedSpec.Spring(1f, 1500f, null))

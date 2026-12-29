@@ -115,6 +115,8 @@ class Config(
   val sharedRuntime: Boolean = false,
   /** NF5 A1: the group's frame rules, or null for none (FrameRules.kt). */
   val frameRules: FrameRulesConfig? = null,
+  /** The group's drawing layers, or null for none: every member then weighs as plain (DrawingLayers.kt). */
+  val drawingLayers: DrawingLayersConfig? = null,
   /**
    * MS4-07: Compose packages the group includes whole. Each public declaration of one that the group
    * does not generate becomes an error stub (ErrorStubs.kt), so no public name there is an

@@ -61,7 +61,10 @@ internal fun parseBlock(text: String): JsonArray? {
   // Runs in composition: text that is not a JSON array (a faulty guest) is reported once and read as "no recording", never thrown.
   return try {
     WireDepth.parseCommands(text) {
-      reportMismatchOnce("a recorded command nested deeper than ${WireDepth.MAX} levels is left out; the rest of its block is replayed")
+      reportMismatchOnce(
+        "a recorded command nested deeper than ${WireDepth.MAX} levels, or past ${WireDepth.MAX_COMMANDS} commands or " +
+          "${WireDepth.MAX_COMMAND_VALUES} values in a block, is left out; the rest of its block is replayed",
+      )
     } as JsonArray
   } catch (e: Exception) {
     reportMismatchOnce("a recorded block that is not a JSON array (${e::class.simpleName}); ignored")

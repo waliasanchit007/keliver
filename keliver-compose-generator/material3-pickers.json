@@ -13,6 +13,17 @@
     "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)",
     "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)"
   ],
+  "drawingLayers": {
+    "layers": [
+      {"name": "GenTimeInput1", "count": 2, "why": "TimePicker.kt TimePickerTextField: BasicTextField's scroll clip + Android stretch (as core's GenBasicTextField1); TimeSelector/period TextButton Surfaces are sibling paths of 1"},
+      {"name": "GenTimePicker1", "count": 1, "why": "TimePicker.kt ClockFace: Crossfade's graphicsLayer (alpha); TimeSelector's and ToggleItem's Surface clips are sibling paths of 1; drawSelector draws without a layer"},
+      {"name": "GenDatePicker1", "count": 10, "why": "DatePicker.kt SwitchableDateEntryContent AnimatedContent (SizeTransform clip, graphicsLayer, placeWithLayer); DatePickerContent AnimatedVisibility (clipToBounds + 2); YearPicker LazyVerticalGrid (clip, placement, Android stretch); Year Surface clip"},
+      {"name": "GenDateRangePicker1", "count": 5, "why": "DateRangePicker.kt SwitchableDateEntryContent Crossfade graphicsLayer; VerticalMonthsList LazyColumn (clip, placement, Android stretch); DatePicker.kt Day Surface clip"},
+      {"name": "GenDatePickerDialog1", "count": 2, "why": "dialog window's layer (Dialog.skiko.kt drawWithGraphicsLayer); DatePickerDialog.skiko.kt DatePickerDialog: Surface without shadow, its clip"},
+      {"name": "GenTimePickerDialog1", "count": 2, "why": "dialog window's layer (Dialog.skiko.kt drawWithGraphicsLayer); TimePickerDialog.kt TimePickerDialogLayout: Surface without shadow, its clip"}
+    ],
+    "plain": []
+  },
   "frameRules": {
     "origins": [
       {"spec": "androidx.compose.material3.TimeInput(state,modifier,colors)", "param": "state", "why": "no preset time (00:00, the factory's defaults), as TimePicker's: a preset hour or minute is the guest's data (TimePickerState.atFrameOrigin)"},

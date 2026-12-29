@@ -20,6 +20,7 @@ import dev.keliver.lazylayout.RedwoodLazyLayout
 import dev.keliver.material.api.TextFieldState
 import dev.keliver.material.api.TextSpan
 import dev.keliver.schema.Children
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -159,6 +160,8 @@ public interface KeliverMaterial
 // Inherited primitives (unchanged from ui-basic).
 // ---------------------------------------------------------------------------
 
+// field's clip + overscroll: M2 TextField (sources not read), via ComposeUiTextInput
+@DrawingLayers(2)
 @Widget(1)
 public data class TextInput(
   @Property(1) val state: TextFieldState = TextFieldState(),
@@ -166,17 +169,22 @@ public data class TextInput(
   @Property(3) val onChange: ((TextFieldState) -> Unit)? = null,
 )
 
+@DrawingLayers(0)
 @Widget(2)
 public data class Text(
   @Property(1) val text: String,
 )
 
+// clipToBounds: Coil AsyncImage, via ComposeUiImage
+@DrawingLayers(1)
 @Widget(3)
 public data class Image(
   @Property(1) val url: String,
   @Property(2) val onClick: (() -> Unit)? = null,
 )
 
+// shadow + clip: material3 Surface.kt, via ComposeUiButton
+@DrawingLayers(2)
 @Widget(4)
 public data class Button(
   @Property(1) val text: String?,
@@ -195,6 +203,7 @@ public data class Button(
 // ---------------------------------------------------------------------------
 
 /** Styled text: weight, size, color, alignment, line clamp + rich-text controls. */
+@DrawingLayers(0)
 @Widget(5)
 public data class StyledText(
   @Property(1) val text: String,
@@ -224,12 +233,15 @@ public data class StyledText(
 )
 
 /** Material3 elevated card container. */
+// shadow + clip: material3 Card.kt Card -> Surface, via ComposeUiCard
+@DrawingLayers(2)
 @Widget(6)
 public data class Card(
   @Children(1) val children: () -> Unit,
 )
 
 /** Material3 toggle switch. */
+@DrawingLayers(0)
 @Widget(7)
 public data class Switch(
   @Property(1) val checked: Boolean,
@@ -238,6 +250,7 @@ public data class Switch(
 )
 
 /** Material3 checkbox. */
+@DrawingLayers(0)
 @Widget(8)
 public data class Checkbox(
   @Property(1) val checked: Boolean,
@@ -246,6 +259,8 @@ public data class Checkbox(
 )
 
 /** Single-line text field (Compose `value` / `onValueChange` contract). */
+// field's clip + overscroll: material3 TextField.kt -> foundation BasicTextField
+@DrawingLayers(2)
 @Widget(9)
 public data class TextField(
   // NB: named `text`, not `value` — `value` is reserved (it's the Widget render
@@ -258,12 +273,15 @@ public data class TextField(
 )
 
 /** Horizontal divider of [thickness] dp. */
+@DrawingLayers(0)
 @Widget(10)
 public data class Divider(
   @Property(1) val thickness: Int = 1,
 )
 
 /** Material3 assist chip with a text label. */
+// shadow + clip: material3 Chip.kt AssistChip -> Surface
+@DrawingLayers(2)
 @Widget(11)
 public data class Chip(
   @Property(1) val label: String,
@@ -271,6 +289,8 @@ public data class Chip(
 )
 
 /** Icon-only button rendering a URL image inside an `IconButton`. */
+// clip + Coil clipToBounds: material3 IconButton.kt, ComposeUiIconButton
+@DrawingLayers(2)
 @Widget(12)
 public data class IconButton(
   @Property(1) val imageUrl: String,
@@ -278,6 +298,8 @@ public data class IconButton(
 )
 
 /** Network image via Coil. [contentScale]: 0 fit, 1 crop, 2 fillBounds. */
+// blur graphicsLayer + Coil clipToBounds: ComposeUiAsyncImage
+@DrawingLayers(2)
 @Widget(13)
 public data class AsyncImage(
   @Property(1) val url: String,
@@ -299,6 +321,8 @@ public data class AsyncImage(
 )
 
 /** Vertically scrollable column container. */
+// scroll clip, placement layer, overscroll: foundation Scroll.kt, ComposeUiScrollableColumn
+@DrawingLayers(3)
 @Widget(14)
 public data class ScrollableColumn(
   @Children(1) val children: () -> Unit,
@@ -306,6 +330,8 @@ public data class ScrollableColumn(
 
 /** Material3 modal bottom sheet; content in [children]. Lifts above the IME so
  *  text fields stay visible while editing. */
+// window Surface (shadow, clip), two graphicsLayers: material3 ModalBottomSheet.kt
+@DrawingLayers(4)
 @Widget(15)
 public data class BottomSheet(
   @Property(1) val visible: Boolean,
@@ -319,6 +345,8 @@ public data class BottomSheet(
 // Batch 1: buttons & inputs (Material3).
 // ---------------------------------------------------------------------------
 
+// Surface's shadow + clip, Coil icon's clipToBounds: ComposeUiOutlinedButton
+@DrawingLayers(3)
 @Widget(16)
 public data class OutlinedButton(
   @Property(1) val text: String,
@@ -339,6 +367,8 @@ public data class OutlinedButton(
   @Property(9) val cornerRadiusDp: Int = 0,
 )
 
+// shadow + clip: material3 Button.kt TextButton -> Surface
+@DrawingLayers(2)
 @Widget(17)
 public data class TextButton(
   @Property(1) val text: String,
@@ -346,6 +376,8 @@ public data class TextButton(
   @Property(3) val onClick: (() -> Unit)? = null,
 )
 
+// shadow + clip: material3 Button.kt ElevatedButton -> Surface
+@DrawingLayers(2)
 @Widget(18)
 public data class ElevatedButton(
   @Property(1) val text: String,
@@ -353,6 +385,8 @@ public data class ElevatedButton(
   @Property(3) val onClick: (() -> Unit)? = null,
 )
 
+// shadow + clip: material3 Button.kt FilledTonalButton -> Surface
+@DrawingLayers(2)
 @Widget(19)
 public data class FilledTonalButton(
   @Property(1) val text: String,
@@ -361,12 +395,15 @@ public data class FilledTonalButton(
 )
 
 /** Floating action button with a short text label. */
+// shadow + clip: material3 FloatingActionButton.kt -> Surface
+@DrawingLayers(2)
 @Widget(20)
 public data class FloatingActionButton(
   @Property(1) val text: String = "",
   @Property(2) val onClick: (() -> Unit)? = null,
 )
 
+@DrawingLayers(0)
 @Widget(21)
 public data class RadioButton(
   @Property(1) val selected: Boolean,
@@ -375,6 +412,8 @@ public data class RadioButton(
 )
 
 /** Slider; [position] is 0f..1f. */
+// track rotated in RTL layouts: material3 Slider.kt
+@DrawingLayers(1)
 @Widget(22)
 public data class Slider(
   @Property(1) val position: Float = 0f,
@@ -382,6 +421,8 @@ public data class Slider(
   @Property(3) val onValueChange: ((Float) -> Unit)? = null,
 )
 
+// field's clip + overscroll: material3 OutlinedTextField.kt -> foundation BasicTextField
+@DrawingLayers(2)
 @Widget(23)
 public data class OutlinedTextField(
   @Property(1) val text: String,
@@ -413,28 +454,36 @@ public data class OutlinedTextField(
 // ---------------------------------------------------------------------------
 
 /** Material3 Surface container. */
+// shadow + clip: material3 Surface.kt Modifier.surface, via ComposeUiSurface
+@DrawingLayers(2)
 @Widget(24)
 public data class Surface(
   @Children(1) val children: () -> Unit,
 )
 
+// shadow + clip: material3 Card.kt ElevatedCard -> Surface
+@DrawingLayers(2)
 @Widget(25)
 public data class ElevatedCard(
   @Children(1) val children: () -> Unit,
 )
 
+// shadow + clip: material3 Card.kt OutlinedCard -> Surface
+@DrawingLayers(2)
 @Widget(26)
 public data class OutlinedCard(
   @Children(1) val children: () -> Unit,
 )
 
 /** Flow layout — children wrap horizontally. */
+@DrawingLayers(0)
 @Widget(27)
 public data class FlowRow(
   @Children(1) val children: () -> Unit,
 )
 
 /** Flow layout — children wrap vertically. */
+@DrawingLayers(0)
 @Widget(28)
 public data class FlowColumn(
   @Children(1) val children: () -> Unit,
@@ -445,33 +494,44 @@ public data class FlowColumn(
 // ---------------------------------------------------------------------------
 
 /** Material3 Scaffold with a top-bar slot and a content slot. */
+// Surface's clip: material3 Scaffold.kt Scaffold
+@DrawingLayers(1)
 @Widget(29)
 public data class Scaffold(
   @Children(1) val topBar: () -> Unit,
   @Children(2) val content: () -> Unit,
 )
 
+// Surface clip, clipToBounds, title's graphicsLayer: material3 AppBar.kt TopAppBar
+@DrawingLayers(3)
 @Widget(30)
 public data class TopAppBar(
   @Property(1) val title: String,
 )
 
+// Surface's clip: material3 AppBar.kt BottomAppBar
+@DrawingLayers(1)
 @Widget(31)
 public data class BottomAppBar(
   @Children(1) val children: () -> Unit,
 )
 
+// Surface's clip: material3 NavigationBar.kt
+@DrawingLayers(1)
 @Widget(32)
 public data class NavigationBar(
   @Children(1) val children: () -> Unit,
 )
 
+// Surface's clip: material3 TabRow.kt TabRow
+@DrawingLayers(1)
 @Widget(33)
 public data class TabRow(
   @Property(1) val selectedIndex: Int = 0,
   @Children(2) val tabs: () -> Unit,
 )
 
+@DrawingLayers(0)
 @Widget(34)
 public data class Tab(
   @Property(1) val text: String,
@@ -483,6 +543,8 @@ public data class Tab(
 // Batch 4: feedback & overlays (Material3).
 // ---------------------------------------------------------------------------
 
+// Surface's clip, then TextButton's shadow + clip: material3 AlertDialog.kt, ComposeUiAlertDialog
+@DrawingLayers(3)
 @Widget(35)
 public data class AlertDialog(
   @Property(1) val title: String,
@@ -494,24 +556,30 @@ public data class AlertDialog(
 )
 
 /** Generic modal dialog; content in [children]. */
+// own window; kept for the content's own layers: ComposeUiDialog
+@DrawingLayers(1)
 @Widget(36)
 public data class Dialog(
   @Property(1) val onDismiss: (() -> Unit)? = null,
   @Children(2) val children: () -> Unit,
 )
 
+// shadow + clip: material3 Snackbar.kt -> Surface
+@DrawingLayers(2)
 @Widget(37)
 public data class Snackbar(
   @Property(1) val message: String,
 )
 
 /** Circular progress; [progress] 0f..1f, or < 0 for indeterminate. */
+@DrawingLayers(0)
 @Widget(38)
 public data class CircularProgressIndicator(
   @Property(1) val progress: Float = -1f,
 )
 
 /** Linear progress; [progress] 0f..1f, or < 0 for indeterminate. */
+@DrawingLayers(0)
 @Widget(39)
 public data class LinearProgressIndicator(
   @Property(1) val progress: Float = -1f,
@@ -521,6 +589,8 @@ public data class LinearProgressIndicator(
 // Batch 5: chips & badges (Material3).
 // ---------------------------------------------------------------------------
 
+// shadow + clip: material3 Chip.kt FilterChip -> Surface
+@DrawingLayers(2)
 @Widget(40)
 public data class FilterChip(
   @Property(1) val label: String,
@@ -528,6 +598,8 @@ public data class FilterChip(
   @Property(3) val onClick: (() -> Unit)? = null,
 )
 
+// shadow + clip: material3 Chip.kt InputChip -> Surface
+@DrawingLayers(2)
 @Widget(41)
 public data class InputChip(
   @Property(1) val label: String,
@@ -535,12 +607,15 @@ public data class InputChip(
   @Property(3) val onClick: (() -> Unit)? = null,
 )
 
+// shadow + clip: material3 Chip.kt SuggestionChip -> Surface
+@DrawingLayers(2)
 @Widget(42)
 public data class SuggestionChip(
   @Property(1) val label: String,
   @Property(2) val onClick: (() -> Unit)? = null,
 )
 
+@DrawingLayers(0)
 @Widget(43)
 public data class Badge(
   @Property(1) val text: String = "",
@@ -550,16 +625,21 @@ public data class Badge(
 // Batch 6: advanced (Material3).
 // ---------------------------------------------------------------------------
 
+// Surface's clip: material3 NavigationRail.kt
+@DrawingLayers(1)
 @Widget(44)
 public data class NavigationRail(
   @Children(1) val children: () -> Unit,
 )
 
+@DrawingLayers(0)
 @Widget(45)
 public data class VerticalDivider(
   @Property(1) val thickness: Int = 1,
 )
 
+// shadow + clip: material3 FloatingActionButton.kt ExtendedFloatingActionButton
+@DrawingLayers(2)
 @Widget(46)
 public data class ExtendedFloatingActionButton(
   @Property(1) val text: String,
@@ -567,6 +647,8 @@ public data class ExtendedFloatingActionButton(
 )
 
 /** Single-choice segmented button row over [options]. */
+// Surface clip, check's AnimatedVisibility, Icon: material3 SegmentedButton.kt SegmentedButtonDefaults.Icon
+@DrawingLayers(3)
 @Widget(47)
 public data class SegmentedButtonRow(
   @Property(1) val options: List<String>,
@@ -575,6 +657,8 @@ public data class SegmentedButtonRow(
 )
 
 /** Dropdown menu; renders [options] as items while [expanded]. */
+// popup alpha/scale, Surface shadow + clip, scroll clip, placement, overscroll: material3 Menu.kt
+@DrawingLayers(6)
 @Widget(48)
 public data class DropdownMenu(
   @Property(1) val expanded: Boolean = false,
@@ -588,12 +672,16 @@ public data class DropdownMenu(
 // ---------------------------------------------------------------------------
 
 /** Lazy grid; children laid out in [columns] columns, only visible composed. */
+// scroll clip, item placement layers, overscroll: foundation LazyVerticalGrid
+@DrawingLayers(3)
 @Widget(49)
 public data class LazyVerticalGrid(
   @Property(1) val columns: Int = 2,
   @Children(2) val children: () -> Unit,
 )
 
+// scroll clip, item placement layers, overscroll: foundation LazyHorizontalGrid
+@DrawingLayers(3)
 @Widget(50)
 public data class LazyHorizontalGrid(
   @Property(1) val rows: Int = 2,
@@ -601,6 +689,8 @@ public data class LazyHorizontalGrid(
 )
 
 /** Horizontal pager; each child is a page. */
+// scroll clip, page placement layers, overscroll: foundation Pager, ComposeUiHorizontalPager
+@DrawingLayers(3)
 @Widget(51)
 public data class HorizontalPager(
   /** Auto-advance interval in ms; 0 => no auto-scroll. Pauses while dragging. */
@@ -616,12 +706,16 @@ public data class HorizontalPager(
   @Children(6) val children: () -> Unit,
 )
 
+// scroll clip, page placement layers, overscroll: foundation Pager, ComposeUiVerticalPager
+@DrawingLayers(3)
 @Widget(52)
 public data class VerticalPager(
   @Children(1) val children: () -> Unit,
 )
 
 /** Wraps [children] with a plain tooltip showing [text]. */
+// popup's alpha/scale layer, PlainTooltip's Surface (shadow, clip): material3 Tooltip.kt
+@DrawingLayers(3)
 @Widget(53)
 public data class Tooltip(
   @Property(1) val text: String,
@@ -634,6 +728,8 @@ public data class Tooltip(
  * (gradient headers, colored avatar circles, icon chips) that the Material
  * widgets alone can't express. All dimensions in dp; colors are ARGB ints.
  */
+// shadow + clip: ComposeUiStyledBox
+@DrawingLayers(2)
 @Widget(54)
 public data class StyledBox(
   /** Solid background ARGB; 0 => transparent. */
@@ -693,6 +789,8 @@ public data class StyledBox(
 // ---------------------------------------------------------------------------
 
 /** Animated shimmer placeholder (skeleton loading). */
+// clip: ComposeUiMaterialAnim.kt ComposeUiShimmer
+@DrawingLayers(1)
 @Widget(55)
 public data class Shimmer(
   /** 0 => fill width. */
@@ -702,6 +800,8 @@ public data class Shimmer(
 )
 
 /** Animates [children] in/out (fade + expand/shrink) as [visible] toggles. */
+// fade graphicsLayer + expand clip: animation AnimatedVisibility, ComposeUiAnimatedVisibility
+@DrawingLayers(2)
 @Widget(56)
 public data class AnimatedVisibility(
   @Property(1) val visible: Boolean = true,
@@ -714,6 +814,7 @@ public data class AnimatedVisibility(
  * draws from one palette — incl. dark mode. Each color is ARGB; 0 => keep the
  * base scheme's default (so the server can override just a few roles).
  */
+@DrawingLayers(0)
 @Widget(57)
 public data class Theme(
   /** Start from the dark base color scheme. */
@@ -739,6 +840,7 @@ public data class Theme(
  * non-addressable serialized values, while events need an addressable node).
  * Lean (no styling): `Clickable(onClick = { … }) { AnyWidget() }`.
  */
+@DrawingLayers(0)
 @Widget(58)
 public data class Clickable(
   @Property(1) val onClick: (() -> Unit)? = null,
@@ -751,6 +853,7 @@ public data class Clickable(
  * built from multiple `SpanStyle`s). Use for "Make your UPI ID **sound like
  * you**"-style mixed styling within a single flowing line.
  */
+@DrawingLayers(0)
 @Widget(59)
 public data class RichText(
   @Property(1) val spans: List<TextSpan>,
@@ -780,6 +883,8 @@ public data class RichText(
  * [colorsArgb] (2+) supplies a gradient palette for comet/sweep; otherwise
  * [cometColorArgb] is used solid.
  */
+// clip: ComposeUiAnimatedBorder.kt
+@DrawingLayers(1)
 @Widget(60)
 public data class AnimatedBorder(
   @Property(1) val cornerRadiusDp: Int = 8,
@@ -805,6 +910,8 @@ public data class AnimatedBorder(
  * MaterialIcons.kt for supported names, e.g. "Add", "Search", "Settings",
  * "Favorite"). Unknown names render a neutral placeholder.
  */
+// painter's layer: material3 Icon.kt, via ComposeUiIcon
+@DrawingLayers(1)
 @Widget(61)
 public data class Icon(
   @Property(1) val name: String,
@@ -815,6 +922,8 @@ public data class Icon(
 )
 
 /** Material3 list row: headline + optional supporting/overline text and leading/trailing icons (by name). */
+// Surface's shadow + clip, then the Icon's layer: material3 ListItem.kt, ComposeUiListItem
+@DrawingLayers(3)
 @Widget(62)
 public data class ListItem(
   @Property(1) val headline: String,
@@ -825,10 +934,13 @@ public data class ListItem(
   @Property(6) val onClick: (() -> Unit)? = null,
 )
 
+@DrawingLayers(0)
 @Modifier(-4_543_827) // reserved tag, inherited from ui-basic Reuse.
 public object Reuse
 
 /** Animate this widget's own size changes (`Modifier.animateContentSize`). */
+// clipToBounds while it animates: animation animateContentSize, KeliverVisualModifiers.kt
+@DrawingLayers(1)
 @Modifier(79)
 public object AnimateContentSize
 
@@ -839,6 +951,7 @@ public object AnimateContentSize
  * Injected ONLY into the editor's in-memory preview tree — never written to
  * files, never in the palette, never sent to devices.
  */
+@DrawingLayers(0)
 @Modifier(80)
 public data class SelectionTag(
   val handle: Int,
@@ -853,24 +966,29 @@ public data class SelectionTag(
 // ---------------------------------------------------------------------------
 
 /** Solid background fill. ARGB int. */
+@DrawingLayers(0)
 @Modifier(60)
 public data class Background(
   val colorArgb: Int,
 )
 
 /** Clip to rounded corners of [radiusDp]. */
+// clip: KeliverVisualModifiers.kt applyKeliverVisuals
+@DrawingLayers(1)
 @Modifier(61)
 public data class CornerRadius(
   val radiusDp: Int,
 )
 
 /** Uniform inner padding of [allDp]. */
+@DrawingLayers(0)
 @Modifier(62)
 public data class Padding(
   val allDp: Int,
 )
 
 /** Border stroke. Rounds to a preceding [CornerRadius] (any order). */
+@DrawingLayers(0)
 @Modifier(63)
 public data class Border(
   val widthDp: Int,
@@ -878,12 +996,15 @@ public data class Border(
 )
 
 /** Drop-shadow elevation. Rounds to a preceding [CornerRadius] (any order). */
+// shadow graphicsLayer: KeliverVisualModifiers.kt applyKeliverVisuals
+@DrawingLayers(1)
 @Modifier(64)
 public data class Shadow(
   val elevationDp: Int,
 )
 
 /** Fixed size; 0 on an axis => leave it unconstrained. */
+@DrawingLayers(0)
 @Modifier(65)
 public data class Size(
   val widthDp: Int,
@@ -891,10 +1012,12 @@ public data class Size(
 )
 
 /** Fill the parent's available width. */
+@DrawingLayers(0)
 @Modifier(66)
 public object FillWidth
 
 /** Translate drawing by (x, y) dp (signed). */
+@DrawingLayers(0)
 @Modifier(67)
 public data class Offset(
   val xDp: Int,
@@ -902,18 +1025,23 @@ public data class Offset(
 )
 
 /** Gaussian blur of [radiusDp]. */
+// blur graphicsLayer: KeliverVisualModifiers.kt applyKeliverVisuals
+@DrawingLayers(1)
 @Modifier(68)
 public data class Blur(
   val radiusDp: Int,
 )
 
 /** Opacity, 0..100 (%). */
+// alpha graphicsLayer (clip): KeliverVisualModifiers.kt applyKeliverVisuals
+@DrawingLayers(1)
 @Modifier(69)
 public data class Alpha(
   val pct: Int,
 )
 
 /** Vertical linear-gradient background ([startArgb] top → [endArgb] bottom). */
+@DrawingLayers(0)
 @Modifier(70)
 public data class GradientBackground(
   val startArgb: Int,
@@ -921,6 +1049,8 @@ public data class GradientBackground(
 )
 
 /** Per-corner clip radius (dp), clockwise from top-start. */
+// clip: KeliverVisualModifiers.kt applyKeliverVisuals
+@DrawingLayers(1)
 @Modifier(72)
 public data class CornerRadiusEach(
   val topStartDp: Int,
@@ -930,6 +1060,7 @@ public data class CornerRadiusEach(
 )
 
 /** Directional inner padding (dp). */
+@DrawingLayers(0)
 @Modifier(73)
 public data class PaddingEach(
   val startDp: Int,
@@ -939,26 +1070,33 @@ public data class PaddingEach(
 )
 
 /** Constrain to a width:height [ratio] (e.g. 1.78 for 16:9). */
+@DrawingLayers(0)
 @Modifier(74)
 public data class AspectRatio(
   val ratio: Float,
 )
 
 /** Fill the parent's available height. */
+@DrawingLayers(0)
 @Modifier(75)
 public object FillMaxHeight
 
 /** Fill the parent's available width AND height. */
+@DrawingLayers(0)
 @Modifier(76)
 public object FillMaxSize
 
 /** Rotate by [degrees] clockwise. */
+// rotate graphicsLayer: KeliverVisualModifiers.kt applyKeliverVisuals
+@DrawingLayers(1)
 @Modifier(77)
 public data class Rotate(
   val degrees: Int,
 )
 
 /** Uniform scale, [percent] (100 = 1.0×). */
+// scale graphicsLayer: KeliverVisualModifiers.kt applyKeliverVisuals
+@DrawingLayers(1)
 @Modifier(78)
 public data class Scale(
   val percent: Int,

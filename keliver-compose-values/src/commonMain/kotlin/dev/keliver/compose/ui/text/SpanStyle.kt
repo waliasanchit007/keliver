@@ -68,7 +68,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -370,7 +369,8 @@ public object SpanStyleCodec {
   public fun fromJson(json: JsonElement): SpanStyle {
     val s: JsonObject = json.jsonObject
     val brush = s["brush"]?.let { BrushCodec.fromJson(it) }
-    val alpha = s["alpha"]?.jsonPrimitive?.float ?: Float.NaN
+    // NaN is "no alpha" and crosses as no field; a number that is not finite is taken as none too (the paint rounds it).
+    val alpha = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(s["alpha"]) ?: Float.NaN
     // A span with a brush has no colour on the wire (the brush is its foreground).
     val plain = SpanStyle(
       color = s["color"]?.let(ColorCodec::fromJson) ?: Color.Unspecified,

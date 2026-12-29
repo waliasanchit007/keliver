@@ -312,11 +312,14 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
 
 /**
  * Whether every number of the gradient [a] (a brush's wire) is finite: its stops, coordinates, radius and the alphas of its
- * theme colours. A coordinate or a radius that is null is infinity, and passes.
+ * theme colours. A coordinate or a radius that is null is infinity, and passes. A coordinate or a radius beyond
+ * [MAX_GRADIENT_COORDINATE] pixels is refused too: the shader squares and subtracts them while it draws, where a finite `Float` near
+ * its limit overflows.
  */
 internal fun hasFiniteNumbers(a: JsonArray): Boolean {
   fun finite(e: JsonElement) = e.finiteFloatOrNull() != null
-  fun finiteOrNull(e: JsonElement) = e is JsonNull || finite(e)
+  fun coordinate(e: JsonElement) = e is JsonNull || e.finiteFloatOrNull()?.let { it in -MAX_GRADIENT_COORDINATE..MAX_GRADIENT_COORDINATE } == true
+  fun finiteOrNull(e: JsonElement) = coordinate(e)
   fun point(e: JsonElement) = (e as? JsonArray)?.all(::finiteOrNull) != false
   if (a[1].jsonArray.any { (it as? JsonObject)?.get("a")?.let(::finite) == false }) return false
   if ((a[2] as? JsonArray)?.all(::finite) == false) return false
@@ -327,6 +330,9 @@ internal fun hasFiniteNumbers(a: JsonArray): Boolean {
     else -> true
   }
 }
+
+/** Far beyond any screen (a billion pixels), and far below where a `Float` squared overflows. */
+internal const val MAX_GRADIENT_COORDINATE: Float = 1e9f
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object ShadowCodec {
@@ -339,10 +345,11 @@ public object ShadowCodec {
 
   public fun fromJson(json: JsonElement): Shadow {
     val o = json.jsonObject
+    // Numbers that are not finite reach the text's shadow layer as it draws: refused, as the style's other faults are.
     return Shadow(
       ColorCodec.fromJson(o.getValue("color")),
-      Offset(o.getValue("x").jsonPrimitive.float, o.getValue("y").jsonPrimitive.float),
-      o.getValue("blur").jsonPrimitive.float,
+      Offset(dev.keliver.compose.wire.WireNumbers.finiteFloat(o["x"], "a shadow's offset"), dev.keliver.compose.wire.WireNumbers.finiteFloat(o["y"], "a shadow's offset")),
+      dev.keliver.compose.wire.WireNumbers.finiteFloat(o["blur"], "a shadow's blur radius"),
     )
   }
 }

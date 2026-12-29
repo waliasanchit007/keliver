@@ -24,6 +24,25 @@
     "androidx.compose.material3.ExposedDropdownMenuBoxScope#menuAnchor(type,enabled)",
     "androidx.compose.material3.ExposedDropdownMenuBoxScope#exposedDropdownSize(matchAnchorWidth)"
   ],
+  "drawingLayers": {
+    "layers": [
+      {"name": "GenModalBottomSheet1", "count": 7, "why": "dialog window's layer (Dialog.skiko.kt drawWithGraphicsLayer); ModalBottomSheet.kt ModalBottomSheetContent: predictive-back and verticalScaleUp graphicsLayers, Surface clip, Column graphicsLayer + verticalScaleDown; default drag handle's Surface clip (SheetDefaults.kt DragHandle)"},
+      {"name": "GenBottomSheetScaffold1", "count": 5, "why": "BottomSheetScaffold.kt StandardBottomSheet: verticalScaleUp graphicsLayer, Surface shadow + clip, Column verticalScaleDown graphicsLayer; default drag handle's Surface clip (SheetDefaults.kt DragHandle)"},
+      {"name": "GenAlertDialog1", "count": 2, "why": "dialog window's layer (Dialog.skiko.kt drawWithGraphicsLayer); AlertDialog.kt AlertDialogContent: Surface without shadow, its clip"},
+      {"name": "GenBasicAlertDialog1", "count": 1, "why": "dialog window's layer (Dialog.skiko.kt drawWithGraphicsLayer); AlertDialog.kt BasicAlertDialog adds only a Box"},
+      {"name": "GenDropdownMenu1", "count": 7, "why": "popup content's alpha (Android PopupLayout, as core's GenPopup1); Menu.kt DropdownMenuContent: Surface graphicsLayer (scale, alpha) + shadow + clip, verticalScroll (clip, Android stretch, placeRelativeWithLayer)"},
+      {"name": "GenSearchBar1", "count": 2, "why": "SearchBar.kt SearchBarImpl: Surface shadow + clip (shadowElevation is settable); the content's Column graphicsLayer is a sibling path of 1"},
+      {"name": "GenDockedSearchBar1", "count": 4, "why": "SearchBar.kt DockedSearchBar: Surface shadow + clip, AnimatedVisibility (graphicsLayer clip, placeWithLayer) around the results"},
+      {"name": "GenTooltipBox1", "count": 2, "why": "popup content's alpha (Android PopupLayout, internal/BasicTooltip.kt TooltipPopup); Tooltip.kt TooltipBox: Modifier.animateTooltip graphicsLayer (scale, alpha)"},
+      {"name": "GenTooltipScopePlainTooltip1", "count": 2, "why": "Tooltip.kt PlainTooltip: Surface shadow + clip (shadowElevation is settable); layoutCaret places plainly"},
+      {"name": "GenTooltipScopeRichTooltip1", "count": 2, "why": "Tooltip.kt RichTooltip: Surface shadow + clip; layoutCaret places plainly"},
+      {"name": "GenExposedDropdownMenuBoxScopeExposedDropdownMenu1", "count": 7, "why": "popup content's alpha (Android PopupLayout, as core's GenPopup1); ExposedDropdownMenu.kt ExposedDropdownMenu -> Menu.kt DropdownMenuContent: Surface graphicsLayer + shadow + clip, verticalScroll (clip, Android stretch, placeRelativeWithLayer)"}
+    ],
+    "plain": [
+      "GenDropdownMenuItem1", "GenExposedDropdownMenuBox1", "GenExposedDropdownMenuBoxScopeMenuAnchor1",
+      "GenExposedDropdownMenuBoxScopeExposedDropdownSize1"
+    ]
+  },
   "ownScopes": ["androidx.compose.material3.ExposedDropdownMenuBoxScope"],
   "notWindows": ["androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)"],
   "contentBack": [

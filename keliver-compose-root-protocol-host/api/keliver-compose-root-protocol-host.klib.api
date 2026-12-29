@@ -13,7 +13,9 @@ final class dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol : 
         final fun <get-mismatchHandler>(): dev.keliver.protocol.host/ProtocolMismatchHandler // dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol.mismatchHandler.<get-mismatchHandler>|<get-mismatchHandler>(){}[0]
 
     final fun createModifier(dev.keliver.protocol/ModifierElement): dev.keliver/Modifier // dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol.createModifier|createModifier(dev.keliver.protocol.ModifierElement){}[0]
+    final fun modifierLayers(dev.keliver.protocol/ModifierTag): kotlin/Int // dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol.modifierLayers|modifierLayers(dev.keliver.protocol.ModifierTag){}[0]
     final fun widget(dev.keliver.protocol/WidgetTag): dev.keliver.protocol.host/WidgetHostProtocol? // dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol.widget|widget(dev.keliver.protocol.WidgetTag){}[0]
+    final fun widgetLayers(dev.keliver.protocol/WidgetTag): kotlin/Int // dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol.widgetLayers|widgetLayers(dev.keliver.protocol.WidgetTag){}[0]
 
     final object Factory : dev.keliver.protocol.host/HostProtocol.Factory { // dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol.Factory|null[0]
         final fun create(kotlinx.serialization.json/Json, dev.keliver.protocol.host/ProtocolMismatchHandler): dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol // dev.keliver.compose.root.protocol.host/KeliverComposeHostProtocol.Factory.create|create(kotlinx.serialization.json.Json;dev.keliver.protocol.host.ProtocolMismatchHandler){}[0]
@@ -33,6 +35,8 @@ final object dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules { /
         final fun <get-knownModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.knownModifierProperties.<get-knownModifierProperties>|<get-knownModifierProperties>(){}[0]
     final val knownWidgetProperties // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.knownWidgetProperties|{}knownWidgetProperties[0]
         final fun <get-knownWidgetProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.knownWidgetProperties.<get-knownWidgetProperties>|<get-knownWidgetProperties>(){}[0]
+    final val modifierLayers // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.modifierLayers|{}modifierLayers[0]
+        final fun <get-modifierLayers>(): kotlin.collections/Map<kotlin/Int, kotlin/Int> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.modifierLayers.<get-modifierLayers>|<get-modifierLayers>(){}[0]
     final val neverCachedModifierProperties // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.neverCachedModifierProperties|{}neverCachedModifierProperties[0]
         final fun <get-neverCachedModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.neverCachedModifierProperties.<get-neverCachedModifierProperties>|<get-neverCachedModifierProperties>(){}[0]
     final val neverCachedWidgetProperties // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.neverCachedWidgetProperties|{}neverCachedWidgetProperties[0]
@@ -65,4 +69,6 @@ final object dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules { /
         final fun <get-urlModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.urlModifierProperties.<get-urlModifierProperties>|<get-urlModifierProperties>(){}[0]
     final val urlWidgetProperties // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.urlWidgetProperties|{}urlWidgetProperties[0]
         final fun <get-urlWidgetProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.urlWidgetProperties.<get-urlWidgetProperties>|<get-urlWidgetProperties>(){}[0]
+    final val widgetLayers // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.widgetLayers|{}widgetLayers[0]
+        final fun <get-widgetLayers>(): kotlin.collections/Map<kotlin/Int, kotlin/Int> // dev.keliver.compose.root.protocol.host/KeliverComposeFrameRules.widgetLayers.<get-widgetLayers>|<get-widgetLayers>(){}[0]
 }

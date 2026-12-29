@@ -66,7 +66,7 @@ internal class ComposeUiAnimatedBorder : AnimatedBorder<@Composable (Modifier) -
   override var modifier: RedwoodModifier = RedwoodModifier
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
-    val shape = RoundedCornerShape(cornerRadiusDp.dp)
+    val shape = RoundedCornerShape(cornerRadiusDp.guestDistance)
     val comet = Color(cometColorArgb)
     val base = if (baseColorArgb != 0) Color(baseColorArgb) else comet.copy(alpha = 0.15f)
     val palette = if (colorsArgb.size >= 2) colorsArgb.map { Color(it) } else listOf(comet, comet)
@@ -212,7 +212,7 @@ internal class ComposeUiAnimatedBorder : AnimatedBorder<@Composable (Modifier) -
     this.cometColorArgb = cometColorArgb
   }
   override fun durationMs(durationMs: Int) {
-    this.durationMs = durationMs
+    this.durationMs = durationMs.guestDurationMillis
   }
   override fun segmentLenDp(segmentLenDp: Int) {
     this.segmentLenDp = segmentLenDp

@@ -118,10 +118,26 @@ internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
         .addProperty(property("reportModifierHandles", modifierProperties, nameMap(rules.reportModifierHandles), "Per `@HostReport` modifier, its callback handle's property: an event on the node's modifier channel carrying that handle is the host reporting a measurement, not input."))
         .addProperty(property("notReplayableWidgetNames", MAP.parameterizedBy(INT, STRING), stringMap(rules.notReplayableWidgetNames), "Per widget that is NOT replayable, its name as the app's author writes it (an app component's `Gen<Name><n>` is `<Name>`): words for a debug log's skip line, never used to decide anything."))
         .addProperty(property("notReplayableModifierNames", MAP.parameterizedBy(INT, STRING), stringMap(rules.notReplayableModifierNames), "Per modifier that is NOT replayable, its name, for the same line."))
+        .addProperty(property("widgetLayers", MAP.parameterizedBy(INT, INT), layerMap(schemaSet.widgetLayers()), "Per widget that nests drawing layers around its content (`@DrawingLayers`), their count: the recorder's fold weighs a path by them, as the host protocol's `widgetLayers` does from the same annotation."))
+        .addProperty(property("modifierLayers", MAP.parameterizedBy(INT, INT), layerMap(schemaSet.modifierLayers()), "Per modifier whose element nests drawing layers (`@DrawingLayers`), their count (the host protocol's `modifierLayers`)."))
         .build(),
     )
   }
 }
+
+/**
+ * The widgets of the schema and its dependencies that declare drawing layers (`@DrawingLayers` above 0), by wire tag, in tag
+ * order: the one table the generated host protocol's `widgetLayers` and the frame rules' `widgetLayers` are both written from.
+ */
+internal fun ProtocolSchemaSet.widgetLayers(): Map<Int, Int> =
+  all.flatMap { it.widgets }.filter { it.drawingLayers > 0 }.sortedBy { it.tag }.associate { it.tag to it.drawingLayers }
+
+/** The same for modifiers. */
+internal fun ProtocolSchemaSet.modifierLayers(): Map<Int, Int> =
+  all.flatMap { it.modifiers }.filter { it.drawingLayers > 0 }.sortedBy { it.tag }.associate { it.tag to it.drawingLayers }
+
+private fun layerMap(map: Map<Int, Int>): CodeBlock =
+  if (map.isEmpty()) CodeBlock.of("emptyMap()") else map.entries.map { (tag, layers) -> CodeBlock.of("%L to %L", tag, layers) }.joinToCode(prefix = "mapOf(", suffix = ")")
 
 private fun property(name: String, type: TypeName, initializer: CodeBlock, kdoc: String) =
   PropertySpec.builder(name, type).initializer(initializer).addKdoc("%L", kdoc).build()

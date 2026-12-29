@@ -5,6 +5,7 @@
 package legacy.recipes.schema
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -30,6 +31,7 @@ import dev.keliver.schema.Widget
 public interface LegacyRecipes
 
 /** `legacy.recipes.AnimatedBorder`: Legacy `AnimatedBorder` (MS4-31's recipe): a rounded box whose border is animated, ported from `ComposeUiAnimatedBorder`. */
+@DrawingLayers(2)
 @Widget(1)
 public data class GenAnimatedBorder1(
   @Property(2) val cornerRadiusDp: kotlin.Int,
@@ -46,6 +48,7 @@ public data class GenAnimatedBorder1(
 )
 
 /** `legacy.recipes.RichText`: Legacy `RichText` (MS4-31's recipe): styled runs in one text, ported from `ComposeUiRichText`. */
+@DrawingLayers(2)
 @Widget(2)
 public data class GenRichText1(
   @Property(1) val spans: kotlin.String,
@@ -59,6 +62,7 @@ public data class GenRichText1(
 )
 
 /** `legacy.recipes.StyledBox`: Legacy `StyledBox` (MS4-31's recipe): a box with a fill (colour or gradient), per-corner radii, border, shadow, offset, click and padding, ported from the legacy host's renderer (`ComposeUiStyledBox`). */
+@DrawingLayers(2)
 @Widget(3)
 public data class GenStyledBox1(
   @Property(2) val colorArgb: kotlin.Int,
@@ -88,6 +92,7 @@ public data class GenStyledBox1(
 )
 
 /** `legacy.recipes.StyledText`: Legacy `StyledText` (MS4-31's recipe): the same name and parameters, so a converted screen's call site is unchanged. */
+@DrawingLayers(2)
 @Widget(4)
 public data class GenStyledText1(
   @Property(1) val text: kotlin.String,
@@ -108,6 +113,7 @@ public data class GenStyledText1(
 )
 
 /** `legacy.recipes.Shimmer`: Legacy `Shimmer` (MS4-31's recipe): a travelling-gradient placeholder bar, ported from `ComposeUiShimmer`. */
+@DrawingLayers(2)
 @Widget(5)
 public data class GenShimmer1(
   @Property(2) val widthDp: kotlin.Int,
@@ -117,6 +123,7 @@ public data class GenShimmer1(
 )
 
 /** `legacy.recipes.Theme`: Legacy `Theme` (MS4-31's recipe): overrides colour roles of the AMBIENT scheme for its content, ported from `ComposeUiMaterialTheme`. */
+@DrawingLayers(2)
 @Widget(6)
 public data class GenTheme1(
   @Property(2) val dark: kotlin.Boolean,
@@ -137,6 +144,7 @@ public data class GenTheme1(
 )
 
 /** `legacy.recipes.GradientBackground`: Legacy `GradientBackground` modifier (MS4-31's recipe): a vertical two-colour gradient, top to bottom, as the legacy host drew it. */
+@DrawingLayers(2)
 @Widget(7)
 public data class GenGradientBackground1(
   @Property(1) val startArgb: kotlin.Int,
@@ -147,6 +155,7 @@ public data class GenGradientBackground1(
 )
 
 /** `legacy.recipes.BlurBox`: Legacy `Blur` modifier (MS4-31's recipe `BlurBox`): `Modifier.blur` is not in the generated API, so the content is wrapped in a Box that applies the real one. */
+@DrawingLayers(2)
 @Widget(8)
 public data class GenBlurBox1(
   @Property(1) val radiusDp: kotlin.Int,

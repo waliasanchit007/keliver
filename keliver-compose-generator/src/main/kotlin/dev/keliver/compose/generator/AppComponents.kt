@@ -28,6 +28,7 @@ import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -54,6 +55,15 @@ object AppComponents {
 
   /** The group every app group is based on: its renderers use core's runtime, as coil's do (MS4-03). */
   const val BASE = "dev.keliver.compose.core"
+
+  /**
+   * The drawing layers of a component whose annotation names none (`KeliverAppComponent.drawingLayers`'s default): 2, 22 units, 51
+   * on a path, so one may nest up to four real layers per level before Android's drawing thread ends (about 215).
+   */
+  const val DEFAULT_DRAWING_LAYERS = 2
+
+  /** The most a component may declare (keliver-tooling-schema's parser refuses more). */
+  const val MAX_DRAWING_LAYERS = 16
 
   /**
    * Keliver's groups at Keliver's dependency tags (keliver-compose-generator/root.json): an app's root
@@ -86,6 +96,8 @@ data class FoundComponent(
   val refusals: List<String>,
   /** The wildcard imports of its file (`androidx.compose.material3` for `import androidx.compose.material3.*`). */
   val starImports: List<String> = emptyList(),
+  /** The annotation's `drawingLayers`: [AppComponents.DEFAULT_DRAWING_LAYERS] when it names none. */
+  val drawingLayers: Int = AppComponents.DEFAULT_DRAWING_LAYERS,
 ) {
   val fq: String get() = if (pkg.isEmpty()) name else "$pkg.$name"
 }
@@ -141,8 +153,10 @@ fun scanAppComponents(sourceSets: Map<String, List<File>>): AppScan {
         }
         val names = annotationNames(kt)
         for (fn in kt.collectDescendantsOfType<KtNamedFunction>()) {
-          if (fn.annotationEntries.none { it.shortName?.asString() in names || it.typeReference?.text == AppComponents.ANNOTATION }) continue
+          val entry = fn.annotationEntries.firstOrNull { it.shortName?.asString() in names || it.typeReference?.text == AppComponents.ANNOTATION }
+            ?: continue
           val line = text.substring(0, fn.textOffset).count { it == '\n' } + 1
+          val layers = drawingLayersOf(entry, (fn.fqName?.asString() ?: fn.name).toString())
           found += FoundComponent(
             pkg = pkg,
             name = fn.name ?: "<anonymous>",
@@ -151,8 +165,9 @@ fun scanAppComponents(sourceSets: Map<String, List<File>>): AppScan {
             line = line,
             paramNames = fn.valueParameters.map { it.name ?: "_" },
             paramTypes = fn.valueParameters.map { simpleTypeName(it.typeReference?.text) },
-            refusals = refusals(fn, set, rel),
+            refusals = refusals(fn, set, rel) + listOfNotNull(layers.refusal),
             starImports = kt.importDirectives.filter { it.isAllUnder }.mapNotNull { it.importedFqName?.asString() },
+            drawingLayers = layers.count,
           )
         }
       }
@@ -160,6 +175,36 @@ fun scanAppComponents(sourceSets: Map<String, List<File>>): AppScan {
     return AppScan(found, commonFiles, topLevel)
   } finally {
     Disposer.dispose(disposable)
+  }
+}
+
+/** An annotation's `drawingLayers` (the default when it names none), or a refusal and the default. */
+internal class FoundLayers(val count: Int, val refusal: String?)
+
+/**
+ * `@KeliverAppComponent(drawingLayers = n)` or `@KeliverAppComponent(n)`: [n] must be a whole number written out, in
+ * 0..[AppComponents.MAX_DRAWING_LAYERS]. Nothing named is the default, never 0: a component that says nothing may nest layers.
+ */
+internal fun drawingLayersOf(entry: KtAnnotationEntry, fq: String): FoundLayers {
+  val default = AppComponents.DEFAULT_DRAWING_LAYERS
+  val args = entry.valueArguments
+  val arg = args.firstOrNull { it.getArgumentName()?.asName?.asString() == "drawingLayers" }
+    ?: args.firstOrNull { it.getArgumentName() == null }
+    ?: return FoundLayers(default, null)
+  val text = arg.getArgumentExpression()?.text?.trim().orEmpty()
+  val value = if (Regex("-?\\s*\\d[\\d_]*").matches(text)) text.replace("_", "").replace(" ", "").toIntOrNull() else null
+  return when {
+    value == null -> FoundLayers(
+      default,
+      "$fq: @KeliverAppComponent(drawingLayers = $text) is not a number written out: write the count itself (0 to " +
+        "${AppComponents.MAX_DRAWING_LAYERS}), so the generator can read it and the lock can keep it",
+    )
+    value !in 0..AppComponents.MAX_DRAWING_LAYERS -> FoundLayers(
+      default,
+      "$fq: @KeliverAppComponent(drawingLayers = $value) is outside 0..${AppComponents.MAX_DRAWING_LAYERS}: count the drawing " +
+        "layers the function nests around its content (each clip, graphicsLayer, shadow, Surface or scroll)",
+    )
+    else -> FoundLayers(value, null)
   }
 }
 
@@ -365,6 +410,7 @@ fun runAppComponents(args: AppArgs): AppRun {
     val api = ApiReader(args.classpath)
     val src = SourceReader(listOf(sourcesJar))
     val decls = mutableListOf<DeclInfo>()
+    val layersByKey = mutableMapOf<String, Int>()
     for ((c, spec) in accepted.zip(specs)) {
       val d = runCatching { api.find(spec) }.getOrElse {
         val why = it.message.orEmpty()
@@ -380,10 +426,11 @@ fun runAppComponents(args: AppArgs): AppRun {
         problems += defaultProblems(c, d, p.name, text, scan.topLevel)
       }
       decls += d
+      layersByKey[d.key] = c.drawingLayers
     }
     if (problems.isNotEmpty()) return AppRun(problems, "")
 
-    val config = Config(
+    fun appConfig(drawingLayers: DrawingLayersConfig?) = Config(
       group = args.group,
       schemaPackage = args.schemaPackage,
       schemaName = args.schemaName,
@@ -395,7 +442,9 @@ fun runAppComponents(args: AppArgs): AppRun {
       extras = emptyList(),
       base = AppComponents.BASE,
       composeGroupMarker = false,
+      drawingLayers = drawingLayers,
     ).also { it.input = "the app's compiled JVM classes and its commonMain sources" }
+    val config = appConfig(null)
 
     // The plan first, on a throwaway lock: an app component may not lose a parameter, as a Compose overload
     // may (the guest would lose part of the app's API without being told), and is never an error stub.
@@ -429,7 +478,24 @@ fun runAppComponents(args: AppArgs): AppRun {
     }
     if (problems.isNotEmpty()) return AppRun(problems, "")
 
-    val out = generate(config, oldLock, args.classpath, listOf(sourcesJar))
+    // Every component's drawing layers, as its annotation says (the default when it names none), into the schema's
+    // @DrawingLayers, and into the lock: a released host weighs by them, so a count is never raised (checkAppendOnly).
+    val generated = plans.filterIsInstance<Plan.Generated>()
+    fun layersOf(p: Plan.Generated) = layersByKey[p.decl.key] ?: AppComponents.DEFAULT_DRAWING_LAYERS
+    val layered = appConfig(
+      DrawingLayersConfig(
+        layers = generated.filter { layersOf(it) > 0 }.map {
+          DrawingLayersEntry(it.entry.name, layersOf(it), "@KeliverAppComponent(drawingLayers = ${layersOf(it)})")
+        },
+        plain = generated.filter { layersOf(it) == 0 }.map { it.entry.name },
+      ),
+    )
+    val out = generate(layered, oldLock, args.classpath, listOf(sourcesJar))
+    val outLock = out.lock.copy(
+      widgets = out.lock.widgets.mapValues { (key, entry) ->
+        entry.copy(drawingLayers = layersByKey[key] ?: entry.drawingLayers ?: AppComponents.DEFAULT_DRAWING_LAYERS)
+      },
+    )
 
     // Removed: a key of the old lock that no annotated function has any more (deleted, unannotated, or a
     // changed signature, which is a new key). Old bundles still send its tag.
@@ -443,7 +509,7 @@ fun runAppComponents(args: AppArgs): AppRun {
           "(both are generated, each with its own tag)"
       }
     }
-    problems += checkAppendOnly(oldLock, out.lock)
+    problems += checkAppendOnly(oldLock, outLock)
 
     val expected = linkedMapOf<File, String>()
     for ((path, text) in out.schema) expected[File(args.outSchema, path)] = appHeader(text, args)
@@ -459,7 +525,7 @@ fun runAppComponents(args: AppArgs): AppRun {
     ComposeApiEmit.host(header(args.group), "${ComposeApiEmit.dir(pkg)}/composeui/api/Generated.kt", "$pkg.composeui.api", appWhat, appKey, out.lock.level)
       .let { (path, text) -> expected[File(args.outHost, path)] = appHeader(text, args) }
     expected[args.outEditor] = out.editor
-    expected[args.lock] = lockJson.encodeToString(Lock.serializer(), out.lock) + "\n"
+    expected[args.lock] = lockJson.encodeToString(Lock.serializer(), outLock) + "\n"
 
     val roots = listOf(args.outSchema, args.outGuest, args.outHost)
     var rootSummary = ""

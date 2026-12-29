@@ -144,6 +144,11 @@ public fun K_TextUnit.toCompose(): TextUnit = when (type) {
  * [range] is already in order (`FloatRangeWire.toRange`).
  */
 internal fun ClosedFloatingPointRange<Float>.keptWithin(range: ClosedFloatingPointRange<Float>): ClosedFloatingPointRange<Float> {
+  // `coerceIn` keeps a NaN, which the slider rounds while it lays out (`FloatRangeWire.toRange` gives none; this is the last guard).
+  if (!start.isFinite() || !endInclusive.isFinite() || !range.start.isFinite() || !range.endInclusive.isFinite()) {
+    reportMismatchOnce("a range slider's value or range is not finite; the whole range instead")
+    return if (range.start.isFinite() && range.endInclusive.isFinite()) range else 0f..1f
+  }
   val from = start.coerceIn(range.start, range.endInclusive)
   val to = endInclusive.coerceIn(from, range.endInclusive)
   if (from != start || to != endInclusive) reportMismatchOnce("a range slider's value is outside its valueRange; it is kept inside")

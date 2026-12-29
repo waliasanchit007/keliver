@@ -3524,6 +3524,7 @@ final class dev.keliver.compose.wire/CompiledPerFrameForm { // dev.keliver.compo
     final fun evalInt(kotlin/Int, kotlin/Float): kotlin/Int // dev.keliver.compose.wire/CompiledPerFrameForm.evalInt|evalInt(kotlin.Int;kotlin.Float){}[0]
     final fun evalInt2(kotlin/Int, kotlin/Float, kotlin/Float): kotlin/Int // dev.keliver.compose.wire/CompiledPerFrameForm.evalInt2|evalInt2(kotlin.Int;kotlin.Float;kotlin.Float){}[0]
     final fun evalInt2OrNull(kotlin/Int, kotlin/Float, kotlin/Float): kotlin/Int? // dev.keliver.compose.wire/CompiledPerFrameForm.evalInt2OrNull|evalInt2OrNull(kotlin.Int;kotlin.Float;kotlin.Float){}[0]
+    final fun evalIntOrNull(kotlin/Int, kotlin/Float): kotlin/Int? // dev.keliver.compose.wire/CompiledPerFrameForm.evalIntOrNull|evalIntOrNull(kotlin.Int;kotlin.Float){}[0]
 }
 
 final class dev.keliver.compose.wire/DefaultsCall { // dev.keliver.compose.wire/DefaultsCall|null[0]
@@ -3658,13 +3659,17 @@ final class dev.keliver.compose.wire/LazyRuns { // dev.keliver.compose.wire/Lazy
             final fun <get-FULL_LINE>(): kotlin/Int // dev.keliver.compose.wire/LazyRuns.Companion.FULL_LINE.<get-FULL_LINE>|<get-FULL_LINE>(){}[0]
         final const val MAX_POSITIONS // dev.keliver.compose.wire/LazyRuns.Companion.MAX_POSITIONS|{}MAX_POSITIONS[0]
             final fun <get-MAX_POSITIONS>(): kotlin/Int // dev.keliver.compose.wire/LazyRuns.Companion.MAX_POSITIONS.<get-MAX_POSITIONS>|<get-MAX_POSITIONS>(){}[0]
+        final const val MAX_STICKY_POSITIONS // dev.keliver.compose.wire/LazyRuns.Companion.MAX_STICKY_POSITIONS|{}MAX_STICKY_POSITIONS[0]
+            final fun <get-MAX_STICKY_POSITIONS>(): kotlin/Int // dev.keliver.compose.wire/LazyRuns.Companion.MAX_STICKY_POSITIONS.<get-MAX_STICKY_POSITIONS>|<get-MAX_STICKY_POSITIONS>(){}[0]
 
         final val None // dev.keliver.compose.wire/LazyRuns.Companion.None|{}None[0]
             final fun <get-None>(): dev.keliver.compose.wire/LazyRuns // dev.keliver.compose.wire/LazyRuns.Companion.None.<get-None>|<get-None>(){}[0]
 
         final fun positionsText(kotlin/IntArray): kotlin/String // dev.keliver.compose.wire/LazyRuns.Companion.positionsText|positionsText(kotlin.IntArray){}[0]
         final fun read(kotlin/String): dev.keliver.compose.wire/LazyRuns? // dev.keliver.compose.wire/LazyRuns.Companion.read|read(kotlin.String){}[0]
+        final fun readFirstPositions(kotlin/String, kotlin/Int, kotlin/Function0<kotlin/Unit>): kotlin/IntArray? // dev.keliver.compose.wire/LazyRuns.Companion.readFirstPositions|readFirstPositions(kotlin.String;kotlin.Int;kotlin.Function0<kotlin.Unit>){}[0]
         final fun readPositions(kotlin/String): kotlin/IntArray? // dev.keliver.compose.wire/LazyRuns.Companion.readPositions|readPositions(kotlin.String){}[0]
+        final fun readPositions(kotlin/String, kotlin/Int): kotlin/IntArray? // dev.keliver.compose.wire/LazyRuns.Companion.readPositions|readPositions(kotlin.String;kotlin.Int){}[0]
     }
 }
 
@@ -4912,6 +4917,7 @@ sealed class dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose
     open fun evalInt(kotlin/Float): kotlin/Int // dev.keliver.compose.wire/PerFrameComponent.evalInt|evalInt(kotlin.Float){}[0]
     open fun evalInt2(kotlin/Float, kotlin/Float): kotlin/Int // dev.keliver.compose.wire/PerFrameComponent.evalInt2|evalInt2(kotlin.Float;kotlin.Float){}[0]
     open fun evalInt2OrNull(kotlin/Float, kotlin/Float): kotlin/Int? // dev.keliver.compose.wire/PerFrameComponent.evalInt2OrNull|evalInt2OrNull(kotlin.Float;kotlin.Float){}[0]
+    open fun evalIntOrNull(kotlin/Float): kotlin/Int? // dev.keliver.compose.wire/PerFrameComponent.evalIntOrNull|evalIntOrNull(kotlin.Float){}[0]
 
     final class Constant : dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose.wire/PerFrameComponent.Constant|null[0]
         constructor <init>(kotlin/Float) // dev.keliver.compose.wire/PerFrameComponent.Constant.<init>|<init>(kotlin.Float){}[0]
@@ -4939,6 +4945,7 @@ sealed class dev.keliver.compose.wire/PerFrameComponent { // dev.keliver.compose
 
         final fun eval(kotlin/Float): kotlin/Float // dev.keliver.compose.wire/PerFrameComponent.Lines.eval|eval(kotlin.Float){}[0]
         final fun evalInt(kotlin/Float): kotlin/Int // dev.keliver.compose.wire/PerFrameComponent.Lines.evalInt|evalInt(kotlin.Float){}[0]
+        final fun evalIntOrNull(kotlin/Float): kotlin/Int? // dev.keliver.compose.wire/PerFrameComponent.Lines.evalIntOrNull|evalIntOrNull(kotlin.Float){}[0]
         final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameComponent.Lines.toString|toString(){}[0]
     }
 
@@ -6491,6 +6498,10 @@ final object dev.keliver.compose.wire/RecordingPlace { // dev.keliver.compose.wi
 final object dev.keliver.compose.wire/WireDepth { // dev.keliver.compose.wire/WireDepth|null[0]
     final const val MAX // dev.keliver.compose.wire/WireDepth.MAX|{}MAX[0]
         final fun <get-MAX>(): kotlin/Int // dev.keliver.compose.wire/WireDepth.MAX.<get-MAX>|<get-MAX>(){}[0]
+    final const val MAX_COMMANDS // dev.keliver.compose.wire/WireDepth.MAX_COMMANDS|{}MAX_COMMANDS[0]
+        final fun <get-MAX_COMMANDS>(): kotlin/Int // dev.keliver.compose.wire/WireDepth.MAX_COMMANDS.<get-MAX_COMMANDS>|<get-MAX_COMMANDS>(){}[0]
+    final const val MAX_COMMAND_VALUES // dev.keliver.compose.wire/WireDepth.MAX_COMMAND_VALUES|{}MAX_COMMAND_VALUES[0]
+        final fun <get-MAX_COMMAND_VALUES>(): kotlin/Int // dev.keliver.compose.wire/WireDepth.MAX_COMMAND_VALUES.<get-MAX_COMMAND_VALUES>|<get-MAX_COMMAND_VALUES>(){}[0]
 
     final fun isWithin(kotlinx.serialization.json/JsonElement, kotlin/Int = ...): kotlin/Boolean // dev.keliver.compose.wire/WireDepth.isWithin|isWithin(kotlinx.serialization.json.JsonElement;kotlin.Int){}[0]
     final fun parse(kotlin/String): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/WireDepth.parse|parse(kotlin.String){}[0]
@@ -6504,6 +6515,14 @@ final object dev.keliver.compose.wire/WireMismatches { // dev.keliver.compose.wi
 
     final fun report(kotlin/String) // dev.keliver.compose.wire/WireMismatches.report|report(kotlin.String){}[0]
     final fun reset() // dev.keliver.compose.wire/WireMismatches.reset|reset(){}[0]
+}
+
+final object dev.keliver.compose.wire/WireNumbers { // dev.keliver.compose.wire/WireNumbers|null[0]
+    final fun finiteDouble(kotlinx.serialization.json/JsonElement?, kotlin/String): kotlin/Double // dev.keliver.compose.wire/WireNumbers.finiteDouble|finiteDouble(kotlinx.serialization.json.JsonElement?;kotlin.String){}[0]
+    final fun finiteDoubleOrNull(kotlinx.serialization.json/JsonElement?): kotlin/Double? // dev.keliver.compose.wire/WireNumbers.finiteDoubleOrNull|finiteDoubleOrNull(kotlinx.serialization.json.JsonElement?){}[0]
+    final fun finiteFloat(kotlinx.serialization.json/JsonElement?, kotlin/String): kotlin/Float // dev.keliver.compose.wire/WireNumbers.finiteFloat|finiteFloat(kotlinx.serialization.json.JsonElement?;kotlin.String){}[0]
+    final fun finiteFloatOrNull(kotlinx.serialization.json/JsonElement?): kotlin/Float? // dev.keliver.compose.wire/WireNumbers.finiteFloatOrNull|finiteFloatOrNull(kotlinx.serialization.json.JsonElement?){}[0]
+    final fun finiteOr(kotlin/Float, kotlin/Float): kotlin/Float // dev.keliver.compose.wire/WireNumbers.finiteOr|finiteOr(kotlin.Float;kotlin.Float){}[0]
 }
 
 final const val dev.keliver.compose.foundation.text/INLINE_CONTENT_TAG // dev.keliver.compose.foundation.text/INLINE_CONTENT_TAG|{}INLINE_CONTENT_TAG[0]
@@ -7115,6 +7134,7 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop|#static{}dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_WireDepth$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_WireDepth$stableprop|#static{}dev_keliver_compose_wire_WireDepth$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop|#static{}dev_keliver_compose_wire_WireMismatches$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_WireNumbers$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_WireNumbers$stableprop|#static{}dev_keliver_compose_wire_WireNumbers$stableprop[0]
 final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.foundation.BorderStroke{}isPlaced[0]
     final fun (dev.keliver.compose.foundation/BorderStroke).<get-isPlaced>(): kotlin/Boolean // dev.keliver.compose.wire/isPlaced.<get-isPlaced>|<get-isPlaced>@dev.keliver.compose.foundation.BorderStroke(){}[0]
 final val dev.keliver.compose.wire/isPlaced // dev.keliver.compose.wire/isPlaced|@dev.keliver.compose.foundation.Indication{}isPlaced[0]
@@ -7735,6 +7755,7 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire$
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter|dev_keliver_compose_wire_TransformedTextWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_WireDepth$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_WireDepth$stableprop_getter|dev_keliver_compose_wire_WireDepth$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter|dev_keliver_compose_wire_WireMismatches$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_WireNumbers$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_WireNumbers$stableprop_getter|dev_keliver_compose_wire_WireNumbers$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/floatRangeWire(kotlin.ranges/ClosedFloatingPointRange<kotlin/Float>): dev.keliver.compose.wire/FloatRangeWire // dev.keliver.compose.wire/floatRangeWire|floatRangeWire(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]

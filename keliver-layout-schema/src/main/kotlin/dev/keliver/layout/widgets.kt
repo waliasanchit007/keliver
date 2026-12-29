@@ -20,6 +20,7 @@ import dev.keliver.layout.api.CrossAxisAlignment
 import dev.keliver.layout.api.MainAxisAlignment
 import dev.keliver.layout.api.Overflow
 import dev.keliver.schema.Children
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Property
 import dev.keliver.schema.Widget
 import dev.keliver.ui.Dp
@@ -29,6 +30,8 @@ import dev.keliver.ui.Px
 /**
  * Lays out widgets horizontally in a row.
  */
+// overflow Scroll: scroll clip, placement layer, overscroll: ComposeUiFlexContainer.kt
+@DrawingLayers(3)
 @Widget(1)
 public data class Row(
   /**
@@ -94,6 +97,8 @@ public object RowScope
 /**
  * Lays out widgets vertically in a column.
  */
+// overflow Scroll: scroll clip, placement layer, overscroll: ComposeUiFlexContainer.kt
+@DrawingLayers(3)
 @Widget(2)
 public data class Column(
   /**
@@ -159,6 +164,7 @@ public object ColumnScope
 /**
  * Adds empty space between other widgets.
  */
+@DrawingLayers(0)
 @Widget(3)
 public data class Spacer(
   /**
@@ -179,6 +185,7 @@ public data class Spacer(
  *
  * Minimum and maximum heights do not include margins.
  */
+@DrawingLayers(0)
 @Widget(4)
 public data class Box(
   /**

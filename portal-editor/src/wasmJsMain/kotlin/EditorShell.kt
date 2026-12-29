@@ -47,6 +47,7 @@ import dev.keliver.protocol.guest.ProtocolWidgetSystemFactory
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.protocol.host.HostProtocol
 import dev.keliver.protocol.host.HostProtocolAdapter
+import dev.keliver.protocol.host.TreeWeights
 import dev.keliver.protocol.host.UiChange
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.ui.Cancellable
@@ -261,6 +262,9 @@ internal suspend fun <W : Any> CoroutineScope.runGuest(
     widgetSystem = widgetSystem,
     eventSink = UiEventSink { uiEvent -> guestAdapter.sendEvent(uiEvent.toProtocol()) },
     leakDetector = LeakDetector.none(),
+    // A browser's stack is about 1 MB (V8's default is 984 KB), like an iPhone main thread's without a larger stack: the limit of a
+    // stack that cannot be read (559), not the 1,134 of an 8 MB one. A screen between the two is refused here, as on such an iPhone.
+    maxTreeWeight = TreeWeights.forStackBytes(null),
   )
 
   // Guest -> host: every batch of guest Changes is applied to the host tree in
@@ -268,7 +272,13 @@ internal suspend fun <W : Any> CoroutineScope.runGuest(
   guestAdapter.initChangesSink(
     object : ChangesSink {
       override fun sendChanges(changes: List<Change>) {
-        hostAdapter.sendChanges(changes.mapNotNull { UiChange.fromProtocol(hostProtocol, it) })
+        try {
+          hostAdapter.sendChanges(changes.mapNotNull { UiChange.fromProtocol(hostProtocol, it) })
+        } catch (e: IllegalArgumentException) {
+          val message = e.message
+          if (message == null || "this host's limit of" !in message) throw e
+          throw IllegalArgumentException("$message. $EDITOR_LIMIT_NOTE", e)
+        }
       }
     },
   )
@@ -299,6 +309,11 @@ internal suspend fun <W : Any> CoroutineScope.runGuest(
     guestAdapter.emitChanges() // flush whatever the recomposition produced
   }
 }
+
+/** Added to the canvas's refusal of a tree too heavy: the setting the adapter's message names does not apply here. */
+internal const val EDITOR_LIMIT_NOTE: String =
+  "The editor's canvas uses a browser's limit (559, a stack of about 1 MB). Android and an iPhone app linked with an 8 MB main " +
+    "stack draw up to 1,134, so the screen may draw there: try it on a device"
 
 /** The canvas's image loader: the browser's fetch, and a broken image drawn as one. */
 internal fun editorImageLoader(): ImageLoader =

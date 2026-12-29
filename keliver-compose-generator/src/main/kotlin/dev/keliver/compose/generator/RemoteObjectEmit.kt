@@ -129,6 +129,17 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     "kotlin.String" to Prim("content", "\"\"", "contentOrNull"),
   )
 
+  /**
+   * The host's reader of a `Float` or `Double` from the guest (a command's argument, a factory's `init`): kotlinx's own takes `NaN`
+   * and `1e999`, which Compose's `coerceIn` keeps and a state then rounds while it lays out. `WireNumbers` refuses what is not finite:
+   * a command's argument throws (the command fails, reported), an `init` value is missing (the factory's default).
+   */
+  private fun finiteReader(t: KmType): String? = when (fqOf(t)) {
+    "kotlin.Float" -> "dev.keliver.compose.wire.WireNumbers.finiteFloat"
+    "kotlin.Double" -> "dev.keliver.compose.wire.WireNumbers.finiteDouble"
+    else -> null
+  }
+
   private fun fqOf(t: KmType): String? = (t.classifier as? KmClassifier.Class)?.name?.replace('/', '.')
 
   /**
@@ -341,8 +352,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       }
       return read
     }
+    finiteReader(t)?.let { r -> return if (t.isNullable) "${r}OrNull($j)" else "$r($j, \"a command's number\")" }
     val p = prims.getValue(fqOf(t)!!)
-    return if (t.isNullable) "$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.${p.read}" else "$j.jsonPrimitive.${p.accessor}"
+    return if (t.isNullable)"$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.${p.read}" else "$j.jsonPrimitive.${p.accessor}"
   }
 
   private fun encodeHost(t: KmType, v: String): String {
@@ -674,7 +686,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     host.append("    else -> null\n  }\n\n")
     host.append("  // One creator per state class (type-directed, SIZE_OPTIONS step 2): a renderer whose parameter has a static class\n")
     host.append("  // calls that class's creator, so an app links only the state classes its widgets can take. A wire of another class\n")
-    host.append("  // gives null here, which the renderer's cast refuses, as `host`'s answer of another class did.\n")
+    host.append("  // gives null here: the renderer reports it once and draws nothing (`reportStateOfAnotherClass`).\n")
     registry.forEach { host.append(it) }
     host.append("}\n")
     val hostFiles = if (specs.isEmpty()) emptyMap() else mapOf(hostPkg.replace('.', '/') + "/GeneratedRemote.kt" to host.toString())
@@ -1000,7 +1012,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     )
     for (m in members.filter { it.kind == Member.Kind.SETTER }) {
       val t = propertyType(fq, m.name)
-      append("${branchIndent}${tag(m)} -> {\n$branchIndent  state.${m.name} = ${decodeHost(t, "args.getValue(\"value\")")}\n$branchIndent  JsonNull\n$branchIndent}\n")
+      val decoded = decodeHost(t, "args.getValue(\"value\")")
+      val value = HOST_SETTER_LIMITS["$fq.${m.name}"]?.let { "($decoded)$it" } ?: decoded
+      append("${branchIndent}${tag(m)} -> {\n$branchIndent  state.${m.name} = $value\n$branchIndent  JsonNull\n$branchIndent}\n")
     }
     for (m in members.filter { it.kind == Member.Kind.AWAITED || it.kind == Member.Kind.UNAWAITED }) {
       val (owner, f) = commands.getValue(m.key)
@@ -1041,7 +1055,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       return if (t.isNullable) read else "$read ?: $fallback"
     }
     val p = prims.getValue(fqOf(t)!!)
-    val read = "($j as? JsonPrimitive)?.${p.read}"
+    val read = finiteReader(t)?.let { r -> "${r}OrNull($j)" } ?: "($j as? JsonPrimitive)?.${p.read}"
     return if (t.isNullable) read else "$read ?: ${default?.takeIf { it != "null" } ?: p.zero}"
   }
 
@@ -1128,3 +1142,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     else -> "hostedRemoteState(wire, ${sn}Remote, report)"
   }
 }
+
+/**
+ * A remote state's setter whose value Compose takes and throws on later, where nothing catches it, keyed `<class>.<property>`:
+ * the expression appended to the decoded value keeps it in range. `TopAppBarState.heightOffset`'s setter coerces into
+ * `heightOffsetLimit..0`, which throws for a limit above 0 (only a faulty guest sends one).
+ */
+internal val HOST_SETTER_LIMITS: Map<String, String> = mapOf(
+  "androidx.compose.material3.TopAppBarState.heightOffsetLimit" to ".coerceAtMost(0f)",
+)

@@ -62,6 +62,7 @@ import dev.keliver.treehouse.FrameStore
 import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.StoredFrame
+import dev.keliver.treehouse.TreeWeightLimit
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.WidgetSystem
 import dev.keliver.widget.compose.ComposeWidgetChildren
@@ -213,6 +214,9 @@ private class PreparedFrame(
         widgetSystem = widgetSystem,
         eventSink = { },
         leakDetector = LeakDetector.none(),
+        // The process's one limit, the fold's too. Before it is fixed (prepared off the UI thread) this is 559: a frame recorded
+        // under more is refused here and the live screen draws instead.
+        maxTreeWeight = TreeWeightLimit.current(),
       )
       val applied = try {
         val changes = frame.snapshot.changes.map { UiChange.fromProtocol(protocol, it) }

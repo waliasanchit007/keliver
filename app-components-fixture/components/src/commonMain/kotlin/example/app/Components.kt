@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.annotations.ExperimentalKeliverAppComponentsApi
 import dev.keliver.compose.annotations.KeliverAppComponent
 
-/** A price label, on a tinted chip when highlighted. */
-@KeliverAppComponent
+/** A price label, on a tinted chip when highlighted (a background draws no layer of its own). */
+@KeliverAppComponent(drawingLayers = 0)
 @Composable
 fun PriceTag(amount: String, modifier: Modifier = Modifier, highlighted: Boolean = false) {
   val shape = RoundedCornerShape(6.dp)
@@ -49,8 +49,8 @@ fun PriceTag(amount: String, modifier: Modifier = Modifier, highlighted: Boolean
   )
 }
 
-/** A card with a title, and the caller's content below it (a slot). */
-@KeliverAppComponent
+/** A card with a title, and the caller's content below it (a slot). A Card draws two layers. */
+@KeliverAppComponent(drawingLayers = 2)
 @Composable
 fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
   Card(modifier) {

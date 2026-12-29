@@ -31,7 +31,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -290,13 +289,17 @@ public object WindowInsetsCodec : JsonCodec<WindowInsets>("dev.keliver.compose.W
 
   private fun unread(json: JsonElement): InsetsSpec = InsetsSpec.Named("?" + ((json as? JsonObject)?.keys?.firstOrNull() ?: "").take(16))
 
+  /** A fixed inset that is not finite (a NaN dp is rounded while the host lays out) throws [IllegalArgumentException]: [read]'s unread form. */
+  @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+  private fun inset(json: JsonElement): Float = dev.keliver.compose.wire.WireNumbers.finiteFloat(json, "a fixed inset")
+
   private fun readKnown(json: JsonElement): InsetsSpec = when (json) {
-    is JsonArray -> json.map { it.jsonPrimitive.float }.let { InsetsSpec.Fixed(it[0], it[1], it[2], it[3], dp = false) }
+    is JsonArray -> json.map(::inset).let { InsetsSpec.Fixed(it[0], it[1], it[2], it[3], dp = false) }
     is JsonObject -> {
       val (key, value) = json.entries.single()
       val parts = value.jsonArray
       when (key) {
-        "dp" -> parts.map { it.jsonPrimitive.float }.let { InsetsSpec.Fixed(it[0], it[1], it[2], it[3], dp = true) }
+        "dp" -> parts.map(::inset).let { InsetsSpec.Fixed(it[0], it[1], it[2], it[3], dp = true) }
         "only" -> InsetsSpec.Only(read(parts[0]), parts[1].jsonPrimitive.int)
         "union" -> InsetsSpec.Union(read(parts[0]), read(parts[1]))
         "add" -> InsetsSpec.Add(read(parts[0]), read(parts[1]))

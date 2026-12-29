@@ -18,14 +18,11 @@ package dev.keliver.material.composeui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -79,7 +76,7 @@ import dev.keliver.material.modifier.Size
 public fun Modifier.applyKeliverVisuals(keliver: RedwoodModifier): Modifier {
   var radiusDp = 0
   keliver.forEachUnscoped { if (it is CornerRadius) radiusDp = it.radiusDp }
-  val shape = RoundedCornerShape(radiusDp.dp)
+  val shape = RoundedCornerShape(radiusDp.guestDistance)
 
   var m = this
   keliver.forEachUnscoped { element ->
@@ -91,25 +88,26 @@ public fun Modifier.applyKeliverVisuals(keliver: RedwoodModifier): Modifier {
         Brush.verticalGradient(listOf(Color(element.startArgb), Color(element.endArgb))),
         shape,
       )
-      is Border -> m.border(element.widthDp.dp, Color(element.colorArgb), shape)
+      is Border -> m.border(element.widthDp.guestDistance, Color(element.colorArgb), shape)
       is CornerRadiusEach -> m.clip(
         RoundedCornerShape(
-          element.topStartDp.dp,
-          element.topEndDp.dp,
-          element.bottomEndDp.dp,
-          element.bottomStartDp.dp,
+          element.topStartDp.guestDistance,
+          element.topEndDp.guestDistance,
+          element.bottomEndDp.guestDistance,
+          element.bottomStartDp.guestDistance,
         ),
       )
       is Size -> {
         var s = m
-        if (element.widthDp > 0) s = s.width(element.widthDp.dp)
-        if (element.heightDp > 0) s = s.height(element.heightDp.dp)
+        if (element.widthDp > 0) s = s.guestWidth(element.widthDp)
+        if (element.heightDp > 0) s = s.guestHeight(element.heightDp)
         s
       }
       is FillWidth -> m.fillMaxWidth()
       is FillMaxHeight -> m.fillMaxHeight()
       is FillMaxSize -> m.fillMaxSize()
-      is AspectRatio -> m.aspectRatio(element.ratio)
+      // Compose refuses a ratio that is not above 0; such a ratio is left out.
+      is AspectRatio -> if (element.ratio > 0f && element.ratio.isFinite()) m.guestAspectRatio(element.ratio) else m
       is Offset -> m.offset(element.xDp.dp, element.yDp.dp)
       is Rotate -> m.rotate(element.degrees.toFloat())
       is Scale -> m.scale(element.percent / 100f)
@@ -118,8 +116,13 @@ public fun Modifier.applyKeliverVisuals(keliver: RedwoodModifier): Modifier {
       is Alpha -> m.alpha(element.pct / 100f)
       // P3-11: editor-injected geometry reporter (never present on devices).
       is SelectionTag -> m.then(SelectionTagElement(element.handle))
-      is Padding -> m.padding(element.allDp.dp)
-      is PaddingEach -> m.padding(element.startDp.dp, element.topDp.dp, element.endDp.dp, element.bottomDp.dp)
+      is Padding -> m.padding(element.allDp.guestDistance)
+      is PaddingEach -> m.padding(
+        element.startDp.guestDistance,
+        element.topDp.guestDistance,
+        element.endDp.guestDistance,
+        element.bottomDp.guestDistance,
+      )
       else -> m // Reuse + any modifier this host doesn't render: ignore.
     }
   }

@@ -157,6 +157,14 @@ public class RecordingRules(
    */
   public val reportModifierHandles: Map<Int, Set<String>>,
   /**
+   * Per widget tag, the drawing layers its host code nests (the generated `widgetLayers`, from the schema's `@DrawingLayers`; the
+   * schema's host protocol answers from the same table): the fold weighs a path as the host adapter does. Empty weighs every widget
+   * as plain, which is right only for a schema that declares no layers.
+   */
+  public val widgetLayers: Map<Int, Int>,
+  /** The same per modifier tag (the generated `modifierLayers`). */
+  public val modifierLayers: Map<Int, Int>,
+  /**
    * Per widget the recorder refuses (the generated `notReplayableWidgetNames`), the name its author knows it by: words for a debug
    * log ([describeSkip]); nothing decides on them. Empty: a skip line carries the tag only.
    */
@@ -197,6 +205,8 @@ public class RecordingRules(
     knownModifierProperties = knownModifierProperties,
     textPathWidgetProperties = textPathWidgetProperties,
     textPathModifierProperties = textPathModifierProperties,
+    widgetLayers = widgetLayers,
+    modifierLayers = modifierLayers,
   )
 }
 
@@ -296,6 +306,9 @@ public class FrameRecorder(
   private val sessionCurrent: () -> Boolean = { true },
 ) : FrameObserver {
   private val measured = MeasuredText()
+
+  // The fold's path limit is the process's one (TreeWeightLimit), read at the first batch, on the UI thread: the content's adapter
+  // and a cached frame's replay use the same, so a frame recorded here is never refused when it is replayed.
   private var folder: ChangeFolder? = ChangeFolder(rules.foldRules(), entryPolicy, measured, measured)
   private var receivedAny = false
   private var pending = false

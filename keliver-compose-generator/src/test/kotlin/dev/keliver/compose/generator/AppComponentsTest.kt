@@ -51,7 +51,7 @@ class AppComponentsTest {
     package dev.keliver.compose.annotations
     annotation class ExperimentalKeliverAppComponentsApi
     @Retention(AnnotationRetention.SOURCE)
-    annotation class KeliverAppComponent
+    annotation class KeliverAppComponent(val drawingLayers: Int = 2)
   """.trimIndent()
 
   private val header = """
@@ -624,6 +624,77 @@ class AppComponentsTest {
     val profileOnly = App(mapOf("commonMain" to mapOf("Bad.kt" to "$header\n\ndata class User(val name: String)\n@KeliverAppComponent @Composable fun Profile(user: User, modifier: Modifier = Modifier) {}\n")))
     val profile = profileOnly.run().problems
     assertTrue(profile.any { it.startsWith("refused: example.app.Profile: 'user': ") && "example.app.User cannot cross to the host" in it }, profile.joinToString("\n"))
+  }
+
+  private val priceKey = "example.app/PriceTag(amount:kotlin.String,modifier:androidx.compose.ui.Modifier,highlighted:kotlin.Boolean)"
+  private val cardKey = "example.app/SectionCard(title:kotlin.String,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)"
+
+  private fun layered(price: String, card: String = "@KeliverAppComponent") = App(
+    mapOf("commonMain" to mapOf("Components.kt" to "$header\n\n${priceTag.replace("@KeliverAppComponent", price)}\n\n${sectionCard.replace("@KeliverAppComponent", card)}\n")),
+  )
+
+  private fun App.layers() = lockJson.decodeFromString(Lock.serializer(), lock.readText()).widgets.mapValues { it.value.drawingLayers }
+
+  /** Round 8: a component's drawing layers reach its schema class and its lock entry; one that names none counts 2, never 0. */
+  @Test fun aComponentsDrawingLayersReachTheSchemaAndTheLock() {
+    val app = layered("@KeliverAppComponent(drawingLayers = 0)", "@KeliverAppComponent(5)")
+    assertEquals(emptyList(), app.run().problems)
+    assertEquals(mapOf(priceKey to 0, cardKey to 5), app.layers())
+    val schema = app.generated(app.schema, "example.app.schema")
+    assertTrue("@DrawingLayers(5)" in schema && "@DrawingLayers(0)" in schema, schema)
+
+    val plain = twoComponents()
+    assertEquals(emptyList(), plain.run().problems)
+    assertEquals(mapOf(priceKey to 2, cardKey to 2), plain.layers())
+    assertEquals(2, Regex("""@DrawingLayers\(2\)""").findAll(plain.generated(plain.schema, "example.app.schema")).count())
+  }
+
+  @Test fun aCountThatIsNotWrittenOutOrIsOutOfRangeIsRefused() {
+    for ((annotation, expected) in listOf(
+      "@KeliverAppComponent(drawingLayers = LAYERS)" to "@KeliverAppComponent(drawingLayers = LAYERS) is not a number written out",
+      "@KeliverAppComponent(drawingLayers = 17)" to "@KeliverAppComponent(drawingLayers = 17) is outside 0..16",
+      "@KeliverAppComponent(drawingLayers = -1)" to "is outside 0..16",
+    )) {
+      val app = App(
+        mapOf("commonMain" to mapOf("Components.kt" to "$header\n\nconst val LAYERS = 3\n\n${priceTag.replace("@KeliverAppComponent", annotation)}\n")),
+      )
+      val problems = app.run().problems
+      assertTrue(problems.any { "example.app.PriceTag" in it && expected in it }, "$annotation:\n" + problems.joinToString("\n"))
+      assertTrue(!app.lock.exists(), "a refused generation writes no lock")
+    }
+  }
+
+  /** A released host weighs a tree by the lock's counts: a raise is refused like any breaking change, a lower count is allowed. */
+  @Test fun aRaisedCountIsRefusedAndALowerOneIsAllowed() {
+    val app = layered("@KeliverAppComponent(drawingLayers = 3)")
+    assertEquals(emptyList(), app.run().problems)
+
+    fun next(price: String) = layered(price).also { n ->
+      app.lock.copyTo(n.lock)
+      app.rootLock.copyTo(n.rootLock)
+      app.schema.copyRecursively(n.schema)
+    }
+
+    val raised = next("@KeliverAppComponent(drawingLayers = 4)")
+    val lockBefore = raised.lock.readText()
+    val problems = raised.run().problems
+    assertTrue(problems.any { "PriceTag(" in it && "raised its drawing layers from 3 to 4" in it }, problems.joinToString("\n"))
+    assertEquals(lockBefore, raised.lock.readText(), "a refused generation writes nothing")
+
+    val lowered = next("@KeliverAppComponent(drawingLayers = 1)")
+    assertEquals(emptyList(), lowered.run().problems)
+    assertEquals(1, lowered.layers()[priceKey])
+  }
+
+  /** A lock written before components declared layers records none: the next generation records them without a refusal. */
+  @Test fun aLockWithoutCountsTakesThemWithoutARefusal() {
+    val app = twoComponents()
+    assertEquals(emptyList(), app.run().problems)
+    val old = lockJson.decodeFromString(Lock.serializer(), app.lock.readText())
+    app.lock.writeText(lockJson.encodeToString(Lock.serializer(), old.copy(widgets = old.widgets.mapValues { it.value.copy(drawingLayers = null) })))
+    assertTrue("drawingLayers" !in app.lock.readText())
+    assertEquals(emptyList(), app.run().problems)
+    assertEquals(mapOf(priceKey to 2, cardKey to 2), app.layers())
   }
 
   @Test fun aSameNamedAnnotationFromAnotherPackageIsNotOurs() {

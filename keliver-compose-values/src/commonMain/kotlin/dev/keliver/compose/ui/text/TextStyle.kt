@@ -72,7 +72,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -573,7 +572,7 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
       hyphens = s["hyphens"]?.let(HyphensCodec::fromJson) ?: Hyphens.Unspecified,
       textMotion = s["textMotion"]?.let(TextMotionCodec::fromJson),
     )
-    val style = if (brush != null) plain.copy(brush = brush, alpha = s["alpha"]?.jsonPrimitive?.float ?: Float.NaN) else plain
+    val style = if (brush != null) plain.copy(brush = brush, alpha = dev.keliver.compose.wire.WireNumbers.finiteFloatOrNull(s["alpha"]) ?: Float.NaN) else plain
     val problems = StyleWireCheck.textStyleProblems(s) +
       (if (lineHeightRejected) listOf("lineHeight is negative, which Compose throws on; left out") else emptyList()) +
       s.keys.filter { it !in KEYS }.map { "a field '${dev.keliver.compose.wire.wireName(it)}' this host does not know" }
