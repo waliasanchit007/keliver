@@ -28,16 +28,62 @@ other.
    `ExtrasLockTest` check every lock against the copies. They pass vacuously while the folder holds no lock, but
    not once the freeze has started: a missing copy or flag then fails (`scripts/keliver-freeze-rehearsal.sh` shows it).
    What may still change after it, and what never may, is one page: [`docs/COMPATIBILITY_RULES.md`](docs/COMPATIBILITY_RULES.md).
-3. Pre-gate locally:
-   `./gradlew publishToMavenLocal -PkeliverVersion=X.Y.Z -DRELEASE_SIGNING_ENABLED=false`
-   and `apiCheck`.
-4. Merge, then tag the merge commit `vX.Y.Z` (annotated) and push the tag.
-   A `v*` tag also runs `publish.yml` (GitHub Packages).
-5. Publish to Maven Central by hand:
-   `gh workflow run publish-maven-central.yml -f ref=vX.Y.Z -f confirm_version=X.Y.Z`
-   (it refuses a tag that does not match `KELIVER_VERSION`).
-6. Check that every published pom resolves from `repo1.maven.org`, and record
-   the release in `docs/CURRENT_STATE.md` and `docs/DELIVERY_PLAN.md`.
+3. Merge, then run the release gate on the merge commit (hosted, one Mac per part, no secrets):
+
+   ```sh
+   GH_REPO=waliasanchit007/keliver gh workflow run release-gate.yml --ref main
+   GH_REPO=waliasanchit007/keliver gh run list --workflow release-gate.yml --limit 3 --json databaseId,headSha,conclusion
+   ```
+
+   Go on only when the run whose `headSha` is the merge commit says `success`. `gh` needs `GH_REPO` here:
+   without it, it asks upstream's repository. `--ref main` checks main's tip, so merge nothing else until the
+   tag is pushed; if something was merged, the tag's own gate run (step 4) is the one that counts. One part locally:
+   `scripts/keliver-release-preflight.sh --part <name>`.
+4. Tag that commit by its sha, check it, push the tag:
+
+   ```sh
+   git fetch origin
+   git log --first-parent -3 --format='%H %s' origin/main
+   git tag -a vX.Y.Z <merge sha> -m "Keliver X.Y.Z"
+   git rev-parse 'vX.Y.Z^{commit}'     # must print <merge sha>
+   git push origin vX.Y.Z
+   ```
+
+   A `v*` tag runs `publish.yml`: the gate again, then GitHub Packages. It refuses a commit that is not on
+   main's own line (one from inside the merged branch, for example).
+5. Upload to Maven Central, held for review:
+
+   ```sh
+   GH_REPO=waliasanchit007/keliver gh workflow run publish-maven-central.yml --ref main -f ref=vX.Y.Z -f confirm_version=X.Y.Z
+   ```
+
+   Approve its `publish` job, compare, then press Publish or Drop:
+   [`docs/MAVEN_CENTRAL_SETUP.md`](docs/MAVEN_CENTRAL_SETUP.md), Step 4b.
+6. Check what Maven Central serves, with the manifest from the run's `central-sha1-vX.Y.Z` artifact:
+
+   ```sh
+   scripts/keliver-central-verify.sh SHA1SUMS-vX.Y.Z.txt     # every file, by its sha1; run again while files are missing
+   scripts/keliver-consumer-smoke.sh X.Y.Z                   # a new app resolves and compiles
+   ```
+
+   Then merge the docs that say it is published, and record the release in `docs/CURRENT_STATE.md` and
+   `docs/DELIVERY_PLAN.md`.
+
+**What a release publishes** is [`scripts/keliver-published-modules.txt`](scripts/keliver-published-modules.txt):
+every module, platform variant and plugin marker. The gate compares it with what the build stages, and the
+upload with the bundle; a pull request that adds or removes a published module or target edits it.
+
+**When it stops halfway.** Never move or recreate a pushed `v*` tag, except where this table says so.
+
+| State | What to do |
+|---|---|
+| The gate or a guard failed; nothing was published | A runner's or a repository's failure: `GH_REPO=waliasanchit007/keliver gh run rerun <run id> --failed`. A real defect: the next patch version, below |
+| The tag names the wrong commit, and the guard refused it | Nothing was published. Check that neither publishing workflow got past its guard, then the owner may delete that tag and tag the right commit |
+| GitHub Packages is partly published | It does not block Maven Central, which is where adopters read; step 5 may go on if the gate was green in that run. A re-run will probably be refused for the files that are already there (not tried). To complete it, the owner deletes that version's packages first, then re-runs the failed job |
+| The upload to Maven Central failed or was cancelled | In the Portal, **Drop** any deployment of this version, even one that looks complete. Then run step 5 again with the same tag |
+| The upload succeeded, a later step or another job is red | **Drop** it. Find out why before step 5 is run again |
+| The publish job ran twice: two deployments | **Publish** at most one, the one whose sha1s match the manifest you hold, and **Drop** the other. If in doubt, Drop both and run step 5 again |
+| A real defect is found after the tag was pushed | If a deployment is still held, **Drop** it. Fix on main and release the next patch version (X.Y.Z+1) from step 1; say in the CHANGELOG that X.Y.Z was not published, or what is wrong with it. Maven Central cannot take a version back |
 
 Pushing a tag does **not** create a GitHub release.
 
@@ -123,11 +169,12 @@ Bump `KELIVER_VERSION` first (A: the Libraries section, steps 1–2, on the cand
 
 | # | Step | Who | Command | Worked when |
 |---|---|---|---|---|
-| R1 | Merge the freeze PR, pre-gate locally | M | `publishToMavenLocal -PkeliverVersion=0.5.0 -DRELEASE_SIGNING_ENABLED=false`, `apiCheck` | both pass |
-| R1a | The owner's repository settings for releases, before R2: the `maven-central` environment, the secrets moved into it and the repository copies deleted, the tag rule, private vulnerability reporting | O | [`docs/MAVEN_CENTRAL_SETUP.md`](docs/MAVEN_CENTRAL_SETUP.md), "The `maven-central` environment", steps 1–7 | every step done |
-| R2 | Tag the merge commit `v0.5.0` (annotated) and push the tag, **on the owner's go** | M, with O's go | `git tag -a v0.5.0 -m ...`; `git push origin v0.5.0` | `publish.yml` green. **The tag itself publishes to GitHub Packages** (a `v*` tag fires `publish.yml`), so R2 waits for the owner's go like R3 |
-| R3 | Publish to Maven Central, on the owner's explicit go | M, with O's go | `gh workflow run publish-maven-central.yml -f ref=v0.5.0 -f confirm_version=0.5.0` (refuses a tag that differs from `KELIVER_VERSION`). Then compare the Central Portal's file list and sha1s with the run's `central-sha1-v0.5.0` artifact and press **Publish**, or **Drop** | every job green, the lists match, the deployment is PUBLISHED |
-| R4 | Every published pom resolves from `repo1.maven.org`; the release is recorded | M | Libraries step 6 | `docs/CURRENT_STATE.md` and `docs/DELIVERY_PLAN.md` updated |
+| R1 | Merge the freeze PR (a merge commit), then the release gate on that commit | M | `GH_REPO=waliasanchit007/keliver gh workflow run release-gate.yml --ref main` | every part is green, and the run's `headSha` is the merge commit (Libraries step 3) |
+| R1a | The owner's repository settings for releases, before R2: the `maven-central` environment, the secrets moved into it and the repository copies deleted, the tag rule, private vulnerability reporting | O | [`docs/MAVEN_CENTRAL_SETUP.md`](docs/MAVEN_CENTRAL_SETUP.md), "The `maven-central` environment", steps 1–7 | every step done. R3's guard refuses without the environment and its reviewer; it cannot see whether the repository copies of the secrets are gone |
+| R2 | Tag the merge commit `v0.5.0` (annotated) and push the tag, **on the owner's go** | M, with O's go | `git tag -a v0.5.0 <merge sha> -m "Keliver 0.5.0"`; `git rev-parse 'v0.5.0^{commit}'`, which must print R1's `headSha`; `git push origin v0.5.0` | `publish.yml` green. **The tag itself publishes to GitHub Packages** (a `v*` tag fires `publish.yml`), so R2 waits for the owner's go like R3 |
+| R3 | Publish to Maven Central, on the owner's explicit go | M, with O's go | `GH_REPO=waliasanchit007/keliver gh workflow run publish-maven-central.yml --ref main -f ref=v0.5.0 -f confirm_version=0.5.0` (refuses a tag that differs from `KELIVER_VERSION`). If the publish job starts without asking for approval, cancel it and Drop. Then compare the Central Portal's file list and sha1s with the run's `central-sha1-v0.5.0` artifact and press **Publish**, or **Drop** | every job green, the lists match, one deployment, and it is PUBLISHED. Anything else: "When it stops halfway", above |
+| R4 | Maven Central serves every uploaded file, and a new app builds from it | M | `scripts/keliver-central-verify.sh SHA1SUMS-v0.5.0.txt`, then `scripts/keliver-consumer-smoke.sh 0.5.0` (Libraries step 6) | `central-verify: ok` and `PASS`; not announced before both |
+| R4a | Merge the "it is published" docs, and record the release | A writes, M merges | C13a's pages; `docs/CURRENT_STATE.md`, `docs/DELIVERY_PLAN.md` | no page says "0.5.0, not yet published"; what needs R5's tools release still says so |
 | R5 | MS5's tools release follows (a separate line: tag `portal-tools-vX.Y.Z`, see above) | M | the Tools bundle section | not this list |
 
 What an app author must write that Compose does not have stays opt-in per screen; the report of the candidate lists each such

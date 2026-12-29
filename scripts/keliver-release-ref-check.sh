@@ -8,7 +8,8 @@
 # (fetch-depth 0), so origin/main and the tags are there. Prints `sha=`, `version=` and `tag=`
 # (also to $GITHUB_OUTPUT), and every later job checks out that sha, so a ref moved during the run is
 # never built.
-#   both:     the commit is on origin/main; a v<...> tag names the KELIVER_VERSION of its commit.
+#   both:     the commit is on origin/main's first-parent line (a merge commit or a direct one, never
+#             a commit inside a merged branch); a v<...> tag names the KELIVER_VERSION of its commit.
 #   central:  the ref is the tag v<KELIVER_VERSION>, the version is typed out, and it is not a
 #             SNAPSHOT (a snapshot upload cannot be held in review).
 set -euo pipefail
@@ -37,6 +38,10 @@ fi
 
 git merge-base --is-ancestor "$sha" origin/main \
   || refuse "'$ref' ($sha) is not on main. Merge it, then tag the commit on main."
+# Main's own line, not only its history: a merged release branch's inner commits carry the same
+# KELIVER_VERSION as the merge, and are not what was merged. (grep reads to the end: no broken pipe.)
+git rev-list --first-parent origin/main | grep -Fx "$sha" > /dev/null \
+  || refuse "'$ref' ($sha) is inside a branch that was merged, not a commit of main's own line. Name the merge commit."
 
 version="$(git show "$sha:$VERSION_FILE" | sed -nE 's/.*KELIVER_VERSION = "([^"]+)".*/\1/p' | head -1)"
 [ -n "$version" ] || refuse "no KELIVER_VERSION in $VERSION_FILE at $sha."
