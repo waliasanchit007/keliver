@@ -29,8 +29,9 @@ func read(fast: Bool, onCPU: Bool) throws -> [VNRecognizedTextObservation] {
   return request.results ?? []
 }
 func note(_ text: String) { FileHandle.standardError.write("ocr: \(text)\n".data(using: .utf8)!) }
-// On a busy Mac, Vision sometimes refuses the work whatever the screenshot shows (CRImageReaderError.e5rtError 13,
-// run 52259842940), and then on the CPU too (run 52450278720). Its `.fast` level is another, older reader that finds fewer lines: the last resort.
+// Vision can refuse the work whatever the screenshot shows (CRImageReaderError.e5rtError 13, run 52259842940), and then on
+// the CPU too (run 52450278720). Measured: its compiled model is a purgeable file, and with the disk nearly full (12-15 GB
+// free of 460) macOS deletes it before it is opened. `.fast` is an older reader that finds fewer lines: the last resort.
 var found: [VNRecognizedTextObservation]
 do {
   found = try read(fast: false, onCPU: false)

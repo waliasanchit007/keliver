@@ -100,7 +100,7 @@ phase_table(){
 # `swift ocr.swift` compiles it again for each. A compiler that refuses leaves the old way.
 OCR_BIN=""
 ocr_once(){ if [ -n "$OCR_BIN" ]; then "$OCR_BIN" "$@"; else swift "$HERE/ocr.swift" "$@"; fi; }
-# Vision itself can throw on a busy Mac (run 52021379794: e5rtError), which says nothing about the screen: the same picture is
+# Vision itself can throw (run 52021379794: e5rtError; see ocr.swift), which says nothing about the screen: the same picture is
 # read again, twice at most, and the retry is logged. A picture that stays unreadable still fails.
 ocr(){
   local n=1 text
@@ -149,6 +149,8 @@ echo "ROUTE $ROUTE" >> "$EV/ios.results"; echo "$ROUTE" > "$EV/route.txt"
 echo "==> route: $ROUTE"
 trap phase_table EXIT   # cleanup (below) takes the trap over, and prints it too
 phase "the app"
+free_gb="$(df -g "$WORK" | awk 'NR == 2 {print $4}')"
+[ "${free_gb:-99}" -ge 18 ] || echo "::warning::only $free_gb GB of disk are free: below about 18 macOS may delete Vision's compiled models at once, and screenshots cannot be read (ocr.swift)" | tee -a "$EV/ios.retries"
 xcrun swiftc -O "$HERE/ocr.swift" -o "$WORK/ocr" > "$EV/ocr-build.log" 2>&1 && OCR_BIN="$WORK/ocr" \
   || echo "    ocr.swift did not compile (ocr-build.log); each screenshot runs it with swift instead"
 # The relay's port: KELIVER_RELAY_PORT, 8077 by default (hosted CI), as
