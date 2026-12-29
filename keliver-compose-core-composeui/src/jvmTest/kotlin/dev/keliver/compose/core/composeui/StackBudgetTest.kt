@@ -41,7 +41,7 @@ class StackBudgetTest {
     }
   }
 
-  /** A measurement, not a check (it takes minutes): remove [Ignore] and raise the adapter's `MAX_PATH_WEIGHT` to run it. */
+  /** A measurement, not a check (it takes minutes): remove [Ignore] and pass a large `maxTreeWeight` to the adapter to run it. */
   @Ignore
   @Test
   fun measure() {

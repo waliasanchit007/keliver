@@ -25,7 +25,7 @@ import platform.posix.pthread_self
 /**
  * StackBudgetTest's measurement on the iOS simulator, on the thread the tests run on. An overflow ends the process here, so each try
  * is larger than the one before and printed first: the last line printed is the size that did not fit. A measurement, not a check:
- * remove [Ignore], raise the adapter's `MAX_PATH_WEIGHT` (the host refuses the tree at the limit otherwise) and run one method per
+ * remove [Ignore], pass a large `maxTreeWeight` to the adapter (the host refuses the tree at the limit otherwise) and run one method per
  * Gradle call. HostProtocolAdapter's KDoc holds the numbers of a release test binary (the build plugin links none by default).
  */
 @Ignore

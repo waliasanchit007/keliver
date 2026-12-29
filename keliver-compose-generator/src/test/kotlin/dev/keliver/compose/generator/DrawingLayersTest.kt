@@ -27,7 +27,7 @@ import kotlinx.serialization.json.jsonObject
  * Round 7 of the host limits: every widget and modifier of the core schema and the optional groups says how many drawing
  * layers its host code nests (`@DrawingLayers`, 0 = reviewed plain), so a new member cannot be forgotten. The generated
  * members get it from their config's `drawingLayers` lists (generation fails on a member in neither); the hand-written extras
- * carry it by hand, which this test holds.
+ * carry it by hand, which this test holds. Round 8 adds the older schemas (material, layout, lazy layout, basic), all by hand.
  */
 class DrawingLayersTest {
   private val schemaDirs = listOf(
@@ -35,6 +35,11 @@ class DrawingLayersTest {
     "../keliver-compose-coil-schema/src/main/kotlin/dev/keliver/compose/coil",
     "../keliver-compose-material3-pickers-schema/src/main/kotlin/dev/keliver/compose/material3pickers",
     "../keliver-compose-material3-overlays-schema/src/main/kotlin/dev/keliver/compose/material3overlays",
+    // Round 8: the older schemas, annotated by hand from their composeui renderers.
+    "../keliver-material-schema/src/main/kotlin/dev/keliver/material",
+    "../keliver-layout-schema/src/main/kotlin/dev/keliver/layout",
+    "../keliver-lazylayout-schema/src/main/kotlin/dev/keliver/lazylayout",
+    "../keliver-ui-basic-schema/src/main/kotlin/dev/keliver/ui/basic",
   )
 
   private val member = Regex("""^@(Widget|Modifier)\(\d+""")
@@ -58,7 +63,7 @@ class DrawingLayersTest {
         }
       }
     }
-    assertTrue(members > 300, "expected every member of the four schemas, found $members")
+    assertTrue(members > 400, "expected every member of the eight schemas, found $members")
     assertEquals(
       emptyList(),
       undeclared,

@@ -350,6 +350,10 @@ tasks.named('test') {
   ['coil', 'material3-pickers', 'material3-overlays'].each { g ->
     inputs.files(fileTree(rootProject.file("keliver-compose-${g}-schema/src/main/kotlin")) { include '**/*.kt' }).withPropertyName("schemaSources_${g.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
   }
+  // Round 8: and the older schemas'.
+  ['material', 'layout', 'lazylayout', 'ui-basic'].each { s ->
+    inputs.files(fileTree(rootProject.file("keliver-${s}-schema/src/main/kotlin")) { include '**/*.kt' }).withPropertyName("legacySchemaSources_${s.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
   // Design §45 (FormsLockTest): the sources whose KDoc names a form, read from the repository.
   inputs.files(fileTree(rootProject.file('keliver-compose-values/src/commonMain/kotlin')) { include '**/*.kt' }).withPropertyName('formSourcesValues').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.files(fileTree(rootProject.file('keliver-nav/src/commonMain/kotlin')) { include '**/*.kt' }).withPropertyName('formSourcesNav').withPathSensitivity(PathSensitivity.RELATIVE)

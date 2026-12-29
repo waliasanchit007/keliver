@@ -19,6 +19,7 @@ import dev.keliver.layout.api.Constraint
 import dev.keliver.layout.api.CrossAxisAlignment
 import dev.keliver.lazylayout.api.ScrollItemIndex
 import dev.keliver.schema.Children
+import dev.keliver.schema.DrawingLayers
 import dev.keliver.schema.Property
 import dev.keliver.schema.Widget
 import dev.keliver.ui.Margin
@@ -31,6 +32,8 @@ import dev.keliver.ui.Margin
  *
  * @see LazyList
  */
+// M2 PullRefreshIndicator (transform, Surface shadow + clip, Crossfade; sources not read), beside the list's 3: ComposeUiLazyList.kt
+@DrawingLayers(4)
 @Widget(1, internalComposable = true)
 public data class LazyList(
   @Property(1) val isVertical: Boolean,
@@ -46,6 +49,8 @@ public data class LazyList(
   @Children(2) val items: () -> Unit,
 )
 
+// M2 PullRefreshIndicator (transform, Surface shadow + clip, Crossfade; sources not read), beside the list's 3: ComposeUiLazyList.kt
+@DrawingLayers(4)
 @Widget(2, internalComposable = true)
 public data class RefreshableLazyList(
   /**
