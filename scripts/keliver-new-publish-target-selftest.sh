@@ -52,11 +52,12 @@ snapshot() { ( cd "$1" && find . -type f ! -path './.gradle/*' ! -path './build/
 [ -z "${JAVA_HOME:-}" ] && [ -x /usr/libexec/java_home ] && export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
 STORE="$DISP/store"; mkdir -p "$STORE/keys" "$DISP/home"
 export JAVA_TOOL_OPTIONS="-Duser.home=$DISP/home" PORTAL_STORE="$STORE"
-unset KELIVER_TOOLS_BIN KP KELIVER_USE_MAVEN_LOCAL
+unset KELIVER_TOOLS_BIN KP KELIVER_USE_MAVEN_LOCAL KELIVER_VERSION
 
-# <dir> [device]: a keliver-init app, with the device target when asked.
+# <dir> [device]: a keliver-init app, with the device target when asked. A 0.4 app unless the call names another
+# version: these cases are about 0.4 apps, so it is not left to keliver-init's default.
 make_app() {
-  ( cd "$DISP" && "$INIT" Demo "$1" >/dev/null 2>&1 ) || { echo "keliver-init failed for $1" >&2; exit 2; }
+  ( cd "$DISP" && KELIVER_VERSION="${KELIVER_VERSION:-0.4.1}" "$INIT" Demo "$1" >/dev/null 2>&1 ) || { echo "keliver-init failed for $1" >&2; exit 2; }
   if [ "${2:-}" = device ]; then
     ( cd "$DISP/$1" && "$DEV" >/dev/null 2>&1 ) || { echo "device target failed for $1" >&2; exit 2; }
   fi
