@@ -79,7 +79,8 @@ internal class ContentCover(
   }
 
   private fun cover(window: UIView) {
-    if (covers.any { it.window == window }) return
+    // Over a view that came after it too: a dialog that opened while the app was going.
+    covers.firstOrNull { it.window == window }?.let { return window.bringSubviewToFront(it.view) }
     val view = UIView(frame = window.bounds)
     view.backgroundColor = UIColor.systemBackgroundColor
     view.autoresizingMask = UIViewAutoresizingFlexibleWidth or UIViewAutoresizingFlexibleHeight

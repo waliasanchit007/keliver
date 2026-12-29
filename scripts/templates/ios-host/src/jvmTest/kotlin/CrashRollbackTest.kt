@@ -21,11 +21,13 @@ class CrashRollbackTest {
   private class MemoryStore : CrashStore {
     val values = mutableMapOf<String, String>()
     var writes = 0
+    var full = false
 
     override fun read(key: String): String? = values[key]
 
     override fun write(values: Map<String, String?>): Boolean {
       writes++
+      if (full) return false
       values.forEach { (k, v) -> if (v == null) this.values.remove(k) else this.values[k] = v }
       return true
     }
@@ -59,6 +61,26 @@ class CrashRollbackTest {
     assertEquals(CrashLedger(trial = 9, failures = 1, running = true, setAside = 7, healthy = 6), CrashLedger.decode("1;9;1;1;7;6"), "the first format, without the pid and time")
     for (bad in listOf(null, "", "garbage", "2;9;1;1;7;6", "1;9;1;2;7;6", "1;-9;1;1;7;6", "1;9;x;1;7;6", "1;9;1;1;7", "2;9;1;1;7;6;x;0", "2;9;1;1;7;6;-1;0", "1;9;1;1;7;6;1;1")) {
       assertEquals(CrashLedger(), CrashLedger.decode(bad), "decode($bad)")
+    }
+  }
+
+  /** Every reason of Android's ApplicationExitInfo, by its number, for both that ask: crash rollback, and the count of unfinished starts. */
+  @Test fun howAProcessEndedForEachReason() {
+    val crashed = setOf(4, 5, 6, 7) // CRASH, CRASH_NATIVE, ANR, INITIALIZATION_FAILURE
+    val stopped = setOf(8, 10, 11, 14, 15, 16) // PERMISSION_CHANGE, USER_REQUESTED, USER_STOPPED, FREEZER, PACKAGE_STATE_CHANGE, PACKAGE_UPDATED
+    // UNKNOWN, EXIT_SELF, SIGNALED, EXCESSIVE_RESOURCE_USAGE, DEPENDENCY_DIED, OTHER, and numbers no Android has yet
+    val unclear = setOf(0, 1, 2, 9, 12, 13, 17, 99, -1)
+    for (foreground in listOf(true, false)) {
+      for (reason in crashed + stopped + unclear + 3) {
+        val exit = processExit(reason, foreground)
+        val counts = reason in crashed || (reason == 3 && foreground) // LOW_MEMORY
+        assertEquals(counts, exit.crashed, "crash rollback, reason $reason, foreground $foreground")
+        // Only what clearly stopped it takes the start off the count; what is unclear stays on it.
+        val ended = if (counts) true else if (reason in unclear) null else false
+        assertEquals(ended, exit.endedTheStart, "unfinished starts, reason $reason, foreground $foreground")
+        val left = UnfinishedStarts(count = 2, pid = 41, markedAt = 7).atStart { _, _ -> exit.endedTheStart }.count
+        assertEquals(if (ended == false) 1 else 2, left, "the count, reason $reason, foreground $foreground")
+      }
     }
   }
 
@@ -215,6 +237,67 @@ class CrashRollbackTest {
     g.failed(5, CrashKind.LOAD)
     g.loadStarting(6)
     assertEquals(CrashLedger(trial = 6, running = true), g.ledger())
+  }
+
+  /** 5 runs here, on trial, with one failure from the start before; its manifest is the one kept for it. */
+  private fun fiveRunsAfterOneFailure(): CrashGuard {
+    guard().loadStarting(5)
+    assertEquals(CrashStep.Counted(5, 1, CrashKind.PROCESS), guard().atStart())
+    return guard().apply {
+      loadStarting(5)
+      loaded(5, "https://b.example/v5", manifest(5))
+      windowOpened(5)
+    }
+  }
+
+  @Test fun anUpdateThatFailsLeavesTheRunningBundlesTrialAsItWas() {
+    val g = fiveRunsAfterOneFailure()
+    val before = g.ledger()
+    g.loadStarting(6) // in place, or in an app of its own when its failure is acted on
+    assertEquals(CrashStep.None, g.loadFailed(6, theBundles = false)) // its download broke off
+    assertEquals(before, g.ledger(), "a download")
+    g.loadStarting(6)
+    assertEquals(CrashStep.None, g.loadFailed(6, theBundles = true))
+    assertEquals(before, g.ledger(), "its code")
+    assertEquals(CrashStep.SetAside(5, 2, CrashKind.PROCESS), guard().atStart(), "5's second failure, at the next start")
+  }
+
+  @Test fun anUpdateSetAsideLeavesTheRunningBundlesTrialToo() {
+    val g = guard(threshold = 1)
+    g.loadStarting(5)
+    g.loaded(5, "https://b.example/v5", manifest(5))
+    g.windowOpened(5)
+    g.loadStarting(6)
+    assertEquals(CrashStep.SetAside(6, 1, CrashKind.LOAD), g.loadFailed(6, theBundles = true))
+    assertEquals(CrashLedger(trial = 5, running = true, setAside = 6), g.ledger())
+    assertTrue(g.healthy(5))
+    assertEquals(KeptBundle(5, "https://b.example/v5", manifest(5)), g.kept())
+  }
+
+  @Test fun anUpdateThatLoadsTakesTheTrialOver() {
+    val g = fiveRunsAfterOneFailure()
+    g.loadStarting(6)
+    g.loaded(6, "https://b.example/v6", manifest(6))
+    assertEquals(CrashLedger(trial = 6), g.ledger())
+    assertEquals(CrashStep.Counted(6, 1, CrashKind.EXCEPTION), g.failed(6, CrashKind.EXCEPTION))
+  }
+
+  @Test fun aRecordThatCouldNotBeWrittenIsWrittenAtTheNextChance() {
+    val said = mutableListOf<String>()
+    val g = CrashGuard(store, "keliver-production-abcd", threshold = 1, log = { said += it }).apply { screens(true) }
+    g.loadStarting(5)
+    store.full = true
+    assertEquals(CrashStep.SetAside(5, 1, CrashKind.EXCEPTION), g.failed(5, CrashKind.EXCEPTION))
+    assertEquals(5, g.setAside(), "this process knows it")
+    assertEquals(0, guard().setAside(), "it is not on the device")
+    g.screens(false)
+    assertEquals(1, said.size, "said once: $said")
+    store.full = false
+    g.screens(true)
+    assertEquals(5, guard().setAside())
+    val writes = store.writes
+    g.screens(false)
+    assertEquals(writes, store.writes, "nothing is left to write")
   }
 
   @Test fun provingHealthyKeepsTheBundleToGoBackTo() {

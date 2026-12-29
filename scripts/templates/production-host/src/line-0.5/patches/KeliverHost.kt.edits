@@ -88,7 +88,7 @@ The guest's images: a loader of the host's own with Keliver's limits and the ima
   private val sqlHost by lazy { AndroidSqlHost(this.context) }
 @@@WITH
   /** The guests' database; their key-value storage is in it too (SqlHostStorage.kt). [wipeGuestData] deletes it. */
-  private val sqlHost by lazy { guestDatabase(this.context) }
+  private val sqlHost by lazy { guestDatabase(this.context) { clearImages() && framesWiped } }
 
   /** NF5 A5: the cached first frame's store, made on first use and only while [HostFeatures.cachedFrames] is on (KeliverPlatformFrames.kt); null otherwise. */
   private val frameStore by lazy { if (HostFeatures.cachedFrames) platformFrameStore(this.context) else null }
@@ -264,7 +264,7 @@ crash, bridgeBinds, fence, reportMismatch, guestPrints,
 @@@FIND
         zipline.bind<HostSqlDriver>("HostSqlDriver", sqlHost)
 @@@WITH
-        sqlHost.ready() // a database that cannot be opened fails the load
+        sqlHost.ready() // a database that cannot be opened fails the guest's statements, not the load
         val sql = EraSqlDriver(if (gateDatabase) GatedHostSqlDriver(sqlHost, fence.calls) else sqlHost, era)
         zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
         zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, SqlHostStorage(sql))
@@ -311,12 +311,12 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
     Log.i(TAG, choice.logLine(policy))
     // NF5 A5: the start table's decision, and whether crash rollback has a say (then never a frame).
     KeliverCachedFrames.startChosen(
-      choice.mode.wireName, crashRollback = rollbackWhy != null,
+      choice.mode.wireName, crashRollback = rollbackWhy != null || unfinished,
       // With the switch off the preferences are not read at all.
       belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),
     )
     val networkFirst = choice.mode == KeliverStartPolicy.NETWORK_FIRST
-    if (lastGood != null && (!networkFirst || mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null))) {
+    if (lastGood != null && (!networkFirst || mayShowStoredEarly(policy.policy, choice.mode, cached = true, crashRollback = rollbackWhy != null || unfinished))) {
       if (networkFirst) {
         Log.i(TAG, "start policy: network-first: the stored release (last loaded from $lastGood) loads beside the lookup; it shows only if the lookup fails, or if nothing newer has loaded after $SHOW_STORED_AFTER_MILLIS ms")
       } else {
@@ -331,6 +331,7 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
         startTreehouse(prefs, factory, cacheName, floorNames, okhttp, http, apiBase, lastGood, cached, lookup, fallback = null, held = true, loadInNewApp = loadInNewApp),
       )
       val latest = lookUp()
+      starts.over()
       latest?.let { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
       // What the lookup named and why it may run here (index sequence, channel, host version), as
@@ -524,6 +525,8 @@ because an earlier lookup found a newer one, and shows after SHOW_STORED_AFTER_M
       showStoredInTime(steps, SHOW_STORED_AFTER_MILLIS, storedLoaded, screenOnShow) {
         lookUp()?.also { http.indexNamed(it.manifestUrl, it.manifestSha256, it.sequence) }
       }
+      // Only now: a stored release that ends the process while the one the lookup named still loads would keep it out as well.
+      starts.over()
       return
     }
 @@@END
@@ -947,15 +950,28 @@ private const val PREFS = "keliver-host"
 
 private var guestDatabase: WipeableSqlHost<AndroidSqlHost>? = null
 
-/** One for the process: hosts with different keys share the file, and each may wipe it. */
+/** A mark of the wipe's record (GuestWipe.kt). One of the wrong type (only tampering writes one) reads as [unreadable]: the old data goes. */
+private fun SharedPreferences.wipeMark(mark: String, unreadable: Boolean): Boolean = runCatching { getBoolean(mark, false) }.getOrDefault(unreadable)
+private fun SharedPreferences.wipeUnfinished(): Boolean = wipeMark(GUEST_WIPE_UNFINISHED, unreadable = true)
+private fun SharedPreferences.wipes(): Int = runCatching { getInt(GUEST_WIPES, 0) }.getOrDefault(0)
+
+/** One for the process, as its host is ([claimHost]). */
 @Synchronized
-private fun guestDatabase(context: Context): WipeableSqlHost<AndroidSqlHost> = guestDatabase ?: run {
+private fun guestDatabase(context: Context, deleteRest: () -> Boolean): WipeableSqlHost<AndroidSqlHost> = guestDatabase ?: run {
   val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
   WipeableSqlHost(
-    unfinished = prefs.getBoolean(GUEST_WIPE_UNFINISHED, false),
+    unfinished = prefs.wipeUnfinished(),
     open = { AndroidSqlHost(context) },
     close = AndroidSqlHost::closeDatabase,
-    delete = { deleteGuestDatabase(context) && prefs.edit().remove(GUEST_WIPE_UNFINISHED).commit() },
+    delete = { deleteGuestDatabase(context) },
+    databaseGone = prefs.wipeMark(GUEST_WIPE_DATABASE_GONE, unreadable = false),
+    deleteRest = deleteRest,
+    log = { Log.w(TAG, it) },
+    record = { restGone ->
+      // With a value that changes: a commit() with nothing new may write nothing, and answer true for a write that failed before.
+      prefs.edit().putLong(WRITTEN_AT, System.nanoTime())
+        .run { if (restGone) remove(GUEST_WIPE_UNFINISHED).remove(GUEST_WIPE_DATABASE_GONE) else putBoolean(GUEST_WIPE_DATABASE_GONE, true) }.commit()
+    },
   ).also { guestDatabase = it }
 }
 
@@ -976,9 +992,9 @@ import kotlinx.coroutines.awaitCancellation
 @@@END
 
 @@@FIND
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 @@@WITH
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 @@@END
@@ -1111,8 +1127,9 @@ import kotlinx.coroutines.sync.withLock
    * What your app keeps is yours to clear: its tokens, its cookies and HTTP cache, what your bridges store, and with
    * [KeliverConfig.shareAppImageLoader] your Coil loader's cache. Tell [session] who is signed in now as well.
    *
-   * True when it is all gone; false when a file could not be deleted (the log says so): call it again. A database that is still there
-   * is given to no guest: each load and start deletes it first, or fails. From any thread, at any time, twice in a row too; it goes on
+   * True when it is all gone; false when a file could not be deleted, or the wipe not recorded (the log says so): call it again. No
+   * guest gets the old database: until it is deleted, and that recorded, the new guest loads and shows, but each of its database and
+   * storage calls is refused, after it has tried that again. From any thread, at any time, twice in a row too; it goes on
    * when the caller is cancelled. docs/DEVICE_HOST.md, "Sign-out: wiping the guest's data".
    */
   suspend fun wipeGuestData(): Boolean = scope.async { wiping.withLock { wipe() } }.await()
@@ -1121,7 +1138,7 @@ import kotlinx.coroutines.sync.withLock
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     // Before anything is deleted, so that a process that ends here goes on with it at its next start, and shows nothing saved before.
     val marked = withContext(Dispatchers.IO) {
-      prefs.edit().putInt(GUEST_WIPES, prefs.getInt(GUEST_WIPES, 0) + 1).putBoolean(GUEST_WIPE_UNFINISHED, true).commit()
+      prefs.edit().putInt(GUEST_WIPES, prefs.wipes() + 1).putBoolean(GUEST_WIPE_UNFINISHED, true).remove(GUEST_WIPE_DATABASE_GONE).commit()
     }
     if (!marked) Log.w(TAG, "wipeGuestData(): the wipe could not be recorded; it goes on")
     // From here on nothing of an older guest reaches the host, or gets an answer.
@@ -1137,14 +1154,14 @@ import kotlinx.coroutines.sync.withLock
     pending = null
     mutableResumeCheck.value = false
     val startAgain = endGuest()
-    val framesGone = synchronized(sessionLock) { KeliverCachedFrames.wipe(frameStore) }
-    val filesGone = withContext(Dispatchers.IO) { clearImages() and runCatching { sqlHost.wipe() }.getOrDefault(false) }
+    wipeFrames()
+    val filesGone = withContext(Dispatchers.IO) { runCatching { sqlHost.wipe() }.getOrDefault(false) }
     guestStates.clear()
     era.begin()
     lastLookupAt = 0L // a return to the app looks for updates again
     if (startAgain != null) startAgain() else if (started.get()) KeliverCachedFrames.beginStart()
-    val gone = framesGone && filesGone
-    if (gone) Log.i(TAG, "wipeGuestData(): what the guest stored is deleted") else Log.w(TAG, "wipeGuestData(): a file of the guest could not be deleted: call it again (a database that is still there is given to no guest)")
+    val gone = marked && filesGone
+    if (gone) Log.i(TAG, "wipeGuestData(): what the guest stored is deleted") else Log.w(TAG, "wipeGuestData(): a file of the guest could not be deleted, or the wipe not recorded: call it again (a database that is still there is given to no guest)")
     return gone
   }
 
@@ -1183,14 +1200,23 @@ import kotlinx.coroutines.sync.withLock
     }
   }.onFailure { Log.w(TAG, "wipeGuestData(): the images could not be deleted (${it::class.simpleName})") }.isSuccess
 
-  /** At every [start]: goes on with a wipe the last process did not finish. The database is deleted before anything opens it ([sqlHost]). */
+  /** Whether the last [wipeFrames] left no saved frame. */
+  @Volatile private var framesWiped = false
+
+  private fun wipeFrames() {
+    framesWiped = synchronized(sessionLock) { KeliverCachedFrames.wipe(frameStore) }
+  }
+
+  /**
+   * At every [start]: goes on with a wipe the last process did not finish. The images and the database are deleted before a guest loads,
+   * and the wipe's mark goes with the last of it ([sqlHost]).
+   */
   private fun finishWipe() {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    KeliverCachedFrames.wipes = { prefs.getInt(GUEST_WIPES, 0) }
-    if (started.get() || !prefs.getBoolean(GUEST_WIPE_UNFINISHED, false)) return
+    KeliverCachedFrames.wipes = { prefs.wipes() }
+    if (started.get() || !prefs.wipeUnfinished()) return
     Log.w(TAG, "wipeGuestData() did not finish before this app ended: it goes on now")
-    synchronized(sessionLock) { KeliverCachedFrames.wipe(frameStore) }
-    scope.launch(Dispatchers.IO) { clearImages() }
+    wipeFrames()
   }
 
   private fun startTreehouse(
@@ -1269,7 +1295,8 @@ loadInNewApp = loadInNewApp, fence = fence,
 @@@FIND
       mutableState.value = KeliverHostState.Running(app)
 @@@WITH
-      mutableState.value = KeliverHostState.Running(app, wipesHere)
+      // One from before a wipe is not shown, not for a moment: it starts again, below.
+      if (!seat.stale) mutableState.value = KeliverHostState.Running(app, wipesHere)
 @@@END
 
 @@@FIND
@@ -1287,7 +1314,7 @@ loadInNewApp = loadInNewApp, fence = fence,
         makeTheHosts()
         fence.goLive()
         hold.release()
-        // It began to load before a wipe, and shows after it: what it read may be the old session's, so it starts again.
+        // It began to load before a wipe, and would show after it: what it read may be the old session's, so it starts again.
         if (seat.stale) scope.launch { wiping.withLock { if (session?.seat?.stale == true) endGuest()?.invoke() } }
       },
 @@@END

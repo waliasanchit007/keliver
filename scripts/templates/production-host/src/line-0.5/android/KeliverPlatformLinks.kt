@@ -29,30 +29,25 @@ internal fun rememberPlatformLinkOpener(): (url: String, route: KeliverLink) -> 
   return remember(context) { { url, route -> openLink(context, url, route) } }
 }
 
-private fun openLink(context: Context, url: String, route: KeliverLink): Boolean {
-  if (route == KeliverLink.AppPolicy) return ExternalLinkPolicy.open(context, url)
+internal fun openLink(context: Context, url: String, route: KeliverLink): Boolean {
   val scheme = url.substringBefore(':')
-  val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
-  when (keliverLinkView(scheme, handlers(context, intent), context.packageName)) {
-    KeliverLinkView.Resolve -> if (scheme == "https") return ExternalLinkPolicy.open(context, url)
-    KeliverLinkView.Browser -> {
-      // The selector is what is resolved (a browser), the VIEW of the link is what it is given. A selector needs no <queries>.
-      val browser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
-      if (keliverOpensThisApp(handlers(context, browser), context.packageName)) {
-        return false.also { Log.w("KeliverLinks", "a $scheme: link may not open this app") }
-      }
-      intent.selector = browser
-    }
-    KeliverLinkView.Refuse -> return false.also { Log.w("KeliverLinks", "a $scheme: link may not open this app") }
-  }
-  if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+  // An `https` address is checked where it is opened, in the policy, however the link reached it.
+  if (route == KeliverLink.AppPolicy || scheme == "https") return ExternalLinkPolicy.open(context, url)
   return try {
-    context.startActivity(intent)
-    true
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+    when (keliverLinkView(scheme, handlers(context, intent), context.packageName)) {
+      KeliverLinkView.Resolve -> {
+        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        true
+      }
+      KeliverLinkView.Browser -> ExternalLinkPolicy.inBrowser(context, Uri.parse(url))
+      KeliverLinkView.Refuse -> false.also { Log.w("KeliverLinks", "a $scheme: link may not open this app") }
+    }
   } catch (_: ActivityNotFoundException) {
     false.also { Log.w("KeliverLinks", "no app opens a $scheme: link") }
-  } catch (_: SecurityException) {
-    false.also { Log.w("KeliverLinks", "a $scheme: link needs a permission this app lacks") }
+  } catch (e: Exception) { // it needs a permission this app lacks, or is too long for the system (a RuntimeException)
+    false.also { Log.w("KeliverLinks", "a $scheme: link was not opened (${e.javaClass.simpleName})") }
   }
 }
 

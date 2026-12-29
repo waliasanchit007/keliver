@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -144,6 +145,8 @@ class GuestImageLoadIosTest {
     val earlier = lineImageLoader(false) { beside -> guestImageLoaderFor(PlatformContext.INSTANCE, beside, null, false, {}) { memoryCachePolicy(CachePolicy.DISABLED) } }!!
     assertLoaded(earlier.execute(ImageRequest.Builder(PlatformContext.INSTANCE).data(url).build()))
     val disk = checkNotNull(earlier.diskCache)
+    val another = lineImageLoader(false) { beside -> guestImageLoaderFor(PlatformContext.INSTANCE, beside, null, false, {}) }!!
+    assertSame(disk, another.diskCache, "two loaders have the process's one disk cache, not each its own on the same directory")
     assertTrue(disk.openSnapshot(url)?.use { true } ?: false, "the image is on disk")
     val images = slot()
     images.clear()

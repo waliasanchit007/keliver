@@ -1222,7 +1222,9 @@ separate concern — see the heart-save pattern in
 
 ### API calls from the guest
 
-QuickJS is sandboxed — the guest can't reach the network directly. Every
+QuickJS is sandboxed — the guest can't reach the network directly. (The sandbox
+limits your own screens' code. It does not protect from a stolen signing key:
+[`DEVICE_HOST.md`](DEVICE_HOST.md), "The signature is the security boundary".) Every
 HTTP call has to route through a `ZiplineService` on the host side. To
 avoid the per-endpoint boilerplate of writing N `HostXxxProvider`
 services, Keliver ships `keliver-http`: a generic

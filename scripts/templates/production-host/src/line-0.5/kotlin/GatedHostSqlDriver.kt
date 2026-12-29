@@ -13,12 +13,12 @@ import dev.keliver.portal.sql.SqlStatement
 /** HostSqlDriver for one app: [delegate]'s, once [gate] is open. */
 internal class GatedHostSqlDriver(private val delegate: HostSqlDriver, private val gate: CallGate) : HostSqlDriver {
   override suspend fun execute(sql: String, args: List<String?>): SqlRows {
-    if (!gate.await()) throw IllegalStateException("HostSqlDriver: $DROPPED_CALL")
+    if (!gate.await()) throw IllegalStateException("HostSqlDriver refused: $DROPPED_CALL")
     return delegate.execute(sql, args)
   }
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows {
-    if (!gate.await()) throw IllegalStateException("HostSqlDriver: $DROPPED_CALL")
+    if (!gate.await()) throw IllegalStateException("HostSqlDriver refused: $DROPPED_CALL")
     return delegate.executeBatch(statements)
   }
 }

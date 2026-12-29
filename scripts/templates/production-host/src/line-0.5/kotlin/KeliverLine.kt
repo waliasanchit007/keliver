@@ -171,7 +171,13 @@ internal class KeliverUriHandler(
     val opened = when {
       route == KeliverLink.Refuse -> false
       app == null -> open(url, route)
-      route == KeliverLink.Open -> true.also { app.openUri(url) }
+      route == KeliverLink.Open -> try {
+        true.also { app.openUri(url) }
+      } catch (e: IllegalArgumentException) { // the app's own refusal, in its own words
+        throw e
+      } catch (_: Exception) { // whatever else it throws (no activity, an address too long) is a refusal, not a crash
+        false
+      }
       else -> false
     }
     if (!opened) {

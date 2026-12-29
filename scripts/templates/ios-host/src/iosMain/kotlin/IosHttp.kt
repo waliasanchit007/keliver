@@ -249,6 +249,34 @@ internal val bundleSession: NSURLSession by lazy {
   )
 }
 
+/** Sends [request], and ends it when the server begins to answer: nobody reads a report's answer, however long it is. */
+internal suspend fun sendUnread(session: NSURLSession, request: NSURLRequest): Unit = suspendCancellableCoroutine { continuation ->
+  val task = session.dataTaskWithRequest(request)
+  task.delegate = AnswerUnread { continuation.resumeWith(it) } // iOS 15; redirects are still the session's delegate's to refuse
+  continuation.invokeOnCancellation { task.cancel() }
+  task.resume()
+}
+
+/** [done] is called once: when the answer begins, or when the request failed before it. */
+private class AnswerUnread(private val done: (Result<Unit>) -> Unit) : NSObject(), NSURLSessionDataDelegateProtocol {
+  private var answered = false
+
+  override fun URLSession(
+    session: NSURLSession,
+    dataTask: NSURLSessionDataTask,
+    didReceiveResponse: NSURLResponse,
+    completionHandler: (NSURLSessionResponseDisposition) -> Unit,
+  ) {
+    answered = true
+    completionHandler(NSURLSessionResponseCancel)
+    done(Result.success(Unit))
+  }
+
+  override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didCompleteWithError: NSError?) {
+    if (!answered) done(Result.failure(IOException(didCompleteWithError?.localizedDescription ?: "no answer")))
+  }
+}
+
 /** For host reports (W6): ephemeral, and no redirect is followed (a 3xx is the answer). */
 internal val reportSession: NSURLSession by lazy {
   NSURLSession.sessionWithConfiguration(

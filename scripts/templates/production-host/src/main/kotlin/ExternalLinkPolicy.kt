@@ -28,6 +28,10 @@ import androidx.browser.customtabs.CustomTabsIntent
  *   is https;
  * - everything else (`http:`, `javascript:`, `file:`, `content:`, custom
  *   schemes) is refused.
+ *
+ * No link opens this app: the address that is finally opened is checked on every route, a page an
+ * `intent:` link names and its fallback included. An https address this app takes (its own app link)
+ * opens in the device's browser. A link that cannot be opened, whatever the failure, is refused.
  */
 object ExternalLinkPolicy {
   /** What [classify] decided for a link. */
@@ -62,15 +66,35 @@ object ExternalLinkPolicy {
   }
 
   private fun inAppBrowser(context: Context, url: String): Boolean = try {
+    val uri = Uri.parse(url).normalizeScheme()
     val tab = CustomTabsIntent.Builder().build()
-    if (context !is android.app.Activity) tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    tab.launchUrl(context, Uri.parse(url))
-    true
+    if (resolvesToThisApp(context, Intent(tab.intent).setData(uri))) {
+      inBrowser(context, uri)
+    } else {
+      if (context !is android.app.Activity) tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      tab.launchUrl(context, uri)
+      true
+    }
   } catch (_: ActivityNotFoundException) {
     false.also { Log.w(TAG, "link not opened: no browser") }
-  } catch (e: SecurityException) {
+  } catch (e: Exception) { // a permission this app lacks, or an address too long for the system (a RuntimeException)
     false.also { Log.w(TAG, "link not opened: ${detail(e)}") }
   }
+
+  /** Opens [uri], which this app takes, in the device's browser: the selector is what is resolved, and it needs no `<queries>`. */
+  internal fun inBrowser(context: Context, uri: Uri): Boolean {
+    val browser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
+    if (resolvesToThisApp(context, browser)) return false.also { Log.w(TAG, "link refused: it may not open this app") }
+    val intent = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+    intent.selector = browser
+    if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
+    return true
+  }
+
+  private fun resolvesToThisApp(context: Context, intent: Intent): Boolean =
+    context.packageManager.queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+      .any { it.activityInfo?.packageName == context.packageName }
 
   /**
    * Why a parsed `intent:` link may not be opened, or null. Pure (no Android calls), so the rules
@@ -100,10 +124,12 @@ object ExternalLinkPolicy {
     intent.flags = 0
     intent.clipData = null
     if (intent.action == null) intent.action = Intent.ACTION_VIEW
-    val resolvesToThisApp = context.packageManager
-      .queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-      .any { it.activityInfo?.packageName == context.packageName }
-    val refused = intentRefusal(intent.action, intent.`package`, intent.data?.scheme, context.packageName, resolvesToThisApp)
+    val ours = try {
+      resolvesToThisApp(context, intent)
+    } catch (e: Exception) { // too long for the system
+      return false.also { Log.w(TAG, "link not opened: ${detail(e)}") }
+    }
+    val refused = intentRefusal(intent.action, intent.`package`, intent.data?.scheme, context.packageName, ours)
     if (refused != null) return false.also { Log.w(TAG, "link refused: $refused") }
     // An https page opens the way a bare https link does: in the app's browser tab.
     if (intent.data?.scheme?.lowercase() == "https" && fallbackAllowed(intent.dataString)) return inAppBrowser(context, intent.dataString!!)
@@ -114,13 +140,17 @@ object ExternalLinkPolicy {
     } catch (_: ActivityNotFoundException) {
       if (fallbackAllowed(fallback)) inAppBrowser(context, fallback!!)
       else false.also { Log.w(TAG, "link not opened: nothing handles it, and no https fallback") }
-    } catch (e: SecurityException) { // the activity that matched needs a permission this app lacks
+    } catch (e: Exception) { // the activity that matched needs a permission this app lacks, or the link is too long
       false.also { Log.w(TAG, "link not opened: ${detail(e)}") }
     }
   }
 
   /** An exception's message names the whole link: logged only in a debug build. */
-  private fun detail(e: Exception): String = if (BuildConfig.DEBUG) e.message.orEmpty() else "an activity needs a permission"
+  private fun detail(e: Exception): String = when {
+    BuildConfig.DEBUG -> e.message.orEmpty()
+    e is SecurityException -> "an activity needs a permission"
+    else -> "the system did not take it"
+  }
 
   private fun httpsHost(url: String): String? =
     runCatching { java.net.URI(url).host }.getOrNull()?.takeIf { it.isNotEmpty() }

@@ -5,7 +5,9 @@ See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/ko
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = withContext(Dispatchers.IO) {
 @@@WITH
   /** Nothing may use it afterwards. */
-  internal fun closeDatabase() = db.close()
+  internal fun closeDatabase() {
+    opened?.close()
+  }
 
   override suspend fun executeBatch(statements: List<SqlStatement>): SqlRows = withContext(Dispatchers.IO) {
 @@@END

@@ -56,7 +56,11 @@ esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 : "${SCAFFOLDER:=$ROOT/scripts/keliver-init}"
-: "${OUT_DIR:=${TMPDIR:-/tmp}/keliver-smoke-$VERSION-$(date +%Y%m%d-%H%M%S)}"
+# The default is a new owner-only directory, never a name someone else could have made first.
+if [ -z "$OUT_DIR" ]; then
+  OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/keliver-smoke-$VERSION-XXXXXX")" || {
+    echo "could not create a work directory under ${TMPDIR:-/tmp}" >&2; exit 2; }
+fi
 
 CENTRAL="https://repo1.maven.org/maven2/dev/keliver"
 # Every coordinate keliver-init actually generates a dependency on, plus the

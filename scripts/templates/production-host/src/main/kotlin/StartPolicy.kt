@@ -95,6 +95,7 @@ internal fun effectiveStartPolicy(setting: KeliverStartPolicy?, storedOverride: 
  *   floor, the newest sequence this install has run.
  * - [storedSequence]: the cached release's own sequence (null: not recorded). Above the floor it was
  *   downloaded for this start and has never run here, and the server may have withdrawn it since.
+ * - [unfinished]: enough starts in a row ran a stored release and ended before their lookup did ([UnfinishedStarts.askFirst]).
  */
 internal data class StartFacts(
   val policy: EffectiveStartPolicy,
@@ -106,7 +107,90 @@ internal data class StartFacts(
   val floor: Long,
   val crashRollbackWhy: String? = null,
   val storedSequence: Long? = null,
+  val unfinished: Boolean = false,
 )
+
+/**
+ * The starts in a row that ran a stored release and ended before their lookup did, this one included while it runs ([count]). Such a
+ * release may have ended the app itself, and starts that ran it first every time would never hear of the release that mends it. One
+ * such start is no sign of that (a user closes the app in its first second, too); [DEFAULT_CRASH_THRESHOLD] of them are, the count
+ * at which crash rollback gives a new release up. Always that count, also where the app sets another, or turns crash rollback off:
+ * asking the server first costs one wait, and gives nothing up. [pid] and [markedAt] (epoch ms; both 0 where the host gives none):
+ * the process that ran the last of them, and when, to ask the system how it ended, as [CrashLedger] does.
+ */
+internal data class UnfinishedStarts(val count: Int = 0, val pid: Int = 0, val markedAt: Long = 0) {
+  /** The server is asked before a stored release runs, and nothing shows before it has answered or failed. */
+  val askFirst: Boolean get() = count >= DEFAULT_CRASH_THRESHOLD
+
+  /** At a start: without the last one, when the system clearly says that the user or the system stopped it ([ended]: [ProcessExit.endedTheStart]; null: it does not say). */
+  fun atStart(ended: (pid: Int, markedAtMillis: Long) -> Boolean? = { _, _ -> null }): UnfinishedStarts =
+    if (count > 0 && ended(pid, markedAt) == false) UnfinishedStarts(count - 1) else this
+
+  /** This start runs a stored release: it counts until its lookup has ended (then the record is removed). */
+  fun oneMore(pid: Int = 0, now: Long = 0): UnfinishedStarts = UnfinishedStarts(count + 1, pid, now)
+
+  fun encode(): String = "1;$count;$pid;$markedAt"
+
+  companion object {
+    /** A stored record, or none when it is unreadable. */
+    fun decode(text: String?): UnfinishedStarts {
+      val p = text?.split(';')?.takeIf { it.size == 4 && it[0] == "1" } ?: return UnfinishedStarts()
+      val count = p[1].toIntOrNull()?.takeIf { it in 0..DEFAULT_CRASH_THRESHOLD } ?: return UnfinishedStarts()
+      val pid = p[2].toIntOrNull()?.takeIf { it >= 0 } ?: return UnfinishedStarts()
+      val markedAt = p[3].toLongOrNull()?.takeIf { it >= 0 } ?: return UnfinishedStarts()
+      return UnfinishedStarts(count, pid, markedAt)
+    }
+  }
+}
+
+/** Where a host keeps [UnfinishedStarts]: its preferences. From any thread. */
+internal interface StartStore {
+  fun read(): String?
+
+  /** In memory, at once (null removes it): the disk is [flush]'s. */
+  fun set(record: String?)
+
+  /** What [set] left is on the disk when this returns. */
+  fun flush()
+}
+
+/**
+ * What both hosts do with that record in one start. [beside] runs a block now, off the main thread, and returns what waits for its
+ * end. No start waits for the disk but its first guest code ([awaitWritten]), and none needs the main thread to record how its lookup
+ * ended ([lookupAnswered]): code that froze that thread would keep the answer from every start.
+ */
+internal class StartRecord(private val store: StartStore, private val beside: (block: () -> Unit) -> (() -> Unit)) {
+  @Volatile private var written: () -> Unit = {}
+
+  /** The starts before this one ([UnfinishedStarts.atStart]). */
+  fun earlier(ended: (pid: Int, markedAtMillis: Long) -> Boolean? = { _, _ -> null }): UnfinishedStarts =
+    UnfinishedStarts.decode(store.read()).atStart(ended)
+
+  /** This start is about to load a stored release: one more than [earlier], until its lookup has ended. */
+  fun begins(earlier: UnfinishedStarts, pid: Int = 0, now: Long = 0) {
+    store.set(earlier.oneMore(pid, now).encode())
+    written = beside(store::flush)
+  }
+
+  /** On Zipline's thread, before a load's first guest code, which may end the process: practically always the write is long done. */
+  fun awaitWritten() = written()
+
+  /**
+   * On the lookup's own thread: it [named] a release at [sequence], or failed. With nothing newer than the [floor] to load, this
+   * start is over. Something newer has yet to load, which a stored release that ends the process would keep out: the host says when
+   * ([over]), and until then the next start asks the server first, for the sequence it named is recorded too.
+   */
+  fun lookupAnswered(named: Boolean, sequence: Long?, floor: Long) {
+    if (!named || (sequence != null && sequence <= floor)) over()
+  }
+
+  /** No start in a row is unfinished. Nothing waits for the write; if the process ends first, this start counts. */
+  fun over() {
+    if (store.read() == null) return
+    store.set(null)
+    beside(store::flush)
+  }
+}
 
 /**
  * Whether crash rollback (CrashRollback.kt) has a say in this start, so that it must decide as
@@ -138,6 +222,7 @@ internal fun chooseStart(facts: StartFacts): StartChoice {
   if (policy == nf) return StartChoice(nf, "the lookup first")
   if (!facts.cached) return StartChoice(nf, "nothing is cached for this key and bundle server")
   if (facts.crashRollback) return StartChoice(nf, facts.crashRollbackWhy ?: "crash rollback has a say in this start")
+  if (facts.unfinished) return StartChoice(nf, "$DEFAULT_CRASH_THRESHOLD starts in a row ended before their lookup did: the server is asked before a stored release runs")
   val sameChannel = facts.checkedChannel == facts.channel
   if (sameChannel && facts.newestSeen != null && facts.newestSeen > facts.floor) {
     return StartChoice(nf, "the last lookup found sequence ${facts.newestSeen}, newer than ${facts.floor}, the newest run here")

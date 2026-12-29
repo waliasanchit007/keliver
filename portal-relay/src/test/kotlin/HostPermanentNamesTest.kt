@@ -97,6 +97,7 @@ class HostPermanentNamesTest {
       "startPolicyOverride",
       "newestSeenSequence",
       "checkedChannel",
+      "startUnfinished",
     )
     val own = lastGood + start
     val crash = setOf("crashLedger", "crashCandidate", "crashLate", "crashHealthy")
@@ -109,7 +110,14 @@ class HostPermanentNamesTest {
     assertEquals(lastGood + "lastGoodRecord", keys(iosRecord), "the last good release's keys on iOS ($PAGE)")
     holds("LastGoodRecord.kt", iosRecord, """private const val FORMAT = "1"""", "limit = 6", names = listOf("lastGoodRecord"))
     assertEquals(crash, keys(host("ios-host/src/commonMain/kotlin/CrashRollback.kt")), "crash rollback's keys on iOS ($PAGE)")
-    holds("the Android host", androidHost, """PREFS = "keliver-host"""", """INSTALL_ID = "installId"""", names = listOf("lastGoodRecordUrl"))
+    holds(
+      "the Android host",
+      androidHost,
+      """PREFS = "keliver-host"""",
+      """INSTALL_ID = "installId"""",
+      """WRITTEN_AT = "writtenAt"""",
+      names = listOf("lastGoodRecordUrl", "writtenAt"),
+    )
     holds(
       "the iOS host",
       iosHost,
@@ -123,7 +131,8 @@ class HostPermanentNamesTest {
       File(templates, "production-host/src/line-0.5/kotlin/GuestWipe.kt").readText(),
       """GUEST_WIPES = "guestWipes"""",
       """GUEST_WIPE_UNFINISHED = "guestWipeUnfinished"""",
-      names = listOf("guestWipes", "guestWipeUnfinished"),
+      """GUEST_WIPE_DATABASE_GONE = "guestWipeDatabaseGone"""",
+      names = listOf("guestWipes", "guestWipeUnfinished", "guestWipeDatabaseGone"),
     )
   }
 
@@ -135,7 +144,7 @@ class HostPermanentNamesTest {
   fun everyRecordIsUnderOneOfThoseKeys() {
     // On iOS the last good release's are LastGoodRecord.kt's, through crash rollback's store.
     val lastGood = setOf("lastGoodKey", "lastGoodRecordUrlKey", "lastGoodShaKey", "lastGoodEngineKey", "lastGoodSequenceKey", "lastGoodModuleDigestKey")
-    val both = setOf("startOverrideKey", "newestSeenKey", "checkedChannelKey", "floorKey")
+    val both = setOf("startOverrideKey", "newestSeenKey", "checkedChannelKey", "startUnfinishedKey", "floorKey")
     fun check(where: String, text: String, perKey: Set<String>, access: Regex, helpers: Set<String>, keyOf: Regex) {
       assertEquals(perKey + "INSTALL_ID" + helpers, access.findAll(text).map { it.groupValues[1] }.toSet(), "the keys $where uses ($PAGE)")
       for (name in perKey) {
@@ -143,13 +152,13 @@ class HostPermanentNamesTest {
         assertTrue(made != null && keyOf.matches(made), "$where: $name is $made ($PAGE)")
       }
     }
-    // Beside those: the functions that take a key (`key`), crash rollback's store (`k`; `keliver.` and its key on iOS), and the wipe's record.
+    // Beside those: the functions that take a key (`key`; `mark`, one of the wipe's), the value that makes a commit() write, crash rollback's store (`k`; `keliver.` and its key on iOS), and the wipe's record.
     check(
       "the Android host",
       androidHost,
       lastGood + both,
       Regex("""\b(?:(?:get|put)(?:String|StringSet|Long|Int|Boolean|Float)|(?:string|long)OrNull)\(("[^"]*"|\w+)"""),
-      setOf("key", "k", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED"),
+      setOf("key", "mark", "k", "WRITTEN_AT", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED", "GUEST_WIPE_DATABASE_GONE"),
       Regex(""""\w+-\${'$'}cacheName""""),
     )
     check(
@@ -157,7 +166,7 @@ class HostPermanentNamesTest {
       iosHost,
       both,
       Regex("""(?:ForKey\(|forKey = )("[^"]*"|\w+)"""),
-      setOf(""""keliver.${'$'}key"""", """"keliver.${'$'}k"""", """"keliver.${'$'}GUEST_WIPES"""", """"keliver.${'$'}GUEST_WIPE_UNFINISHED""""),
+      setOf("key", "k", "GUEST_WIPES", "GUEST_WIPE_UNFINISHED", "GUEST_WIPE_DATABASE_GONE").map { """"keliver.${'$'}$it"""" }.toSet(),
       Regex(""""keliver\.\w+-(?:\${'$'}cacheName|\${'$'}\{cacheName\(trust\)}|keliver-production-\${'$'}\{publicKeyHex\.lowercase\(\)\.take\(16\)})""""),
     )
     // And no other file of the hosts has a store of its own.

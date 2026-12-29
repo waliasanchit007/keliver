@@ -1111,7 +1111,7 @@ if $EMBED; then
   fi
   echo "  settings.gradle:      include ':$MODULE'"
   echo "  app/build.gradle:     implementation project(':$MODULE')"
-  echo "  your Application:     val keliver by lazy { $PACKAGE.KeliverHost.create(this) }   (one per process)"
+  echo "  your Application:     val keliver by lazy { $PACKAGE.KeliverHost.create(this) }   (one, in the main process only: KeliverHost.isMainProcess(this))"
   echo "  a Compose screen:     $PACKAGE.KeliverScreen(keliver, Modifier.fillMaxSize())"
   echo "  or a View layout:     $PACKAGE.KeliverView(context).apply { host = keliver }"
   [ -z "$API_BASE_URL" ] || echo "  HostHttp, your client: $PACKAGE.KeliverHost.create(this, $PACKAGE.KeliverConfig.fromBuild(this, requestPolicy = $PACKAGE.RequestPolicy(...), httpClient = yourOkHttpClient))"
