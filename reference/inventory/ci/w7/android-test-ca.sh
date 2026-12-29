@@ -11,7 +11,8 @@
 # Writes into that source set, and nowhere else:
 #   res/raw/keliver_test_ca.pem
 #   res/xml/keliver_test_network.xml   system CAs + this CA; no cleartext
-#   AndroidManifest.xml                points the application at that file
+#   AndroidManifest.xml                points the application at that file, in place of the host's
+#                                      own network rules (0.5's template sets them in src/main)
 # Only harness work copies get this (the scaffolded host-android/ and the copy
 # of reference/embed/android under the work dir); no template or fixture in
 # the repository changes. An APK built this way trusts a CA that exists only in
@@ -46,13 +47,13 @@ cat > "$SET/res/xml/keliver_test_network.xml" <<'XML'
 </network-security-config>
 XML
 if $MERGE; then
-  sed -i.bak 's|<application>|<application android:networkSecurityConfig="@xml/keliver_test_network">|' "$SET/AndroidManifest.xml"
+  sed -i.bak 's|<application>|<application xmlns:tools="http://schemas.android.com/tools" android:networkSecurityConfig="@xml/keliver_test_network" tools:replace="android:networkSecurityConfig">|' "$SET/AndroidManifest.xml"
   rm -f "$SET/AndroidManifest.xml.bak"
 else
   cat > "$SET/AndroidManifest.xml" <<'XML'
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:networkSecurityConfig="@xml/keliver_test_network" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <application android:networkSecurityConfig="@xml/keliver_test_network" tools:replace="android:networkSecurityConfig" />
 </manifest>
 XML
 fi
