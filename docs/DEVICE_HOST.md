@@ -1151,17 +1151,22 @@ refuses anything.
 
 **One limit per process.** The host reads the stack once, on the UI thread
 (`pthread_get_stacksize_np` on iOS's main thread, whichever thread created the
-`TreehouseApp`; Android's main thread is taken as 8 MB, its documented size;
-any other thread, or a stack that cannot be read, counts as 1,032,192 bytes).
-Every part that draws or keeps a tree in the process uses that one value: a
-live screen's adapter, a preloaded tree, a cached frame (`CachedFrameContent`,
-`ChangeListRenderer`), the frame recorder's fold and the cached-frame wiring. A
-frame is therefore never recorded under one limit and replayed under another.
+`TreehouseApp`; Android's main thread is taken as 8 MB, its documented size),
+and keeps that value for the process. Until then, a part asked on another
+thread, or where the stack cannot be read, gets 559 (1,032,192 bytes) without
+fixing it. Every part that draws or keeps a tree in the process uses that one
+value: a live screen's adapter, a preloaded tree, a cached frame
+(`CachedFrameContent`, `ChangeListRenderer`), the frame recorder's fold and the
+cached-frame wiring. A frame is therefore never replayed under a smaller limit
+than it was recorded under, but for one case: a cached frame prepared off the
+UI thread before the value is fixed gets 559, and a frame recorded under more is
+refused there, so the live screen draws instead.
 An app may name its own limit with `TreehouseApp.Spec.maxTreeWeight` (the
 protocol host's `maxTreeWeight`). It applies to the whole process; it must be
-positive (0 or less is refused when the app is created), every app of the
-process must name the same value, and it must be set before any screen or
-cached frame is drawn, or creating the app throws with both values. A value far
+positive (0 or less is refused when the app is created). Give every app of the
+process the same value and create the app before any screen is drawn: when the
+process already draws with another value, that one stays, and the platform's
+log names both values and the app. A value far
 above what the stack holds switches the protection off: a guest's deep tree
 then ends the process instead of its screen. Every refusal names the path's
 weight, the limit and that setting, for example "its heaviest path would weigh
@@ -1213,26 +1218,40 @@ draws. The other half is for the window's and the platform's layers above the
 root, and for a layer a member's count missed. iOS replays Compose's frame on
 a queue of 536,576 bytes and drew at least 804 nested layers.
 
-Each widget and modifier of Keliver's schemas declares the layers its host
+Each widget and modifier of Keliver's schemas (the generated groups, and since
+round 8 the older material, layout, lazy layout and basic schemas too) declares the layers its host
 code nests around its content (`@DrawingLayers` in the schema, counted
 whenever a layer exists in some state, a clip while animating, for example),
 and the host weighs by them, the same on every platform:
 
 | Kind | Layers | Weight |
 |---|---|---|
-| A widget without layers, or with one (Box, Text, Icon, Image, IconButton, Slider, a dialog, a popup) | 0 or 1 | 14 |
-| Surface, Card, Button, Chip, ListItem, a text field, AnimatedVisibility, a FAB | 2 | 22 |
-| A lazy list or grid, a pager, a top app bar, AnimatedContent, a modal drawer sheet | 3 | 33 |
-| A carousel, an extended FAB, SnackbarHost, a docked search bar, a modal bottom sheet | 4 | 44 |
-| A scrollable tab row, DateRangePicker | 5 | 55 |
-| A dropdown menu | 6 | 66 |
-| DatePicker | 9 | 99 |
-| A modifier element without a layer (padding, size, background, border, clickable, offset(x, y), zIndex) | 0 | 3 |
-| clip, alpha, shadow, rotate, scale, graphicsLayer, offset {}, animateContentSize, animateItem, sharedElement, a carousel item's maskClip | 1 | 11 |
+| A widget without layers, or with one (Box, Text, Icon, Image, Slider, IconButton, Scaffold, Dialog, a popup) | 0 or 1 | 14 |
+| Surface, Card, Button, an assist or suggestion chip, ListItem, a text field, AnimatedVisibility, a FAB, a top app bar, AlertDialog, TooltipBox | 2 | 22 |
+| A lazy list or grid, a pager, AnimatedContent, a drawer sheet | 3 | 33 |
+| A filter chip, a segmented button, a carousel, an extended FAB, a docked search bar | 4 | 44 |
+| An input chip, SnackbarHost, a scrollable tab row, a drawer sheet with its state, BottomSheetScaffold, DateRangePicker | 5 | 55 |
+| A dropdown menu, a modal bottom sheet | 7 | 77 |
+| DatePicker | 10 | 110 |
+| A modifier element without a layer (padding, size, background, border, clickable, offset(x, y), zIndex, animateItem) | 0 | 3 |
+| clip, alpha, shadow, rotate, scale, graphicsLayer, offset {}, animateContentSize, sharedElement, a carousel item's maskClip | 1 | 11 |
 | horizontalScroll, verticalScroll | 3 | 33 |
 
-An app's own schema that declares nothing keeps 14 and 3 (an app component is
-weighed the same). A widget of your own schema whose host code nests layers
+Each count was read from the Compose sources of the shipped versions (foundation, ui and animation
+1.12.2, material3 1.9.0); the generator configs' `drawingLayers` reasons name the file and function.
+Where a layer exists only in some state (an icon's tooling layer, a default drag handle, a window's
+own layer) the higher reading is kept. Android's stretch overscroll and a popup's fade are Android-only
+code that the unpacked sources do not hold; they are counted as one layer each. `animateItem` is
+plain: its layer replaces the list item's own placement layer, which the list counts.
+
+An app component declares its layers on its annotation,
+`@KeliverAppComponent(drawingLayers = n)`; left out, it counts **2** (22 units),
+so a component that says nothing may still nest about four real layers per
+level before the drawing thread ends ([`USAGE.md`](USAGE.md), "App
+components"). An app's own hand-written schema that declares nothing keeps 14
+and 3, and so does a protocol generated by tools older than this release: it
+answers 0 layers for every member, so such an app has no drawing-thread
+protection until it regenerates. A widget of your own schema whose host code nests layers
 around its content (a clip, a `graphicsLayer`, a scroll, a Surface) says so
 with `@DrawingLayers(n)` next to its `@Widget`, and a modifier likewise next to
 its `@Modifier`. Declare it before the member's first release: a count is never
@@ -1244,7 +1263,7 @@ That is the platform's limit and ordinary Compose hits it too; no host change
 helps.
 
 The heaviest path of the repository's 812 sample and reference screens weighs
-166 (the DatePicker sample: 3 widgets, a DatePicker 99 of it). Three deeper screens of the
+177 (the DatePicker sample: 3 widgets, a DatePicker 110 of it). Three deeper screens of the
 shapes real apps have (`HonestWeightsTest`): navigation around a scaffold
 around a pager around a list of cards with nested rows and columns weighs 292,
 and with a dialog over it 309; 25 widgets nested in sections, each with two or

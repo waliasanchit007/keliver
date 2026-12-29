@@ -1479,7 +1479,8 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   ratios, divider thickness, grid cells, line counts, durations and selections, to core's limits (sizes up to 50,000 dp, the
   axis beside a very large one limited to what a layout holds).
 - The host refuses a change that would make a cycle in the widget tree (a node under itself, its descendant, the root, or
-  two parents) or a path from the root too heavy (14 per widget, the root too, and 3 per modifier element of each widget on it),
+  two parents) or a path from the root too heavy (14 per widget, the root too, and 3 per modifier element of each widget on it;
+  11 per drawing layer instead where a member declares layers, see below),
   counted when widgets are added and when a widget's modifiers change, also through a reused widget's subtree, in time linear in
   the change (a stored height that is only an upper bound is made exact before it refuses; removes lower heights once per parent
   at the end of a batch); one modifier change with very many elements is refused before any reaches the widget. The limit is
@@ -1488,11 +1489,15 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   (`-Wl,-stack_size,0x800000`, which the iOS templates set; an app with an embedded host adds it to its Other Linker Flags, with
   `ENABLE_DEBUG_DYLIB = NO`, without which a Debug build does not link), 559
   (39) on an iPhone's default main thread of 1,032,192 bytes, on a UI thread that is not the main thread, for a stack that
-  cannot be read and in the editor's canvas. The stack is read once, on the UI thread, and the process draws, records and
-  replays with that one value (new `TreeWeightLimit`): a live screen, a preloaded tree, a cached frame and the frame recorder's
-  fold. An app may name its own with `TreehouseApp.Spec.maxTreeWeight` (new, nullable; the protocol host's `maxTreeWeight`, new
+  cannot be read and in the editor's canvas (the editor's refusal says that Android and an iPhone app with the 8 MB main
+  stack draw up to 1,134). The stack is read once, on the UI thread, and the process draws, records and
+  replays with that one value (new `TreeWeightLimit`, opt-in `KeliverFrameFoldApi`): a live screen, a preloaded tree, a cached
+  frame and the frame recorder's fold. Asked off the UI thread, or with a stack it cannot read, it answers 559 without fixing
+  it; a frame prepared that way under a larger limit is refused and the live screen draws, so no frame replays under a smaller
+  limit than it was recorded with. An app may name its own with `TreehouseApp.Spec.maxTreeWeight` (new, nullable; the protocol host's `maxTreeWeight`, new
   `TreeWeights`): positive (0 or less is refused when the app is created), the same for every app of the process, set before
-  anything is drawn; a value far past the stack switches the protection off. The refusal names the weight, the limit and the
+  anything is drawn (another value than the one the process already draws with is logged, naming both and the app, and the
+  one in use stays); a value far past the stack switches the protection off. The refusal names the weight, the limit and the
   setting. The weights are measured per kind on the iOS simulator's main thread (release build), every widget charged as the
   heaviest kind (Scaffold); the table is in `docs/DEVICE_HOST.md`. The refusal ends the guest's session. The root refuses a property, a modifier or a children tag it does not have with an `IllegalArgumentException`, as
   the other nodes do (it threw `AssertionError`). A refusal of any kind while a preloaded tree is bound goes to the session's
@@ -1503,13 +1508,18 @@ A faulty or taken-over guest ends at most its own screen, never the app or the U
   that recurses once per nested drawing layer and ends the process at about 214 to 235 (a tree of 280 clips weighed 1,064,
   under the limit, and ended the app). A drawing layer weighs 11 units, so a path holds at most 103: a widget weighs the larger
   of 14 and 11 per layer its host code nests around its content, a modifier element 11 per layer instead of 3 (clip, alpha,
-  shadow, rotate, scale, `graphicsLayer`, `offset {}`, `animateContentSize`, `animateItem`, `sharedElement`: one; the scrolls:
+  shadow, rotate, scale, `graphicsLayer`, `offset {}`, `animateContentSize`, `sharedElement`: one; the scrolls:
   three). New schema annotation `@DrawingLayers(count)` (keliver-schema); every member of the core schema and the optional
   groups declares it (the generator's configs list each generated member, generation fails on one in neither list), and the
   generated host protocol answers it (new `GeneratedHostProtocol.widgetLayers` / `modifierLayers`, 0 by default) as do the
   frame rules (new `widgetLayers` / `modifierLayers` maps, required `RecordingRules` parameters), so the live adapter, a
-  preloaded tree, a cached frame and the recorder's fold weigh a tree the same. A schema that declares nothing keeps 14 and 3.
-  The table is in `docs/DEVICE_HOST.md`.
+  preloaded tree, a cached frame and the recorder's fold weigh a tree the same. The older material, layout, lazy layout and
+  basic schemas declare it too, read from their Compose UI renderers. Every count was read from the shipped Compose sources
+  (1.12.2, material3 1.9.0), and the configs' reasons name the file and function. An app component declares its own:
+  `@KeliverAppComponent(drawingLayers = n)`, 0 to 16 written out, **2 when left out** (never 0); the app's lock records it,
+  and a raise after that is refused like the other breaking changes (a lower count is allowed). A hand-written schema that
+  declares nothing keeps 14 and 3, and so does a protocol generated by older tools: such an app has no drawing-thread
+  protection until it regenerates. The table is in `docs/DEVICE_HOST.md`.
 - A modifier chain is walked, compared, hashed and printed without recursion, however long.
 - A remote object's arguments, a remote command's, and an animation spec sent in a remote command are refused when nested
   deeper than 100 levels, before the host compares or decodes them; the frame tap stops folding a text value nested deeper than
