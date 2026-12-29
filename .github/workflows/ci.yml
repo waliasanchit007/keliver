@@ -445,6 +445,13 @@ jobs:
         if: matrix.part == 'tests'
         run: scripts/keliver-run-android-selftest.sh "$RUNNER_TEMP/run-android"
 
+      # keliver-portal against a stand-in server: its run directory's mode and
+      # links, and that `stop` signals only processes the launcher can show it
+      # started. Its own processes and two free ports; seconds.
+      - name: keliver-portal run directory and stop
+        if: matrix.part == 'tests'
+        run: bash scripts/keliver-portal-selftest.sh "$RUNNER_TEMP/keliver-portal"
+
       # Enforce the test suite + API binary-compatibility surface.
       # Previously skipped (-x test), which let a stripped test
       # fixture rot the suite undetected — see docs/KNOWN_BUGS.md U13.
@@ -736,11 +743,14 @@ jobs:
     # job here is Linux and still runs on drafts). "Skipped" reads as green to GitHub, so the merge
     # tooling must still require this job to have PASSED on any change that is not docs-only.
     if: needs.changes.outputs.code == 'true' && !github.event.pull_request.draft
-    # A pull request from a fork always builds on a hosted runner, so no outside
-    # code reaches a self-hosted machine even if CI_RUNNER names one. The fallback
-    # here is macos-latest, while ios-host.yml's is macos-15 on purpose: that
+    # A pull request reaches the self-hosted label (CI_RUNNER) only when the
+    # repository's owner opened it AND its branch is in this repository; every other
+    # one builds hosted. A bot's branch here (a dependency update that moves an action
+    # this file runs) is code nobody has reviewed yet. It is judged by the pull
+    # request's AUTHOR, so whoever re-runs or pushes to it changes nothing. The
+    # fallback here is macos-latest, while ios-host.yml's is macos-15 on purpose: that
     # harness is pinned to one Xcode and simulator runtime; this build is not.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'macos-latest' }}
+    runs-on: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)) && vars.CI_RUNNER || 'macos-latest' }}
     # History of this ceiling, from when the job also ran publishing, the guards and every JVM, JS
     # and wasm test (90, 150, 180, then 240 minutes: cold Kotlin/Native links, a 44-105 minute
     # publishToMavenLocal and the JS/wasm step pushed runs past each limit, main's included, so no

@@ -314,4 +314,35 @@ class KeyRotationTest {
     assertFailsWith<IllegalArgumentException> { writeNewSigningKey(dir) }
     assertEquals(before, Files.readString(priv))
   }
+
+  @Test
+  fun noKeyIsMadeWhereOtherUsersCouldReplaceIt() {
+    fun chmod(file: File, mode: String) = Files.setPosixFilePermissions(file.toPath(), PosixFilePermissions.fromString(mode))
+    fun refused(dir: File, why: String) {
+      val e = assertFailsWith<SigningKeyException> { writeNewSigningKey(dir) }
+      assertTrue(why in e.message!!, e.message)
+      assertEquals(emptyList(), dir.list()!!.toList(), "nothing was written")
+    }
+    val open = File(tmp, "open").apply { mkdirs() }
+    chmod(open, "rwxrwxr-x")
+    refused(open, "rwxrwxr-x")
+
+    val shared = File(tmp, "shared").apply { mkdirs() }
+    chmod(shared, "rwxrwxrwx")
+    refused(File(shared, "key").apply { mkdirs() }, "writable by every user")
+    // `key/.` names `key`: what holds it is `shared`, not `key`.
+    refused(File(shared, "key/."), "writable by every user")
+
+    val elsewhere = File(tmp, "elsewhere/inner").apply { mkdirs() }
+    val link = File(tmp, "link").apply { Files.createSymbolicLink(toPath(), elsewhere.toPath()) }
+    val dotted = assertFailsWith<SigningKeyException> { writeNewSigningKey(File(link, "../k")) }
+    assertTrue("symbolic link" in dotted.message!!, dotted.message)
+    assertFalse(File(tmp, "k").exists() || File(tmp, "elsewhere/k").exists(), "nothing was written")
+    val plain = File(tmp, "plain").apply { mkdirs() }
+    assertEquals(writeNewSigningKey(File(plain, "../dotted")), File(tmp, "dotted/$PUBLIC_KEY_FILE").readText())
+
+    val file = File(tmp, "a-file").apply { writeText("x") }
+    assertFailsWith<SigningKeyException> { writeNewSigningKey(file) }
+    assertEquals("x", file.readText())
+  }
 }

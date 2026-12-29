@@ -45,7 +45,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * What a guest is told of a failed image with Android's own decoders and keliver-image's real loader, the disk cache on: on Android 9
+ * What a guest is told of a failed image with Android's own decoders and keliver-image's real loader, the disk cache on: on Android 10
  * and later Coil decodes an image from its disk cache with `ImageDecoder`, whose failure is an `IOException` of its own.
  */
 @RunWith(RobolectricTestRunner::class)
