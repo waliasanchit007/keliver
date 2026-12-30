@@ -1,7 +1,7 @@
 # Moving a Compose screen
 
 For a screen you already have in Jetpack Compose that should ship over the air. This is the 0.5 line
-(**0.5.0**); a 0.4 app writes a different, older widget grammar. To set an app up
+(0.5.0); a 0.4 app writes a different, older widget grammar. To set an app up
 first, see the [0.5 quick start](QUICKSTART_0.5.md). The names that compile are listed in
 [`llms.txt`](../llms.txt) and [`AGENT_GUIDE.md`](AGENT_GUIDE.md).
 
@@ -43,7 +43,7 @@ APIs.
 - **Your API:** add `dev.keliver:keliver-http` to the guest (a 0.5 device target already does), take the
   host's service with `KeliverHttp(Zipline.get().take<HostHttpProvider>("HostHttp"))` in
   `device/Main.kt`, and give the host your base URL (`--api-base-url`; an Android host keeps it as
-  `keliver.apiBaseUrl`). The development host never calls a real API
+  `keliver.apiBaseUrl`)
   ([Data over HTTP](AGENT_GUIDE.md#data-over-http)). In place of Ktor's `onUpload` and `onDownload`, put
   the call in `withRequestProgress(onUpload = { sent, total -> … }) { … }`.
 - **Java's library:** the guest is Kotlin/JS, so there is no `java.*`, `String.format` or `NumberFormat`.
@@ -51,7 +51,7 @@ APIs.
 - **Native things** (share, open one of your app's screens, pick an address): a bridge. You write one
   annotated interface in a module the guest and the hosts share, and the hosts implement it. One line in
   `keliver.portal.json` wires the module into both hosts and the editor. [`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md)
-  shows how, and what has not been tried yet. The `keliver-bridge*` libraries publish with 0.5.0. Haptics
+  shows how, and what has not been tried yet. The `keliver-bridge*` libraries are published from 0.5.0. Haptics
   need no bridge: `LocalHapticFeedback` is in the guest, as in Compose.
 - **The wallpaper's colours** (`dynamicLightColorScheme(context)` in your `Theme.kt`): write
   `val colorScheme = if (isSystemInDarkTheme()) DarkColorScheme else LightColorScheme` and drop the

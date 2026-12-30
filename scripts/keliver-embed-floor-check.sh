@@ -20,6 +20,10 @@
 #    releaseRuntimeClasspath has every listed library at its floor or newer, and
 #    the ones the report says it raises at exactly the floor.
 #
+# The Keliver version is the floor's: the one a new app gets. While it is not on
+# Maven Central, publish it to the local Maven repository and set
+# KELIVER_USE_MAVEN_LOCAL=1.
+#
 # Needs an Android SDK and network access to Maven Central, Google and the
 # Gradle plugin portal (or a Gradle home holding them). Gradle runs without a
 # daemon. The scaffolder's store lookup is kept inside the run directory.
@@ -62,6 +66,8 @@ f = json.load(open(sys.argv[1])); tmpl = open(sys.argv[2]).read()
 rows = {r['name']: r for r in f['floor']}
 want = ['Kotlin stdlib', 'kotlinx-coroutines', 'Compose runtime', 'Compose UI', 'Compose foundation',
         'Compose material', 'activity-compose', 'OkHttp', 'Coil', 'Zipline']
+if f['plugins'].get('ziplineId', 'app.cash.zipline') != 'app.cash.zipline':
+    want.append('Compose material3')  # what a 0.5 host draws with
 missing = [w for w in want if w not in rows]
 assert not missing, 'rows missing: %s' % missing
 resolved = set(f['resolved'])
@@ -83,12 +89,18 @@ PY
 echo "=== 2. the report, before anything is written"
 APP="$DISP/guest"; EX="$DISP/older"; STORE="$DISP/store"
 mkdir -p "$APP/src/jsMain/kotlin/screens" "$STORE/keys" "$DISP/home"
-printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "0.4.1", "widgetVersion": 1 } }\n' > "$APP/keliver.portal.json"
+# The app is on the version the floor was resolved for, so the module written into the fixture is that version's.
+FLOOR_VERSION="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["keliverVersion"])' "$FLOOR")"
+printf '{ "screensDir": "src/jsMain/kotlin/screens", "appRuntime": { "keliverVersion": "%s", "widgetVersion": 1 } }\n' "$FLOOR_VERSION" > "$APP/keliver.portal.json"
 printf 'package dev.keliver.floor.screens\n\nfun HomeScreen() {}\n' > "$APP/src/jsMain/kotlin/screens/home.kt"
 printf '%s\n' "$(printf 'ab%.0s' $(seq 1 32))" > "$STORE/keys/ed25519.pub"
 cp -R "$ROOT/scripts/fixtures/embed-older-compose" "$EX"
 # The Gradle the fixture's AGP runs on, not this repo's (templates/app-wrapper).
-bash "$ROOT/scripts/keliver-app-wrapper.sh" "$EX"
+bash "$ROOT/scripts/keliver-app-wrapper.sh" "$EX" "$FLOOR_VERSION"
+# A version that is not on Maven Central yet: the copy resolves it from the local Maven repository, as the floor did.
+if [ "${KELIVER_USE_MAVEN_LOCAL:-0}" = 1 ]; then
+  sed 's/repositories { /repositories { mavenLocal(); /' "$ROOT/scripts/fixtures/embed-older-compose/settings.gradle" > "$EX/settings.gradle"
+fi
 printf 'sdk.dir=%s\n' "$SDK" > "$EX/local.properties"
 export JAVA_TOOL_OPTIONS="-Duser.home=$DISP/home" PORTAL_STORE="$STORE"
 keliver_require_isolated_store "$DISP" "$APP" > /dev/null || { echo "isolation guard refused" >&2; exit 2; }
@@ -123,7 +135,7 @@ for name, declared in expect_raised.items():
     assert rest.startswith(declared) and ('RAISED to ' + v[name]) in rest, '%s: %r' % (name, rest)
 assert 'a new major version' in row('OkHttp')[1], 'OkHttp 4 -> 5 is not called a new major version'
 floor, rest = row('Kotlin stdlib')
-assert rest.startswith('2.2.0 (build.gradle, the Kotlin plugin)') and rest.endswith('ok'), 'Kotlin: %r' % rest
+assert rest.startswith(f['plugins']['kotlin'] + ' (build.gradle, the Kotlin plugin)') and rest.endswith('ok'), 'Kotlin: %r' % rest
 for name in ('Compose UI', 'Compose material'):
     rest = row(name)[1]
     assert rest.startswith('Compose BOM 2024.06.00 (app/build.gradle)') and "check this BOM's Compose version" in rest, '%s: %r' % (name, rest)

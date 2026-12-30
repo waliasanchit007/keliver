@@ -20,11 +20,13 @@ previews, and one-click **Export Kotlin** (the output is real code).
 > with **keliver-init** (below). Pre-`1.0`, API may still evolve; the wire
 > format is stable within a line.
 >
-> **The paragraph above, the code below and `keliver-material` are the 0.4 line.** The 0.5 line
-> (**0.5.0, on Maven Central since 2026-12-30**) is written in Jetpack Compose's own API: start at the
+> **The paragraph above, the code below and `keliver-material` are the 0.4 line. New apps are on
+> 0.5.0**, which is on Maven Central and is written in Jetpack Compose's own API: start at the
 > [0.5 quick start](docs/QUICKSTART_0.5.md), and see
-> [moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md). It needs `google()` beside
-> `mavenCentral()`: some of its AndroidX dependencies are only in Google's repository.
+> [moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md). An app on 0.4.x keeps
+> [tools 0.3.18](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.18):
+> the development device host in tools 0.3.19 does not run it.
+> 0.5.0 needs `google()` beside `mavenCentral()`: some of its AndroidX dependencies are only in Google's repository.
 
 ---
 
@@ -185,14 +187,15 @@ inside two existing apps (`docs/ADOPTION_RETRO_2026-10.md`).
 
 ## Getting started
 
-**New project in 60 seconds** (the 0.4 line; for 0.5 see the [quick start](docs/QUICKSTART_0.5.md)).
+**New project in 60 seconds** (the [quick start](docs/QUICKSTART_0.5.md) has the rest).
 Grab `keliver-portal-tools` from the
-[latest release](https://github.com/waliasanchit007/keliver/releases), then:
+[tools 0.3.19 release](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.19), unzip it,
+then:
 
 ```bash
-export PATH="$PWD/keliver-portal-tools/bin:$PATH"
+export PATH="$PWD/keliver-portal-tools-0.3.19/bin:$PATH"
 keliver-init Acme && cd acme
-./gradlew compileKotlinJs     # your screens, type-checked against the keliver version the tools scaffold (0.4.1 until a tools release moves it)
+./gradlew compileKotlinJs     # your screens, type-checked against Keliver 0.5.0
 keliver-portal .              # visual editor + live preview → http://localhost:8096
 ```
 

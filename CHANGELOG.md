@@ -73,8 +73,8 @@ the project has adopted Keliver").
   has a "Try again" button (#565, #571). A bundle is signed for its channel, a module over 8 MiB or a bundle over 16 MiB
   is refused, and `keliver.minSequence` (iOS `MIN_SEQUENCE`) names the lowest bundle a store build runs: raise it at each
   store release. A new host starts at 1, and a release build at 0 fails unless you say so (docs/DEVICE_HOST.md, "The
-  build's minimum"; #592, #659). Crash rollback, start policies and prefetch are built but not yet in a published tools
-  release (see "Tools bundle" in the running log).
+  build's minimum"; #592, #659). Crash rollback, start policies and prefetch are in the host templates of tools 0.3.19
+  (see "Tools bundle" in the running log).
 - **Limits on what a bundle can do.** A bundle runs only when it is signed with your key. Even then the host limits it:
   guest code that keeps its thread for 10 seconds or uses more than 256 MiB is ended, and your app goes on. The guest's SQL
   reaches only the guest's own database, and its pictures cannot name a file on the phone. `https`, `http`, `tel`, `mailto`
@@ -106,9 +106,9 @@ together, and keep 0.4 hosts for the channels that still hold 0.4 bundles.
 **If you publish a library built on 0.4.1**, compile it again against 0.5.0: for example, the constructors of
 `HttpRequest` and `HttpResponse` gained parameters.
 
-Wait for the tools release that follows 0.5.0 (tools 0.3.19, not yet released): `bin/keliver-migrate` and the 0.5 scaffolders ship in
-it. Tools 0.3.18, the published release, does not know the 0.5 line (CHANGELOG, "Tools bundle";
-docs/PORTAL_TOOLS_RELEASE.md). Then, in this order (docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app", has the same ten steps with
+Get tools 0.3.19: `bin/keliver-migrate` and the 0.5 scaffolders ship in it. Tools 0.3.18 does not know the 0.5 line
+(CHANGELOG, "Tools bundle"; docs/PORTAL_TOOLS_RELEASE.md), and stays the release for a 0.4 app: the development device
+host in tools 0.3.19 does not run one. Then, in this order (docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app", has the same ten steps with
 the detail):
 
 1. **Convert the screens.** Run `keliver-migrate --write` on your screens and components. It rewrites the 0.4
@@ -884,7 +884,7 @@ Build:
   (docs/nf5-b1; #520, #530, #531, #534).
 - CI: the step that compiles two editors' wasm test executables gives the Kotlin daemon 5 GB instead of 3 GB (#543).
 
-Tools bundle (its own release line; in the next tools release, not in 0.5.0):
+Tools bundle (its own release line; in tools 0.3.19, not in the library release):
 
 - `bin/keliver-run-ios.sh` runs the app's screens on an iOS simulator in one command:
   it picks or boots a simulator, scaffolds `host-ios/` when absent, builds a debug host
@@ -940,7 +940,8 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
 - A Keliver version newer than any line your tools bundle knows is refused: get a newer tools
   bundle (#299).
 - `keliver-new-editor.sh` supports apps on the 0.4 line only, for now: it refuses an app on 0.5.x
-  with a message, instead of writing an editor that cannot build (#299).
+  with a message, instead of writing an editor that cannot build (#299). Superseded before 0.3.19: it
+  writes a generated-only editor for a 0.5.x app (MS4-53 slice 3b, "The editor" above).
 - Production hosts (Android and iOS templates): crash rollback (WS6). A bundle that fails on
   one install `crashThreshold` times (default 2) before proving healthy (10 s on show) is set
   aside until a newer one is published. Its code failing to load counts, but a download
@@ -1567,7 +1568,7 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
 - **A content bound after its app's code crashed shows the crashed state** with its restart and the newest crash, also when the
   code was only loaded in advance or crashed with another content. Before, it showed the loading state for ever, or an older crash.
 - **`HostSignalHub.Listener`'s functions do nothing by default:** a listener overrides those it needs.
-- **Scaffolded 0.5 hosts, for the next tools release:**
+- **Scaffolded 0.5 hosts, in tools 0.3.19:**
   - A stored release that Zipline cannot use no longer ends the load: the host logs it and goes on to the server's.
   - A build that is not a debug build drops what a guest prints. `guestLogInRelease` (iOS: `GUEST_LOG_IN_RELEASE`) keeps it in the log.
   - When the release that the lookup named does not load during crash rollback, the host falls back to the kept release.
@@ -1610,7 +1611,7 @@ Written from the pull request texts. #652, #654, #655, #656, #657 and #659 came 
   - **iOS: the scaffolded app asks for an 8 MB main stack** (`-Wl,-stack_size,0x800000`), as the simulator and Android have; an iPhone gives 1,032,192
     bytes by itself, which a deeply nested screen can use up. An app with an embedded host, or one scaffolded before, adds the flag to its app
     target's Other Linker Flags, and `ENABLE_DEBUG_DYLIB = NO` beside it: a Debug build does not link with the flag alone (`EMBED.md`).
-- **Developer tools, for the next tools release: `keliver-portal` keeps its run directory owner-only** and refuses one that is
+- **Developer tools, in tools 0.3.19: `keliver-portal` keeps its run directory owner-only** and refuses one that is
   a symlink or another user's (then set `TMPDIR`). `stop` signals only processes it can show it started; it names any other
   live process id, leaves it alone and keeps its record, which includes an instance started by an older launcher.
 - **`keliver-publish` and the relay create the recording token's file owner-only** (rw-------) from the start.

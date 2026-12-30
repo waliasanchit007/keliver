@@ -12,6 +12,10 @@ already installed is in [`COMPATIBILITY_RULES.md`](COMPATIBILITY_RULES.md).
 
 ## 1. The generic device host (zero Android code) — **development only**
 
+**From tools 0.3.19 this host shows 0.5 apps**, with every widget group of 0.5.0: core, the extras, images,
+pickers and overlays. **For a 0.4.x app use the host of tools 0.3.18**: this one refuses a 0.4 bundle, and
+says so on the screen.
+
 `keliver-portal-tools` ships a prebuilt host APK in `host/`, plus an installer.
 In this guide `bin/` is the unpacked tools bundle's `bin/` folder, not a folder of your app: from your app's
 root, call those scripts by their full path.
@@ -48,14 +52,15 @@ Then, from your app:
 
 ```bash
 bin/keliver-new-device-target.sh                # once, adds the device entry point
-./gradlew serveDevelopmentZipline               # serves your bundle on :8080
+./gradlew serveDevelopmentZipline --continuous  # serves your bundle on :8080, and rebuilds it after each change
 adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
 ```
 
 The entry point, `device/Main.kt`, calls the app's `HomeRoot()` when it has one
 (else `HomeScreen(HomePresenter())`, or your screen's names).
 
-After each Kotlin change: rebuild, then force-stop and restart the host.
+After each Kotlin change, wait for the server's `BUILD SUCCESSFUL`, then force-stop and restart the host
+(after an error, its **Retry** is enough). Leave `--continuous` out, and a change is not rebuilt until you serve again.
 
 ```bash
 adb shell am force-stop dev.keliver.portaldevice
@@ -70,6 +75,23 @@ It binds services your presenters can take by name:
 |---|---|---|
 | `HostHttp` | `HostHttpProvider` | your `KeliverHttp` calls; routed through the relay's `/http-replay` (never to a real API) |
 | `HostSqlDriver` | `HostSqlDriver` | SQLite for `portal-sql` (host feature `keliver.hostSql@1`, from 0.5.0) |
+| `HostStorage` | `HostStorage` | key-value storage, `keliver-storage` (from tools 0.3.19) |
+
+It draws and behaves as a 0.5 host of your own does (§2), because it is built from the same source: the
+Material theme with dark mode, edge to edge with the window insets, the locale and text size, the back
+gesture, links, and the limits on frames and code size. Two of a scaffolded host's files, `CallGates.kt` and
+`GatedHostSqlDriver.kt`, are left out because this host never loads one app behind another. It has no bridges:
+a bundle that needs one of your app's own is refused by name.
+
+`HostHttp` fails, stops and limits a request as your own host's does, on the JSON it exchanges with the relay:
+the 10 MiB limit on an answer counts that JSON, in which a body of bytes is a third larger (Base64). The relay
+refuses a request over 1 MiB.
+
+**When something fails, the screen says so.** A bundle that does not load, an error while your code runs,
+a server that does not answer and a refused bundle each show a title, the error and, where there is one,
+what to do. **Retry** loads the bundle again: tap it once the server runs, or once the fixed bundle is served.
+Opening the host again does not load anything while it is still running. The stack trace is in logcat, under
+the tag `PortalDevice`.
 
 The replay fixture set is **hardcoded** in this host, not chosen by you: every
 `HostHttp` request asks `http://10.0.2.2:8077/http-replay` for project
@@ -362,7 +384,7 @@ Upload `v<N>/` before `index.json`, and never overwrite a `v<N>/` (the adopter
 guide's "Publish from CI to a static server"): the fall-back keeps hosts that
 ran a bundle before on it, but a new install has nothing to fall back to.
 
-**Start policy** (both hosts, from the templates after tools 0.3.18). The table above is
+**Start policy** (both hosts, from tools 0.3.19). The table above is
 `network-first`: nothing shows until the lookup, and then the manifest, have come back. That costs
 a cold start the network's round trips (docs/GATE_B_RESULTS.md, "Where the A12's cold start
 goes"). The default is `parallel`, since the measured run on a low-end Android phone
@@ -524,7 +546,7 @@ a release owner's override in the index can still choose another policy.
 A release owner can override it per channel: `keliver-publish --out <dir> --set-start-policy
 <policy> [--channel <name>]` writes `"startPolicy": {"<channel>": "<policy>"}` at the top of
 `bundles/index.json` (`default` removes it). Tools 0.3.18 and earlier do not have this
-option; it comes with the first tools release after 0.3.18. A host reads its own channel's value, else stable's,
+option; it comes with tools 0.3.19. A host reads its own channel's value, else stable's,
 from every index it reads, keeps it, and applies it from the **next** start (it cannot know it
 before its lookup). A missing or unknown value means the app's own setting. Hosts from before this
 read only `format` and `entries`, so they ignore it; an index without it works as before. The index
@@ -1457,8 +1479,8 @@ carry `constraints`:
   last good bundle too, until a fixed build is installed. The bridges' log
   (a failed call's message) is written in debug builds only.
   [`BRIDGE_CODEGEN_DESIGN.md`](BRIDGE_CODEGEN_DESIGN.md), section "B5". The
-  generated code itself (`keliver-bridge*`) publishes with 0.5.0, not before.
-- **`engine`** (NF2, from the templates after tools 0.3.18; see "Engines" below):
+  generated code itself (`keliver-bridge*`) is published from 0.5.0.
+- **`engine`** (NF2, from tools 0.3.19; see "Engines" below):
   the QuickJS engine the bundle was compiled for, when it is not the default
   `quickjs-2021`. Copied from the manifest's **signed** `keliver.engine`, never
   typed into the index.
@@ -1483,10 +1505,10 @@ checkout, so from NF2 it runs only QuickJS 2026 and cannot load a 0.4.x app's
 guest (the development path has no engine check; the guest fails with QuickJS's
 own bytecode-version error). The tools zip that carries it therefore also moves
 `keliver-init`'s default to 0.5.x (the other scaffolders follow the app's own
-version), in the first tools release after the 0.5.0
-libraries release; until then `scripts/build-portal-tools.sh` refuses to build
+version): that is tools 0.3.19. `scripts/build-portal-tools.sh` refuses to build a
+zip whose host engine and scaffold default are on different lines
 (`docs/PORTAL_TOOLS_RELEASE.md`, "Zipline line"). A 0.4.x app keeps the host
-of the tools release it was scaffolded with (0.3.18 or earlier). The machinery below
+of tools 0.3.18 or earlier. The machinery below
 also serves several engines, and each host only ever receives the bundle its
 engine loads (D2):
 - **Naming.** An engine is `quickjs-2021` (the default: every bundle from
@@ -1494,7 +1516,7 @@ engine loads (D2):
   Zipline links (`QuickJs.version`, a constant of the build); a QuickJS release
   Keliver does not name is `quickjs-<version>`, which takes only bundles
   published for exactly it.
-- **Signing.** The signing block (from the tools after 0.3.18; run
+- **Signing.** The signing block (from tools 0.3.19; run
   `keliver-new-publish-target.sh` again to upgrade) reads the bytecode version of
   every module before it signs: version 5 adds `"keliver.engine": "quickjs-2026"`
   to the signed metadata, version 1 adds nothing. A `keliver.engine` already in
@@ -1848,7 +1870,7 @@ in the interpreter while the JIT catches up. There are two, one on by default an
   was not checked in a template-built app), and an install that has run a while gets the same from
   Android's own profile of it.
   **Opting out**: `keliver.hostBaselineProfile=false` in the production host's
-  `gradle.properties` (new hosts scaffolded by the tools after 0.3.18; for an older host, or an app
+  `gradle.properties` (new hosts scaffolded by tools 0.3.19 or later; for an older host, or an app
   that embeds the host library, add the same lines to the APP module's `build.gradle`):
   ```groovy
   android.buildTypes.configureEach { bt ->
@@ -2535,7 +2557,7 @@ It behaves like the Android host in §2:
   names and behaviour as Android's (§2, "Start policy").
   A host scaffolded by tools 0.3.18 or earlier has no `START_POLICY` line: its
   build says so; add `internal const val START_POLICY: String = ""`.
-- **When the host starts** (NF4; unreleased, tools after 0.3.18). The
+- **When the host starts** (NF4; from tools 0.3.19). The
   scaffolded `iOSApp.swift` calls `Keliver.shared.start()` in the App's
   `init()`, as the Android host's `HostApp` does in `onCreate`, next to where
   a prefetch is declared. On a simulator this alone gained nothing measurable
@@ -2577,7 +2599,7 @@ It behaves like the Android host in §2:
   made when the host FIRST starts, with `requestPolicy` and `requestHeaders`
   as they are then: a start retried after "no bundle" keeps it, and setting
   either after the first start logs that it applies from the next process.
-- **`KeliverPrefetch`** (NF4, cold start; unreleased, tools after 0.3.18): the
+- **`KeliverPrefetch`** (NF4, cold start; from tools 0.3.19): the
   same as Android's (§2), with the same rules from the same file
   (`HostPrefetch.kt`, byte for byte). In Swift, before the host starts:
   `Keliver.shared.prefetch = [KeliverPrefetch(path: "/items", query: ["page": "1"])]`,
@@ -2692,7 +2714,7 @@ For development, `Info.plist` gets an App Transport Security exception only
 for the `http://` hosts you scaffolded with. There is none for `https://`, and
 none in a release build.
 
-**App size** (0.5 hosts; unreleased, tools after 0.3.18). A new host builds its release framework with Kotlin/Native's
+**App size** (0.5 hosts; from tools 0.3.19). A new host builds its release framework with Kotlin/Native's
 `smallBinary` option (`build.gradle`, in `t.binaries.framework`): smaller code, which Kotlin calls experimental and says can cost
 speed in some cases. Measured on 2026-12-29 with one app of three small screens, all of its code in one stripped arm64 executable:
 
@@ -2908,7 +2930,7 @@ for byte):
   your interceptor's headers back to the guest. Your client is used only for
   HostHttp; the bundle server's connection has `bundleHttp` (0.5 line; §2,
   "Hardening the connection to the bundle server").
-- **`KeliverPrefetch`** (NF4, cold start; unreleased, tools after 0.3.18): the
+- **`KeliverPrefetch`** (NF4, cold start; from tools 0.3.19): the
   GETs your first screen makes as soon as it shows, sent by the host while the
   bundle loads:
   `KeliverConfig.fromBuild(this, requestPolicy, prefetch = listOf(KeliverPrefetch("/items", mapOf("page" to "1"))))`.
@@ -3047,7 +3069,7 @@ for byte):
   renders (X7 below).
 - **Your build supplies the plugins**: `com.android.library`,
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`, with
-  Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0):** Kotlin
+  Kotlin 2.2.0 (a 0.4 host). **A 0.5 host:** Kotlin
   2.4.21, AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline`
   1.28.0-keliver.3 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.
@@ -3085,7 +3107,8 @@ process to itself and makes its loader the singleton too.
     process is logged once by the host, naming `imageOrigins`; a debug build's line (on Android, of a debuggable app: `showsDeveloperText`) adds
     the host the image's address names, and a release line holds no address, host, path or query. The image library logs one line of its own
     as well, once per process, naming its parameter `allowedImageOrigins` (the one `imageOrigins` sets) and no address. Later refusals are not
-    logged.
+    logged. An image that fails for any other reason is logged by a debug build only, once for each address, with the address and the reason (the
+    screen's `onError` has only the kind, in `it.result.throwable.message`: see below).
   - The list is read when the host makes its loader, at the first screen. On iOS neither `wipeGuestData()` nor `start()` makes it before then (a
     wipe before the first screen clears the images on disk without it), so the settings at the first screen are the ones that hold. Setting
     `requestPolicy` (unless `imageOrigins` is `AnyHttps`), `imageOrigins` or `shareAppImageLoader` after the first screen changes nothing until the next

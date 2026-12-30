@@ -2,6 +2,10 @@
 #
 # Capture the K3 layout-evidence screen from web, Android, and iOS.
 #
+# The Android part needs a host that draws the legacy widgets of this repository's own guest:
+# portal-device-android is a 0.5 host since tools 0.3.19 and refuses that guest, so capture
+# Android from a checkout before that.
+#
 # Environment overrides:
 #   K3_ANDROID_AVD=Pixel_9
 #   K3_IOS_UDID=2CC81833-A4F4-46D4-919E-0CAEC06EC9CA

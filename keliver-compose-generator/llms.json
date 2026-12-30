@@ -41,6 +41,16 @@
       "summary": "The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.",
       "kind": "mirrors",
       "propertiesOf": ["Typography", "ColorScheme", "Shapes"],
+      "mirrorNotes": {
+        "Alignment": "A class of your own works (the two biases are what the host gets); `BiasAlignment` is the usual way.",
+        "Density": "Not one to implement: the host's is `LocalDensity.current` (`dev.keliver.compose.ui.platform`), and the conversions are called inside `with(LocalDensity.current) { … }`.",
+        "Easing": "A spec runs on the host, which cannot run an `Easing` of yours (it uses `FastOutSlowInEasing` and the log says so): use `CubicBezierEasing` or a named easing (`LinearEasing`, `FastOutSlowInEasing`).",
+        "ImageVector": "That is an icon the host already has, by name (what `Icons.Filled.…` is); draw your own with `ImageVector.Builder`.",
+        "LinkInteractionListener": "Yours to implement, or a lambda.",
+        "OffsetMapping": "Yours to implement.",
+        "SelectableDates": "Yours to implement.",
+        "VisualTransformation": "Yours to implement, or a lambda."
+      },
       "optional": false,
       "artifacts": ["dev.keliver:keliver-compose-values"],
       "sources": [
@@ -68,7 +78,8 @@
       "optional": true,
       "artifacts": ["dev.keliver:keliver-compose-coil-compose"],
       "editor": "../keliver-compose-coil-schema/coil.editor.json",
-      "config": "coil.json"
+      "config": "coil.json",
+      "note": "**Where a picture may come from:** any `https` address by default. A 0.5 host with a request policy loads them only from the policy's origin and the bundle server's, unless it names more (`imageOrigins`: `KeliverConfig.imageOrigins` on Android, `Keliver.shared.imageOrigins` on iOS); a host that shares your app's own image loader has no such list. A refused or failed picture shows the `error` painter, and `onError` tells the screen."
     },
     {
       "name": "material3-pickers",

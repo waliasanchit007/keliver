@@ -6,9 +6,10 @@ and **python3**. `VERSION.json` records this bundle's tools version, the source
 commit it was built from, and the Maven dependency version its scaffolders wire
 into new projects — those are two independent version lines.
 
-A tools release before the one that follows 0.5.0 makes only 0.4 apps (0.3.18 does). For 0.5
-(**not yet published**) see the
+From tools 0.3.19, `keliver-init` makes a Keliver **0.5.0** app: see the
 [0.5 quick start](https://github.com/waliasanchit007/keliver/blob/main/docs/QUICKSTART_0.5.md).
+**If your app is on Keliver 0.4.x, keep tools 0.3.18**: the development device host in this zip does
+not run it.
 
 ```
 bin/keliver-init <AppName> [dir]   # scaffold a new keliver SDUI project
@@ -192,13 +193,15 @@ No install at all? The hosted playground: **http://keliver.me/keliver/**
   fails the load (`bridge-bind`). An app that declares none serves none, and
   its host skips every entry needing one (`DEVICE_HOST.md`, "bridges" and
   "Serving your app's bridges"). The generated bridge code itself
-  (`keliver-bridge*`) is not published yet. A host scaffolded earlier gets none
+  (`keliver-bridge*`) is published from 0.5.0. A host scaffolded earlier gets none
   of it until it is scaffolded again, and skips every entry needing a bridge.
 
 ### `host/` — the device host is DEVELOPMENT-ONLY
 
-`host/keliver-device-host-<version>.apk` lets you see your screens on an
-emulator without writing any Android code. It carries **no portal public key**,
+`host/keliver-device-host-<version>.apk` shows your screens on an emulator
+without any Android code. From tools 0.3.19 it is a 0.5 host, with every widget
+group of 0.5.0; for a 0.4.x app use the one in tools 0.3.18. A bundle that does
+not load, or stops with an error, says why on the screen. It carries **no portal public key**,
 loads only the unsigned bundle your own `serveDevelopmentZipline` is serving,
 and **refuses production mode** (`--es mode prod`) with an on-device message
 rather than loading a production bundle unverified.
@@ -238,7 +241,7 @@ With `--embed` (from 0.3.8) it writes the same host as a library module,
 per process, made in your `Application`), the `KeliverScreen` Composable and
 `KeliverView`. It edits none of your files and prints the lines to add. Your
 build must supply Kotlin 2.2.0, its Compose plugin and `app.cash.zipline`
-1.22.0 (a 0.4 host). A 0.5 host (0.5.0) needs Kotlin 2.4.21,
+1.22.0 (a 0.4 host). A 0.5 host needs Kotlin 2.4.21,
 AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline` 1.28.0-keliver.3.
 `host/README.md` §4 has the details.
 From 0.3.15 it first prints the module's dependency floor: Kotlin,
@@ -246,6 +249,7 @@ coroutines, Compose, activity-compose, OkHttp, Coil, Zipline and the rest, as
 the module resolves them (`templates/production-host-embed/dependency-floor.json`),
 beside the versions your build declares. A declared version below the floor
 is marked RAISED: that is the version your app will get.
+From tools 0.3.19 the floor is a 0.5.0 module's.
 
 ### bin/keliver-run-android.sh (from 0.3.15)
 
@@ -262,7 +266,7 @@ your `gradle.properties` is not changed), runs `adb reverse` for that port
 host to load your bundle from the relay. A debug host scaffolded from tools
 0.3.13 on then updates live on each publish. It never publishes and touches only the device you choose.
 
-### bin/keliver-run-ios.sh (from the next tools release)
+### bin/keliver-run-ios.sh (from 0.3.19)
 
 ```bash
 bin/keliver-run-ios.sh [--udid UDID] [app-dir]

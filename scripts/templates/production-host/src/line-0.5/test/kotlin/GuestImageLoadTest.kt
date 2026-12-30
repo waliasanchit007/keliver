@@ -8,8 +8,13 @@ import coil3.request.SuccessResult
 import java.net.InetAddress
 import java.util.Base64
 import java.util.Collections
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -43,10 +48,12 @@ class GuestImageLoadTest {
         override fun dispatch(request: RecordedRequest): MockResponse {
           seen += request.url.encodedPath
           val to = redirectTo
-          return if (request.url.encodedPath == "/redirect" && to != null) {
-            MockResponse.Builder().code(302).addHeader("Location", to).build()
-          } else {
-            MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(Buffer().write(PNG)).build()
+          val path = request.url.encodedPath
+          return when {
+            path == "/redirect" && to != null -> MockResponse.Builder().code(302).addHeader("Location", to).build()
+            path == "/missing.png" -> MockResponse.Builder().code(404).build()
+            path == "/slow.png" -> MockResponse.Builder().code(404).headersDelay(30, TimeUnit.SECONDS).build()
+            else -> MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(Buffer().write(PNG)).build()
           }
         }
       }
@@ -65,23 +72,29 @@ class GuestImageLoadTest {
   private val other = Server()
   private val logged = Collections.synchronizedList(mutableListOf<String>())
 
-  @Before fun forget() = ImageOriginRefusals.reset()
+  @Before fun forget() {
+    ImageOriginRefusals.reset()
+    ImageFailures.reset()
+  }
 
   @After fun close() {
     policyServer.close()
     other.close()
-    ImageOriginRefusals.reset()
+    forget()
   }
 
   /** A host whose request policy names [policyServer] (its API base), with [setting]; the bundle server is elsewhere. */
-  private fun load(url: String, setting: ImageOrigins? = null, policy: Boolean = true): ImageResult = runBlocking {
+  private fun load(url: String, setting: ImageOrigins? = null, policy: Boolean = true, debug: Boolean = false): ImageResult =
+    runBlocking { execute(url, setting, policy, debug) }
+
+  private suspend fun execute(url: String, setting: ImageOrigins? = null, policy: Boolean = true, debug: Boolean = false): ImageResult {
     val origins = guestImageOriginList(setting, if (policy) policyServer.origin else null, "https://bundles.example.com")
-    val loader = guestImageLoaderFor(context, besideAppLoader = false, origins = origins, debug = false, log = { logged += it }) {
+    val loader = guestImageLoaderFor(context, besideAppLoader = false, origins = origins, debug = debug, log = { logged += it }) {
       memoryCachePolicy(CachePolicy.DISABLED)
       diskCachePolicy(CachePolicy.DISABLED)
       coroutineContext(Dispatchers.Default)
     }
-    loader.execute(ImageRequest.Builder(context).data(url).build())
+    return loader.execute(ImageRequest.Builder(context).data(url).build())
   }
 
   private fun ImageResult.said(): String = (this as? ErrorResult)?.throwable?.stackTraceToString() ?: toString()
@@ -123,6 +136,38 @@ class GuestImageLoadTest {
     val line = logged.single()
     assertTrue(line, IMAGE_ORIGINS_SETTING in line)
     for (part in listOf("127.0.0.1", other.origin.substringAfterLast(':'), "a.png", "secret")) assertFalse(line, part in line)
+  }
+
+  @Test fun aDebugBuildLogsEachFailedAddressOnceWithTheReason() {
+    val missing = "${policyServer.origin}/missing.png"
+    repeat(2) { assertTrue(load(missing, debug = true) is ErrorResult) }
+    assertEquals(logged.toString(), 1, logged.size)
+    assertTrue(logged[0], missing in logged[0] && "404" in logged[0])
+
+    val stopped = "${other.origin}/a.png"
+    other.close()
+    assertTrue(load(stopped, policy = false, debug = true) is ErrorResult)
+    assertEquals(logged.toString(), 2, logged.size)
+    assertTrue(logged[1], stopped in logged[1] && "ConnectException" in logged[1])
+  }
+
+  @Test fun aReleaseBuildLogsNoFailedAddress() {
+    assertTrue(load("${policyServer.origin}/missing.png") is ErrorResult)
+    assertEquals(emptyList<String>(), logged)
+  }
+
+  @Test fun aRefusalHasItsOwnLineOnlyInADebugBuildToo() {
+    assertRefused(load("${other.origin}/a.png", debug = true))
+    assertRefused(load("${other.origin}/b.png", debug = true))
+    assertEquals(logged.toString(), 1, logged.size)
+    assertTrue(logged[0], IMAGE_ORIGINS_SETTING in logged[0])
+  }
+
+  @Test fun aCancelledRequestIsNoFailure() = runBlocking {
+    val request = launch(Dispatchers.Default) { execute("${policyServer.origin}/slow.png", debug = true) }
+    withTimeout(20_000) { while (policyServer.requests.isEmpty()) delay(10) }
+    request.cancelAndJoin()
+    assertEquals(emptyList<String>(), logged)
   }
 
   private companion object {

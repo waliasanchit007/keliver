@@ -74,7 +74,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ## Default factories
 
-Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.
+Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes. A parameter may be left out unless it is marked (required).
 
 - `MenuDefaults.itemColors()`
 - `MenuDefaults.itemColors(textColor: Color, leadingIconColor: Color, trailingIconColor: Color, disabledTextColor: Color, disabledLeadingIconColor: Color, disabledTrailingIconColor: Color)`
@@ -83,6 +83,6 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
-- `TooltipDefaults.rememberTooltipPositionProvider(positioning: TooltipAnchorPosition, spacingBetweenTooltipAndAnchor: Dp)`
+- `TooltipDefaults.rememberTooltipPositionProvider(positioning: TooltipAnchorPosition (required), spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.richTooltipColors()`
 - `TooltipDefaults.richTooltipColors(containerColor: Color, contentColor: Color, titleContentColor: Color, actionContentColor: Color)`

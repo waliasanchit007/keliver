@@ -678,7 +678,7 @@ Make one with a call listed under it (a `remember…` function is composable; ke
 
 ## Default factories
 
-Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.
+Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes. A parameter may be left out unless it is marked (required).
 
 - `AssistChipDefaults.assistChipColors()`
 - `AssistChipDefaults.assistChipColors(containerColor: Color, labelColor: Color, leadingIconContentColor: Color, trailingIconContentColor: Color, disabledContainerColor: Color, disabledLabelColor: Color, disabledLeadingIconContentColor: Color, disabledTrailingIconContentColor: Color)`
@@ -735,7 +735,7 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `IconButtonDefaults.iconButtonColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color)`
 - `IconButtonDefaults.iconToggleButtonColors()`
 - `IconButtonDefaults.iconToggleButtonColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color, checkedContainerColor: Color, checkedContentColor: Color)`
-- `IconButtonDefaults.outlinedIconButtonBorder(enabled: Boolean)`
+- `IconButtonDefaults.outlinedIconButtonBorder(enabled: Boolean (required))`
 - `IconButtonDefaults.outlinedIconButtonColors()`
 - `IconButtonDefaults.outlinedIconButtonColors(containerColor: Color, contentColor: Color, disabledContainerColor: Color, disabledContentColor: Color)`
 - `IconButtonDefaults.outlinedIconToggleButtonColors()`
@@ -757,7 +757,7 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `RadioButtonDefaults.colors(selectedColor: Color, unselectedColor: Color, disabledSelectedColor: Color, disabledUnselectedColor: Color)`
 - `SearchBarDefaults.colors(containerColor: Color, dividerColor: Color, inputFieldColors: TextFieldColors)`
 - `SearchBarDefaults.inputFieldColors(focusedTextColor: Color, unfocusedTextColor: Color, disabledTextColor: Color, cursorColor: Color, focusedLeadingIconColor: Color, unfocusedLeadingIconColor: Color, disabledLeadingIconColor: Color, focusedTrailingIconColor: Color, unfocusedTrailingIconColor: Color, disabledTrailingIconColor: Color, focusedPlaceholderColor: Color, unfocusedPlaceholderColor: Color, disabledPlaceholderColor: Color, focusedPrefixColor: Color, unfocusedPrefixColor: Color, disabledPrefixColor: Color, focusedSuffixColor: Color, unfocusedSuffixColor: Color, disabledSuffixColor: Color, focusedContainerColor: Color, unfocusedContainerColor: Color, disabledContainerColor: Color)`
-- `SegmentedButtonDefaults.borderStroke(color: Color, width: Dp)`
+- `SegmentedButtonDefaults.borderStroke(color: Color (required), width: Dp)`
 - `SegmentedButtonDefaults.colors()`
 - `SegmentedButtonDefaults.colors(activeContainerColor: Color, activeContentColor: Color, activeBorderColor: Color, inactiveContainerColor: Color, inactiveContentColor: Color, inactiveBorderColor: Color, disabledActiveContainerColor: Color, disabledActiveContentColor: Color, disabledActiveBorderColor: Color, disabledInactiveContainerColor: Color, disabledInactiveContentColor: Color, disabledInactiveBorderColor: Color)`
 - `SliderDefaults.colors()`
@@ -778,7 +778,7 @@ Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); 
 - `TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp)`
-- `TooltipDefaults.rememberTooltipPositionProvider(positioning: TooltipAnchorPosition, spacingBetweenTooltipAndAnchor: Dp)`
+- `TooltipDefaults.rememberTooltipPositionProvider(positioning: TooltipAnchorPosition (required), spacingBetweenTooltipAndAnchor: Dp)`
 - `TooltipDefaults.richTooltipColors()`
 - `TooltipDefaults.richTooltipColors(containerColor: Color, contentColor: Color, titleContentColor: Color, actionContentColor: Color)`
 - `TopAppBarDefaults.topAppBarColors()`

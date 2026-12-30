@@ -1,9 +1,8 @@
 # Keliver 0.5 quick start
 
-**0.5.0 is on Maven Central (2026-12-30).** Keliver 0.5 needs the tools release that follows 0.5.0 (tools 0.3.19, not yet released); tools 0.3.18
-makes only 0.4 apps (setting `KELIVER_VERSION=0.5.0` with it gives an app that does not build). Until
-then use these commands with tools built from a Keliver checkout.
-What is different from 0.4: [`ADOPTER_NOTES_0.5.0.md`](ADOPTER_NOTES_0.5.0.md).
+You need [tools 0.3.19](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.19)
+or later; tools 0.3.18 makes only 0.4 apps (setting `KELIVER_VERSION=0.5.0` with it gives an app that does
+not build). What is different from 0.4: [`ADOPTER_NOTES_0.5.0.md`](ADOPTER_NOTES_0.5.0.md).
 
 You write screens in Jetpack Compose's own API, under `dev.keliver.compose.*` imports. They ship as
 signed bundles and are drawn natively on Android and iOS. Moving screens you already have:
@@ -15,7 +14,7 @@ Android host, and macOS with Xcode for an iOS host.
 ## 1. A new app
 
 ```bash
-KELIVER_VERSION=0.5.0 $KP/keliver-init MyApp && cd myapp
+$KP/keliver-init MyApp && cd myapp       # a 0.5.0 app
 ./gradlew compileKotlinJs          # type-checks the screens
 $KP/keliver-portal .               # the visual editor and live preview, http://localhost:8096
 ```
@@ -42,9 +41,10 @@ The `device/Main.kt` it writes calls `HomeRoot()`, so what you build there is wh
 several Roots pass `--root <Name>Root`; an app without one needs exactly one screen and one presenter.
 
 For your API add `dev.keliver:keliver-http` to the guest (the step above does) and give each host
-your base URL (`--api-base-url`, below; an Android host keeps it as `keliver.apiBaseUrl`). The
-development host never calls a real API. How a screen calls it: the guide's
-[Data over HTTP](AGENT_GUIDE.md#data-over-http).
+your base URL (`--api-base-url`, below; an Android host keeps it as `keliver.apiBaseUrl`). To see the
+app on an emulator now, run `$KP/keliver-install-device-host.sh` once and
+`./gradlew serveDevelopmentZipline --continuous`, then open the installed host ([`DEVICE_HOST.md`](DEVICE_HOST.md), section 1); a phone needs a host of your own
+(section 4). How a screen calls your API: the guide's [Data over HTTP](AGENT_GUIDE.md#data-over-http).
 
 ## 4. Your hosts
 

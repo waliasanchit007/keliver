@@ -254,7 +254,8 @@ internal fun lineGuestImageLoader(
 
 /**
  * Keliver's guest image loader with [origins] as its `allowedImageOrigins`, which writes the host's
- * line ([ImageOriginRefusals]) the first time an image is refused for its origin. [additional] is for tests.
+ * line ([ImageOriginRefusals]) the first time an image is refused for its origin and, with [debug], one for each
+ * address that fails otherwise ([ImageFailures]). Coil has no `onError` for a cancelled request. [additional] is for tests.
  */
 internal fun guestImageLoaderFor(
   context: PlatformContext,
@@ -267,7 +268,13 @@ internal fun guestImageLoaderFor(
   eventListener(
     object : coil3.EventListener() {
       override fun onError(request: ImageRequest, result: ErrorResult) {
-        if (isOutsideImageOrigins(result.throwable.message)) ImageOriginRefusals.line(request.data.toString(), debug)?.let(log)
+        val address = request.data.toString()
+        val line = if (isOutsideImageOrigins(result.throwable.message)) {
+          ImageOriginRefusals.line(address, debug)
+        } else {
+          ImageFailures.line(address, result.throwable, debug)
+        }
+        line?.let(log)
       }
     },
   )

@@ -6,7 +6,7 @@
 #
 # The host is a small generic Android app that loads YOUR guest bundle over
 # HTTP and renders it. You install it once per device/emulator; after that,
-# `./gradlew serveDevelopmentZipline` plus a host restart is the whole loop.
+# `./gradlew serveDevelopmentZipline --continuous` plus a host restart is the whole loop.
 #
 # THE APK SHIPS INSIDE THIS BUNDLE (../host/). It is a locally built debug
 # artifact. It is NOT published to any app store, Maven repository or release
@@ -58,7 +58,7 @@ echo "==> installed dev.keliver.portaldevice ${VER:+(versionName $VER)} on $SERI
 cat <<TXT
 
 next, from your app directory:
-  ./gradlew serveDevelopmentZipline                      # serves your bundle on :8080
+  ./gradlew serveDevelopmentZipline --continuous         # serves your bundle on :8080, rebuilds after each change
   adb -s $SERIAL shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
 
 An emulator reaches your machine at 10.0.2.2, which is what the host uses.
