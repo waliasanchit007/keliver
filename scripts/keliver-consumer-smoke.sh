@@ -201,16 +201,20 @@ KLIB_DIR="$APP/build/classes/kotlin/js/main"
 IR_FILES="$(find "$KLIB_DIR/default/ir" -type f 2>/dev/null | wc -l | tr -d ' ')"
 [ "${IR_FILES:-0}" -gt 0 ] || finish 1 "FAIL: KLIB manifest present but no IR output"
 info "KLIB manifest + $IR_FILES IR files"
-if ! grep -q "$WIDGETS" "$KLIB_DIR/default/manifest"; then
+# Kotlin 2.4 (the 0.5 line) no longer writes `depends=` into a KLIB manifest, so the library the screens compile
+# against is read from the fresh cache below; an older manifest that still lists it must name it.
+if grep -q '^depends=' "$KLIB_DIR/default/manifest" && ! grep -q "$WIDGETS" "$KLIB_DIR/default/manifest"; then
   finish 1 "FAIL: KLIB manifest does not depend on $WIDGETS"
 fi
-info "manifest resolves the expected dependency graph"
 
 # Independent corroboration that resolution really came from Central: the
 # throwaway cache must now hold the artifacts.
 CACHED="$(find "$GUH/caches/modules-2/files-2.1/dev.keliver" -maxdepth 2 -type d -name "$VERSION" 2>/dev/null | wc -l | tr -d ' ')"
 info "dev.keliver modules downloaded into the fresh cache: ${CACHED:-0}"
 [ "${CACHED:-0}" -gt 0 ] || finish 1 "FAIL: no dev.keliver artifacts in the fresh cache — resolution source unproven"
+[ -d "$GUH/caches/modules-2/files-2.1/dev.keliver/$WIDGETS/$VERSION" ] \
+  || finish 1 "FAIL: $WIDGETS $VERSION is not in the fresh cache: the screens did not resolve it from Central"
+info "$WIDGETS $VERSION came from Central into the fresh cache: the screens compiled against it"
 
 cp "$APP/settings.gradle" "$OUT_DIR/generated-settings.gradle" 2>/dev/null || true
 cp "$KLIB_DIR/default/manifest" "$OUT_DIR/klib-manifest" 2>/dev/null || true

@@ -1,7 +1,7 @@
 # Keliver current state
 
 **Base snapshot date:** 2026-07-23
-**Last updated:** 2026-11-11 (MS1's toolchain upgrade is merged: see "Merged, not released"; the plan of record is now [`PLAN_2026-11.md`](PLAN_2026-11.md); status at a glance below; details in the `Post-snapshot:` sections and in `DELIVERY_PLAN.md`'s Status table)
+**Last updated:** 2026-12-30 (0.5.0 is on Maven Central: the first row of "Shipped"; earlier: 2026-11-11, MS1's toolchain upgrade is merged: see "Merged, not released"; the plan of record is now [`PLAN_2026-11.md`](PLAN_2026-11.md); status at a glance below; details in the `Post-snapshot:` sections and in `DELIVERY_PLAN.md`'s Status table)
 **Repository baseline:** `94519abf5` (`#13` flow preview complete and live-verified)
 
 This document is the factual handoff point before the next implementation
@@ -28,7 +28,8 @@ reference app we wrote ourselves is dogfooding, not adoption.
 
 | what | version | where |
 |---|---|---|
-| libraries `dev.keliver:*` | **0.4.1** | Maven Central, 2026-10-27: tag `v0.4.1` → `c5a7e8716` (#151), publish run `40430838622` (preflight + publish green), all 389 poms (378 artifacts + 11 plugin markers) resolve from `repo1.maven.org` (checked 03:24Z). The editor libraries (#140, #141, #145's devices chip): only `portal-editor`, `portal-core`, `keliver-material-composeui` changed source, additively; see [`CHANGELOG.md`](../CHANGELOG.md) |
+| libraries `dev.keliver:*` | **0.5.0** | Maven Central, 2026-12-30: tag `v0.5.0` → `bbac114c4` (#676), Central run `52616201703`; 498 modules, all 5,322 files on Central with the sha1 of the upload. The 0.5 line: screens in Jetpack Compose's own API ([`CHANGELOG.md`](../CHANGELOG.md), "Keliver 0.5.0"). New apps need tools 0.3.19 (not yet released) |
+| libraries `dev.keliver:*` | 0.4.1 | Maven Central, 2026-10-27: tag `v0.4.1` → `c5a7e8716` (#151), publish run `40430838622` (preflight + publish green), all 389 poms (378 artifacts + 11 plugin markers) resolve from `repo1.maven.org` (checked 03:24Z). The editor libraries (#140, #141, #145's devices chip): only `portal-editor`, `portal-core`, `keliver-material-composeui` changed source, additively; see [`CHANGELOG.md`](../CHANGELOG.md) |
 | libraries `dev.keliver:*` | 0.4.0 | still published, unchanged. Maven Central, published 2026-10-20T21:13Z (2026-10-21 IST): tag `v0.4.0` → `b359b3952` (#136), publish run `39484069794` (preflight + publish green), all 389 poms (378 artifacts + 11 plugin markers) resolve from `repo1.maven.org`. Portal grammar and canvas libraries (K2–K7, the compiled component preview); only `portal-core`, `portal-document`, `portal-render`, `portal-editor` changed source; an exhaustive `when` over `PropValue` breaks, see [`CHANGELOG.md`](../CHANGELOG.md) |
 | libraries `dev.keliver:*` | 0.3.4 | still published, unchanged. Maven Central, 2026-10-16: tag `v0.3.4` → `502416e9` (#107), publish run `38814070981` (preflight + upload green), all 378 artifacts and the Gradle plugin markers resolve from `repo1.maven.org`. Host widget fixes (keyed container children #103, BottomSheet, Theme, text-field `align`, keyed lazy/pager items, ScrollableColumn); generated TextField APIs are binary-incompatible, see [`CHANGELOG.md`](../CHANGELOG.md). Device-rendered before release on a Samsung S25 Ultra (text-field `align` covered by `HostGapsTest` only) |
 | libraries `dev.keliver:*` | 0.3.3 | still published, unchanged (2026-09-05) |
