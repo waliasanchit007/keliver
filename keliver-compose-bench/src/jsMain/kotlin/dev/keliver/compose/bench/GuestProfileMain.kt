@@ -853,6 +853,8 @@ private fun command(c: String): String {
     "nop" -> "0"
     // MS4-51b slice 2b: the per-frame probe in this engine (`perframe:<case>,probe|verify`; `perframe:names` lists the cases).
     "perframe" -> if (arg == "names") PerFrameProbeProfile.names() else PerFrameProbeProfile.run(arg)
+    // docs/MOVING_DRAWINGS.md: `drawing:<case>,still|fresh|first|next`; `drawing:names` lists the cases.
+    "drawing" -> if (arg == "names") MovingDrawingProfile.names() else MovingDrawingProfile.run(arg)
     "first" -> current!!.first().toJson()
     "loading" -> current!!.loading().toJson()
     // MS4-20b: `rowsFirst:200,animated` or `rowsFirst:200,plain`, then `rowsFlip` per iteration.

@@ -35,4 +35,11 @@ public object PerFrameFixtures {
     handle.ref = AnimatedRef(handle.id, null, label = label)
     return LoggedState(target, handle)
   }
+
+  /** One animated float at each target it is given: what `animateFloatAsState(target)` is to a drawing (docs/MOVING_DRAWINGS.md). */
+  public fun movingFloat(label: String? = null): (target: Float) -> State<Float> {
+    val handle = FloatReadHandle()
+    handle.ref = AnimatedRef(handle.id, null, label = label)
+    return { target -> LoggedState(target, handle) }
+  }
 }

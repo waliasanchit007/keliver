@@ -182,7 +182,13 @@ internal class DrawingSampler(
     private val template = at(base)
     private val leaves = LinkedHashMap<List<Any>, Leaf>()
 
-    private fun point(axis: Int, x: Double) = base.with(axis, x)
+    /** The recordings along each axis through the base. Every number is fitted at mostly the same values, and is compared as a whole once. */
+    private val along = List(axes.size) { HashMap<Double, JsonArray>() }
+
+    /** The same for two axes at once. */
+    private val across = HashMap<List<Double>, JsonArray>()
+
+    private fun along(axis: Int, x: Double): JsonArray =along[axis].getOrPut(x) { look(base.with(axis, x)) }
 
     /** The recording at [p]; [Changes] when its commands are not the region's. */
     private fun look(p: DoubleArray): JsonArray {
@@ -215,7 +221,7 @@ internal class DrawingSampler(
 
     fun part(): JsonElement {
       val sweeps = axes.indices.map { d ->
-        if (region.low[d] == region.high[d]) emptyList() else TOP.map { look(point(d, axes[d].between(region.low[d], region.high[d], it))) }
+        if (region.low[d] == region.high[d]) emptyList() else TOP.map { along(d, axes[d].between(region.low[d], region.high[d], it)) }
       }
       for (k in 0 until 3) look(irregular(region, k))
       if (leaves.size > MAX_NUMBERS) throw Unfollowable("${leaves.size} of its numbers move (at most $MAX_NUMBERS)")
@@ -226,7 +232,7 @@ internal class DrawingSampler(
           val follows = axes.indices.filter { d -> sweeps[d].any { leaf.numbers(it)[c] != atBase[c] } }
           val all = follows.flatMap { d -> sweeps[d].map { leaf.numbers(it)[c] } } + atBase[c]
           val tolerance = if (leaf.kind == Leaf.COLOR) 1.01 else TOLERANCE * min(1.0, all.max() - all.min()) + 1e-6 * all.maxOf { abs(it) }
-          number(follows, tolerance, atBase[c]) { p -> leaf.numbers(look(p))[c] }
+          number(follows, tolerance, atBase[c]) { tree -> leaf.numbers(tree)[c] }
         }
         leaf.json(numbers)
       }
@@ -248,10 +254,10 @@ internal class DrawingSampler(
       if (a.channel < 0) JsonPrimitive(a.input) else JsonArray(listOf(JsonPrimitive(a.input), JsonPrimitive(a.channel)))
     }
 
-    private fun number(follows: List<Int>, tolerance: Double, constant: Double, value: (DoubleArray) -> Double): JsonElement = when (follows.size) {
+    private fun number(follows: List<Int>, tolerance: Double, constant: Double, value: (JsonArray) -> Double): JsonElement = when (follows.size) {
       0 -> short(constant)
 
-      1 -> JsonObject(mapOf("i" to slot(follows[0]), "f" to curve(follows[0], tolerance) { value(point(follows[0], it)) }))
+      1 -> JsonObject(mapOf("i" to slot(follows[0]), "f" to curve(follows[0], tolerance) { value(along(follows[0], it)) }))
 
       2 -> two(follows[0], follows[1], tolerance, value)
         ?: two(follows[1], follows[0], tolerance, value)
@@ -264,8 +270,8 @@ internal class DrawingSampler(
       Pieces(axes[axis], tolerance, f).json(region.low[axis], region.high[axis])
 
     /** `a(x) + (b(x) - a(x)) * g(y)`: at two values of y the number is a(x) and b(x). Null when it is not of that form. */
-    private fun two(i: Int, j: Int, tolerance: Double, value: (DoubleArray) -> Double): JsonElement? {
-      fun v(x: Double, y: Double) = value(base.with(i, x).with(j, y))
+    private fun two(i: Int, j: Int, tolerance: Double, value: (JsonArray) -> Double): JsonElement? {
+      fun v(x: Double, y: Double) = value(across.getOrPut(listOf(i.toDouble(), x, j.toDouble(), y)) { look(base.with(i, x).with(j, y)) })
       val xs = NODES.map { axes[i].between(region.low[i], region.high[i], it) }
       val ys = NODES.map { axes[j].between(region.low[j], region.high[j], it) }
       // The pair of y values, and the x, where y changes the number most: the smallest share of rounding in g.
@@ -355,7 +361,9 @@ private class Pieces(private val axis: Axis, private val tolerance: Double, f: (
     val checks = if (top) CHECKS_TOP.map(::x) else CHECKS.map(::x)
     if ((checks + b).all { f(it) == ya }) return add(a, b, doubleArrayOf(ya))
     val slope = (yb - ya) / (b - a)
-    val line = doubleArrayOf(ya - slope * a, slope)
+    // Through zero but for the rounding of `Float`s: not sent as a dozen digits.
+    val start = ya - slope * a
+    val line = doubleArrayOf(if (abs(start) <= 2e-7 * max(abs(ya), abs(yb))) 0.0 else start, slope)
     if (fits(line, checks)) return add(a, b, line)
     // Nothing between them, or too steep to see: a jump is found below, anything else is a line.
     val narrow = b - a <= width * NARROWEST || axis.key(b) - axis.key(a) < 8

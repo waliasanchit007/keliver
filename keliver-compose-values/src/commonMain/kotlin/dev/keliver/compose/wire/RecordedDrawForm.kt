@@ -351,15 +351,15 @@ internal class MovingTree(commands: JsonArray) {
     for (m in moves) {
       var changed = false
       for (i in m.numbers.indices) {
-        val v = m.numbers[i].at(values).toFloat()
+        val before = m.now[i]
+        // Read back from the array: on Kotlin/JS only that makes it a real `Float`, which overflows to infinity.
+        m.now[i] = m.numbers[i].at(values).toFloat()
+        val v = m.now[i]
         if (!v.isFinite()) {
           m.now.fill(Float.NaN)
           return null
         }
-        if (v != m.now[i]) {
-          m.now[i] = v
-          changed = true
-        }
+        if (v != before) changed = true
       }
       if (changed) m.holder.set(m.key, literal(m.now))
     }
