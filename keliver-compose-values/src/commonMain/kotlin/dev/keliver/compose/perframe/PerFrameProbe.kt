@@ -169,6 +169,10 @@ internal class RemoteRead(val obj: RemoteObject, val member: Int, val field: Per
  */
 internal class ProbeRun {
   var discovering = true
+
+  /** A remote object's fields are ordinary observed reads in this run (a drawing recorded at rest: [MovingDrawing.still]). */
+  var remoteLive = false
+
   var chosen: Any? = null
   var x = 0f
 

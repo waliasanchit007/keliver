@@ -35,6 +35,7 @@ import dev.keliver.compose.core.compose.ExtraDrawWithContentImpl
 import dev.keliver.compose.internal.BlockRecording
 import dev.keliver.compose.internal.ModifierRecordedElement
 import dev.keliver.compose.internal.rememberRecordedBlock
+import dev.keliver.compose.perframe.MovingDrawing
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.ui.Modifier
 
@@ -73,12 +74,17 @@ internal fun hostDrawsRecordings(what: String): Boolean {
 
 /** Draws behind this element's content; nothing is drawn until the guest has recorded at the host's real size. */
 @Composable
-public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier {
+public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier = drawBehindAt("Modifier.drawBehind { … }", onDraw)
+
+/** [drawBehind], called [place] in a message (`Canvas` is one too). */
+@Composable
+internal fun Modifier.drawBehindAt(place: String, onDraw: DrawScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.drawBehind")
   val debug = perFrameDebugHost()
+  val moving = remember(place) { MovingDrawing(place) }
   val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
     val scope = RecordingDrawScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
-    scope.onDraw()
+    moving.still(debug) { scope.onDraw() }
     BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
   }
   if (!hosted) return this
@@ -93,9 +99,10 @@ public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier {
 public fun Modifier.drawWithContent(onDraw: ContentDrawScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.drawWithContent")
   val debug = perFrameDebugHost()
+  val moving = remember { MovingDrawing("Modifier.drawWithContent { … }") }
   val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
     val scope = RecordingContentDrawScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
-    scope.onDraw()
+    moving.still(debug) { scope.onDraw() }
     BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
   }
   if (!hosted) return this

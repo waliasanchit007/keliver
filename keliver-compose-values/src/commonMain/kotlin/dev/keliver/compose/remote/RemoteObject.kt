@@ -317,7 +317,7 @@ public class RemoteObject(
    */
   @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
   public fun read(member: Int): JsonElement? {
-    val probe = PerFrameProbes.current
+    val probe = PerFrameProbes.current?.takeUnless { it.remoteLive }
     if (probe != null) {
       val field = perFrameFields[member]
       if (field != null) return probe.readRemote(this, member, field) { peek(member) }
@@ -363,7 +363,7 @@ public class RemoteObject(
    */
   @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
   public fun probedFloat(member: Int): Float? {
-    val probe = PerFrameProbes.current ?: return null
+    val probe = PerFrameProbes.current?.takeUnless { it.remoteLive } ?: return null
     val field = perFrameFields[member] ?: return null
     return (probe.readRemote(this, member, field) { peek(member) } as JsonPrimitive).floatOrNull
   }

@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope
 import dev.keliver.compose.foundation.layout.Spacer
 import dev.keliver.compose.ui.Modifier
-import dev.keliver.compose.ui.draw.drawBehind
+import dev.keliver.compose.ui.draw.drawBehindAt
 
 /**
  * MS4-22 (G3): Compose's `Canvas`, which is `Spacer(modifier.drawBehind(onDraw))` in Compose too. The
@@ -29,5 +29,5 @@ import dev.keliver.compose.ui.draw.drawBehind
 @Suppress("ktlint:compose:lambda-param-event-trailing")
 @Composable
 public fun Canvas(modifier: Modifier = Modifier, onDraw: DrawScope.() -> Unit) {
-  Spacer(modifier.drawBehind(onDraw))
+  Spacer(modifier.drawBehindAt("Canvas { … }", onDraw))
 }
