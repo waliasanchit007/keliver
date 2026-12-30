@@ -115,7 +115,7 @@ run_gradle() {
 
 echo "=============================================="
 echo " keliver release preflight — version $VERSION"
-echo " parts:   ${RUN[*]}"
+echo " parts:   ${RUN[*]:-}"
 echo " java:    $("$JAVA_HOME/bin/java" -version 2>&1 | head -1)"
 echo " android: $ANDROID_HOME"
 echo "=============================================="
@@ -195,7 +195,7 @@ part_tests() {
 
   run_gradle "test (without the generator's and the Gradle plugin's)" \
     test -x :keliver-compose-generator:test -x :keliver-gradle-plugin:test \
-    "${plugin_needs[@]}" \
+    ${plugin_needs[@]+"${plugin_needs[@]}"} \
     :keliver-gradle-plugin:resolveNestedTestBuildExtras
 
   bash scripts/keliver-seed-ro-dep-cache.sh "${GRADLE_USER_HOME:-$HOME/.gradle}" "$WORK/ro-dep-cache"
@@ -295,7 +295,7 @@ consumer_proof() {
 }
 
 # Called plainly, never in a condition: `set -e` is off inside `f || …` and `if f`.
-for part in "${RUN[@]}"; do
+for part in ${RUN[@]+"${RUN[@]}"}; do
   echo
   echo "=== part $part, started $(date -u +%H:%MZ)"
   "part_$part"
@@ -303,7 +303,7 @@ for part in "${RUN[@]}"; do
 done
 
 if [ "${#RUN[@]}" -lt "${#PARTS[@]}" ]; then
-  echo "This was one part (${RUN[*]}) of ${PARTS[*]}: a release needs them all."
+  echo "This was one part (${RUN[*]:-}) of ${PARTS[*]}: a release needs them all."
   exit 0
 fi
 

@@ -109,7 +109,7 @@ while IFS= read -r p; do LOCK_PATHS+=("$p"); done < <(cd "$W" && ls "$GEN"/*.loc
 LOCK_PATHS+=("$LOCKS_DIR")
 RELEASED=keliver-compose-core-composeui/src/jvmTest/resources/released   # F3a: the released wire strings
 LOCK_PATHS+=("$RELEASED")
-git_w add -f -- "${LOCK_PATHS[@]}" 2>/dev/null
+git_w add -f -- ${LOCK_PATHS[@]+"${LOCK_PATHS[@]}"} 2>/dev/null
 git_w commit -q -m base --allow-empty || exit 2
 BASE="$(git_w rev-parse HEAD)"
 ok "copy made; the checkout's locks are the BASE commit $BASE (never committed anywhere else)"
@@ -158,7 +158,7 @@ if [[ $REGEN -eq 1 ]]; then
   gradle checkComposeApi > "$EVIDENCE/2-checkComposeApi-frozen.log" 2>&1 && ok "checkComposeApi on the frozen locks" || { bad "checkComposeApi failed on the frozen locks (see $EVIDENCE/2-checkComposeApi-frozen.log)"; tail -20 "$EVIDENCE/2-checkComposeApi-frozen.log"; }
 fi
 cp "$W/$RELEASED/released-strings.jsonl" "$W/$RELEASED/released-strings-0.5.0.jsonl"   # F3a
-git_w add -f -- "${LOCK_PATHS[@]}"; git_w commit -q -m frozen || exit 2
+git_w add -f -- ${LOCK_PATHS[@]+"${LOCK_PATHS[@]}"}; git_w commit -q -m frozen || exit 2
 FROZEN="$(git_w rev-parse HEAD)"
 out="$(levels "$BASE" 2>&1)"; rc=$?
 [[ $rc -eq 0 ]] && ok "the levels check passes BASE -> frozen (the reset and the flags only)" || bad "the levels check refused the frozen tree against BASE: $out"
@@ -170,7 +170,7 @@ out="$(levels "$FROZEN" 2>&1)"; rc=$?
 run_tests(){ # <log>
   gradle :keliver-compose-generator:test --tests '*OptionalGroupMoveTest' --tests '*ExtrasLockTest' --rerun --no-build-cache > "$1" 2>&1
 }
-restore(){ assert_copy; git_w checkout -q "$FROZEN" -- "${LOCK_PATHS[@]}"; }
+restore(){ assert_copy; git_w checkout -q "$FROZEN" -- ${LOCK_PATHS[@]+"${LOCK_PATHS[@]}"}; }
 first_edit(){ # <file> <awk pattern with one capture-free regex> <awk replacement program>; edits the first match only
   local f="$W/$1"; assert_copy
   awk -v pat="$2" 'BEGIN{done=0} { if (!done && $0 ~ pat) { done=1; '"$3"' } print }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
@@ -223,7 +223,7 @@ m_strings_copy_short(){ assert_copy; head -n 1 "$W/$RELEASED/released-strings.js
 # numbering, and the levels check is the only guard that refuses it once the lock had reached level 2 or more. The BASE of this
 # case is a post-freeze main whose extras lock is at level 2 (the copy in the tree); the head is the reset one.
 first_edit "$GEN/core-extras.lock.json" '^  "level": [0-9]+' 'sub(/[0-9]+/, "2")'
-git_w add -f -- "${LOCK_PATHS[@]}"; git_w commit -q -m extras-level-2 || exit 2
+git_w add -f -- ${LOCK_PATHS[@]+"${LOCK_PATHS[@]}"}; git_w commit -q -m extras-level-2 || exit 2
 EXTRAS_AT_2="$(git_w rev-parse HEAD)"
 restore
 

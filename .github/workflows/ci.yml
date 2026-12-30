@@ -101,6 +101,13 @@ jobs:
       - run: bash scripts/keliver-release-ref-check-selftest.sh
       - run: bash scripts/keliver-central-manifest-selftest.sh
       - run: bash scripts/keliver-workflow-guard-selftest.sh
+      # macOS ships bash 3.2, where an empty array expanded under `set -u` ends the script. The lint's own
+      # fixtures run in keliver-refusal-check.sh, which only portal-tools.yml runs: at a release.
+      - name: No keliver-*.sh expands an array in a way that is fatal on bash 3.2
+        run: |
+          out="$(python3 scripts/keliver-bash32-lint.py scripts)"
+          grep -q '^SCANNER-OK' <<<"$out"
+          if grep '^KELIVER|' <<<"$out"; then exit 1; fi
       - run: bash scripts/keliver-workflow-guard.sh
 
   # Everything that does not need a Mac (CI R1, 2026-12-15): publishing, the freshness guards, the
