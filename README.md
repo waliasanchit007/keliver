@@ -21,7 +21,7 @@ previews, and one-click **Export Kotlin** (the output is real code).
 > format is stable within a line.
 >
 > **The paragraph above, the code below and `keliver-material` are the 0.4 line.** The 0.5 line
-> (**0.5.0, not yet published**) is written in Jetpack Compose's own API: start at the
+> (**0.5.0, on Maven Central since 2026-12-30**) is written in Jetpack Compose's own API: start at the
 > [0.5 quick start](docs/QUICKSTART_0.5.md), and see
 > [moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md). It needs `google()` beside
 > `mavenCentral()`: some of its AndroidX dependencies are only in Google's repository.

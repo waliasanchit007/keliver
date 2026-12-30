@@ -238,7 +238,7 @@ With `--embed` (from 0.3.8) it writes the same host as a library module,
 per process, made in your `Application`), the `KeliverScreen` Composable and
 `KeliverView`. It edits none of your files and prints the lines to add. Your
 build must supply Kotlin 2.2.0, its Compose plugin and `app.cash.zipline`
-1.22.0 (a 0.4 host). A 0.5 host (0.5.0, not yet published) needs Kotlin 2.4.21,
+1.22.0 (a 0.4 host). A 0.5 host (0.5.0) needs Kotlin 2.4.21,
 AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline` 1.28.0-keliver.3.
 `host/README.md` §4 has the details.
 From 0.3.15 it first prints the module's dependency floor: Kotlin,

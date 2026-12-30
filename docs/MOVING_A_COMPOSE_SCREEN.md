@@ -1,7 +1,7 @@
 # Moving a Compose screen
 
 For a screen you already have in Jetpack Compose that should ship over the air. This is the 0.5 line
-(**0.5.0, not yet published**); a 0.4 app writes a different, older widget grammar. To set an app up
+(**0.5.0**); a 0.4 app writes a different, older widget grammar. To set an app up
 first, see the [0.5 quick start](QUICKSTART_0.5.md). The names that compile are listed in
 [`llms.txt`](../llms.txt) and [`AGENT_GUIDE.md`](AGENT_GUIDE.md).
 

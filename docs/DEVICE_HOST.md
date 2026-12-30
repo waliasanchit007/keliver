@@ -3047,7 +3047,7 @@ for byte):
   renders (X7 below).
 - **Your build supplies the plugins**: `com.android.library`,
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`, with
-  Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0, not yet published):** Kotlin
+  Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0):** Kotlin
   2.4.21, AGP 9.1.1 or later, compileSdk 37 and `dev.keliver.zipline`
   1.28.0-keliver.3 ([Toolchain per line](#toolchain-per-line)). The scaffolder
   warns when it can't find them.

@@ -106,7 +106,7 @@ together, and keep 0.4 hosts for the channels that still hold 0.4 bundles.
 **If you publish a library built on 0.4.1**, compile it again against 0.5.0: for example, the constructors of
 `HttpRequest` and `HttpResponse` gained parameters.
 
-Wait for the tools release that follows 0.5.0 (not yet published): `bin/keliver-migrate` and the 0.5 scaffolders ship in
+Wait for the tools release that follows 0.5.0 (tools 0.3.19, not yet released): `bin/keliver-migrate` and the 0.5 scaffolders ship in
 it. Tools 0.3.18, the published release, does not know the 0.5 line (CHANGELOG, "Tools bundle";
 docs/PORTAL_TOOLS_RELEASE.md). Then, in this order (docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app", has the same ten steps with
 the detail):

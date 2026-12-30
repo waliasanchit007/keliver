@@ -7,7 +7,7 @@ your own, the adopter path is
 see [SCREEN_ARCHITECTURE.md](SCREEN_ARCHITECTURE.md).)
 
 **This page is the 0.4 line** (published: libraries 0.4.1, tools 0.3.18). For the 0.5 line
-(**0.5.0, not yet published**), screens written in Jetpack Compose's own API, start at the
+(**0.5.0**), screens written in Jetpack Compose's own API, start at the
 [0.5 quick start](QUICKSTART_0.5.md) and
 [moving a Compose screen](MOVING_A_COMPOSE_SCREEN.md).
 
