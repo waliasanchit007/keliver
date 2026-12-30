@@ -138,6 +138,8 @@ cp scripts/keliver-production-key.sh "$STAGE/bin/"
 # MS4-32 slice 3: what the scaffolders know about an app's own components (key 100): the publish target's guest
 # side and the host scaffolders' host side call it, one implementation. A script they run, not a command.
 cp scripts/keliver-app-components.py "$STAGE/bin/"
+# NF5 A5: what the two host scaffolders apply a line's edits to a shared template file with. Not a command either.
+cp scripts/keliver-line-edits.py "$STAGE/bin/"
 # MS4-34 (D15): the agent files keliver-init copies into a new app on the 0.5 line (it finds them at
 # bin/../agent, in the layout they link in): llms.txt, docs/AGENT_GUIDE.md and docs/agent/*.md. Generated and checked
 # in at the repository root; the build fails rather than ship a bundle whose scaffolder has nothing to copy.
@@ -201,6 +203,11 @@ cp docs/DEVICE_HOST.md "$STAGE/host/README.md"
 # (scripts/templates/app-wrapper), NOT this repo's build wrapper: an app on
 # AGP 8.12 fails to configure on Gradle 9.6 or later.
 bash scripts/keliver-app-wrapper.sh "$STAGE/wrapper"
+# A packaged script that runs or sources a file beside itself ("$HERE/keliver-…") has it here: 0.3.19's first candidate
+# lacked keliver-line-edits.py, and its host scaffolders refused every 0.5 app.
+MISSING_SIBLINGS="$(cd "$STAGE/bin" && grep -ohE '\$(\{HERE\}|HERE|\{SCRIPT_DIR\}|SCRIPT_DIR|\{DIR\}|DIR)/keliver-[A-Za-z0-9.-]+' -- * | sed 's|.*/||' | sort -u \
+  | while IFS= read -r s; do [ -e "$s" ] || printf '%s ' "$s"; done)"
+[ -z "$MISSING_SIBLINGS" ] || { echo "build-portal-tools: bin/ lacks what its own scripts run beside themselves: $MISSING_SIBLINGS" >&2; exit 1; }
 cmp -s scripts/templates/app-wrapper/wrapper.properties "$STAGE/wrapper/gradle/wrapper/gradle-wrapper.properties" \
   || { echo "build-portal-tools: the bundle's wrapper is not scripts/templates/app-wrapper's" >&2; exit 1; }
 cp docs/PORTAL_TOOLS_README.md "$STAGE/README.md"

@@ -74,8 +74,8 @@ if [ -n "$IOS_TARGET" ]; then
 fi
 
 if [ -n "$BUILD" ]; then
-  echo "$NAME: building ${TASKS[*]}" >&2
-  ( cd "$ROOT" && ./gradlew --console=plain -q -Pkeliver.composeSize -DRELEASE_SIGNING_ENABLED=false "${TASKS[@]}" ) >&2
+  echo "$NAME: building ${TASKS[*]:-}" >&2
+  ( cd "$ROOT" && ./gradlew --console=plain -q -Pkeliver.composeSize -DRELEASE_SIGNING_ENABLED=false ${TASKS[@]+"${TASKS[@]}"} ) >&2
 fi
 
 size() { if [ -f "$1" ]; then wc -c < "$1" | tr -d ' '; else echo 0; fi; }
