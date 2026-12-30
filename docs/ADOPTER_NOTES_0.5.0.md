@@ -7,7 +7,7 @@ app to it. The notes follow the order in which you meet things. The facts are th
 The list of what you may write is **not** here. It is generated from the catalog into [`llms.txt`](../llms.txt),
 [`AGENT_GUIDE.md`](AGENT_GUIDE.md) and `docs/agent/<group>.md`, so it cannot drift from what compiles.
 
-**0.5.0 is not yet published**, and it needs the tools release that follows it. Tools 0.3.18 makes only 0.4 apps.
+**0.5.0 is on Maven Central (2026-12-30).** It needs the tools release that follows it, tools 0.3.19, not yet released. Tools 0.3.18 makes only 0.4 apps.
 
 ## What 0.5.0 is
 

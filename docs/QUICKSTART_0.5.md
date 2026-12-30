@@ -1,8 +1,8 @@
 # Keliver 0.5 quick start
 
-**0.5.0 is not yet published.** Keliver 0.5 needs the tools release that follows 0.5.0; tools 0.3.18
+**0.5.0 is on Maven Central (2026-12-30).** Keliver 0.5 needs the tools release that follows 0.5.0 (tools 0.3.19, not yet released); tools 0.3.18
 makes only 0.4 apps (setting `KELIVER_VERSION=0.5.0` with it gives an app that does not build). Until
-then use these commands with tools built from a Keliver checkout, or read them as what 0.5.0 will do.
+then use these commands with tools built from a Keliver checkout.
 What is different from 0.4: [`ADOPTER_NOTES_0.5.0.md`](ADOPTER_NOTES_0.5.0.md).
 
 You write screens in Jetpack Compose's own API, under `dev.keliver.compose.*` imports. They ship as

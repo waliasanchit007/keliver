@@ -4,7 +4,7 @@ For teams using the **`keliver-portal-tools` package** on their own app. Every
 command here comes from that package or from your app's Gradle wrapper.
 
 **This guide is the 0.4 line** (tools 0.3.18, libraries 0.4.1) except where it says 0.5. Keliver 0.5
-(**0.5.0, not yet published**) needs the tools release that follows 0.5.0; tools 0.3.18 makes only 0.4
+(**0.5.0**) needs the tools release that follows 0.5.0 (tools 0.3.19, not yet released); tools 0.3.18 makes only 0.4
 apps. Start a 0.5 app at the
 [0.5 quick start](https://github.com/waliasanchit007/keliver/blob/main/docs/QUICKSTART_0.5.md).
 
@@ -574,7 +574,7 @@ same host Kotlin as `host-android/`. Then, in your app:
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`. The
   module requests them without versions, so your build applies them. Zipline
   1.22.0's compiler plugin needs **Kotlin 2.2.0**, so your app must build with
-  it. **For a 0.5 host (0.5.0, not yet published)** your Android app must build
+  it. **For a 0.5 host (0.5.0)** your Android app must build
   with Kotlin 2.4.21, AGP 9.1.1 or later, compileSdk 37 and the
   `dev.keliver.zipline` plugin 1.28.0-keliver.3 (not `app.cash.zipline`);
 - your app's `build.gradle`: `implementation project(':keliver-host')`;
