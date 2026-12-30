@@ -420,7 +420,8 @@ printf 'package com.example.demo.screens\n\nfun HomeScreen() {}\n' > "$NEW/src/j
 printf '#!/bin/sh\nexit 0\n' > "$NEW/gradlew"; chmod +x "$NEW/gradlew"
 printf '%s\n' "$(printf 'ab%.0s' $(seq 1 32))" > "$STORE/keys/ed25519.pub"
 RESOLVE="$(dirname "$CMD")/keliver-store-path.sh"
-if [ "$(PORTAL_STORE="$STORE" JAVA_TOOL_OPTIONS="-Duser.home=$RUN/home" "$RESOLVE" "$NEW" 2>/dev/null)" = "$STORE" ]; then
+RESOLVED="$(PORTAL_STORE="$STORE" JAVA_TOOL_OPTIONS="-Duser.home=$RUN/home" "$RESOLVE" "$NEW" 2>/dev/null)" || RESOLVED="refused"
+if [ "$RESOLVED" = "$STORE" ]; then
   PORTAL_STORE="$STORE" JAVA_TOOL_OPTIONS="-Duser.home=$RUN/home" FAKE_BUNDLE_ID=com.example.demo.host run scaffold "$NEW"
   CFG="$(find "$NEW/host-ios/src/iosMain/kotlin" -name HostConfig.kt 2>/dev/null | head -1)"
   [ "$RC" = 0 ] && says scaffold "no host-ios/ yet; scaffolding it" && [ -n "$CFG" ] \

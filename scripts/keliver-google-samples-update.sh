@@ -70,8 +70,8 @@ if [ -z "$from" ]; then
     IFS='|' read -r _ checkout path <<<"$m"
     if [ "$checkout" = m3 ]; then m3_paths+=("/$path/src/main/java/"); else fdn_paths+=("/$path/src/main/java/"); fi
   done
-  fetch "$work/m3" "$M3_COMMIT" "${m3_paths[@]}"
-  fetch "$work/fdn" "$FDN_COMMIT" "${fdn_paths[@]}"
+  fetch "$work/m3" "$M3_COMMIT" ${m3_paths[@]+"${m3_paths[@]}"}
+  fetch "$work/fdn" "$FDN_COMMIT" ${fdn_paths[@]+"${fdn_paths[@]}"}
   from="$work"
 else
   # An existing fetch must be at the commits named here.
