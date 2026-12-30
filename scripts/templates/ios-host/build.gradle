@@ -122,8 +122,9 @@ def hostOf = { String address ->
   def m = (address =~ /^https?:\/\/(\[[^\]]*\]|[^\/:]*)/)
   m.find() ? m.group(1).toLowerCase(Locale.ROOT).replaceAll(/[\[\]]/, '').replaceAll(/\.$/, '') : ''
 }
-// What an Info.plist allows over http://: [global: [keys], domains: [[name, subdomains]]]. A switch is off only as
-// <false/>: any other value ($(A_SETTING), a string) counts as on, and a file that cannot be read this way is refused.
+// What an Info.plist weakens: [global: [keys], domains: [[name, subdomains, http, tls: [keys that lower TLS]]]]. A switch
+// is off only as <false/>: any other value ($(A_SETTING), a string) counts as on. Keys are matched by their start or by a
+// part of them, so that a device's own (NSAppTransportSecurity~iphone) counts too. What cannot be read this way is refused.
 def httpExceptions = { File plist ->
   def unreadable = { String why ->
     new GradleException("checkReleaseUrls: ${plist} cannot be checked for App Transport Security exceptions: ${why}. " +
@@ -153,22 +154,37 @@ def httpExceptions = { File plist ->
     if (all == null || all.size() % 2 != 0) throw unreadable("${name} is not a dictionary")
     all.collate(2).collect { pair ->
       if (pair[0].tagName != 'key' || pair[1].tagName == 'key') throw unreadable("${name} is not a dictionary")
-      [pair[0].textContent.trim(), pair[1]]
+      def key = pair[0].textContent.trim()
+      if (key.contains('$')) throw unreadable("the key ${key} is a build setting's")
+      [key, pair[1]]
     }
   }
   def on = { value -> value.tagName != 'false' }
   if (doc.documentElement.tagName != 'plist') throw unreadable('it is not a property list')
+  // Text beside the elements is nothing to a property list, but an #include to Xcode's preprocessor.
+  ['plist', 'dict', 'array'].each { tag ->
+    def all = doc.getElementsByTagName(tag)
+    (0..<all.length).each { i ->
+      def children = all.item(i).childNodes
+      def loose = (0..<children.length).collect { children.item(it) }.find { it instanceof org.w3c.dom.Text && it.data.trim() }
+      if (loose) throw unreadable("its <${tag}> holds loose text, '${loose.data.trim().take(60)}'")
+    }
+  }
   def found = [global: [], domains: []]
-  entries(elements(doc.documentElement)[0], 'its content').findAll { it[0] == 'NSAppTransportSecurity' }.each { security ->
-    entries(security[1], 'NSAppTransportSecurity').each { key, value ->
+  entries(elements(doc.documentElement)[0], 'its content').findAll { it[0].startsWith('NSAppTransportSecurity') }.each { name, security ->
+    entries(security, name).each { key, value ->
       if (key.startsWith('NSAllows') && on(value)) found.global << key
-      if (key == 'NSExceptionDomains') {
+      if (key.startsWith('NSExceptionDomains')) {
         entries(value, key).each { domain, rules ->
-          def set = entries(rules, "the exception for ${domain}").findAll { on(it[1]) }.collect { it[0] }
-          // NSExceptionAllowsInsecureHTTPLoads, and its older NSTemporary… and …ThirdParty… names.
-          if (set.any { it.endsWith('AllowsInsecureHTTPLoads') }) {
-            found.domains << [name: domain.toLowerCase(Locale.ROOT).replaceAll(/\.$/, ''), subdomains: set.any { it.endsWith('IncludesSubdomains') }]
-          }
+          def all = entries(rules, "the exception for ${domain}")
+          def set = all.findAll { on(it[1]) }.collect { it[0] }
+          // NSExceptionAllowsInsecureHTTPLoads, and its older NSTemporary… and …ThirdParty… names; the TLS keys have them too.
+          def tls = all.findAll { k, v ->
+            (k.contains('MinimumTLSVersion') && !(v.textContent.trim() in ['TLSv1.2', 'TLSv1.3'])) ||
+              (k.contains('RequiresForwardSecrecy') && v.tagName != 'true')
+          }.collect { it[0] }
+          found.domains << [name: domain.toLowerCase(Locale.ROOT).replaceAll(/\.$/, ''), subdomains: set.any { it.contains('IncludesSubdomains') },
+                            http: set.any { it.contains('AllowsInsecureHTTPLoads') }, tls: tls]
         }
       }
     }
@@ -193,6 +209,11 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
       logger.warn("checkReleaseUrls: no Info.plist at ${infoPlist} to check for App Transport Security exceptions (not under Xcode)")
       return
     }
+    // The preprocessor can add an exception that this file does not show.
+    if (!((System.getenv('INFOPLIST_PREPROCESS') ?: 'NO').trim().toUpperCase(Locale.ROOT) in ['', 'NO'])) {
+      throw new GradleException("checkReleaseUrls: ${infoPlist} cannot be checked for App Transport Security exceptions: " +
+        "INFOPLIST_PREPROCESS is on, so Xcode ships another text than this file's. Set it to NO for this configuration.")
+    }
     def ats = httpExceptions(infoPlist)
     if (ats.global) {
       throw new GradleException("A release build must not ship App Transport Security exceptions; ${infoPlist} has ${ats.global.unique().join(', ')}. " +
@@ -202,6 +223,11 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
     def refused = [], allowed = []
     ats.domains.each { d ->
       def own = servers.find { it == d.name || (d.subdomains && it.endsWith('.' + d.name)) }
+      if (own && d.tls) {
+        throw new GradleException("A release build must not ship App Transport Security exceptions; ${infoPlist} lowers TLS for ${d.name} " +
+          "(${d.tls.join(', ')}), which covers ${own}, a server in HostConfig.kt. Remove these keys.")
+      }
+      if (!d.http) return
       if (own) refused << "${d.name} (it covers ${own}, a server in HostConfig.kt, so it cannot be allowed)"
       else if (!(d.name ==~ /[a-z0-9.:-]+/)) refused << "${d.name} (not a plain domain name, so it cannot be allowed)"
       else if (!(d.name in releaseHttpDomains)) refused << d.name

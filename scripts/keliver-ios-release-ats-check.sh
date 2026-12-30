@@ -87,5 +87,33 @@ case_ refused "cannot be checked" "a file that is not XML" 'bplist00'
 case_ refused "it declares entities of its own" "a file with its own entities" \
   '<?xml version="1.0"?><!DOCTYPE plist [<!ENTITY k "NSAllowsArbitraryLoads">]><plist version="1.0"><dict/></plist>'
 
+# A device's own key, and what Xcode could change after the check.
+plist() { printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>%s</dict></plist>' "$1"; }
+ANY='<dict><key>NSAllowsArbitraryLoads</key><true/></dict>'
+case_ refused "has NSAllowsArbitraryLoads" "a device's own settings, NSAppTransportSecurity~iphone" "$(plist "<key>NSAppTransportSecurity~iphone</key>$ANY")"
+case_ refused "allows http:// to media.example.org" "a device's own domains and switch" \
+  '<dict><key>NSExceptionDomains~ipad</key><dict><key>media.example.org</key><dict><key>NSExceptionAllowsInsecureHTTPLoads~ipad</key><true/></dict></dict></dict>'
+export INFOPLIST_PREPROCESS=YES
+case_ refused "INFOPLIST_PREPROCESS is on" "a preprocessed Info.plist" ''
+export INFOPLIST_PREPROCESS=NO
+case_ passes - "the same with INFOPLIST_PREPROCESS = NO" ''
+unset INFOPLIST_PREPROCESS
+case_ refused "holds loose text, '#include" "an #include at the top" "$(plist '
+#include "more.plist"
+')"
+case_ refused "holds loose text, '#include" "an #include in the settings" '<dict>
+#include "more.plist"
+</dict>'
+case_ refused 'the key $(ATS) is a build setting' "a build setting as a top-level key" "$(plist "<key>\$(ATS)</key>$ANY")"
+case_ refused 'the key $(KEY) is a build setting' "a build setting as a key in the settings" '<dict><key>$(KEY)</key><true/></dict>'
+case_ refused 'the key ${API_HOST} is a build setting' "a build setting as a domain" "$(domain '${API_HOST}' "$HTTP" false)"
+
+# Weaker TLS, for the host's own servers only.
+tls() { printf '<dict><key>NSExceptionDomains</key><dict><key>%s</key><dict><key>NSIncludesSubdomains</key><true/><key>%s</key>%s</dict></dict></dict>' "$1" "$2" "$3"; }
+case_ refused "lowers TLS for api.example.com (NSExceptionMinimumTLSVersion)" "TLS 1.0 for the API" "$(tls api.example.com NSExceptionMinimumTLSVersion '<string>TLSv1.0</string>')"
+case_ refused "which covers bundles.example.com" "no forward secrecy for a parent of the bundle server's domain" "$(tls example.com NSExceptionRequiresForwardSecrecy '<false/>')"
+case_ passes - "TLS 1.3 for the API" "$(tls api.example.com NSExceptionMinimumTLSVersion '<string>TLSv1.3</string>')"
+case_ passes - "TLS 1.0 for a domain that is not the host's" "$(tls media.example.org NSExceptionMinimumTLSVersion '<string>TLSv1.0</string>')"
+
 echo "checkReleaseUrls and App Transport Security: $pass passed, $fail failed"
 [ "$fail" = 0 ]

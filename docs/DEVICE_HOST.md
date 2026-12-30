@@ -2715,8 +2715,15 @@ Build-time checks (`host-ios/build.gradle`):
     over `http://`: anyone on the network can read and change what comes from
     it. The build then prints a warning with the domain. An exception that
     covers a server in `HostConfig.kt` is refused even when named;
-  - an `Info.plist` that is not an XML property list is refused, because it
-    cannot be checked.
+  - a key for one kind of device, such as `NSAppTransportSecurity~iphone`, counts
+    like the plain one;
+  - an exception that lowers TLS for a server in `HostConfig.kt` is refused: a
+    `NSExceptionMinimumTLSVersion` below 1.2, or `NSExceptionRequiresForwardSecrecy`
+    not `<true/>`. For other domains this is not checked;
+  - an `Info.plist` that may not be what ships is refused: one that is not an XML
+    property list, `INFOPLIST_PREPROCESS` on, text loose in a dictionary (an
+    `#include`), or a build setting (`$`) in a top-level key or in a key of these
+    settings.
 
 URLs follow one grammar in the scaffolder, the build and the host: plain
 ASCII, a host name or `[IPv6]` with no `user@`, an optional port and path,
@@ -2927,7 +2934,9 @@ for byte):
     on iOS `RequestPolicy.Rule.companion.exact(method: "GET", path: "a/{b}")`;
   - a path without braces is compared as before, character by character.
 
-  The refusal names the call the guest made, not the rule: "GET /orders/a;b is not in the allow-list".
+  In a debug build the refusal names the call the guest made, not the rule: "GET /orders/a;b is not in the
+  allow-list". A release build says only "a request outside the app's RequestPolicy", in its log and, on the
+  0.5 line, to the guest (a 0.4 host still tells the guest the call).
   Other places that read `{name}` or a path: `keliver-http`'s API generator uses the same `{name}` in
   its paths, but it runs in the guest and limits nothing; a value with a `/` in it becomes two parts there,
   and the host refuses it. The relay's recorder and HTTP replay have no list of paths.

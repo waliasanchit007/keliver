@@ -1,6 +1,6 @@
 c0e3243fa15582489432faf1ed5db685e47996a46334e07d6ea6d80d6b8458fa  ./.gitignore
 ff9548515115ad2577fa43c30fdcc1555a8a343cf9b44a07eef4c4864d80706c  ./Configuration/Config.xcconfig
-20be403aa368f7ca744eb747b4a3f548a2bb184ed15703e24d8577cb676dbb1f  ./build.gradle
+0f8ae0a42ed71f3595cd83a6cae52e6ce0e3f1c2f366ac170d9e12a2259f1a84  ./build.gradle
 84e50bfdc17858aca6ecd30571338cc68feda704b0c778fbbcda3cbb7d93f7c7  ./gradle.properties
 ec873c374f246b4279eff125796c4bb3b30dfd7bc07b204d5ed9ccc47776a71b  ./iosApp.xcodeproj/project.pbxproj
 ace832916f06161e259c3a110d80eefecdd6beaf7d80014b6a5f80f09c3d63de  ./iosApp/ContentView.swift
