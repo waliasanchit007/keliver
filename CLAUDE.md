@@ -1,7 +1,7 @@
 # keliver — agent & engineer context
 
 **What this is:** keliver (fork of Cash App Redwood, ns `dev.keliver`, Maven
-Central `dev.keliver:*:0.5.0`) — write screens once in Kotlin, ship them OTA as
+Central `dev.keliver:*:0.5.0` since 2026-12-30; 0.4.1 before) — write screens once in Kotlin, ship them OTA as
 compiled signed Zipline bundles, render natively on Android/iOS/web, and edit
 them visually in a web portal that round-trips to the .kt files in git.
 
@@ -133,6 +133,9 @@ RedwoodBuildPlugin.kt, tag `vX.Y.Z`, `gh workflow run
 publish-maven-central.yml -f ref=vX.Y.Z -f confirm_version=X.Y.Z` (guards tag==const). `v*` also fires
 publish.yml. Pre-gate locally: `publishToMavenLocal -PkeliverVersion=X.Y.Z
 -DRELEASE_SIGNING_ENABLED=false` + `apiCheck` (and `apiCheck -PkeliverLegacy` for the legacy dumps).
+Current published libraries: **0.5.0** (2026-12-30, tag `v0.5.0` → `bbac114c4`), signed with the release key
+`BF82F1CAD46CE454` (made 2026-12-30). The upload job runs in the protected `maven-central` environment (the owner
+approves it, only from `main`) and the owner presses Publish on the Central Portal; release tags are admin-only (a ruleset).
 `keliver-material-*`, `portal-render`, `portal-legacy-catalog` and `portal-editor-legacy` publish only with
 `-PkeliverLegacy` (Q17; neither Central workflow passes it; the local-maven reference route does).
 

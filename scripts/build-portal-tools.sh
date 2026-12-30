@@ -39,10 +39,10 @@ done
 # NF2: the bundled development host (portal-device-android) is built from THIS checkout, so it runs
 # this checkout's Zipline: the fork's QuickJS 2026 when the version catalog names dev.keliver.zipline,
 # upstream's QuickJS 2021 when it names app.cash.zipline. The two engines' bytecode is not
-# interchangeable and the development path has no engine check, so an app the scaffolders wire by
-# default must be on the same line (keliver-runtime-line.sh), or the zip's own host cannot load the
-# guests its own keliver-init scaffolds. The scaffold default moves to 0.5.x in the tools release
-# after the 0.5.0 libraries release (docs/PORTAL_TOOLS_RELEASE.md, "Zipline line").
+# interchangeable (the host refuses a manifest that names another engine), so an app the scaffolders
+# wire by default must be on the same line (keliver-runtime-line.sh), or the zip's own host cannot load
+# the guests its own keliver-init scaffolds. Since tools 0.3.19 both are the 0.5 line
+# (docs/PORTAL_TOOLS_RELEASE.md, "Zipline line").
 [ -f "$ROOT/scripts/keliver-runtime-line.sh" ] || { echo "build-portal-tools: scripts/keliver-runtime-line.sh is missing" >&2; exit 1; }
 # shellcheck source=keliver-runtime-line.sh
 . "$ROOT/scripts/keliver-runtime-line.sh"
