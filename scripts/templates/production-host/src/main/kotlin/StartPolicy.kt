@@ -4,8 +4,8 @@
  * act on it.
  *
  * - NETWORK_FIRST: the lookup, then the manifest, from the network, before anything shows; the
- *   cache only when the lookup fails.
- * - PARALLEL (the default, DEFAULT_START_POLICY): the cached release starts loading at once, in a TreehouseApp of its own, while the
+ *   cache only when the lookup fails. The default.
+ * - PARALLEL: the cached release starts loading at once, in a TreehouseApp of its own, while the
  *   lookup runs, and shows only once the lookup names that same manifest, or fails (when
  *   NETWORK_FIRST would show the cache too). When it names another, that app is closed and the named
  *   release loads from the network in a new one. So at start-up it never shows older code than

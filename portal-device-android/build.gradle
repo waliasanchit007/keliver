@@ -115,6 +115,13 @@ def hostTemplateSource = tasks.register('hostTemplateSource') {
 android {
   namespace 'dev.keliver.portaldevice.host'
 
+  lint {
+    // The host template's KeliverRevealHost writes its shift-probe mark once with `remember { … }`, a value of Unit on
+    // purpose (once for each composition, during composition). The template is the production host's and ships unchanged
+    // in every scaffolded host; this development host compiles it as it is (build/hostTemplate), so the rule is off here.
+    disable 'RememberReturnType'
+  }
+
   defaultConfig {
     applicationId 'dev.keliver.portaldevice'
     versionCode 1
