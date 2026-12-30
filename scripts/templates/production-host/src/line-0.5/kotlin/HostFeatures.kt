@@ -98,7 +98,14 @@ internal object HostFeatures {
     "keliver.hostSql@1",
     // The back gesture's progress, for a guest that asks for it (none does yet): TreehouseContent forwards it on both platforms.
     "keliver.backGesture@1",
+  ) + sinceTheLibraryHasIt(
+    // 0.5.1: a recorded drawing (Canvas, drawBehind, drawWithContent) that reads an animated value is moved by the host's library on
+    // every frame, with no guest work (requires recordedDraw@1).
+    "keliver.recordedDraw@2",
   )
+
+  /** Features a later 0.5.x library brought with nothing to do here: declared only when the library this host is built on has them. */
+  private fun sinceTheLibraryHasIt(vararg names: String): Set<String> = names.filterTo(LinkedHashSet()) { it in KeliverHostFeatures.all }
 
   /**
    * MS4-32 R1 and slice 2 (design 33.1): one entry per generated group this host SHIPS, from that group's generated

@@ -261,6 +261,7 @@ class HostPermanentNamesTest {
       "keliver.nav.reveal@1",
       "keliver.schemaMismatchReports@1",
       "keliver.recordedDraw@1",
+      "keliver.recordedDraw@2",
       "keliver.focus@1",
       "keliver.animatedContent@1",
       "keliver.sharedTransition@1",

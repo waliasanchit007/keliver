@@ -173,6 +173,12 @@ internal class ProbeRun {
   /** A remote object's fields are ordinary observed reads in this run (a drawing recorded at rest: [MovingDrawing.still]). */
   var remoteLive = false
 
+  /**
+   * What each known input's read returns in a trial run of a drawing ([MovingDrawing]), or null: not one. A read of an input that is
+   * not in it is a discovery ([discovered]), so the caller sees the new input and starts again with it.
+   */
+  var values: Map<Any, Any?>? = null
+
   var chosen: Any? = null
   var x = 0f
 
@@ -202,6 +208,8 @@ internal class ProbeRun {
   /** The hook: what a read of [handle]'s value returns while this run is active ([rest] reads the real value). */
   fun <T> read(handle: ReadHandle<T>, rest: () -> T): T {
     if (discovering) {
+      @Suppress("UNCHECKED_CAST")
+      values?.let { if (handle in it) return it[handle] as T }
       val v = rest()
       if (handle !in discovered) discovered[handle] = v
       return v
@@ -230,6 +238,7 @@ internal class ProbeRun {
   fun readRemote(obj: RemoteObject, member: Int, field: PerFrameField, rest: () -> JsonElement?): JsonElement {
     val key = RemoteRead(obj, member, field)
     if (discovering) {
+      values?.let { if (key in it) return JsonPrimitive(it[key] as Float) }
       val v = discovered.getOrPut(key) {
         val known = (rest() as? JsonPrimitive)?.takeIf { !it.isString }?.floatOrNull?.takeIf { it.isFinite() } ?: 0f
         fr(known.coerceIn(field.domainStart, field.domainEnd))
@@ -323,7 +332,7 @@ private fun usualRange(h: ReadHandle<*>, target: Float): ProbeRange =
 private fun remoteRange(f: PerFrameField, rest: Float): ProbeRange =
   ProbeRange(minOf(f.usualStart, rest), maxOf(f.usualEnd, rest), lo = f.domainStart, hi = f.domainEnd)
 
-private fun targetOf(v: Any?): Float = when (v) {
+internal fun targetOf(v: Any?): Float = when (v) {
   is Float -> v
   is dev.keliver.compose.ui.unit.Dp -> v.value
   else -> error("Keliver: an animated value of an unexpected type: $v")

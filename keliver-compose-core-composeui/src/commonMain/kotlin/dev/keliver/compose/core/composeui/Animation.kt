@@ -438,22 +438,27 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   ReportAnimationMismatchesToTheHost()
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }, this) ?: return this
-  val target = this
+  return animatedColorState(ref, this, last.label).value
+}
+
+/** As [animatedFloatState], for a `Color`. */
+@Composable
+internal fun animatedColorState(ref: AnimatedRef, target: Color, debugLabel: String? = null): State<Color> {
   // The default is Compose's colorDefaultSpring: spring().
   val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Color>() ?: spring() }
-  val label = last.label ?: "ColorAnimation"
+  val label = debugLabel ?: "ColorAnimation"
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
     val end = (to as? JsonPrimitive)?.content?.toULongOrNull()
-    if (infinite == null || end == null || inFrameReplay()) return target // held, as animatedFloatState's
-    return rememberInfiniteTransition().animateColor(target, Color(end), infinite, label).value
+    if (infinite == null || end == null || inFrameReplay()) return rememberUpdatedState(target) // held, as animatedFloatState's
+    return rememberInfiniteTransition().animateColor(target, Color(end), infinite, label)
   }
   if (ref.transition != 0) {
     // As Transition.animateColor: the converter of the target's colour space.
     val converter = remember(target.colorSpace) { Color.VectorConverter(target.colorSpace) }
-    return animateTransitionValue(target, converter, spec, colorInterruption).value
+    return animateTransitionValue(target, converter, spec, colorInterruption)
   }
-  return animateColorAsState(target, spec, label).value
+  return animateColorAsState(target, spec, label)
 }
 
 // -------------------------------------------------------------------------------------------------

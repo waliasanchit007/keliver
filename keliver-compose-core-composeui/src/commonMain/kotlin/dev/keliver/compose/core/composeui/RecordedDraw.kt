@@ -56,11 +56,12 @@ import kotlinx.serialization.json.JsonArray
 
 /** The block as commands, or null when the guest has not recorded one (the empty string). */
 @OptIn(KeliverGeneratedApi::class)
-internal fun parseBlock(text: String): JsonArray? {
+internal fun parseBlock(text: String, onLeftOut: () -> Unit = {}): JsonArray? {
   if (text.isEmpty()) return null
   // Runs in composition: text that is not a JSON array (a faulty guest) is reported once and read as "no recording", never thrown.
   return try {
     WireDepth.parseCommands(text) {
+      onLeftOut()
       reportMismatchOnce(
         "a recorded command nested deeper than ${WireDepth.MAX} levels, or past ${WireDepth.MAX_COMMANDS} commands or " +
           "${WireDepth.MAX_COMMAND_VALUES} values in a block, is left out; the rest of its block is replayed",
@@ -100,23 +101,23 @@ internal fun ReportUnknownCommandsToTheHost() {
 @Composable
 internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: GeneratedWidget?): Modifier {
   ReportUnknownCommandsToTheHost()
-  val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
+  val commands by rememberUpdatedState(rememberHostDrawing(draw.block))
   val measurer: TextMeasurer = rememberTextMeasurer()
   val content by rememberUpdatedState(LocalContentColor.current)
   val place = LocalHostPlace.current
-  // The commands are read in the draw phase: a new recording redraws, and does not recompose.
-  return reportSize(draw.onSize, owner).drawBehind { commands?.let { c -> ReplayContentColor.provide(content, place) { replayDrawScope(c, measurer) } } }
+  // The commands are read in the draw phase: a new recording, or a frame of an animation it follows, redraws and does not recompose.
+  return reportSize(draw.onSize, owner).drawBehind { commands?.invoke()?.let { c -> ReplayContentColor.provide(content, place) { replayDrawScope(c, measurer) } } }
 }
 
 @Composable
 internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owner: GeneratedWidget?): Modifier {
   ReportUnknownCommandsToTheHost()
-  val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
+  val commands by rememberUpdatedState(rememberHostDrawing(draw.block))
   val measurer: TextMeasurer = rememberTextMeasurer()
   val content by rememberUpdatedState(LocalContentColor.current)
   val place = LocalHostPlace.current
   return reportSize(draw.onSize, owner).drawWithContent {
-    val recorded = commands
+    val recorded = commands?.invoke()
     if (recorded == null) drawContent() else ReplayContentColor.provide(content, place) { replayContentDrawScope(recorded, measurer) }
   }
 }

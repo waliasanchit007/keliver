@@ -36,6 +36,9 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
 import dev.keliver.compose.core.composeui.KeliverWidgetDecoratorApi
 import dev.keliver.compose.core.composeui.LocalWidgetDecorator
@@ -332,11 +335,16 @@ private class SelectionBoundsNode(private var handle: Int) :
 
 private val GENERATED_JSON = Json { ignoreUnknownKeys = true }
 
+/** The optional features this canvas has as a host: its renderers draw recordings, and move them with an animation. */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+internal val CANVAS_HOST_FEATURES: Set<String> = setOf(KeliverHostFeatures.RECORDED_DRAW_1, KeliverHostFeatures.RECORDED_DRAW_2)
+
 /**
  * The generated canvas: the product root's guest and host protocols, a [ScopedChildren] root, every product group's
  * renderers (owner decision 6: core, coil, pickers, overlays, icons-core; icons-extended draws its placeholder), and the
  * selection hook. The guest composition hosts the Live presenter, then draws [portalDoc] with [ComposeCanvas].
  */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
 @Composable
 internal fun GeneratedCanvas(entry: AppPreviewEntry) {
   val root = remember { ScopedChildren() }
@@ -354,9 +362,11 @@ internal fun GeneratedCanvas(entry: AppPreviewEntry) {
       ),
       onError = { LiveEngine.compositionFailed("live preview", it) },
     ) {
-      LivePresenterHost()
-      // The app's screen wrapper (K5) is a legacy guest's: a generated app's comes with its own editor entry (MS4-53).
-      GeneratedDocument()
+      CompositionLocalProvider(LocalHostFeatures provides CANVAS_HOST_FEATURES) {
+        LivePresenterHost()
+        // The app's screen wrapper (K5) is a legacy guest's: a generated app's comes with its own editor entry (MS4-53).
+        GeneratedDocument()
+      }
     }
   }
   DisposableEffect(Unit) { onDispose { CanvasProblems.leave() } }

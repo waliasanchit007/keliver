@@ -38,6 +38,7 @@ import dev.keliver.compose.internal.rememberRecordedBlock
 import dev.keliver.compose.perframe.MovingDrawing
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.ui.Modifier
+import kotlinx.serialization.json.JsonArray
 
 /*
  * MS4-22 (G3): Compose's `Modifier.drawBehind` and `drawWithContent`, written against the guest's
@@ -72,6 +73,30 @@ internal fun hostDrawsRecordings(what: String): Boolean {
   return declared
 }
 
+/** Whether the host moves the numbers of a recording that come from an animation (docs/MOVING_DRAWINGS.md). */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@Composable
+private fun hostFollowsAnimations(): Boolean = KeliverHostFeatures.RECORDED_DRAW_2 in LocalHostFeatures.current
+
+/**
+ * One recording at [size]; [run] draws on the stack it is given and returns the commands. [references] is [MovingDrawing.references]: a
+ * parameter, so that the caller's lambda captures it and another value records again.
+ */
+private fun MovingDrawing.recording(size: Size, debug: Boolean, follows: Boolean, @Suppress("UNUSED_PARAMETER") references: Int, run: (CommandStack) -> JsonArray): BlockRecording {
+  var sizeRead = false
+  fun once(trial: Boolean): JsonArray {
+    val stack = CommandStack(size).leaveOutFailedCommands(debug || trial)
+    return run(stack).also { sizeRead = sizeRead || stack.sizeRead }
+  }
+  val commands = if (follows) {
+    // A drawing that reads its size is recorded at 0 x 0 first, only to learn that.
+    record(::once) { !(sizeRead && size == Size.Zero) }
+  } else {
+    still(debug) { once(false) }
+  }
+  return BlockRecording(commands.toString(), sizeRead)
+}
+
 /** Draws behind this element's content; nothing is drawn until the guest has recorded at the host's real size. */
 @Composable
 public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier = drawBehindAt("Modifier.drawBehind { … }", onDraw)
@@ -82,10 +107,10 @@ internal fun Modifier.drawBehindAt(place: String, onDraw: DrawScope.() -> Unit):
   val hosted = hostDrawsRecordings("Modifier.drawBehind")
   val debug = perFrameDebugHost()
   val moving = remember(place) { MovingDrawing(place) }
+  val follows = hostFollowsAnimations()
+  val references = moving.references()
   val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
-    val scope = RecordingDrawScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
-    moving.still(debug) { scope.onDraw() }
-    BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
+    moving.recording(Size(w, h), debug, follows, references) { stack -> RecordingDrawScope(stack).apply(onDraw).recorded }
   }
   if (!hosted) return this
   return then(ModifierRecordedElement(block) { json, handle -> ExtraDrawBehindImpl(block = json, onSize = handle) })
@@ -100,10 +125,10 @@ public fun Modifier.drawWithContent(onDraw: ContentDrawScope.() -> Unit): Modifi
   val hosted = hostDrawsRecordings("Modifier.drawWithContent")
   val debug = perFrameDebugHost()
   val moving = remember { MovingDrawing("Modifier.drawWithContent { … }") }
+  val follows = hostFollowsAnimations()
+  val references = moving.references()
   val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
-    val scope = RecordingContentDrawScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
-    moving.still(debug) { scope.onDraw() }
-    BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
+    moving.recording(Size(w, h), debug, follows, references) { stack -> RecordingContentDrawScope(stack).apply(onDraw).recorded }
   }
   if (!hosted) return this
   return then(ModifierRecordedElement(block) { json, handle -> ExtraDrawWithContentImpl(block = json, onSize = handle) })

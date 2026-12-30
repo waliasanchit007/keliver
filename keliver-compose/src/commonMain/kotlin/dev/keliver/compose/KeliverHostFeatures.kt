@@ -106,6 +106,14 @@ public object KeliverHostFeatures {
   public const val RECORDED_DRAW_1: String = "keliver.recordedDraw@1"
 
   /**
+   * Recorded drawings that follow an animation (0.5.1, docs/MOVING_DRAWINGS.md): the host reads the `recorded-draw` form that ends the
+   * commands of a drawing whose block read an animated value, and moves the drawing's numbers on every frame. Asked by the guest at run
+   * time and by nothing else: a host without it is sent the commands alone, as every bundle sent them before, and the drawing jumps to
+   * the target (a debug build says so). **Requires [RECORDED_DRAW_1].**
+   */
+  public const val RECORDED_DRAW_2: String = "keliver.recordedDraw@2"
+
+  /**
    * Focus (MS4-44): the host renders the focus modifiers (tags 505 to 510: `focusRequester`,
    * `onFocusChanged`, `onFocusEvent`, `focusProperties`, `focusRestorer` and the composition's
    * `FocusManager`), runs the guest's `FocusRequester` and `FocusManager` commands and sends focus
@@ -220,6 +228,7 @@ public object KeliverHostFeatures {
     FRAME_SCOPE_1 to setOf(CACHED_FRAME_1),
     SCHEMA_MISMATCH_REPORTS_1 to emptySet(),
     RECORDED_DRAW_1 to emptySet(),
+    RECORDED_DRAW_2 to setOf(RECORDED_DRAW_1),
     FOCUS_1 to emptySet(),
     ANIMATED_CONTENT_1 to emptySet(),
     SHARED_TRANSITION_1 to setOf(ANIMATED_CONTENT_1),

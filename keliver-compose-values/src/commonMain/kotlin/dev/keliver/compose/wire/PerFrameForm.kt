@@ -462,7 +462,7 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
 }
 
 /** Version 2's remote input: `{"remote":{"obj":<string>,"cls":<int>,"m":<int>}}`, closed. */
-private fun decodeRemoteInput(o: JsonObject, version: Int): PerFrameRemoteInput {
+internal fun decodeRemoteInput(o: JsonObject, version: Int): PerFrameRemoteInput {
   o.closed(setOf("remote"), "'in' with a remote input")
   if (version < PerFrameForm.VERSION_REMOTE_INPUT) fail("a remote input in a version-$version form (it needs version ${PerFrameForm.VERSION_REMOTE_INPUT})")
   val r = o["remote"] as? JsonObject ?: fail("'remote' is not an object")
@@ -472,7 +472,7 @@ private fun decodeRemoteInput(o: JsonObject, version: Int): PerFrameRemoteInput 
   return PerFrameRemoteInput(obj, int("cls"), int("m"))
 }
 
-private fun decodeInput(json: JsonElement): PerFrameInput {
+internal fun decodeInput(json: JsonElement): PerFrameInput {
   val o = json as? JsonObject ?: fail("'in' is not an object")
   o.closed(setOf("anim", "t", "to"), "'in'")
   val anim = o["anim"] ?: fail("'in' has no 'anim'")
@@ -645,11 +645,11 @@ public fun perFrameFormJson(remote: PerFrameRemoteInput, components: List<PerFra
     ),
   )
 
-private fun animatedInputJson(input: PerFrameInput): JsonElement = JsonObject(
+internal fun animatedInputJson(input: PerFrameInput): JsonElement = JsonObject(
   mapOf("anim" to AnimatedRefCodec.toJson(input.ref), "t" to JsonPrimitive(input.type), "to" to JsonPrimitive(input.target.toCompact())),
 )
 
-private fun remoteInputJson(remote: PerFrameRemoteInput): JsonElement = JsonObject(
+internal fun remoteInputJson(remote: PerFrameRemoteInput): JsonElement = JsonObject(
   mapOf("remote" to JsonObject(mapOf("obj" to JsonPrimitive(remote.obj), "cls" to JsonPrimitive(remote.cls), "m" to JsonPrimitive(remote.member)))),
 )
 
