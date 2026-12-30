@@ -105,14 +105,75 @@ def checkHostConfig = tasks.register('checkHostConfig') {
   }
 }
 // A release framework refuses http://, and refuses an Info.plist that still
-// carries a cleartext exception (the scaffolder writes one for http:// servers,
-// for development). The Info.plist is the one Xcode is building
+// allows http:// (the scaffolder writes an exception for http:// servers, for
+// development), but for the domains named below. The Info.plist is the one Xcode is building
 // ($SRCROOT/$INFOPLIST_FILE, from the build phase's environment), so the check
 // also holds when this framework is embedded in another app's project; outside
 // Xcode it is iosApp/Info.plist when there is one.
 def infoPlistFile = { ->
   def srcRoot = System.getenv('SRCROOT'), rel = System.getenv('INFOPLIST_FILE')
   (srcRoot && rel) ? new File(rel.startsWith('/') ? rel : "$srcRoot/$rel") : file('iosApp/Info.plist')
+}
+// Domains your app itself loads over http:// in a release (not Keliver: its servers are https). Empty, so
+// every exception is refused, unless gradle.properties names some: keliver.releaseHttpDomains=media.example.org
+def releaseHttpDomains = (providers.gradleProperty('keliver.releaseHttpDomains').getOrNull() ?: '').split(',')
+  .collect { it.trim().toLowerCase(Locale.ROOT) }.findAll { it }
+def hostOf = { String address ->
+  def m = (address =~ /^https?:\/\/(\[[^\]]*\]|[^\/:]*)/)
+  m.find() ? m.group(1).toLowerCase(Locale.ROOT).replaceAll(/[\[\]]/, '').replaceAll(/\.$/, '') : ''
+}
+// What an Info.plist allows over http://: [global: [keys], domains: [[name, subdomains]]]. A switch is off only as
+// <false/>: any other value ($(A_SETTING), a string) counts as on, and a file that cannot be read this way is refused.
+def httpExceptions = { File plist ->
+  def unreadable = { String why ->
+    new GradleException("checkReleaseUrls: ${plist} cannot be checked for App Transport Security exceptions: ${why}. " +
+      "It must be a property list in XML (plutil -convert xml1 makes it one).")
+  }
+  def factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+  // The DOCTYPE names Apple's DTD: never fetched, nor any other file.
+  factory.setFeature('http://apache.org/xml/features/nonvalidating/load-external-dtd', false)
+  factory.setFeature('http://xml.org/sax/features/external-general-entities', false)
+  factory.setFeature('http://xml.org/sax/features/external-parameter-entities', false)
+  def xml = factory.newDocumentBuilder()
+  xml.setErrorHandler(new org.xml.sax.helpers.DefaultHandler())
+  def doc
+  try {
+    doc = xml.parse(plist)
+  } catch (org.xml.sax.SAXException | IOException e) {
+    throw unreadable(e.message)
+  }
+  if (doc.doctype?.internalSubset) throw unreadable('it declares entities of its own')
+  def elements = { node ->
+    def children = node.childNodes
+    (0..<children.length).collect { children.item(it) }.findAll { it instanceof org.w3c.dom.Element }
+  }
+  // A <dict>'s [key, value] pairs, a key given twice included.
+  def entries = { node, String name ->
+    def all = node?.tagName == 'dict' ? elements(node) : null
+    if (all == null || all.size() % 2 != 0) throw unreadable("${name} is not a dictionary")
+    all.collate(2).collect { pair ->
+      if (pair[0].tagName != 'key' || pair[1].tagName == 'key') throw unreadable("${name} is not a dictionary")
+      [pair[0].textContent.trim(), pair[1]]
+    }
+  }
+  def on = { value -> value.tagName != 'false' }
+  if (doc.documentElement.tagName != 'plist') throw unreadable('it is not a property list')
+  def found = [global: [], domains: []]
+  entries(elements(doc.documentElement)[0], 'its content').findAll { it[0] == 'NSAppTransportSecurity' }.each { security ->
+    entries(security[1], 'NSAppTransportSecurity').each { key, value ->
+      if (key.startsWith('NSAllows') && on(value)) found.global << key
+      if (key == 'NSExceptionDomains') {
+        entries(value, key).each { domain, rules ->
+          def set = entries(rules, "the exception for ${domain}").findAll { on(it[1]) }.collect { it[0] }
+          // NSExceptionAllowsInsecureHTTPLoads, and its older NSTemporary… and …ThirdParty… names.
+          if (set.any { it.endsWith('AllowsInsecureHTTPLoads') }) {
+            found.domains << [name: domain.toLowerCase(Locale.ROOT).replaceAll(/\.$/, ''), subdomains: set.any { it.endsWith('IncludesSubdomains') }]
+          }
+        }
+      }
+    }
+  }
+  found
 }
 def checkReleaseUrls = tasks.register('checkReleaseUrls') {
   inputs.file(hostConfig)
@@ -132,10 +193,28 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
       logger.warn("checkReleaseUrls: no Info.plist at ${infoPlist} to check for App Transport Security exceptions (not under Xcode)")
       return
     }
-    def exceptions = ['NSExceptionAllowsInsecureHTTPLoads', 'NSAllowsArbitraryLoads', 'NSAllowsLocalNetworking']
-      .findAll { infoPlist.text.contains(it) }
-    if (exceptions) {
-      throw new GradleException("A release build must not ship App Transport Security exceptions; ${infoPlist} has ${exceptions.join(', ')}. Remove its NSAppTransportSecurity block.")
+    def ats = httpExceptions(infoPlist)
+    if (ats.global) {
+      throw new GradleException("A release build must not ship App Transport Security exceptions; ${infoPlist} has ${ats.global.unique().join(', ')}. " +
+        "Remove it, or set it to <false/>.")
+    }
+    def servers = ['BUNDLE_SERVER', 'API_BASE_URL', 'REPORT_URL'].collect { configValue(it) }.findAll { it }.collect { hostOf(it) }
+    def refused = [], allowed = []
+    ats.domains.each { d ->
+      def own = servers.find { it == d.name || (d.subdomains && it.endsWith('.' + d.name)) }
+      if (own) refused << "${d.name} (it covers ${own}, a server in HostConfig.kt, so it cannot be allowed)"
+      else if (!(d.name ==~ /[a-z0-9.:-]+/)) refused << "${d.name} (not a plain domain name, so it cannot be allowed)"
+      else if (!(d.name in releaseHttpDomains)) refused << d.name
+      else allowed << d.name + (d.subdomains ? ' and its subdomains' : '')
+    }
+    if (refused) {
+      throw new GradleException("A release build must not ship App Transport Security exceptions; ${infoPlist} allows http:// to ${refused.unique().join(', ')}. " +
+        "Remove the exception, or, when your app itself needs that domain over http://, name it in this build's gradle.properties: " +
+        "keliver.releaseHttpDomains=<domain>[,<domain>].")
+    }
+    if (allowed) {
+      logger.warn("keliver: warning: this release allows http:// to ${allowed.unique().join(', ')} (keliver.releaseHttpDomains): " +
+        "anyone on the network can read and change what is loaded from there.")
     }
     // ED3: the debug link is the Debug configuration's alone (its Info-Debug.plist, src/debuglink).
     if (System.getenv('KELIVER_DEBUG_LINK') == 'YES' || infoPlist.text =~ /(?s)CFBundleURLSchemes<\/key>\s*<array>(?:(?!<\/array>).)*<string>keliver-/) {
