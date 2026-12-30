@@ -9,6 +9,17 @@
 
 ## Unreleased (0.5.1)
 
+- **A host's list of allowed calls can name a path with an id in it** (new host files, tools 0.3.20; Android and iOS
+  alike). `RequestPolicy.Rule("GET", "orders/{id}")` allows `GET orders/123`. `{id}` is one whole part of the path, and its
+  value may hold ASCII letters, digits, `-`, `_`, `.` and `~` only; everything else is refused. It allows every call of that shape,
+  so list exact paths where that matters. A brace that is not `{name}` now stops the app when the rule is made: for a path
+  that really holds a brace, use `Rule.exact`. Other rules work as before, and a host you already have does not change until you
+  take the new files (docs/DEVICE_HOST.md, "A path with an id in it").
+- **An iOS release build reads what the App Transport Security settings say** (tools 0.3.20), and no longer refuses a key's
+  name alone. A key set to `<false/>` passes. An exception for one domain is still refused, unless you name that domain in
+  `keliver.releaseHttpDomains`; the build then prints a warning. An `Info.plist` that is not XML, and every `NSAllows…` switch
+  that is on, is refused (docs/DEVICE_HOST.md, "Build-time checks").
+
 ## Keliver 0.5.0 - 2026-12-30
 
 *Written for someone who has never seen Keliver. Each claim names the document it comes from. The running log of

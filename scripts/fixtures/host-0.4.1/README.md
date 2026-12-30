@@ -271,3 +271,8 @@ Changes since:
   `IosSqlHostTest.kt` on iOS, and `AndroidSqlHostTest.kt` in `portal-relay`. iOS only: `project.pbxproj` and `EMBED.md` ask for an
   8 MB main stack, which an iPhone does not give by itself, and for `ENABLE_DEBUG_DYLIB = NO`, without which a Debug build does not link with it.
   Rewritten with `--write-manifests`.
+- All four, deliberately (a rule for a path with an id in it). The new `PathPattern.kt`, the same file on both hosts, reads `{name}` in a
+  `RequestPolicy.Rule`; `RequestPolicy.kt` uses it, and a comment in `OkHttpHostHttp.kt` and `IosHttp.kt` says so. A 0.4.x app's host gets it
+  because the host Kotlin is one source for every line, and its API calls have the same ids. iOS `build.gradle`: `checkReleaseUrls` reads the
+  values of the App Transport Security settings, not their names, and `EMBED.md` says so. Tests: `PathPatternTest.kt` and `RequestPolicyTest.kt`
+  (not in the Android library module), and `AppHeadersHostHttpTest.kt` on iOS. Rewritten with `--write-manifests`.

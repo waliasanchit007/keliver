@@ -312,6 +312,7 @@ grep -q 'public sealed interface KeliverHostState' "$K/MainViewController.kt" \
 # sending; its tests run on the JVM target).
 KC="$H/src/commonMain/kotlin/com/example/demo/host"
 grep -q 'public class RequestPolicy(' "$KC/RequestPolicy.kt" && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/RequestPolicyTest.kt" ] \
+  && [ -f "$KC/PathPattern.kt" ] && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/PathPatternTest.kt" ] \
   && grep -q '    baseRefusal?.let { refused(it) }' "$K/IosHttp.kt" \
   && grep -q '    policy?.refusal(method, request.path)?.let { why ->' "$K/IosHttp.kt" \
   && grep -q '"x-http-method-override", "x-http-method", "x-method-override",' "$K/IosHttp.kt" \
@@ -845,6 +846,10 @@ PY
       && [ "$rc_env" != 0 ] && grep -q "must not ship the debug link" "$DISP/release-dl-env.log" \
       && ok "ED3: checkReleaseUrls refuses the debug link's URL type and KELIVER_DEBUG_LINK=YES (and passes the same Info.plist without them)" \
       || bad "ED3: checkReleaseUrls and the debug link: clean rc=$rc_clean, URL type rc=$rc_plist, KELIVER_DEBUG_LINK rc=$rc_env"
+    # Which App Transport Security settings a release takes, case by case (it puts HostConfig.kt back as it is now).
+    bash "$ROOT/scripts/keliver-ios-release-ats-check.sh" "$H" "$DISP" > "$DISP/release-ats-cases.log" 2>&1; rc=$?
+    [ "$rc" = 0 ] && ok "$(tail -1 "$DISP/release-ats-cases.log")" \
+      || bad "checkReleaseUrls and App Transport Security (rc=$rc): $(grep FAIL "$DISP/release-ats-cases.log" | head -3 | tr '\n' ' ')"
     # The debug key: a release framework does not contain it, a debug one does. HostConfig.kt still
     # has the https:// servers here. The app's key is in both, so the search sees keys.
     sed -i.bak "s/^internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"\"$/internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$OTHER")\"/" "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
