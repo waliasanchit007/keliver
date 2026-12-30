@@ -80,8 +80,8 @@ port.
 
 **Which web pages the server answers.** The server writes your code and
 publishes, so it answers a web page only when that page is the editor: on
-`localhost` or `127.0.0.1` at the editor's port, or at 8096 (where Keliver's own
-`keliver-dev.sh` serves it). A page on any other port or site gets a 403, and the
+`localhost` or `127.0.0.1` at the editor's port, or at 8096 (the port of Keliver's
+own editor when it is developed from source). A page on any other port or site gets a 403, and the
 reason is in the server's log. If you serve an editor some other way, name its
 origin and restart the portal:
 
