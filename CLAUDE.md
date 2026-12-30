@@ -154,8 +154,8 @@ verified**, never from a rebuild at the tag. Full procedure, including checking
 what an older tagged commit's workflow would do:
 [`docs/PORTAL_TOOLS_RELEASE.md`](docs/PORTAL_TOOLS_RELEASE.md). Current
 PUBLISHED release: tools **0.3.19** (Maven dependency **0.5.0** for new apps;
-scaffolders follow an app's `appRuntime.keliverVersion`), released TODO(release)
-from TODO(release): the first release on the 0.5 line. Its identities and how the
+scaffolders follow an app's `appRuntime.keliverVersion`), released 2026-12-30
+from `efd198cf3`: the first release on the 0.5 line. Its identities and how the
 stored asset was checked are in
 [`docs/RELEASE_NOTES_TOOLS_0.3.19.md`](docs/RELEASE_NOTES_TOOLS_0.3.19.md).
 An app on 0.4.x keeps tools **0.3.18** (`878311ae`): 0.3.19's development device

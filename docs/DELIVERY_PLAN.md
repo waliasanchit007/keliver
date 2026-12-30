@@ -1306,15 +1306,16 @@ their required checks pass (Standing constraints, below).
 | The hosts' bundle, PR #615 | carries #592, #596, #598, #599 and #602; each is on `main` when #615, or #624 which contains it, is. **Not run on a phone.** | PR #615 |
 | The widgets' bundle, PR #624 | carries #615 and, as merge commits, #580, #585, #593, #594, #597, #601, #603, #605, #609, #610, #612, #613, #614, #616, #617, #618, #619, #620, #621, #623 and #625; each is on `main` when #624 is. Levels: core 41, extras 13, values 6, overlays 8, pickers 4, coil 3, root 2. **Not run on a phone**; #613's gain is a Mac's. What the branches broke together and how it was fixed is in its text. | PR #624 |
 | **0.5.0 released (MS5's libraries)**, #676 | **published to Maven Central 2026-12-30.** #676 merged as `bbac114c4` (2026-12-29); the release gate on it green (run 52579098263); tag `v0.5.0` (annotated, object `294ab8c8`) → `bbac114c4`; GitHub Packages (publish.yml run 52616112672) green; Maven Central run 52616201703 green, approved by the owner in the `maven-central` environment. The upload: 498 modules, 2,661 files, each signed with the new release key `BF82F1CAD46CE454` (made 2026-12-30, on keyserver.ubuntu.com and keys.openpgp.org; the earlier key was not available). The Central Portal showed one deployment, VALIDATED (it counts 816 "components" for these 498 modules). After Publish: `keliver-central-verify.sh`: 5,322 of 5,322 files on Central with their sha1; `keliver-consumer-smoke.sh 0.5.0`: PASS (a new app, an empty Gradle cache, 26 `dev.keliver` modules from Central, compiled). Its manifest assertion was fixed in the same pull request: Kotlin 2.4 KLIB manifests carry no `depends=`, so it now reads the library from the fresh cache. | the candidate report `docs/superpowers/evidence/keliver-0.5.0-candidate.md`; `RELEASING.md` R1–R4 |
+| **tools 0.3.19 released (MS5's tools)**, #679, #680 | **published 2026-12-30** (14:33Z). Tag `portal-tools-v0.3.19` → `efd198cf3`; zip `d4e962d5…`, the artifact of run 52755422601; the device job on it green (run 52764714132). The first candidate, at #679, failed the bash 3.2 lint and its zip lacked `keliver-line-edits.py`; #680 fixed both, and the build now refuses a zip that lacks a file its scripts call. **Not run on a phone.** | [`RELEASE_NOTES_TOOLS_0.3.19.md`](RELEASE_NOTES_TOOLS_0.3.19.md) |
 
 ## Next action
 
 **2026-12-30 (0.5.0 is released).** The libraries `dev.keliver:*:0.5.0` are on Maven Central (status row "0.5.0 released").
 R1a's repository settings are in place: the `maven-central` environment asks the owner's approval and allows only `main`, its four
 secrets are new (a new Sonatype user token, the new signing key `BF82F1CAD46CE454` and its passphrase), and release tags may be
-created, moved or deleted only by the repository admin (ruleset 30808311). **Next:** R5, tools 0.3.19 (branch `release/tools-0.3.19`:
-its scaffolders make 0.5.0 apps; the pages that name it change with it), with the new front page; then the owner deletes the four
-older repository secrets of the same names. After that: the phone checkpoint on the released code (the A12 and the iPhone).
+created, moved or deleted only by the repository admin (ruleset 30808311). Tools 0.3.19 is released too (status
+row). **Next:** the new front page (#681); then the reference app's workflows move from tools 0.3.18 to 0.3.19, and the four older
+repository secrets of the same names are deleted, after asking the owner. After that: the phone checkpoint on the released code (the A12 and the iPhone).
 
 **2026-12-22 (records fold: PRs #520 to #553, merged 2026-12-21 and 2026-12-22; `main` at `53cd6af6c` when written; #557 and #558 merged after it).** This entry
 supersedes the open lists of the older entries below where they differ. Status rows are above; the CHANGELOG has the
