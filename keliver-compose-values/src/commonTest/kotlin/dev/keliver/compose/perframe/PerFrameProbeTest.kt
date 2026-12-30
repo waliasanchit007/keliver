@@ -625,8 +625,36 @@ class PerFrameProbeTest {
     )
     for ((name, f) in shapes) {
       val s = swipe(offset = 0f)
-      assertFailsWith<PerFrameLambdaException>(name) { perFrameFloat("p") { f(s.requireOffset()) } }
+      var calls = 0
+      assertFailsWith<PerFrameLambdaException>(name) {
+        perFrameFloat("p") {
+          calls++
+          f(s.requireOffset())
+        }
+      }
+      println("lookCloser | $name | refused after $calls calls")
+      assertTrue(calls < 1500, "$name: $calls calls before the refusal")
     }
+  }
+
+  /** `coerceIn(.41f, .42f)`: both bends between 0.375 and 0.5 of the ladder. 0.5.0 refused it. */
+  @Test fun aNarrowClampIsRecognised() {
+    val a = anim(0f)
+    val f: (Float) -> Float = { it.coerceIn(0.41f, 0.42f) }
+    assertWithin(compile(perFrameFloat("p") { f(a.value) }), 0f..1f, "p.coerceIn(.41f, .42f)", f)
+  }
+
+  /**
+   * With a second input the closer look is off: card 9's three bends all lie between two probes, beyond the 7 x 7 grid, where the
+   * card's lift by a press (a product) and a sum give the same values. A refusal is right there; a wrong form is not.
+   */
+  @Test fun aFarCardThatAlsoFollowsAPressIsRefusedNotMisread() {
+    val s = swipe(offset = 0f)
+    val press = anim(0f)
+    val refused = assertFailsWith<PerFrameLambdaException> {
+      perFrameFloat("p") { abs((s.requireOffset() / 312f + 9).coerceIn(-1.6f, 1.6f)) * 6f * (1f + press.value) }
+    }
+    println("two inputs | ${refused.message?.take(200)}")
   }
 
   @Test fun absPagerAndFourCornersAreRecognisedAndFiveAreRefused() {

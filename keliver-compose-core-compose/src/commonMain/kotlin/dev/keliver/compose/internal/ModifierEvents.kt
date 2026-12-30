@@ -170,7 +170,7 @@ public class BlockRecording(public val json: String, public val readSize: Boolea
 internal inline fun <T : Any> recordUnlessItNeedsASize(widthPx: Float, heightPx: Float, sizeRead: () -> Boolean, record: () -> T): T? =
   try {
     record()
-  } catch (e: Exception) {
+  } catch (e: Throwable) { // On Kotlin/JS the engine's own errors (`FloatArray(-1)`: a RangeError) are no `Exception`.
     if ((widthPx > 0f && heightPx > 0f) || !sizeRead()) throw e
     null
   }

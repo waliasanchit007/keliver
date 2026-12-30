@@ -382,8 +382,12 @@ internal class Recognised(val component: PerFrameComponent, val calls: Int)
 /**
  * Steps 3–7 for a `Float` output: ladder, repeat, the special forms (pass-through, constant), the corners, the fit and
  * the off-ladder validation. [at] is the lambda at an input (it throws [NotBindable] for a probe the hooks refused).
+ *
+ * [closer] only for a lambda of ONE input: what [lookCloser] finds lies between the ladder's points, where neither the grid that
+ * tells a sum of two inputs from their product nor `FormMemo`'s points for two and three inputs look, so a slice of those that needs
+ * it stays refused.
  */
-internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
+internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange, closer: Boolean = false): Recognised {
   var calls = 0
   val at: (Float) -> Float = { x ->
     calls++
@@ -422,7 +426,7 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
   val form = if (runs != null) ProbePhases.phase("fit") { linesOf(fit(runs, r, checks)) } else unsnapped
   val misses = ProbePhases.phase("validate") { checks.filter { !within(form, it.x, it.y) } }
   if (misses.isEmpty()) return Recognised(form, calls)
-  ProbePhases.phase("closer") { lookCloser(at, r, pts + checks, misses) }?.let { return Recognised(it, calls) }
+  if (closer) ProbePhases.phase("closer") { lookCloser(at, r, pts + checks, misses) }?.let { return Recognised(it, calls) }
   val x = misses[0].x
   throw NotBindable("it curves between the probes (at input $x it gives ${fr(misses[0].y)}, a straight line through its neighbours ${form.eval(x)})", NotBindable.Kind.NOT_LINEAR)
 }

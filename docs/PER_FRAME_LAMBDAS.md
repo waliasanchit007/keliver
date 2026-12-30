@@ -262,10 +262,11 @@ lambda is the stub's argument, the stub probes it, and sends the form as the par
      one corner, so the validation probes (step 7) find the mismatch. 0.5.0 refused such a form. Beyond the
      usual range that refused ordinary code: a carousel's eighth card, `abs((offset / 312f + 7).coerceIn(-1.6f, 1.6f))`,
      bends at -2184 and at -2683, and the ladder has no point between -2048 and -4096. **Since 0.5.1 a miss is
-     looked at closer** (`lookCloser`): the values known so far become probes, each miss's neighbourhood
+     looked at closer** (`lookCloser`), for a lambda of one input: the values known so far become probes, each miss's neighbourhood
      gets two new checks per gap, and the segmentation runs again, at most four times, until a form holds
      at every value. Then it is the form; otherwise the refusal stands, with its first message. A form that
-     holds at the first look never comes here, so its coefficients are what they were.
+     holds at the first look never comes here, so its coefficients are what they were. A slice of a lambda
+     of two or three inputs is still refused: their grid does not look between those probes.
    - **At most 4 corners**; the fifth is the same error (the spike's five-`abs` sum). The form must be
      continuous: a jump between two probes (a branch, `if (x < 0.3f) 0f else x`) is an error. Constant
      end segments are a clamp's bounds and are kept as **exact values**, so `== 0f` and `== 1f` hold where
@@ -432,7 +433,7 @@ that sample's easing is better written as an animation spec.
 | Kotlin/JS's unrounded doubles | any arithmetic | The probe results are closer to exact than Compose's `Float` results; the fit error budget assumes `Float` rounding at each step, so it holds a fortiori. Inputs are `fround`ed | **Not run in the spike** (the runner is a JVM test): MS4-51b's first step measures it on Kotlin/JS, with the stop rule of section 9.2 |
 | NaN, infinities, a throw | `requireOffset()` before the anchors exist | The form records the input's NaN behaviour; a lambda that throws at a probe value **inside the field's domain** is an error, at NaN it is recorded. The ladder stops at the domain (a validating lambda is fine; measured, section 11) | Compose would crash on that frame; Keliver's host holds the last value and reports, so guest code never crashes the host (bar 4) |
 | A discrete field read inside | `if (state.canScrollBackward) 1f else 0f` | Read as an ordinary field (observed): a constant of the form, re-probed on change. Which fields are per-frame inputs is G2's per-field metadata, not the type (`firstVisibleItemIndex > 0` is such a constant, not a "jump") | One round trip of lag at the change, where Compose has none. Invisible for a fade; for a pager's `currentPage` it would glitch a frame, which is why the two-field pager form is an error (metadata: `currentPage` paired with `currentPageOffsetFraction`) that names `getOffsetDistanceInPages` |
-| A branch between corner-sized gaps | `coerceIn(.41f, .42f)` | Both corners inside one ladder gap: the validation probes find the third line and the form is refused (step 5; measured) | A real narrow clamp is an error, with the alternative in its message |
+| A branch between corner-sized gaps | `coerceIn(.41f, .42f)` | Both corners inside one ladder gap: the validation probes find the third line, and the closer look places both corners (step 5; 0.5.0 refused it) | With two or three inputs a real narrow clamp is an error, with the alternative in its message |
 | A re-probe after a guest-state change that changes the corner count | `if (pinned) p.coerceAtMost(limit) else p` | Every re-probe runs the full ladder and validation (step 8); a refit of the old corners passes it (measured) | None |
 
 ## 5. The wire
@@ -694,7 +695,7 @@ accept in section 10.2 and the maintainer edits in the plan**):
 | Risk | Evidence | Mitigation | Fallback |
 |---|---|---|---|
 | The fit exceeds 4 ULPs on a real form | The spike (section 11), on the JVM: pass-through, affine, `lerp`, clamps, `abs`, a pager's 3 corners, a 4-corner double clamp, rounded affine forms: largest error **2 ULPs** (`lerp`); clamp bounds bitwise; 0 differing pixels. **Kotlin/JS and the A12 not run** | Slopes from the outermost probes on the line, intercepts from the probe at 0 (rule (4)); corners between sloped lines placed where the lines meet; constant corners exact | A form that exceeds it is refused, never the tolerance widened: reads only for that form, with (b)'s errors (the row's rule); the stop rule of section 9.2 |
-| A branch hides between probes | Section 4; the narrow-clamp case measured: refused, not misread | Off-ladder validation inside the domain; the debug check | Debug builds catch what a test run crosses; release builds are not checked (decision 1) |
+| A branch hides between probes | Section 4; the narrow-clamp case measured: never misread (refused in 0.5.0, recognised since 0.5.1) | Off-ladder validation inside the domain; the debug check | Debug builds catch what a test run crosses; release builds are not checked (decision 1) |
 | Probing costs too much where guest state changes each frame, or at first composition | Section 6: 213–306 calls a probe in the spike; the A12 time **not measured**, estimated at 3–8 ms | Probes after the first frame in release; one snapshot per run; the probe gate of section 9.2 | A per-site budget: after N re-probes a second, the stub falls back to sending values (the guest clock) and reports once |
 | Developers meet errors late (first composition) | Bar 5 asks for compile time | Debug builds and the editor's canvas fail at once; the messages name the alternative | The static pre-check (section 7), about 1.5 days (decision 1) |
 | The remote-object registry breaks G2's "one proxy, one widget" rule | G2 binds a state to the widget it is passed to | The registry only reads; commands still go through the owning widget | — |
