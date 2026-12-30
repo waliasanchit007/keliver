@@ -90,7 +90,20 @@ public object PerFrameLayerForm {
     val input = o["in"] ?: return null
     val keep = names.indices.filter { k -> (out[k] as? JsonObject)?.containsKey("k") != true }
     if (keep.isEmpty()) return null
-    return PerFrameForm(
+    return of(keep, names, o, input, out, fb)
+  }
+
+  /**
+   * The guest's side: [form] while its block waits for its probe (`PerFrameTurn`). Its inputs, so that the host runs their
+   * animations, and one setter at rest, because a layer form names at least one; the block's recorded commands hold them all.
+   */
+  internal fun atRest(form: PerFrameForm, names: List<String>): PerFrameForm {
+    val o = form.json as JsonObject
+    return of(listOf(0), names, o, o.getValue("in"), o.getValue("out") as JsonArray, o.getValue("fb") as JsonArray)
+  }
+
+  private fun of(keep: List<Int>, names: List<String>, o: JsonObject, input: JsonElement, out: JsonArray, fb: JsonArray): PerFrameForm =
+    PerFrameForm(
       JsonObject(
         buildMap {
           put("v", JsonPrimitive(2))
@@ -104,5 +117,4 @@ public object PerFrameLayerForm {
         },
       ),
     )
-  }
 }

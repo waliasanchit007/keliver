@@ -951,8 +951,8 @@ class Emitter(
       for (c in p.params) {
         val n = c.param.name
         when (c.kind) {
-          // MS4-51b (§37): probed when the modifier is made (in composition, so a guest state the lambda reads recomposes
-          // the caller, which makes the modifier again).
+          // MS4-51b (§37): probed where the widget that carries the modifier is composed (a guest state the lambda reads
+          // recomposes that widget alone).
           ParamKind.VALUE if TypeMap.perFrameOf(c.param.type) != null -> {
             val site = if (p.params.count { it.kind != ParamKind.DROP } == 1) "Modifier.${d.name} { … }" else "Modifier.${d.name}($n = { … })"
             add("$n = ${perFrameSend(c, site, composable = false)}")
@@ -1054,18 +1054,32 @@ class Emitter(
       val click = "dev.keliver.compose.internal.ModifierEventElement($lambda$identity) { handle -> $construct }"
       append("  return ${before}then(${element(click)})\n}\n")
     } else {
-      append("  return ${before}then(${element(construct)})${scrollReports(p)}\n}\n")
+      val perFrame = p.params.firstOrNull { it.kind == ParamKind.VALUE && TypeMap.perFrameOf(it.param.type) != null }
+      val made = if (perFrame == null) {
+        element(construct)
+      } else {
+        // Two such elements are equal when their lambda is: another parameter would change without the widget knowing.
+        check(args.size == 1) { "${d.name}: a modifier with a per-frame lambda and another parameter" }
+        "dev.keliver.compose.internal.ModifierPerFrameElement(\"Modifier.${d.name}\", ${perFrame.param.name}) { debug, turn -> $construct }"
+      }
+      append("  return ${before}then($made)${scrollReports(p)}\n}\n")
     }
   }
 
   /**
    * MS4-51b (§37): the guest's probe of a per-frame lambda parameter; [site] names it in the probe's messages. A widget
    * stub ([composable]) passes whether its host is a debug build, so every refusal throws there (the verify review of
-   * #422); a modifier is made outside a composable call, and its refusal waits for the next widget stub.
+   * #422), and its place, which lets a release build's first frame go before the probe (§37.6). A modifier is made outside a
+   * composable call: the widget it is passed to gives it both (`ModifierPerFrameElement`).
    */
   private fun perFrameSend(c: Classified, site: String, composable: Boolean): String {
     val b = TypeMap.perFrameOf(c.param.type)!!
-    val debug = if (composable) ", dev.keliver.compose.perframe.perFrameDebugHost()" else ""
+    val debug = if (composable) {
+      val host = "dev.keliver.compose.perframe.perFrameDebugHost()"
+      ", $host, dev.keliver.compose.perframe.rememberPerFrameTurn($host)"
+    } else {
+      ", debug, turn"
+    }
     return "${b.probe}(\"${site.replace("\"", "\\\"")}\", ${c.param.name}$debug)"
   }
 

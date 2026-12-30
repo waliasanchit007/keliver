@@ -195,6 +195,12 @@ internal class ProbeRun {
   /** A refusal left for the next widget stub to settle: such a result is not remembered. */
   var unsettled = false
 
+  /** The place this lambda is sent from, when it may send its value at rest and be probed in a later frame ([PerFrameTurn]). */
+  var turn: PerFrameTurn? = null
+
+  /** The run gave the form at rest only: the lambda waits for its [turn]. */
+  var deferred = false
+
   /** The hook: what a read of [handle]'s value returns while this run is active ([rest] reads the real value). */
   fun <T> read(handle: ReadHandle<T>, rest: () -> T): T {
     if (discovering) {
@@ -319,7 +325,7 @@ private fun usualRange(h: ReadHandle<*>, target: Float): ProbeRange =
 private fun remoteRange(f: PerFrameField, rest: Float): ProbeRange =
   ProbeRange(minOf(f.usualStart, rest), maxOf(f.usualEnd, rest), lo = f.domainStart, hi = f.domainEnd)
 
-private fun targetOf(v: Any?): Float = when (v) {
+internal fun targetOf(v: Any?): Float = when (v) {
   is Float -> v
   is dev.keliver.compose.ui.unit.Dp -> v.value
   else -> error("Keliver: an animated value of an unexpected type: $v")
@@ -428,6 +434,10 @@ internal fun <R> probe(
         throw NotBindable("it reads ${reads.size} host values (${reads.joinToString(" and ") { describe(it) }})", NotBindable.Kind.TWO_INPUTS)
       }
       fallback.forEachIndexed { k, v -> if (!v.isFinite()) throw NotBindable("its component $k is not finite at rest ($v)", NotBindable.Kind.NOT_FINITE) }
+      if (run.turn?.defers(run.discovered) == true) {
+        run.deferred = true
+        return@observe formAtRest(reads, run, fallback, ctor)
+      }
       if (reads.size == 2) {
         // Two host values (design §37.4): a sum or a product of one form of each.
         val (h1, h2) = reads
@@ -671,14 +681,29 @@ internal fun <R> probe(
   }
 }
 
+/** The form of a lambda that waits for its probe ([PerFrameTurn]): its animated inputs, and its value at rest as constants. */
+private fun formAtRest(reads: List<Any>, run: ProbeRun, fallback: FloatArray, ctor: String?): PerFrameForm {
+  val inputs = reads.map { animatedInput(it, targetOf(run.discovered.getValue(it)), run) }
+  val out = fallback.map { PerFrameComponent.Constant(fr(it)) }
+  return when (inputs.size) {
+    1 -> perFrameFormJson(inputs[0], out, ctor, fallback)
+    2 -> perFrameFormJson(inputs[0], null, inputs[1], null, out, ctor, fallback)
+    else -> perFrameFormJson(inputs, inputs.map { null }, out, ctor, fallback)
+  }
+}
+
 /**
  * MS4-51b: the form of a `() -> Float` per-frame lambda (`LinearProgressIndicator(progress = { … })`). [site] names the
  * parameter in messages; [debug] is whether the host is a debug build ([perFrameDebugHost], which a widget stub passes),
  * or null where that is not known (a refusal then waits for the next widget stub, [settlePerFrameRefusals]).
  */
 @KeliverGeneratedApi
-public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?): PerFrameForm =
-  PerFrameCache.form(lambda, site, debug) { run -> probe(Site(site), lambda, 1, { v, _ -> v }, rounded = false, ctor = null, debug = debug, run = run) }
+public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?): PerFrameForm = perFrameFloat(site, lambda, debug, null)
+
+/** [perFrameFloat] from a place that may send the value at rest first ([rememberPerFrameTurn]). */
+@KeliverGeneratedApi
+public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?, turn: PerFrameTurn?): PerFrameForm =
+  PerFrameCache.form(lambda, site, debug, turn) { run -> probe(Site(site), lambda, 1, { v, _ -> v }, rounded = false, ctor = null, debug = debug, run = run) }
 
 /** [perFrameFloat] where the build is not known (null `debug`). */
 @KeliverGeneratedApi
@@ -698,13 +723,26 @@ private class ProbeDensity(override val density: Float, override val fontScale: 
  */
 @KeliverGeneratedApi
 public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?): PerFrameForm =
-  PerFrameCache.form(lambda, site, debug) { run ->
+  perFrameIntOffset(site, lambda, debug, null)
+
+/** [perFrameIntOffset] from a place that may send the value at rest first ([rememberPerFrameTurn]). */
+@KeliverGeneratedApi
+public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?, turn: PerFrameTurn?): PerFrameForm =
+  PerFrameCache.form(lambda, site, debug, turn) { run ->
     probe(Site(site), { ProbeDensity(hostDensity, hostFontScale).lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
   }
 
 /** A probe's result as [PerFrameCache] keeps it: equal for equal forms, so an unchanged re-probe does not recompose. */
-internal class Probed(val form: PerFrameForm?, val inputRefs: List<Pair<ReadHandle<*>, AnimatedRef>>, val unsettled: Boolean, val extra: Any? = null) {
-  override fun equals(other: Any?): Boolean = other is Probed && other.form == form && other.extra == extra
+internal class Probed(
+  val form: PerFrameForm?,
+  val inputRefs: List<Pair<ReadHandle<*>, AnimatedRef>>,
+  val unsettled: Boolean,
+  val extra: Any? = null,
+  /** The form at rest: the lambda waits for its probe ([PerFrameTurn]). */
+  val deferred: Boolean = false,
+) {
+  override fun equals(other: Any?): Boolean =
+    other is Probed && other.form == form && other.extra == extra && other.deferred == deferred
   override fun hashCode(): Int = (form?.hashCode() ?: 0) * 31 + (extra?.hashCode() ?: 0)
 }
 
@@ -797,6 +835,9 @@ internal object PerFrameCache {
 
   private const val SAMPLED_NOTE = " (Found by the debug build's sampled check, which probes a remembered lambda again every few reuses.)"
 
+  /** The probe of a place that waits ([PerFrameTurn.pending]): the same state gives the complete form when its turn comes. */
+  private class Waiting(val lambda: Any, val variant: Any?, val state: State<Probed>)
+
   // Insertion order is recency: a hit is removed and put back at the end; the first key is the least recently used.
   private val entries = LinkedHashMap<Any, Entry>()
 
@@ -823,15 +864,25 @@ internal object PerFrameCache {
     if (PerFrameProbes.awaitingBuild.size > SIZE) PerFrameProbes.awaitingBuild.removeAt(0)(null)
   }
 
-  fun form(lambda: Any, site: String, debug: Boolean?, probe: (ProbeRun) -> PerFrameForm): PerFrameForm =
-    remembered(lambda, site, debug, null, sampled = true) { run -> ProbeOutcome(probe(run)) }.form!!
+  fun form(lambda: Any, site: String, debug: Boolean?, turn: PerFrameTurn? = null, probe: (ProbeRun) -> PerFrameForm): PerFrameForm =
+    remembered(lambda, site, debug, null, sampled = true, turn) { run -> ProbeOutcome(probe(run)) }.form!!
 
   /**
    * The remembered probe of [lambda] (a value lambda, or a `graphicsLayer {}` block: design §37.4). [variant] is what else the
    * probe depends on without reading snapshot state (a layer block's size): an entry made for another variant is dropped and
    * probed again as a first probe. [sampled] says [sample] covers the entry (a layer block's check is [PerFrameLayerSampler]'s).
+   * [turn], in a release build: the place that sends the lambda. While it waits the result is the form at rest ([Probed.deferred]),
+   * kept by the turn and not here, where another place would find it.
    */
-  fun remembered(lambda: Any, site: String, debug: Boolean?, variant: Any?, sampled: Boolean, probe: (ProbeRun) -> ProbeOutcome): Probed {
+  fun remembered(
+    lambda: Any,
+    site: String,
+    debug: Boolean?,
+    variant: Any?,
+    sampled: Boolean,
+    turn: PerFrameTurn? = null,
+    probe: (ProbeRun) -> ProbeOutcome,
+  ): Probed {
     // The build an earlier entry of this lambda was settled with: a re-probe of it (its input changed) keeps it.
     var carried: Boolean? = null
     entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug && it.variant == variant && it.sampled == sampled }?.let { e ->
@@ -842,6 +893,7 @@ internal object PerFrameCache {
       val current = p.inputRefs.all { (h, ref) -> h.ref == ref }
       if (current) {
         entries[lambda] = e
+        turn?.settle()
         sample(e, p)
         return p
       }
@@ -853,15 +905,30 @@ internal object PerFrameCache {
     // into one budget there (design §37.3). Two literals passed to the SAME stub still pool on Kotlin/JS: the generator
     // cannot see the user's literal, and nothing else tells them apart.
     val site0 = lambda::class to site
+    val waiting = (turn?.pending as Waiting?)?.takeIf { it.lambda === lambda && it.variant == variant }
     var computed = false
-    val state = derivedStateOf(structuralEqualityPolicy()) {
+    val state = waiting?.state ?: derivedStateOf(structuralEqualityPolicy()) {
       if (computed) PerFrameBudget.count(site0, site)
-      computed = true
       val run = ProbeRun()
+      run.turn = turn
       val out = probe(run)
-      Probed(out.form, run.inputRefs.toList(), run.unsettled, out.extra)
+      // The form at rest is one run of the lambda, not a probe: the probe that follows it is the first.
+      if (!run.deferred) {
+        computed = true
+        turn?.settle()
+      }
+      Probed(out.form, run.inputRefs.toList(), run.unsettled, out.extra, run.deferred)
     }
     val p = state.value
+    if (p.deferred) {
+      // The reference may have a new spec with the same target, which no state says: probed now, as a kept entry is.
+      if (waiting != null && !p.inputRefs.all { (h, ref) -> h.ref == ref }) {
+        turn!!.settle()
+        return remembered(lambda, site, debug, variant, sampled, turn, probe)
+      }
+      if (waiting == null) turn!!.pending = Waiting(lambda, variant, state)
+      return p
+    }
     if (!p.unsettled) {
       val entry = Entry(site, debug, variant, sampled, state, probe)
       carried?.let { entry.sampleDebug = it }

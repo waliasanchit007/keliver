@@ -1566,7 +1566,7 @@ public fun CircularProgressIndicator(
   val default_gapSize = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
   val here = androidx.compose.runtime.currentComposer
   GenCircularProgressIndicator2(
-    progress = dev.keliver.compose.perframe.perFrameFloat("CircularProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost()),
+    progress = dev.keliver.compose.perframe.perFrameFloat("CircularProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost(), dev.keliver.compose.perframe.rememberPerFrameTurn(dev.keliver.compose.perframe.perFrameDebugHost())),
     color = if (color == default_color) null else color.atThisPlace(here),
     strokeWidth = if (strokeWidth == default_strokeWidth) null else strokeWidth,
     trackColor = if (trackColor == default_trackColor) null else trackColor.atThisPlace(here),
@@ -1603,7 +1603,7 @@ public fun LinearProgressIndicator(
   val default_gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
   val here = androidx.compose.runtime.currentComposer
   GenLinearProgressIndicator2(
-    progress = dev.keliver.compose.perframe.perFrameFloat("LinearProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost()),
+    progress = dev.keliver.compose.perframe.perFrameFloat("LinearProgressIndicator(progress = { … })", progress, dev.keliver.compose.perframe.perFrameDebugHost(), dev.keliver.compose.perframe.rememberPerFrameTurn(dev.keliver.compose.perframe.perFrameDebugHost())),
     color = if (color == default_color) null else color.atThisPlace(here),
     trackColor = if (trackColor == default_trackColor) null else trackColor.atThisPlace(here),
     gapSize = if (gapSize == default_gapSize) null else gapSize,
