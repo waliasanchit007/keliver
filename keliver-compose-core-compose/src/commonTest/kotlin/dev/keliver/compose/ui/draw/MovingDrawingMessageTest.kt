@@ -26,9 +26,13 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.animateColorAsState
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.LinearEasing
 import dev.keliver.compose.animation.core.animateDpAsState
@@ -42,8 +46,10 @@ import dev.keliver.compose.core.compose.ExtraDrawWithContentImpl
 import dev.keliver.compose.internal.rememberModifierEvents
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.StrokeCap
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.RecordedDrawForm
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -54,10 +60,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /**
  * docs/MOVING_DRAWINGS.md, "The message": a drawing recorded for a host that cannot move it says so in a debug build, once, with
- * the place, the value and what to do. What is sent does not change.
+ * the place, the value and what to do. What is sent does not change. For a host that can, the form follows the same drawing.
  */
 class MovingDrawingMessageTest {
   private class NoNodes : AbstractApplier<Unit>(Unit) {
@@ -145,6 +154,80 @@ class MovingDrawingMessageTest {
     assertTrue(reports.all { "`Modifier.drawWithContent { … }`" in it }, "$reports")
     assertTrue(reports.any { "'turn' (rememberInfiniteTransition().animateFloat)" in it }, "$reports")
     assertTrue(reports.any { "animateDpAsState" in it && "give it a `label`" in it }, "$reports")
+  }
+
+  private val following = debug + KeliverHostFeatures.RECORDED_DRAW_2
+
+  /** What was sent without the form, and the form or null. */
+  private fun split(block: String): Pair<JsonArray, JsonObject?> {
+    val all = Json.parseToJsonElement(block) as JsonArray
+    val form = RecordedDrawForm.formOf(all) ?: return all to null
+    return JsonArray(all.dropLast(1)) to form as JsonObject
+  }
+
+  @Test fun aHostThatFollowsGetsTheSameDrawingAndTheFormAfterIt() = runTest {
+    val target = mutableStateOf(90f)
+    guest(debug, change = { target.value = 180f }) { gauge(target.value) }
+    val still = sent
+    assertEquals(null, split(still).second, "0.5.0's host is sent 0.5.0's bytes")
+    reports.clear()
+    target.value = 90f
+    guest(following, change = { target.value = 180f }) { gauge(target.value) }
+    val (commands, form) = split(sent)
+    assertEquals(still, commands.toString(), "the still drawing is byte for byte the one without the form")
+    assertTrue(form != null && "parts" in form, sent)
+    assertEquals(emptyList(), reports.toList())
+    // Halfway: what the block draws there.
+    val half = RecordedDrawForm.compile(form, commands).at(floatArrayOf(135f, 0f, 0f, 0f)).toString()
+    assertTrue("\"sweepAngle\":135" in half, half)
+  }
+
+  @Test fun aValueWithOneTargetSoFarIsNamedAndNothingMoves() = runTest {
+    guest(following) { gauge(90f) }
+    val form = split(sent).second!!
+    assertTrue("in" in form && "parts" !in form, sent)
+  }
+
+  @Test fun aColourAndACornerFollowTheirAnimations() = runTest {
+    val moved = mutableStateOf(false)
+    guest(following, change = { moved.value = true }) {
+      val tint by animateColorAsState(if (moved.value) Color(0xFF1E88E5) else Color(0xFFE53935), label = "tint")
+      val p by animateFloatAsState(if (moved.value) 1f else 0f, tween(400), label = "p")
+      Modifier.drawBehind {
+        drawRoundRect(tint, size = Size(70f, 30f), cornerRadius = CornerRadius(4f + 10f * p))
+        drawRect(tint.copy(alpha = 0.5f), size = Size(70f, 30f))
+      }
+    }
+    assertEquals(emptyList(), reports.toList())
+    val (commands, form) = split(sent)
+    assertTrue(form != null && "parts" in form, sent)
+    // Grey, and a quarter of the way.
+    val at = RecordedDrawForm.compile(form, commands).at(floatArrayOf(1f, 0.2f, 0.2f, 0.2f, 0.25f, 0f, 0f, 0f)).toString()
+    assertTrue("${0xFF333333}" in at && "${0x80333333}" in at, at)
+    assertTrue("${(6.5f.toRawBits().toLong() shl 32) or 6.5f.toRawBits().toLong()}" in at, at)
+  }
+
+  @Test fun aCapThatChangesIsAnotherDrawingAndNotANumber() = runTest {
+    val target = mutableStateOf(0f)
+    guest(following, change = { target.value = 1f }) {
+      val p by animateFloatAsState(target.value, tween(400), label = "p")
+      Modifier.drawBehind { drawLine(Color.Red, Offset.Zero, Offset(100f * p, 0f), strokeWidth = 4f, cap = if (p < 0.5f) StrokeCap.Butt else StrokeCap.Round) }
+    }
+    assertEquals(emptyList(), reports.toList())
+    val (_, form) = split(sent)
+    val parts = form!!.getValue("parts") as JsonArray
+    assertEquals(listOf("[[0,null,0.5]]", "[[0,0.5,null]]"), parts.map { (it as JsonObject)["when"].toString() }.sortedDescending())
+  }
+
+  @Test fun aDrawingThatCannotFollowSaysWhyOnceAndStaysAsItWas() = runTest {
+    val target = mutableStateOf(0f)
+    guest(following - KeliverHostFeatures.ANIMATION_AUDIT_1, change = { target.value = 40f }) {
+      val p by animateFloatAsState(target.value, tween(400), label = "p")
+      Modifier.drawBehind { repeat(p.toInt()) { drawCircle(Color.Red, radius = 2f, center = Offset(it * 5f, 0f)) } }
+    }
+    assertEquals(1, reports.size, "$reports")
+    assertTrue("`Modifier.drawBehind { … }` reads the animated value 'p' (animateFloatAsState), but cannot follow it" in reports[0], reports[0])
+    assertEquals(null, split(sent).second)
   }
 
   @Test fun aReleaseHostAndAStillDrawingSayNothing() = runTest {

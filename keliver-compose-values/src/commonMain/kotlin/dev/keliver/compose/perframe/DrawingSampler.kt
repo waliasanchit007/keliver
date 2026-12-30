@@ -488,8 +488,9 @@ internal fun walk(a: JsonElement, b: JsonElement, path: ArrayList<Any>, name: St
   when (a) {
     is JsonObject -> {
       if (b !is JsonObject || a.size != b.size) return false
-      val call = (a["c"] as? JsonPrimitive)?.content
-      if (call != null && call != (b["c"] as? JsonPrimitive)?.content) return false
+      // A command is `{"c":tag,"a":{…}}`, a value inside one `{"call":tag,"args":{…}}`: another tag is another drawing, not a number.
+      val call = tagOf(a)
+      if (call != tagOf(b)) return false
       for ((k, v) in a) {
         val w = b[k] ?: return false
         path += k
@@ -519,6 +520,8 @@ internal fun walk(a: JsonElement, b: JsonElement, path: ArrayList<Any>, name: St
     }
   }
 }
+
+private fun tagOf(o: JsonObject): String? = ((o["c"] ?: o["call"]) as? JsonPrimitive)?.content
 
 /** A gradient's `colorStops` are pairs of a stop and a colour. */
 private fun elementName(name: String?, index: Int): String? = when (name) {

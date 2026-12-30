@@ -69,7 +69,8 @@ fun MovingDrawingPanel(moved: Boolean) {
       Canvas(Modifier.size(80.dp)) {
         val angle = (-135f + 270f * p) * PI.toFloat() / 180f
         val reach = size.minDimension * 0.4f
-        drawLine(Color.Black, center, Offset(center.x + reach * sin(angle), center.y - reach * cos(angle)), strokeWidth = 4f)
+        val middle = Offset(size.width / 2f, size.height / 2f)
+        drawLine(Color.Black, middle, Offset(middle.x + reach * sin(angle), middle.y - reach * cos(angle)), strokeWidth = 4f)
         drawCircle(Color.Black, radius = 5f)
       }
     }
@@ -89,7 +90,7 @@ fun MovingDrawingPanel(moved: Boolean) {
     }
     Row {
       Canvas(Modifier.size(80.dp, 70.dp)) {
-        drawCircle(Color(0xFF7D5260), radius = 28f * sprung, center = Offset(40f, 35f), style = Stroke(thick.toPx() * p + 1f))
+        drawCircle(Color(0xFF7D5260), radius = 28f * sprung, center = Offset(40f, 35f), style = Stroke(thick.value * p + 1f))
       }
       Box(
         Modifier.size(80.dp, 70.dp).drawWithContent {
