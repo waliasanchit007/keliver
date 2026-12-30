@@ -34,6 +34,8 @@ import dev.keliver.compose.core.compose.ExtraDrawBehindImpl
 import dev.keliver.compose.core.compose.ExtraDrawWithContentImpl
 import dev.keliver.compose.internal.BlockRecording
 import dev.keliver.compose.internal.ModifierRecordedElement
+import dev.keliver.compose.internal.WaitsForSize
+import dev.keliver.compose.internal.recordUnlessItNeedsASize
 import dev.keliver.compose.internal.rememberRecordedBlock
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.ui.Modifier
@@ -78,8 +80,10 @@ public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier {
   val debug = perFrameDebugHost()
   val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
     val scope = RecordingDrawScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
-    scope.onDraw()
-    BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
+    recordUnlessItNeedsASize(w, h, { scope.stack.sizeRead }) {
+      scope.onDraw()
+      BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
+    } ?: WaitsForSize
   }
   if (!hosted) return this
   return then(ModifierRecordedElement(block) { json, handle -> ExtraDrawBehindImpl(block = json, onSize = handle) })
@@ -95,8 +99,10 @@ public fun Modifier.drawWithContent(onDraw: ContentDrawScope.() -> Unit): Modifi
   val debug = perFrameDebugHost()
   val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
     val scope = RecordingContentDrawScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
-    scope.onDraw()
-    BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
+    recordUnlessItNeedsASize(w, h, { scope.stack.sizeRead }) {
+      scope.onDraw()
+      BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
+    } ?: WaitsForSize
   }
   if (!hosted) return this
   return then(ModifierRecordedElement(block) { json, handle -> ExtraDrawWithContentImpl(block = json, onSize = handle) })

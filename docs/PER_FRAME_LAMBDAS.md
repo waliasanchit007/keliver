@@ -258,11 +258,14 @@ lambda is the stub's argument, the stub probes it, and sends the form as the par
      measurement showed the located corner up to 5.7e-7 past the true one (a pager's, 4.5 ULPs), and the
      point it located, on the other line, took the segment's slope off by 5e-7 when it joined the run: so
      that point is **not** added to the run, and the corner is **placed where the two fitted lines meet**.
-   - **Two corners between adjacent probes** (`coerceIn(.41f, .42f)`: both between 0.375 and 0.5) put a
-     third line between two probes. The bisection assumes one corner, so the validation probes (step 7)
-     find the mismatch and the form is **refused**, never misread. The spike measures this case
-     (section 11). A developer who writes a clamp that narrow gets the not-piecewise-linear error and
-     the alternative.
+   - **Two corners between adjacent probes** put a third line between two probes. The bisection assumes
+     one corner, so the validation probes (step 7) find the mismatch. 0.5.0 refused such a form. Beyond the
+     usual range that refused ordinary code: a carousel's eighth card, `abs((offset / 312f + 7).coerceIn(-1.6f, 1.6f))`,
+     bends at -2184 and at -2683, and the ladder has no point between -2048 and -4096. **Since 0.5.1 a miss is
+     looked at closer** (`lookCloser`): the values known so far become probes, each miss's neighbourhood
+     gets two new checks per gap, and the segmentation runs again, at most four times, until a form holds
+     at every value. Then it is the form; otherwise the refusal stands, with its first message. A form that
+     holds at the first look never comes here, so its coefficients are what they were.
    - **At most 4 corners**; the fifth is the same error (the spike's five-`abs` sum). The form must be
      continuous: a jump between two probes (a branch, `if (x < 0.3f) 0f else x`) is an error. Constant
      end segments are a clamp's bounds and are kept as **exact values**, so `== 0f` and `== 1f` hold where

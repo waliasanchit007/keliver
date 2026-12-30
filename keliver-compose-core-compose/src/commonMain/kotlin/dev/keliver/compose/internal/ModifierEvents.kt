@@ -161,6 +161,24 @@ private const val INTERACTION_SELF = 0
 public class BlockRecording(public val json: String, public val readSize: Boolean)
 
 /**
+ * [record], for a draw block run before the host has reported a size, or null when it has to wait for that report. Compose
+ * draws only after layout, so a draw block may rely on a real size (`x.coerceIn(left, size.width - labelWidth)` throws at
+ * the size zero): one that read `size` and then failed at zero has no recording yet. A failure that is not about the size
+ * (the block had not read it), or at a real size, is thrown as before. Not for `graphicsLayer {}`: Compose itself runs that block
+ * before layout (for the semantics), at the size zero, and a block that throws there ends the screen in Compose too.
+ */
+internal inline fun <T : Any> recordUnlessItNeedsASize(widthPx: Float, heightPx: Float, sizeRead: () -> Boolean, record: () -> T): T? =
+  try {
+    record()
+  } catch (e: Exception) {
+    if ((widthPx > 0f && heightPx > 0f) || !sizeRead()) throw e
+    null
+  }
+
+/** What a block that waits for the host's size report has recorded: nothing, and that report is what it waits for. */
+internal val WaitsForSize: BlockRecording = BlockRecording("", readSize = true)
+
+/**
  * A guest block recorded for the host (MS4-22, G3): `Modifier.drawBehind {}` and its kin. [json] is the
  * block recorded at the size the host last reported, as the wire's JSON text, or "" while there is none
  * (for a block that waits for the real size: [recordAtZero] false). Reading [json] is what subscribes
