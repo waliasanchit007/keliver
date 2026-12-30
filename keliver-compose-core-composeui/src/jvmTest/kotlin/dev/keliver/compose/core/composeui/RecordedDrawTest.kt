@@ -69,6 +69,7 @@ import dev.keliver.compose.ui.graphics.graphicsLayer as guestGraphicsLayer
 import dev.keliver.compose.ui.unit.dp as guestDp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -223,6 +224,63 @@ class RecordedDrawTest {
     sync(host)
     assertNotEquals(listOf(""), host.lastBlocks(), "the guest recorded at the real size and sent again")
     assertEquals(0, differing(stage), "differing pixels")
+  }
+
+  /**
+   * Compose never runs a draw block before layout, so code that only works at a real size is ordinary: a label held inside
+   * the canvas (`x.coerceIn(left, size.width - labelWidth)`) throws at the size zero. The guest's first run, before the
+   * host's report, must read that as "waits for the size", not end the screen.
+   */
+  @Test
+  fun aBlockThatOnlyWorksAtARealSizeWaitsForIt() = runComposeUiTest {
+    val stage = start(
+      native = {
+        Box(
+          Modifier.fillMaxSize().drawBehind {
+            drawRect(HostColor.Red, topLeft = HostOffset(90f.coerceIn(10f, size.width - 40f), 0f), size = HostSize(40f, 40f))
+          },
+        )
+      },
+    ) {
+      Canvas(GuestModifier.guestFillMaxSize()) {
+        drawRect(Color.Red, topLeft = Offset(90f.coerceIn(10f, size.width - 40f), 0f), size = Size(40f, 40f))
+      }
+    }
+    assertEquals(0, differing(stage), "differing pixels")
+  }
+
+  /** The same for `drawWithContent`. */
+  @Test
+  fun aContentBlockThatOnlyWorksAtARealSizeWaitsForIt() = runComposeUiTest {
+    val stage = start(
+      native = {
+        Box(
+          Modifier.fillMaxSize()
+            .drawWithContent {
+              drawContent()
+              drawRect(HostColor.Red, topLeft = HostOffset(0f, 90f.coerceIn(10f, size.height - 40f)), size = HostSize(40f, 40f))
+            },
+        ) { Box(Modifier.size(20.dp).background(HostColor.Magenta)) }
+      },
+    ) {
+      GuestBox(
+        GuestModifier.guestFillMaxSize()
+          .guestDrawWithContent {
+            drawContent()
+            drawRect(Color.Red, topLeft = Offset(0f, 90f.coerceIn(10f, size.height - 40f)), size = Size(40f, 40f))
+          },
+      ) { GuestBox(GuestModifier.guestSize(20.guestDp).guestBackground(Color.Magenta)) {} }
+    }
+    assertEquals(0, differing(stage), "differing pixels")
+  }
+
+  /** A mistake that has nothing to do with the size is still thrown at once, where it was made. */
+  @Test
+  fun aBlockThatFailsWithoutReadingItsSizeStillThrows() = runComposeUiTest {
+    val e = assertFailsWith<IllegalStateException> {
+      start(native = {}) { Canvas(GuestModifier.guestFillMaxSize()) { error("the block's own mistake") } }
+    }
+    assertEquals("the block's own mistake", e.message)
   }
 
   /** A guest state the block reads changes: the guest re-records and re-sends, and the host's canvas shows it. */
