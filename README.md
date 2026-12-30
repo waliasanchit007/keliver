@@ -1,271 +1,168 @@
 # Keliver
 
-Server-driven UI for Compose Multiplatform. Render Kotlin Compose UI on
-Android and iOS from JavaScript bundles delivered over the network —
-ship UI updates without an app-store release.
+**Write a screen in Jetpack Compose. Ship it to Android and iPhone without a store release.**
 
-**▶ Try it in your browser, zero install: [the Keliver Portal playground](http://keliver.me/keliver/)** —
-the visual editor with a live canvas, 60+ widgets, data bindings with mock
-previews, and one-click **Export Kotlin** (the output is real code).
+[![Maven Central](https://img.shields.io/maven-central/v/dev.keliver/keliver-host?label=Maven%20Central)](https://central.sonatype.com/artifact/dev.keliver/keliver-host)
+[![CI](https://github.com/waliasanchit007/keliver/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/waliasanchit007/keliver/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE.txt)
 
-> **Status: public on Maven Central — `0.4.1`.** Add `mavenCentral()` and
-> depend on `dev.keliver:keliver-host:0.4.1` (host) /
-> `dev.keliver:keliver-guest:0.4.1` (guest) — no GitHub PAT, no extra repo.
-> `keliver-material` is a widget library named after Material 3 (76 widgets —
-> see [`docs/WIDGET_PARITY.md`](./docs/WIDGET_PARITY.md) for how close its
-> parameters are to Compose's) so you build
-> server-driven screens without authoring a schema. `0.3.0` adds Icon +
-> ListItem, DropdownMenu/SegmentedButtonRow in the portal, and publishes
-> `dev.keliver:portal-sql` (the SDUI data layer). Start a new app in seconds
-> with **keliver-init** (below). Pre-`1.0`, API may still evolve; the wire
-> format is stable within a line.
->
-> **The paragraph above, the code below and `keliver-material` are the 0.4 line. New apps are on
-> 0.5.0**, which is on Maven Central and is written in Jetpack Compose's own API: start at the
-> [0.5 quick start](docs/QUICKSTART_0.5.md), and see
-> [moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md). An app on 0.4.x keeps
-> [tools 0.3.18](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.18):
-> the development device host in tools 0.3.19 does not run it.
-> 0.5.0 needs `google()` beside `mavenCentral()`: some of its AndroidX dependencies are only in Google's repository.
+Keliver compiles your Compose screens into a small signed bundle. Your app downloads it, checks the signature and
+draws it with the real Compose and Material 3 functions: Jetpack Compose on Android, Compose Multiplatform on iPhone.
+There is no WebView and no JSON format to learn. A screen's layout, state and logic are the Kotlin you already write.
 
----
+<p align="center">
+  <img src="docs/images/hero.webp" width="880" alt="The same Keliver screens on Android and on iPhone: a travel app's home screen with a search field, filter chips and a large illustrated trip card, the same screen on iPhone in dark mode, and the trip's detail screen with a price bar and a Book trip button.">
+</p>
+<p align="center"><sub>An example app, drawn from one signed bundle on an Android emulator and an iPhone simulator. Every picture in it is drawn in Compose code.</sub></p>
 
-## What it is
+[Quick start](docs/QUICKSTART_0.5.md) ·
+[Move a screen you have](docs/MOVING_A_COMPOSE_SCREEN.md) ·
+[What compiles](llms.txt) ·
+[Changelog](CHANGELOG.md)
 
-Keliver is a [Cash App Redwood](https://github.com/cashapp/redwood) fork.
-Upstream Redwood is great but is no longer being actively developed by
-Cash App. Keliver picks up the foundation — `redwood-runtime`,
-`redwood-compose`, `redwood-treehouse`, `redwood-treehouse-host`,
-`redwood-treehouse-host-composeui` — and ships it under the `dev.keliver`
-namespace with:
-
-> Already running on upstream Redwood? See
-> [`docs/MIGRATION_FROM_REDWOOD.md`](./docs/MIGRATION_FROM_REDWOOD.md)
-> — the migration is mostly a scripted rename.
-
-
-- **Production-hardening fixes** for the silent-failure shapes that hit
-  every new integrator. See [`docs/KNOWN_BUGS.md`](./docs/KNOWN_BUGS.md)
-  for the full list and each entry's status (fixed, worked around, or open).
-- **A focused module set.** Upstream modules that Compose Multiplatform
-  does not need (the View, UIView and DOM widgets, for example) are gone.
-- **Continued maintenance.** Bugs surface by building real screens (the
-  in-repo `sample/`, the `reference/inventory` app CI builds from the
-  published tools, and a brownfield product proof inside two existing apps in
-  2026-10) and get fixed; the changelog and `docs/KNOWN_BUGS.md` are honest
-  about what's still broken. There is no external adopter yet.
-
-## What it gives you
-
-You write Kotlin Compose UI in a separate guest module. That code
-compiles to JavaScript via Kotlin/JS and gets bundled into a
-`.zipline` file. Your host app downloads the bundle at runtime,
-executes it in [Zipline](https://github.com/cashapp/zipline) (a
-QuickJS wrapper), and Keliver's protocol translates the guest's
-widget tree into real Compose widgets on the host platform —
-Android (Jetpack Compose), iOS (Compose Multiplatform), or anywhere
-CMP runs.
-
-The result: **change a screen, push a new bundle, every user has it
-in seconds without an app-store cycle.**
-
-A typical guest screen looks like normal Compose:
+## It is ordinary Compose
 
 ```kotlin
-class QuotesScreen : Screen {
-    @Composable override fun Content(navigator: Navigator) {
-        val provider = HostQuotesProviderBridge.instance
-        var quotes by remember { mutableStateOf<List<Quote>?>(null) }
+@Composable
+fun TripCard(trip: Trip, onOpen: () -> Unit) {
+    var saved by rememberSaveable { mutableStateOf(false) }
 
-        LaunchedEffect(provider) {
-            quotes = provider?.getQuotes(filter = null) ?: emptyList()
-        }
-
-        Column(modifier = Modifier.fillMaxSize().padding(16, 16, 16, 16)) {
-            Text("Select Quote", style = SchemaTextStyle.TitleLarge)
-            LazyColumn {
-                quotes.orEmpty().forEach { q ->
-                    LazyItem { QuoteCard(q) }
-                }
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        AsyncImage(
+            model = trip.photo,
+            contentDescription = trip.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(180.dp),
+        )
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(trip.name, style = MaterialTheme.typography.titleLarge)
+                Text("From $${trip.price}", color = MaterialTheme.colorScheme.primary)
+            }
+            IconToggleButton(checked = saved, onCheckedChange = { saved = it }) {
+                Icon(
+                    if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = "Save this trip",
+                )
             }
         }
     }
 }
 ```
 
-The host wires services that the guest can call via Zipline RPC:
+Only the imports differ: `androidx.compose.material3.Card` becomes `dev.keliver.compose.material3.Card`. The names,
+parameters and defaults are Compose's own, because Keliver generates its API from Compose. A name it does not have
+fails to compile, with a message that says what to use instead.
 
-```kotlin
-class QuotesAppSpec : TreehouseApp.Spec<SduiAppService>() {
-    override val name = "quotes"
-    override val manifestUrl = quotesManifestUrlFlow.asStateFlow()
-    override val serializersModule = SduiSerializersModule
+**We check that against the real thing.** A test draws the same screen once with Compose and once through a Keliver
+bundle, then compares every pixel and the accessibility tree. We run it on Google's own Compose samples: 265 of the 695
+compile as Keliver screens, and the test can draw 250 of those. 249 match exactly; the other one draws random values
+([full report](keliver-compose-google-samples/report.md)).
 
-    private lateinit var quotesProvider: RealHostQuotesProvider
-    private lateinit var quoteNavigator: RealHostQuoteNavigator
+## How an update reaches a phone
 
-    override suspend fun bindServices(treehouseApp, zipline) {
-        // bindWithTimeout turns the silent bind-hang failure shape into
-        // an actionable timeout — see KNOWN_BUGS.md U1.
-        bindWithTimeout {
-            zipline.bind<HostConsole>("console", retain(AppHostConsole()))
-        }
+<p align="center">
+  <img src="docs/images/update.gif" width="800" alt="Two lines of Kotlin change a card's label from This weekend to 20% off today and its colour from orange to teal; after keliver-publish, the Android app and the iPhone app both show the new card.">
+</p>
+<p align="center"><sub>Recorded on an Android emulator and an iPhone simulator. A debug build checks for the new version at once; a store build
+checks when the app comes back to the front, or at its next start.</sub></p>
 
-        requireSerializerOf<Quote>()  // bind-time pre-flight — KNOWN_BUGS U3.
+1. **Change the Kotlin** in your IDE, or in Keliver's visual editor, which writes the change back to the same `.kt` file.
+2. **Publish.** `keliver-publish` compiles the screens, signs the bundle with your key and writes plain files for any
+   web server or CDN.
+3. **Installed apps pick it up.** The app checks the signature, the version, and whether it can draw everything the
+   bundle needs. If something is wrong, it keeps the screens it has.
 
-        quotesProvider = RealHostQuotesProvider(
-            source = quotesSource,
-            scope = appScope,
-            ziplineDispatcher = treehouseApp.dispatchers.zipline,
-        )
-        bindWithTimeout {
-            zipline.bind<HostQuotesProvider>("quotes", quotesProvider)
-        }
+You can publish to a test channel first, roll a version out to a share of your users, or go back to an earlier one.
 
-        quoteNavigator = RealHostQuoteNavigator(
-            scope = appScope,
-            uiDispatcher = treehouseApp.dispatchers.ui,  // KNOWN_BUGS U8.
-            callback = onQuoteSelected,
-        )
-        zipline.bind<HostQuoteNavigator>("quote-nav", quoteNavigator)
-    }
+## Why not something else?
 
-    override fun create(zipline: Zipline) = zipline.take<SduiAppService>("app")
-}
-```
+| | Store release | WebView | JSON-driven UI | Keliver |
+|---|---|---|---|---|
+| Change a screen without a release | no | yes | yes | **yes** |
+| Change its logic too | no | yes | rarely | **yes** |
+| Drawn by Compose, not a web page | yes | no | yes | **yes** |
+| Written in Compose, with IDE completion | yes | no | no | **yes** |
+| One source for Android and iPhone | with Compose Multiplatform | yes | yes | **yes** |
 
-## The Portal — screens are editable by everyone
+## Start a new app
 
-Beyond the library, this repo ships the **Keliver Portal**: a visual editor,
-any code editor, and AI agents all edit the **same screen document**, with the
-`.kt` file in git as the source of truth.
-
-```
-        EDIT (any of)                          SHIP
- Portal UI  ─┐                          Publish → compile the canonical
- IDE / vim  ─┼─► one UiDocument ──►     Kotlin → Ed25519-sign → versioned,
- AI (MCP)   ─┘   (.kt in git = truth)   capability-gated bundle → devices
-                     │                        verify the signature
-        ┌────────────┼───────────────┐
-   web preview   dev devices      surgical .kt write-back
-   (mock rows,   (live overlay,   (comments survive edits)
-    fidelity)     ~1s mirror)
-```
-
-- Edits in the browser become **surgical git diffs** in `screens/*.kt`; edits
-  in your IDE appear live in the browser and on devices — no restart.
-- Production ships **compiled, signed Kotlin** — the interpreter is a dev tool,
-  never the shipping artifact.
-- One command runs everything: `scripts/keliver-dev.sh`.
-
-See [`docs/PORTAL_USAGE.md`](./docs/PORTAL_USAGE.md) (workflow) and
-[`docs/PORTAL_V2_COMPLETE.md`](./docs/PORTAL_V2_COMPLETE.md) (architecture).
-From 0.5.0 the editor reads a subset of Compose:
-[what it shows, keeps as code or refuses](./docs/EDITOR_SUBSET.md).
-The [playground](http://keliver.me/keliver/) is this editor running
-serverlessly in wasm.
-
-## When to use it
-
-**Good fit:**
-- Frequently-updated content surfaces (feeds, banners, festival cards)
-- A/B-testable layouts where iteration speed matters
-- Settings / info / FAQ pages where pixel-perfect native isn't required
-- Experimental screens you don't want to ship via app-store cycles
-
-**Less good fit:**
-- Hero screens with brand-critical pixel-perfect UX
-- Performance-sensitive surfaces (the Zipline indirection adds startup
-  + per-frame overhead — measure for your case)
-- Anything that needs platform APIs the schema doesn't expose
-  (Bitmap manipulation, MediaStore, Camera, etc.) — these need an
-  RPC service designed per capability
-
-A typical app uses Keliver for a slice of its surface area, not the
-whole app: the 2026-10 product proof replaced one web feature (13 screens)
-inside two existing apps (`docs/ADOPTION_RETRO_2026-10.md`).
-
-## Getting started
-
-**New project in 60 seconds** (the [quick start](docs/QUICKSTART_0.5.md) has the rest).
-Grab `keliver-portal-tools` from the
-[tools 0.3.19 release](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.19), unzip it,
-then:
+You need JDK 17 and Python 3, the Android SDK for an Android app, and a Mac with Xcode for an iPhone app. Download and
+unzip the [tools](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.19), then:
 
 ```bash
 export PATH="$PWD/keliver-portal-tools-0.3.19/bin:$PATH"
 keliver-init Acme && cd acme
-./gradlew compileKotlinJs     # your screens, type-checked against Keliver 0.5.0
-keliver-portal .              # visual editor + live preview → http://localhost:8096
+./gradlew compileKotlinJs     # your screens, type-checked
+keliver-portal .              # the visual editor and live preview: http://localhost:8096
 ```
 
-`keliver-init` scaffolds a standalone project whose screens are real Kotlin
-Compose against the published `dev.keliver:*` artifacts — no keliver checkout.
-Or just poke the hosted playground: **http://keliver.me/keliver/**.
+The [quick start](docs/QUICKSTART_0.5.md) goes on from there: a second screen, your API, your own Android and iPhone
+apps, and signing. Keliver also
+[goes into an app you already have](docs/DEVICE_HOST.md#4-embedding-the-host-in-an-existing-app). Its libraries are on Maven Central;
+some of the AndroidX libraries they use are only in Google's repository, so list `google()` beside `mavenCentral()`.
 
-- **[docs/GETTING_STARTED.md](./docs/GETTING_STARTED.md)** — the short path: run
-  the sample, then write your first screen, on Android + iOS.
-- **[docs/IDE_SETUP.md](./docs/IDE_SETUP.md)** — screens are plain Kotlin
-  against generated composables, so IntelliJ/Android Studio completion, param
-  hints, and docs work exactly like native Compose (sources jars ship with
-  every artifact).
-- **[docs/SCREEN_ARCHITECTURE.md](./docs/SCREEN_ARCHITECTURE.md)** — how to
-  structure an app: Repository → Presenter → Screen, API + database via host
-  services, and the two presentation styles (with when to use each).
-- **[docs/BRIDGES_HOWTO.md](./docs/BRIDGES_HOWTO.md)** — how a screen calls your
-  app's own native code (share, deep links, pickers; 0.5.0).
-- **[docs/USAGE.md](./docs/USAGE.md)** — the exhaustive reference: vendoring
-  Keliver into a Compose Multiplatform host, the dev loop, and every
-  silent-failure shape to watch for.
-- **[docs/LAYOUT_CONTRACT.md](./docs/LAYOUT_CONTRACT.md)** — the precise
-  `Constraint`, Yoga child-layout, universal-modifier, and widget-specific
-  sizing rules.
+## What is in it
 
-The [`sample/`](./sample) directory is a complete, runnable **demo** — a
-Workouts screen (an API call + a host database + live search) built in both
-architecture styles, with a green unit test. Run it to see the loop; do not
-copy it for a new app (it has its own widget schema and an old library
-version). A new app starts with `keliver-init`.
+- **Compose and Material 3:** layouts, lists, grids and pagers, text fields, app bars, navigation bars, dialogs, sheets,
+  date and time pickers, animation, `Canvas`, gestures, focus and accessibility semantics.
+- **App plumbing:** a typed back stack, HTTP through your app (which keeps the credentials), key-value storage, a
+  database, and [bridges](docs/BRIDGES_HOWTO.md) to your own native code.
+- **Delivery:** signing, channels, staged rollout, rollback, and a lowest version that each store build accepts.
+- **A visual editor** for the screens in your git repository. It edits [a subset of Compose](docs/EDITOR_SUBSET.md) and
+  leaves the rest as code.
+- **Files for coding agents:** each new app has an `llms.txt` and a guide, generated from the catalog that the compiler
+  messages come from.
 
-The repository is public and the libraries are on Maven Central; a docs
-site is not built yet, so these guides are the documentation.
+## Security
 
-## Known limitations + open bugs
+A release build of your app runs only bundles signed with your key. A bundle runs in a sandbox and reaches only what
+your app gives it. If one hangs or uses too much memory, it is stopped and your app goes on.
+[How it works](docs/DEVICE_HOST.md) · [Report a weakness in private](SECURITY.md)
 
-[`docs/KNOWN_BUGS.md`](./docs/KNOWN_BUGS.md) is the punch list. Most headings
-give a status; where one does not, read the entry.
-**U8 part 1** (`@MainThread` codegen) still has no Keliver-side fix: its root
-cause is in Zipline's compiler plugin, tracked at
-[cashapp/zipline#1825](https://github.com/cashapp/zipline/issues/1825), and the
-workaround is documented.
+## Before you choose it
 
-## Versioning & API stability
+- **It is young.** Keliver is pre-1.0. Everything here is proven on apps we wrote ourselves; nobody outside the project
+  has shipped it yet. If you want to be the first, [open an issue](https://github.com/waliasanchit007/keliver/issues) and
+  we will help.
+- **It is slower than native on a slow phone.** On a Galaxy A12, a low-end phone, a simple screen showed its data 189 ms
+  after the tap; a native one took 28 ms. [Measurements](docs/THREE_WAY_BENCHMARK.md)
+- **It makes your app larger:** about 3.9 MB on Android (arm64). On iOS the executable grows by about 21 MB, or 6 MB
+  packed.
+- **Some of Compose is missing,** such as a custom `Layout {}` and `pointerInput`.
+  [What else](docs/ADOPTER_NOTES_0.5.0.md#what-is-not-in-050)
+- **The stores have rules about downloaded code.** Read
+  [Apple's](https://developer.apple.com/app-store/review/guidelines/) and
+  [Google's](https://support.google.com/googleplay/android-developer/answer/16559646), and use updates to improve the app
+  they reviewed, not to turn it into another one.
 
-Keliver is **pre-1.0** — pin an exact `dev.keliver:*` version and expect
-breaking API changes across `0.x`. The public surface of every published module
-is tracked by the binary-compatibility-validator on each build, so no API change
-ships by accident. See [`docs/API_STABILITY.md`](./docs/API_STABILITY.md).
-From 0.5.0, what may never change between your bundles and hosts already in the
-stores is in [`docs/COMPATIBILITY_RULES.md`](./docs/COMPATIBILITY_RULES.md).
+It fits screens that change often: home and product pages, offers, onboarding, forms, settings, help. Keep a screen
+native if it has to follow the finger in every frame, such as a camera, a map or a game.
 
-## What's planned
+## Documentation
 
-[`docs/PLAN_2026-11.md`](./docs/PLAN_2026-11.md) — the plan of record: what Keliver is for,
-the bar, and the milestones with their gates.
-[`docs/ROADMAP.md`](./docs/ROADMAP.md) — the backlog, in priority order, with
-a status line on each item. Where things stand: [`docs/CURRENT_STATE.md`](./docs/CURRENT_STATE.md)
-(status at a glance) and [`docs/DELIVERY_PLAN.md`](./docs/DELIVERY_PLAN.md)
-(the step-by-step Status table and next action).
-[`PUBLIC_LAUNCH_ROADMAP.md`](./PUBLIC_LAUNCH_ROADMAP.md) records the one-time
-work that took this repo public (complete).
+| Page | What it covers |
+|---|---|
+| [Quick start](docs/QUICKSTART_0.5.md) | From nothing to your own Android and iPhone apps |
+| [Moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md) | Imports, ViewModels, navigation, icons, images |
+| [Notes for a new adopter](docs/ADOPTER_NOTES_0.5.0.md) | What a screen needs beyond Compose, and what is missing |
+| [Hosts](docs/DEVICE_HOST.md) | The Android and iPhone apps that run bundles, and shipping them |
+| [Compatibility rules](docs/COMPATIBILITY_RULES.md) | What stays compatible between new bundles and installed apps |
+| [Known bugs](docs/KNOWN_BUGS.md) | What is broken, and the workarounds |
+| [Roadmap](docs/ROADMAP.md) | What comes next |
 
-## License
+**On 0.4.x?** The older line has its own widget library, `keliver-material`, and stays on
+[tools 0.3.18](https://github.com/waliasanchit007/keliver/releases/tag/portal-tools-v0.3.18). Nothing forces a move;
+[here is how](docs/ADOPTER_NOTES_0.5.0.md#a-04-app) when you want one. Coming from Cash App's Redwood? Read
+[the migration guide](docs/MIGRATION_FROM_REDWOOD.md).
 
-Apache 2.0 — same as upstream Cash App Redwood. See [`LICENSE.txt`](./LICENSE.txt).
+## Contributing
 
-## Credits
+Bug reports from a real screen help most: [open an issue](https://github.com/waliasanchit007/keliver/issues) with the
+screen and what you expected. For code, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Keliver is built on [Cash App Redwood](https://github.com/cashapp/redwood)
-and [Zipline](https://github.com/cashapp/zipline). The original Redwood
-team did the hard architectural work; this fork picks up maintenance and
-adds the production-hardening that surfaces in real-world integrations.
+## Credits and license
+
+Keliver continues [Cash App Redwood](https://github.com/cashapp/redwood), which is no longer actively developed, and
+runs on [Zipline](https://github.com/cashapp/zipline) and [QuickJS](https://bellard.org/quickjs/). The Redwood team did
+the hard architectural work that this builds on. Apache 2.0, see [LICENSE.txt](LICENSE.txt).
