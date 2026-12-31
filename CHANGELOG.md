@@ -19,6 +19,10 @@
   threw, and a release build drew it at rest. Keliver now looks closer before it refuses. A lambda whose value bends exactly at
   zero, such as `abs(offset / 312f) * 6f`, could be refused as a "jump" for differences under 1e-38; that is gone too. Also in the
   bundle.
+- **Fixed: a deeply nested screen could end with "stack overflow".** When the first widget of a screen left, as a loading state
+  does when the data comes, and the screen used focus, the keyboard, the clipboard or another platform command, Keliver visited the
+  whole screen with a function that called itself once for each level. About 220 levels, which an ordinary page can reach, used up
+  the engine's stack. It is a loop now. Also in the bundle.
 
 ## Keliver 0.5.0 - 2026-12-30
 
