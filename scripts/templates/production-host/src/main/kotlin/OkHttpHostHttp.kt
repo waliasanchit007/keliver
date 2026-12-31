@@ -23,9 +23,8 @@ import okhttp3.Response
  *   out of the base path (OkHttp would otherwise pop `..`);
  * - `Host` and hop-by-hop headers from the guest are dropped;
  * - redirects are not followed, so a response cannot send the call elsewhere;
- * - with a [RequestPolicy], only its origin and its exact `(method, path)`
- *   pairs, checked before anything is sent; a refused request fails in the
- *   guest and is logged here (the path only in a debug build);
+ * - with a [RequestPolicy], only its origin and the calls it lists, checked
+ *   before anything is sent; a refused request fails in the guest and is logged here (the path only in a debug build);
  * - the method-override headers are dropped, so an allowed POST cannot be
  *   turned into another method on servers that honour them;
  * - the path-override headers (`X-Original-URL` and kin) are dropped too;

@@ -98,20 +98,31 @@ code, so it also works on a 0.5.0 host.
 
 ## Cost
 
-- **An open:** one recording, as for a still drawing, when the value has had one target only: nothing can move yet, so nothing is
-  sampled. The first new target, or an infinite transition, samples.
+- **An open:** one recording, as for a still drawing. Nothing is sampled in a page's first frame, and nothing at all while no value
+  moves.
+- **A new target:** the block is sampled over the guest's next frames. All drawings of the page share one budget for each frame
+  (`DrawingBudget`, about a millisecond on a laptop); what was sent before stays on screen meanwhile. So a drawing sets off a few
+  frames late, and more of them set off later still. The budget is counted in work, not in time, so a drawing arrives after the same
+  number of guest frames on every run.
 - **The next targets inside the range seen so far:** the form is checked at a few points and used again.
 
   Guest time in Zipline's QuickJS on a Mac, median of 30 (a slow phone takes several times as long); in brackets how often the
   block ran. `:keliver-compose-bench:profileQuickJs -Pkeliver.guestProfile=true -PprofileArgs=drawings=1` repeats it:
 
-  | | still drawing | first new target | next ones |
-  |---|---|---|---|
-  | a ring | 0.2 ms (1) | 3.7 ms (13) | 1.1 ms (3) |
-  | a ring that appears above 0 and turns green at 0.9 | 0.2 ms (1) | 12 ms (46) | 1.5 ms (5) |
-  | a needle (`sin`, `cos`) | 0.1 ms (1) | 2.2 ms (13) | 0.7 ms (3) |
-  | 30 bars that grow together | 1.0 ms (1) | 40 ms (13) | 12 ms (3) |
-  | 5 bars that grow one after another (`coerceIn`) | 0.2 ms (1) | 74 ms (203) | 2.2 ms (3) |
+  | | still drawing | first new target | its longest frame | next ones |
+  |---|---|---|---|---|
+  | a ring | 0.2 ms (1) | 1.5 ms (22) | 1.1 ms of 2 | 0.6 ms (4) |
+  | a ring that appears above 0 and turns green at 0.9 | 0.2 ms (1) | 2.3 ms (31) | 1.2 ms of 2 | 0.7 ms (4) |
+  | a needle (`sin`, `cos`) | 0.1 ms (1) | 1.2 ms (21) | 1.2 ms of 1 | 0.5 ms (4) |
+  | 30 bars that grow together | 1.0 ms (1) | 12 ms (22) | 3.6 ms of 10 | 5.5 ms (5) |
+  | 5 bars that grow one after another (`coerceIn`) | 0.2 ms (1) | 5.7 ms (36) | 1.6 ms of 5 | 0.9 ms (4) |
+  | a colour | 0.1 ms (1) | 2.2 ms (23) | 1.1 ms of 2 | 0.7 ms (4) |
+  | two values | 0.1 ms (1) | 1.9 ms (23) | 1.4 ms of 2 | 0.6 ms (4) |
+
+  A frame that only samples takes 0.8 to 1.0 ms. The longest one is mostly the last: it records the drawing and writes its form as
+  JSON, in one piece (3.6 ms for 30 bars, against 1.0 ms for the same drawing still). **The floor** for a ring is about 0.6 ms, what
+  "next ones" costs: the recording, a few runs that check, and the form's JSON. The 17 runs that see a band of 1/16 come on top;
+  fewer would be cheaper and would miss wider bands.
 - **A frame:** no guest work. The host makes one JSON literal for each changed number, and one new object for each command around
   one. Its replay then decodes **every** command of the drawing, as it does for each draw of any recorded drawing: 2 for the ring
   above, 30 for the 30 bars, and 41 for a chart with one moving line over 40 still ones. Keeping the decoded form of the still
