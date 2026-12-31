@@ -215,13 +215,8 @@ internal object ChannelHolder {
    */
   private fun rerunWidgets(composer: Composer, window: WindowBack?) {
     watchers.remove(window ?: composer)
-    rerun(composer.compositionData.compositionGroups, window)
-  }
-
-  private fun rerun(groups: Iterable<CompositionGroup>, window: WindowBack?) {
-    for (group in groups) {
+    forEachGroup(composer.compositionData.compositionGroups) { group ->
       for (slot in group.data) if (slot is ChainGenerations && (window == null || slot.window === window)) slot.widget?.invalidate()
-      rerun(group.compositionGroups, window)
     }
   }
 
@@ -310,6 +305,25 @@ private class ChannelUser(
     if (remembered) {
       remembered = false
       scope.userLeft(focus != null)
+    }
+  }
+}
+
+/**
+ * [visit] for each group and then for those in it, parents first. A loop and no recursion: a screen can have more than 200 groups
+ * inside each other, and a debug build on iOS has room for only about 250 calls in hosts up to 0.5.0 (`EngineStack.kt`).
+ */
+internal inline fun forEachGroup(groups: Iterable<CompositionGroup>, visit: (CompositionGroup) -> Unit) {
+  val open = ArrayDeque<Iterator<CompositionGroup>>()
+  open.addLast(groups.iterator())
+  while (open.isNotEmpty()) {
+    val level = open.last()
+    if (level.hasNext()) {
+      val group = level.next()
+      visit(group)
+      open.addLast(group.compositionGroups.iterator())
+    } else {
+      open.removeLast()
     }
   }
 }
