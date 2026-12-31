@@ -781,6 +781,15 @@ class BundleIndexTest {
       File("../scripts/templates/production-host/src/test/kotlin/GuestSqlTest.kt").readText(),
       File("../scripts/templates/ios-host/src/jvmTest/kotlin/GuestSqlTest.kt").readText(),
     )
+    // The path of an allow-list rule, and its tests, the same on both.
+    assertEquals(
+      File("../scripts/templates/production-host/src/main/kotlin/PathPattern.kt").readText(),
+      File("../scripts/templates/ios-host/src/commonMain/kotlin/PathPattern.kt").readText(),
+    )
+    assertEquals(
+      File("../scripts/templates/production-host/src/test/kotlin/PathPatternTest.kt").readText(),
+      File("../scripts/templates/ios-host/src/jvmTest/kotlin/PathPatternTest.kt").readText(),
+    )
     // A held app's calls out (HostHttp, the bridges' context), the same on both.
     assertEquals(
       File("../scripts/templates/production-host/src/main/kotlin/CallGates.kt").readText(),

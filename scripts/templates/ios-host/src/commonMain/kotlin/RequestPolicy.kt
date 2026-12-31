@@ -9,11 +9,11 @@ package @@PACKAGE@@
  *   which must be the API base's (`API_BASE_URL`); otherwise every request is
  *   refused. It must be `https` unless [allowCleartext] (a DEBUG binary only:
  *   never `true` in a release; a release build also refuses an http API base);
- * - **exact `(method, path)` pairs**: [allowed], paths relative to the API
- *   base, compared segment by segment (`"orders/recent"`). No patterns: a path
- *   with an id in it is a different path;
+ * - **the calls you list**: [allowed], a method and a path relative to the API
+ *   base each, compared part by part (`"orders/recent"`). One whole part may be
+ *   variable: `"orders/{id}"`, `"orders/{id}/cancel"` ([Rule]);
  * - **state-changing calls** (any method but GET, HEAD and OPTIONS) only when
- *   [allowStateChanging] is set for this build, even if a pair allows them.
+ *   [allowStateChanging] is set for this build, even if a rule allows them.
  *
  * Not restricted: the query string, and headers other than the ones the host
  * drops (the method-override and path-override headers among them). With your
@@ -34,14 +34,32 @@ public class RequestPolicy(
 ) {
   public val allowed: Set<Rule> = allowed.toSet()
 
-  /** One allowed request: [method] (any case) and [path], relative to the API base. */
-  public class Rule(method: String, path: String) {
-    public val method: String = method.uppercase()
-    public val path: String = normalize(path)
+  /**
+   * One allowed call: [method] (any case) and [path], relative to the API base.
+   *
+   * `{name}` in the path is one whole part that may vary: `Rule("GET", "orders/{id}")` allows
+   * `orders/123`, not `orders`, `orders/123/items` or `orders/a%2Fb`. A value is made of ASCII
+   * letters, digits, `-`, `_`, `.` and `~`; every other one is refused. A brace that is not
+   * `{name}` stops the app here, when the rule is made.
+   *
+   * It allows every call of that shape: with `orders/{id}` a bundle may also call `orders/export`,
+   * if your API has it. List exact paths where that matters.
+   */
+  public class Rule private constructor(public val method: String, private val pattern: PathPattern) {
+    public constructor(method: String, path: String) : this(method.uppercase(), PathPattern.parse(method.uppercase(), path))
 
-    override fun equals(other: Any?): Boolean = other is Rule && other.method == method && other.path == path
-    override fun hashCode(): Int = 31 * method.hashCode() + path.hashCode()
+    public val path: String get() = pattern.path
+
+    internal fun allows(method: String, path: String): Boolean = method == this.method && pattern.allows(path)
+
+    override fun equals(other: Any?): Boolean = other is Rule && other.method == method && other.pattern == pattern
+    override fun hashCode(): Int = 31 * method.hashCode() + pattern.hashCode()
     override fun toString(): String = "$method /$path"
+
+    public companion object {
+      /** A rule whose path is text only: `{id}` in it is those four characters, not a variable. */
+      public fun exact(method: String, path: String): Rule = Rule(method.uppercase(), PathPattern.exact(path))
+    }
   }
 
   /** Why no request to the API base [base] may go (another origin, or cleartext this build does not allow), or null. */
@@ -57,8 +75,7 @@ public class RequestPolicy(
   internal fun refusal(method: String, path: String): String? {
     val m = method.uppercase()
     if (m !in READ_ONLY_METHODS && !allowStateChanging) return "$m is a state-changing call, and this build does not allow them"
-    val rule = Rule(m, path)
-    if (rule !in allowed) return "$rule is not in the allow-list"
+    if (allowed.none { it.allows(m, path) }) return "$m /${PathPattern.normalize(path)} is not in the allow-list"
     return null
   }
 
@@ -69,9 +86,6 @@ public class RequestPolicy(
 
   internal companion object {
     private val READ_ONLY_METHODS = setOf("GET", "HEAD", "OPTIONS")
-
-    /** "/a//b/" → "a/b": the form [Rule] paths and request paths are compared in. */
-    fun normalize(path: String): String = path.split('/').filter { it.isNotEmpty() }.joinToString("/")
 
     /** `https://Host:443/x` → (https, host, 443); null when not http(s), without a host, or with user info. */
     fun originOf(url: String): Origin? {
