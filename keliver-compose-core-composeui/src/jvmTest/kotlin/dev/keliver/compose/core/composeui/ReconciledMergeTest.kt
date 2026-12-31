@@ -150,8 +150,11 @@ class ReconciledMergeTest {
     assertEquals("hi $wink", s.shown.text)
   }
 
-  /** U87: the guest's runtime holds the keystrokes behind the Send until the clear is drawn, and the field does the rest. */
-  @Test fun aStalledGuestThatHoldsTheKeystrokesDrawsTheClearFirst() {
+  /**
+   * U87, the host's half only: given a clear that is drawn before the keystrokes behind it are handled, the field puts the two together.
+   * The simulator does the holding here. That a real guest holds them is `GuestEventsTest`'s (keliver-nav-testing) and `EventQueueTest`'s.
+   */
+  @Test fun aClearDrawnBeforeTheKeystrokesBehindItIsMergedWithThem() {
     for (values in listOf(false, true)) {
       for (keyboard in listOf(false, true)) {
         val s = DelayedRun(echo, values)

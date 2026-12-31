@@ -122,7 +122,7 @@ class EventQueueTest {
   }
 
   private fun frame() {
-    events.drain()
+    events.beforeFrame()
     clock.sendFrame(0L)
     log += "frame"
     events.frameSent()
@@ -419,6 +419,83 @@ class EventQueueTest {
     assertThat(answered).isEqualTo(1)
     settle()
     assertThat(log).containsExactly("sent 'hello'", "frame", "frame", "text 'helloy'", "frame")
+  }
+
+  /** Back and save come after the events that wait, and must see what they did; the queue goes on after them. */
+  @Test fun aFlushHandlesATextThatWaits() {
+    chat()
+    hostSends(BUTTON, CLICK)
+    hostTypes(FIELD, "helloy")
+    hostSends(SLIDER, VALUE, 1)
+    run()
+    assertThat(log).containsExactly("sent 'hello'")
+    events.flush()
+    assertThat(log).containsExactly("sent 'hello'", "text 'helloy'", "1:2(1)")
+    hostSends(BUTTON, CLICK)
+    hostTypes(FIELD, "helloyo")
+    run()
+    assertThat(log.last()).isEqualTo("sent 'helloy'")
+    settle()
+    assertThat(host).isEqualTo("helloyo" to 3)
+  }
+
+  /** Any frame sends what was changed before it, asked for by a text or not. */
+  @Test fun aTextAfterAClickThatWasDrawnIsHandledAtOnce() {
+    chat()
+    hostSends(BUTTON, CLICK)
+    settle()
+    log.clear()
+    hostTypes(FIELD, "y")
+    run()
+    assertThat(log).containsExactly("text 'y'")
+  }
+
+  /** A field whose handler hands its text to a flow: each letter's own change is drawn before the next is typed. */
+  @Test fun lettersThroughAFlowAreHandledAtOnce() {
+    chat()
+    val flow = MutableStateFlow("hello")
+    scope.launch { flow.collect { text = it } }
+    settle()
+    widgets.handlers[FIELD] = {
+      log += "text '$it'"
+      flow.value = it
+    }
+    log.clear()
+    for (letters in listOf("hello!", "hello!!", "hello!!!")) {
+      hostTypes(FIELD, letters)
+      run()
+      assertThat(log).containsExactly("text '$letters'")
+      settle()
+      log.clear()
+    }
+    assertThat(host).isEqualTo("hello!!!" to 4)
+  }
+
+  /** A chat field that sends on Enter clears itself in its own handler: what was typed behind it waits, as behind a button. */
+  @Test fun aFieldThatClearsItself() {
+    chat()
+    widgets.handlers[FIELD] = {
+      text = it
+      log += "text '${it.trim()}'"
+      if (it.endsWith("\n")) text = ""
+    }
+    hostTypes(FIELD, "hello\n")
+    hostTypes(FIELD, "hello\ny")
+    run()
+    assertThat(log).containsExactly("text 'hello'")
+    frame()
+    assertThat(host).isEqualTo("" to 2)
+    settle()
+    assertThat(answered).isEqualTo(3)
+  }
+
+  /** The user deletes the whole text: that is the field's own answer, and nothing waits for it. */
+  @Test fun aTextDeletedByTheUserHoldsNothingBack() {
+    chat()
+    hostTypes(FIELD, "")
+    hostTypes(FIELD, "y")
+    run()
+    assertThat(log).containsExactly("text ''", "text 'y'")
   }
 
   @Test fun aScreenThatClosesLosesNoEvent() {

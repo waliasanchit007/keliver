@@ -3362,7 +3362,13 @@ the screen by then, but a tap in that frame waits. Cutting inside a lambda is §
 chain as a `ModifierPerFrameElement` and is probed by the widget that carries it, which knows the host's build and has a place. A read
 of guest state in it now recomposes that widget and not the caller.
 
-**Refused lambdas** are still reported in a release build, once, when the probe runs: one frame later than before.
+What counts as a touch: every event of the user that the runtime delivers, a widget's (a button, a slider, a text) and a modifier's. What the
+host reports of itself does not: a size, a position, a visibility, an image's state, a command that has run. `onFirstVisible`, which
+comes once, and a list's or a scroll's report, which a finger mostly causes, do count.
+
+**Refused lambdas** are still reported in a release build, once, when the probe runs, so in their turn: the first place that waits one
+frame later than before, the tenth about ten frames later, and each frame left to a finger later still. A place that leaves before its turn
+is not reported.
 
 **Cached first frames.** The frame the host keeps for the next launch is recorded from what was sent, so it may hold the value at rest;
 it is drawn while nothing moves, and that is its picture.
@@ -5751,18 +5757,33 @@ the queue decides what to do. An event that says nothing is handled at once, as 
 
 **How a value waits.** It is held in a task posted behind the calls that already wait, so when the guest is behind, the newer ones arrive
 first and replace it. Any other event, a frame, a system back, a save of the state and the end of the screen first deliver what waits. So
-two sliders moved at once keep their order between them, and a guest that keeps up gets every value.
+two sliders moved at once keep their order between them, and a guest that keeps up gets every value. Back, a save and the end of the
+screen deliver the texts that wait too (`EventQueue.flush`): they came after those texts and must see them. In that one case a text can
+still write over a clear that was not drawn, as in 0.5.0.
 
 **How a text waits: versions, not time.** The queue counts the versions of the app's state: a write anywhere but in the field's own handler,
 another event handled, and a change of field each make a new one. A text that arrives needs the version of that moment to be drawn. If the
-host was sent it, the text is handled at once. If not, the text and all that comes after it wait, and the queue asks for a frame; when that
-frame's changes are sent, it goes on. So a clear on Send is sent with the count of the events before it, and the host's merge (§45.2, "the
+host was sent it, the text is handled at once. Any frame counts as sending it, if Compose had heard of the change before that frame began
+(a write takes a few tasks to reach the recomposer; a frame that comes sooner does not draw it). If the host was not sent it, the text and
+all that comes after it wait, and the queue asks for a frame; when that frame's changes are sent, it goes on. So a clear on Send is sent with the count of the events before it, and the host's merge (§45.2, "the
 chat case") puts the letter typed after Send into the cleared field. The field's own handler does not hold its next keystroke: a filter
-or a cap behaves as in Compose. A state that changes all the time holds a text for a frame or two, not for ever.
+or a cap behaves as in Compose. One write of its own does count: a `String` state that is empty after a text that was not (a chat field that
+sends on Enter: `text = it; if (it.endsWith("\n")) { send(it); text = "" }`). The next text then waits for that clear like any other. A
+state that changes all the time holds a text for a frame or two, not for ever.
+
+**When a text waits though nothing was cleared.** After a change that no frame has drawn: one that nothing on the screen reads costs the
+next text one frame, asked for by the queue. The same holds for the first text on a screen whose state changed without an event (data that
+was loaded): until a field is used, the queue does not follow such changes, so that an animated screen pays nothing.
 
 **What is not covered.** An app whose clear lands much later than the event (a delay, a request) has no version to wait for (§45.2 (g) and (m)).
-While the host sends no frames (the app is in the background) a text that must wait does so until they return or the screen ends. The first
-text on a screen may wait one frame.
+A field that clears itself in its own handler is covered for a `String` state only: a `TextFieldValue`, or a text inside a class of the
+app's, that is emptied there is not seen, and a text typed before the app drew that clear brings the sent text back, as in 0.5.0. A clear
+to another text than the empty one is not seen there either.
+While the host sends no frames (the app is in the background) a text that must wait does so until they return, or until back, a save or
+the end of the screen.
+
+**Tests:** `EventQueueTest` (the rules), `ValueEventsAskTest` (the generated widgets ask), `GuestEventsTest` in keliver-nav-testing (the whole
+guest: a real text field, `Slider` and `Button`, frames, back, save, close), `ReconciledMergeTest` (the host's half of the merge).
 
 **What an app author must write: nothing. What one can see:** a handler slower than the finger is called for fewer values.
 

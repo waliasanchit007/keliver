@@ -59,8 +59,7 @@ private class RedwoodZiplineTreehouseUi(
   StandardAppLifecycle.FrameListener {
 
   override fun beforeFrame() {
-    // A slider's value that waits is drawn by this frame, as it would be had it been handled when it came.
-    events.drain()
+    events.beforeFrame()
   }
 
   override fun onFrame(timeNanos: Long) {
@@ -122,7 +121,7 @@ private class RedwoodZiplineTreehouseUi(
       scope = coroutineScope + appLifecycle.frameClock,
       guestAdapter = guestAdapter,
       widgetVersion = appLifecycle.widgetVersion,
-      onBackPressedDispatcher = host.asOnBackPressedDispatcher(beforeBack = events::drain),
+      onBackPressedDispatcher = host.asOnBackPressedDispatcher(beforeBack = events::flush),
       saveableStateRegistry = saveableStateRegistry,
       uiConfigurations = host.uiConfigurations,
     )
@@ -143,7 +142,7 @@ private class RedwoodZiplineTreehouseUi(
   }
 
   override fun snapshotState(): StateSnapshot {
-    events.drain()
+    events.flush()
     val encoded = SavedValues.encode(saveableStateRegistry.performSave())
     return StateSnapshot(encoded.text, encoded.notSaved)
   }

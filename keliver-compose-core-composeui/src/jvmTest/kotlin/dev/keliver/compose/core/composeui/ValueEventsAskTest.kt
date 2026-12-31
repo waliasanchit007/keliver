@@ -62,6 +62,7 @@ class ValueEventsAskTest {
       EventDelivery.current = object : EventDelivery {
         override fun newestIsEnough(): Boolean = waits.also { asked += "newest" }
         override fun textIsAhead(): Boolean = waits.also { asked += "text" }
+        override fun isAReport() = Unit
       }
       val batches = host.batches.size
       host.toGuest(Event(Id(1), EventTag(2), listOf(second)))
