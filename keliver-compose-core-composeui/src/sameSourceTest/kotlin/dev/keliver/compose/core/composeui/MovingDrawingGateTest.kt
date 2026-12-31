@@ -142,10 +142,12 @@ class MovingDrawingGateTest {
     val pa = a.toPixelMap()
     val pb = b.toPixelMap()
     var most = 0f
-    for (y in 0 until a.height) for (x in 0 until a.width) {
-      val p = pa[x, y]
-      val q = pb[x, y]
-      if (p != q) most = maxOf(most, abs(p.red - q.red), abs(p.green - q.green), maxOf(abs(p.blue - q.blue), abs(p.alpha - q.alpha)))
+    for (y in 0 until a.height) {
+      for (x in 0 until a.width) {
+        val p = pa[x, y]
+        val q = pb[x, y]
+        if (p != q) most = maxOf(most, abs(p.red - q.red), abs(p.green - q.green), maxOf(abs(p.blue - q.blue), abs(p.alpha - q.alpha)))
+      }
     }
     return (most * 255).roundToInt()
   }

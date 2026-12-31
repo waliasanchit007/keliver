@@ -182,12 +182,10 @@ public class MovingDrawing(private val place: String) {
       if (same) JsonObject(part - "do") else part
     }
   }
-
-  private companion object {
-    /** Recordings in a row that could not follow, after which it is not tried again. */
-    const val GIVE_UP = 3
-  }
 }
+
+/** Recordings in a row that could not follow, after which it is not tried again. */
+private const val GIVE_UP = 3
 
 /** A trial run read values the runs before it did not. */
 private class AlsoReads(val reads: Map<Any, Any?>) : Exception()
@@ -273,7 +271,13 @@ private class Stand(val read: Any, private val value: Any?, private val range: S
       // The host mixes colours in another colour space, so on the way a channel may leave the span of its two ends.
       val mixes = (1..3).any { range.low[it] < range.high[it] }
       return (0..3).mapNotNull { c ->
-        if (c > 0 && mixes) Axis(n, c, 0.0, 1.0) else if (range.low[c] < range.high[c]) Axis(n, c, range.low[c], range.high[c]) else null
+        if (c > 0 && mixes) {
+          Axis(n, c, 0.0, 1.0)
+        } else if (range.low[c] < range.high[c]) {
+          Axis(n, c, range.low[c], range.high[c])
+        } else {
+          null
+        }
       }
     }
     if (range.low[0] == range.high[0]) return emptyList()

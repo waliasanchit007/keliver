@@ -24,7 +24,6 @@ import dev.keliver.compose.wire.RecordedDrawForm
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.ceil
-import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.max
@@ -32,7 +31,6 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -188,7 +186,7 @@ internal class DrawingSampler(
     /** The same for two axes at once. */
     private val across = HashMap<List<Double>, JsonArray>()
 
-    private fun along(axis: Int, x: Double): JsonArray =along[axis].getOrPut(x) { look(base.with(axis, x)) }
+    private fun along(axis: Int, x: Double): JsonArray = along[axis].getOrPut(x) { look(base.with(axis, x)) }
 
     /** The recording at [p]; [Changes] when its commands are not the region's. */
     private fun look(p: DoubleArray): JsonArray {

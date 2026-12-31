@@ -172,10 +172,12 @@ class MovingDrawingTest {
     }
     val (still, form) = split(all)
     val compiled = RecordedDrawForm.compile(form, still)
-    for (i in 0..20) for (j in 0..20) {
-      val x = i / 20f
-      val y = 1f + j / 20f
-      assertClose(block(x, y), compiled.at(floatArrayOf(x, 0f, 0f, 0f, y, 0f, 0f, 0f)) ?: still, "at $x, $y")
+    for (i in 0..20) {
+      for (j in 0..20) {
+        val x = i / 20f
+        val y = 1f + j / 20f
+        assertClose(block(x, y), compiled.at(floatArrayOf(x, 0f, 0f, 0f, y, 0f, 0f, 0f)) ?: still, "at $x, $y")
+      }
     }
     assertEquals(emptyList(), reports)
   }

@@ -91,6 +91,8 @@ fun MovingDrawingPanel(moved: Boolean) {
     Row {
       Canvas(Modifier.size(80.dp, 70.dp)) {
         drawCircle(Color(0xFF7D5260), radius = 28f * sprung, center = Offset(40f, 35f), style = Stroke(thick.value * p + 1f))
+        // Held inside the canvas: `coerceIn` throws at the size zero.
+        drawRect(Color(0xFF00639B), topLeft = Offset((size.width * p - 8f).coerceIn(2f, size.width - 18f), 2f), size = Size(16f, 6f))
       }
       Box(
         Modifier.size(80.dp, 70.dp).drawWithContent {

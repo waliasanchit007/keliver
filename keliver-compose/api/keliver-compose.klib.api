@@ -141,6 +141,8 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
         final fun <get-PRESS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.PRESS_1.<get-PRESS_1>|<get-PRESS_1>(){}[0]
     final const val RECORDED_DRAW_1 // dev.keliver.compose/KeliverHostFeatures.RECORDED_DRAW_1|{}RECORDED_DRAW_1[0]
         final fun <get-RECORDED_DRAW_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.RECORDED_DRAW_1.<get-RECORDED_DRAW_1>|<get-RECORDED_DRAW_1>(){}[0]
+    final const val RECORDED_DRAW_2 // dev.keliver.compose/KeliverHostFeatures.RECORDED_DRAW_2|{}RECORDED_DRAW_2[0]
+        final fun <get-RECORDED_DRAW_2>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.RECORDED_DRAW_2.<get-RECORDED_DRAW_2>|<get-RECORDED_DRAW_2>(){}[0]
     final const val SCHEMA_MISMATCH_REPORTS_1 // dev.keliver.compose/KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1|{}SCHEMA_MISMATCH_REPORTS_1[0]
         final fun <get-SCHEMA_MISMATCH_REPORTS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1.<get-SCHEMA_MISMATCH_REPORTS_1>|<get-SCHEMA_MISMATCH_REPORTS_1>(){}[0]
     final const val SHARED_TRANSITION_1 // dev.keliver.compose/KeliverHostFeatures.SHARED_TRANSITION_1|{}SHARED_TRANSITION_1[0]
