@@ -233,7 +233,7 @@ class MovingDrawingGateTest {
     assertEquals(0, crossed)
     // The guest's animation starts some frames later than native's (the size comes back first), and then keeps its pace.
     val later = (0..START + 2).firstOrNull { d -> guest.indices.all { difference(native[it + START - d + 2], guest[it]) <= ROUNDING } }
-    assertTrue(later != null, "ten frames of the guest are ten frames of native's in order")
+    assertEquals(LATER, later, "ten frames of the guest are ten frames of native's in order, this many frames later")
     assertTrue(difference(guest[0], guest[5]) > 100, "it moves")
     assertEquals(emptyList(), reports.toList())
   }
@@ -303,10 +303,6 @@ class MovingDrawingGateTest {
     val moved = mutableStateOf(false)
     val wide = mutableStateOf(false)
     val (native, guest) = both({ NativeTwoWays(moved.value, wide.value) }, { GuestTwoWays(moved.value, wide.value) }) { frame, shot ->
-      moved.value = false
-      wide.value = false
-      Snapshot.sendApplyNotifications()
-      repeat(3) { frame() }
       for (to in listOf(true, false, true)) {
         // The guest composes the change before the host's next frame, where native composes it in that frame.
         moved.value = to
@@ -327,6 +323,9 @@ class MovingDrawingGateTest {
           }
         }
       }
+      // For the other session, which starts at rest too.
+      moved.value = false
+      wide.value = false
     }
     assertTrue(difference(native[0], native[7]) > 100, "it moves")
     compare("two-ways", native, guest)
@@ -359,6 +358,7 @@ class MovingDrawingGateTest {
   private companion object {
     const val START = 4
     const val FRAMES_OF_A_WAVE = 24
+    const val LATER = 2
     const val ROUNDING = 3
   }
 }

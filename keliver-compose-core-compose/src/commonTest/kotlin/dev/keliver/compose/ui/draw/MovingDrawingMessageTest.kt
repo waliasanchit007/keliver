@@ -347,16 +347,17 @@ class MovingDrawingMessageTest {
     assertTrue("90" in sent && split(sent).second == null, sent)
     for (features in listOf(debug, following)) {
       val still = mutableStateOf(90f)
-      var runs = 0
+      // Not a local `var`: a lambda that captures one is another lambda each time it is composed.
+      val runs = IntArray(1)
       guest(features, change = { still.value = 10f }) {
         Modifier.drawBehind {
-          runs++
+          runs[0]++
           drawArc(Color.Red, 0f, still.value, false)
         }
       }
       assertEquals(null, split(sent).second, "no form: $sent")
       assertTrue("10" in sent, sent)
-      assertEquals(2, runs, "the block runs once for each value of the state it reads")
+      assertEquals(2, runs[0], "the block runs once for each value of the state it reads")
     }
     assertEquals(emptyList(), reports.toList())
   }

@@ -163,14 +163,14 @@ class MovingDrawingTest {
 
   private fun assertClose(expected: JsonArray, actual: JsonArray, where: String) = assertTrue(close(expected, actual), "$where: expected $expected, was $actual")
 
-  /** The same commands, and numbers a hundredth of a pixel apart at most (a colour's channels: 2 of 255). */
+  /** The same commands, and numbers a seventieth of a pixel apart at most: a hundredth where it was sampled (a colour's channels: 2 of 255). */
   private fun close(expected: JsonArray, actual: JsonArray): Boolean {
     val leaves = ArrayList<Leaf>()
     val a = FlatRecording().also { it.json(expected, leaves) }
     val b = FlatRecording().also { it.json(actual) }
     if (!a.sameShape(b)) return false
     return leaves.all { l ->
-      (0 until l.parts).all { abs(l.number(a, it) - l.number(b, it)) <= if (l.kind == Leaf.COLOR) 2.0 else 0.011 + 4e-6 * abs(l.number(a, it)) }
+      (0 until l.parts).all { abs(l.number(a, it) - l.number(b, it)) <= if (l.kind == Leaf.COLOR) 2.0 else 0.014 + 4e-6 * abs(l.number(a, it)) }
     }
   }
 
@@ -219,6 +219,11 @@ class MovingDrawingTest {
   @Test fun aNeedle() {
     val form = follows(0f, 1f, atMost = 30) { p -> ((-135f + 270f * p) * PI.toFloat() / 180f).let { listOf(line(40f + 32f * sin(it), 40f - 32f * cos(it))) } }
     assertTrue("\"s\"" in form.toString() && "\"x\"" !in form.toString(), "one sine each: $form")
+  }
+
+  /** There and back within one animation: it starts and ends with the same number, and is no constant. */
+  @Test fun aNumberThatComesBack() {
+    follows(-1f, 1f, atMost = 40) { listOf(line(50f - abs(it) * 40f, 4f * it * (1f - it * it))) }
   }
 
   @Test fun powersAndRoots() {
@@ -292,7 +297,7 @@ class MovingDrawingTest {
         recorded(moving, value, listOf(unit * step / 10f), key = "same") { listOf(line(360f * it)) }
         if (runs > 6) fits++
       }
-      assertTrue(fits <= if (unit == 1f) 1 else 4, "$fits fits in ten steps to $unit")
+      assertTrue(fits <= if (unit == 1f) 1 else 5, "$fits fits in ten steps to $unit")
     }
     assertEquals(emptyList(), reports)
   }

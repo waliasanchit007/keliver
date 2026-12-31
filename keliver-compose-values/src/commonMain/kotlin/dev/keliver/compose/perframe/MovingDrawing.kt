@@ -159,8 +159,9 @@ public class MovingDrawing(private val place: String) {
         val now = job?.takeIf { it.key == key && it.stamps.fresh() } ?: job(key, still, stands, inputs, run).also { job = it }
         // A page's first frame does not wait: the drawing is right at rest, and nothing has moved yet.
         if (sent == null) return send(atRest(still, stands))
+        DrawingBudget.recorded(still.size)
         if (DrawingBudget.left > 0) now.go()
-        if (now.result == null) {
+        if (now.result == null || !DrawingBudget.takes(now.sending)) {
           if (++unfinished <= PATIENCE) return sent!!
           unfinished = 0
           pausedUntil = PerFrameBudget.clock() + PAUSE_MILLIS
@@ -191,6 +192,7 @@ public class MovingDrawing(private val place: String) {
       now.go()
       if (now.result == null) return true
     }
+    if (!DrawingBudget.takes(now.sending)) return true
     ended++
     return false
   }
@@ -386,14 +388,15 @@ internal class Stand(val read: Any, private val value: Any?, private val range: 
     var low = range.low[0]
     var high = range.high[0]
     if (low == high) return emptyList()
-    val more = if (inside) 0.0 else (high - low) * overshoot((read as ReadHandle<*>).ref)
-    low -= more
-    high += more
     if (sampled) {
       val (from, to) = range.roomy()
       low = min(low, from)
       high = max(high, to)
     }
+    // Of the room too: a value that grows inside it overshoots further each time.
+    val more = if (inside) 0.0 else (high - low) * overshoot((read as ReadHandle<*>).ref)
+    low -= more
+    high += more
     return listOf(Axis(n, -1, fr(low).toDouble(), fr(high).toDouble()))
   }
 

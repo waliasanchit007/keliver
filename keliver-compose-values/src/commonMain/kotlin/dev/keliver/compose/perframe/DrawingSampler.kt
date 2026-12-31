@@ -223,7 +223,7 @@ internal class DrawingModel(val axes: List<Axis>, val parts: List<ModelPart>, va
 
 /**
  * How a drawing's numbers follow its [axes]. [run] is the drawing at a value of each axis, and [json] its commands; [rest] is where they
- * stand now, and [still] the drawing there. [spend] is told of the work and may wait for the next frame.
+ * stand now, and [still] the drawing there.
  */
 internal class DrawingSampler(
   private val axes: List<Axis>,
@@ -231,8 +231,23 @@ internal class DrawingSampler(
   private val still: JsonArray,
   private val run: (DoubleArray) -> FlatRecording,
   private val json: (DoubleArray) -> JsonArray,
-  private val spend: suspend (Int) -> Unit,
+  /** Is told of the work done, and says whether the frame's share of it is used up; then [pause] waits for the next frame. */
+  private val spent: (Int) -> Boolean,
+  private val pause: suspend () -> Unit,
 ) {
+  private var over = false
+
+  private fun charge(units: Int) {
+    over = spent(units)
+  }
+
+  private suspend inline fun breathe() {
+    if (over) {
+      over = false
+      pause()
+    }
+  }
+
   private class Sample(val at: DoubleArray, val r: FlatRecording)
 
   /** The runs along one axis, the others standing at [origin], in order. */
@@ -251,25 +266,43 @@ internal class DrawingSampler(
 
   private val n = axes.size
   private val made = HashMap<Any, FlatRecording>()
+
+  /** One recording of each shape met. */
+  private val shapes = ArrayList<FlatRecording>()
   private val lines = HashMap<List<Double>, Line>()
   private val main = List(n) { d -> line(d, DoubleArray(n) { axes[it].between(axes[it].low, axes[it].high, 0.618) }) }
 
   private fun line(d: Int, origin: DoubleArray): Line = lines.getOrPut(origin.toMutableList().also { it[d] = -1.0 - d }) { Line(d, origin) }
 
-  private suspend fun at(p: DoubleArray): FlatRecording {
+  private suspend fun at(p: DoubleArray): FlatRecording = take(p).also { breathe() }
+
+  private suspend fun spend(units: Int) {
+    charge(units)
+    breathe()
+  }
+
+  /** [at] without the wait: a loop over it calls [breathe] itself. Many small `suspend` calls would cost more than the runs. */
+  private fun take(p: DoubleArray): FlatRecording {
     val key: Any = if (n == 1) p[0] else p.toList()
     made[key]?.let { return it }
     val r = run(p)
     made[key] = r
-    spend(RUN + r.size + 4 * r.shape.size)
+    r.shapeId = shapes.indexOfFirst { it.sameShape(r) }
+    if (r.shapeId < 0) {
+      r.shapeId = shapes.size
+      shapes += r
+    }
+    charge(RUN + AXIS * (n - 1) + r.size + 4 * r.shape.size)
     return r
   }
 
-  private suspend fun Line.at(x: Double): FlatRecording {
+  private suspend fun Line.at(x: Double): FlatRecording = take(x).also { breathe() }
+
+  private fun Line.take(x: Double): FlatRecording {
     var i = xs.size
     while (i > 0 && xs[i - 1] > x) i--
     if (i > 0 && xs[i - 1] == x) return all[i - 1]
-    val r = at(origin.copyOf().also { it[axis] = x })
+    val r = take(origin.copyOf().also { it[axis] = x })
     xs.add(i, x)
     all.add(i, r)
     return r
@@ -322,11 +355,17 @@ internal class DrawingSampler(
   private suspend fun boxes(): List<Box> {
     val all = ArrayList<Sample>()
     if (n == 1) {
-      for (i in 0 until POINTS) main[0].at(axes[0].point(i))
+      for (i in 0 until POINTS) {
+        main[0].take(axes[0].point(i))
+        breathe()
+      }
       for (k in 0 until 2) main[0].at(irregular(low, high, k)[0])
     } else {
-      for (i in 0 until POINTS) joint(i).let { all += Sample(it, at(it)) }
-      if (all.any { !it.r.sameShape(all[0].r) }) for (l in main) sweep(l, low[l.axis], high[l.axis])
+      for (i in 0 until POINTS) {
+        joint(i).let { all += Sample(it, take(it)) }
+        breathe()
+      }
+      if (all.any { it.r.shapeId != all[0].r.shapeId }) for (l in main) sweep(l, low[l.axis], high[l.axis])
     }
     var boxes = listOf(Box(low, high, List(n) { null }, List(n) { null }))
     for (l in main) {
@@ -368,18 +407,18 @@ internal class DrawingSampler(
 
   /** The values from which on [l] has other commands. */
   private suspend fun cuts(l: Line): List<Double> {
-    if ((1 until l.xs.size).count { !l.all[it].sameShape(l.all[it - 1]) } >= MAX_PARTS) tooMany()
+    if ((1 until l.xs.size).count { l.all[it].shapeId != l.all[it - 1].shapeId } >= MAX_PARTS) tooMany()
     val cuts = ArrayList<Double>()
     var i = 1
     while (i < l.xs.size) {
       val before = l.all[i - 1]
-      if (before.sameShape(l.all[i])) {
+      if (before.shapeId == l.all[i].shapeId) {
         i++
       } else if (axes[l.axis].narrow(l.xs[i - 1], l.xs[i])) {
         cuts += l.xs[i++]
         if (cuts.size >= MAX_PARTS) tooMany()
       } else {
-        firstNot(l, l.xs[i - 1], l.xs[i]) { it.sameShape(before) }
+        firstNot(l, l.xs[i - 1], l.xs[i]) { it.shapeId == before.shapeId }
       }
     }
     return cuts
@@ -435,7 +474,7 @@ internal class DrawingSampler(
       for (k in 0 until 3) add(irregular(b.low, b.high, k))
     }
     val first = samples[0]
-    if (samples.any { !it.r.sameShape(first.r) }) {
+    if (samples.any { it.r.shapeId != first.r.shapeId }) {
       if (n == 1) throw Again()
       throw Unfollowable("its commands change where two of its values meet; read one of them outside the condition")
     }
@@ -453,7 +492,7 @@ internal class DrawingSampler(
     }
     if (moving.size > MAX_NUMBERS) throw Unfollowable("${moving.size} of its numbers move (at most $MAX_NUMBERS)")
     val runs = made.size
-    val orders = List(n) { d -> samples.indices.sortedBy { samples[it].at[d] } }
+    val orders = List(n) { d -> if (n == 1) samples.indices.toList() else samples.indices.sortedBy { samples[it].at[d] } }
     val moves = moving.map { leaf ->
       val tolerances = DoubleArray(leaf.parts)
       val numbers = List(leaf.parts) { c ->
@@ -475,8 +514,8 @@ internal class DrawingSampler(
   }
 
   private suspend fun number(b: Box, samples: List<Sample>, orders: List<List<Int>>, v: DoubleArray, tolerance: Double, color: Boolean, value: (FlatRecording) -> Double): Follows {
-    if (n == 1) return Follows.One(0, pieces(main[0], b.low[0], b.high[0], tolerance, !color, value))
     for (d in 0 until n) straight(orders[d], samples, d, v, tolerance)?.let { return Follows.One(d, listOf(Piece(b.low[d], it))) }
+    if (n == 1) return Follows.One(0, pieces(main[0], b.low[0], b.high[0], tolerance, !color, value))
     if (n <= MOST_PAIRED) {
       for (i in 0 until n) for (j in i + 1 until n) {
         spend(PAIR)
@@ -504,7 +543,8 @@ internal class DrawingSampler(
     val x1 = samples[order.last()].at[d]
     if (x0 == x1) return null
     val line = line(x0, v[order.first()], x1, v[order.last()])
-    for (i in order) if (abs(line[0] + line[1] * samples[i].at[d] - v[i]) > tolerance) return null
+    // Not `line[1]`: a line between two equal values has none, which Kotlin/JS reads as a number that is within any tolerance.
+    for (i in order) if (!(abs(Curve.value(line, samples[i].at[d]) - v[i]) <= tolerance)) return null
     return line
   }
 
@@ -557,7 +597,7 @@ internal class DrawingSampler(
     val shape = l.all[l.xs.indexOfFirst { it >= from }]
     while (true) {
       val inside = l.xs.indices.filter { l.xs[it] >= from && l.xs[it] <= to }
-      if (inside.any { !l.all[it].sameShape(shape) }) throw Again()
+      if (inside.any { l.all[it].shapeId != shape.shapeId }) throw Again()
       val xs = DoubleArray(inside.size) { l.xs[inside[it]] }
       val ys = DoubleArray(inside.size) { value(l.all[inside[it]]) }
       spend(2 * xs.size)
@@ -715,6 +755,7 @@ internal class DrawingSampler(
 
     // What [spend] is told, in numbers looked at.
     private const val RUN = 10
+    private const val AXIS = 12
     private const val TREE = 8
     private const val PAIR = 60
     private val IRREGULAR = doubleArrayOf(0.137, 0.789, 0.447, 0.911, 0.271)

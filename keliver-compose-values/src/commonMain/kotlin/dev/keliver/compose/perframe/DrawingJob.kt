@@ -45,7 +45,7 @@ public object DrawingBudget {
       left = value
     }
 
-  public const val PER_FRAME: Int = 1600
+  public const val PER_FRAME: Int = 900
 
   internal var left = PER_FRAME
   private var frame = 0L
@@ -56,10 +56,30 @@ public object DrawingBudget {
     frame = nanos
     left = perFrame
   }
+
+  /** Takes [units] of what is left, or leaves it for a later frame. A frame that has done nothing yet always gives them. */
+  internal fun takes(units: Int): Boolean {
+    if (left < units && left < perFrame) return false
+    left -= units
+    return true
+  }
+
+  /** A drawing of [commands] commands was recorded at rest in this frame. */
+  internal fun recorded(commands: Int) {
+    left -= RECORD * commands
+  }
 }
 
 /** The most trial runs one new recording may cost, over all its restarts. */
 internal const val MAX_RUNS = 96
+
+/** Of them, for the first look, which has room beyond the targets ([SeenRange.roomy]): a number may be hard to follow only there. */
+private const val ROOM_RUNS = 56
+
+/** For [DrawingBudget], in its units: one command recorded, one recorded and sent as JSON, and one moving number as JSON. */
+private const val RECORD = 30
+private const val SEND = 50
+private const val SEND_MOVE = 20
 
 /** A trial run read the size, which is not known yet. */
 internal class NeedsSize : Exception()
@@ -129,9 +149,14 @@ internal class DrawingJob(
   var result: Result<Fit>? = null
     private set
 
+  /** What it takes to record and send the drawing with what was found, for [DrawingBudget.takes]. */
+  val sending: Int
+    get() = SEND * still.size + SEND_MOVE * (result?.getOrNull()?.model?.parts?.sumOf { it.moves.size } ?: 0)
+
   val stamps = Stamps()
   private val more = LinkedHashMap<Any, () -> Any?>(prior?.takeIf { it.key == key }?.more.orEmpty())
   private var runs = 0
+  private var room = true
 
   /** One of each for all runs: they are most of what a small drawing's run would cost. */
   private var probe = ProbeRun()
@@ -156,10 +181,12 @@ internal class DrawingJob(
     this.result = result
   }
 
-  private suspend fun spend(units: Int) {
+  private fun spent(units: Int): Boolean {
     DrawingBudget.left -= units
-    if (DrawingBudget.left <= 0) suspendCoroutine { waiting = it }
+    return DrawingBudget.left <= 0
   }
+
+  private suspend fun pause() = suspendCoroutine { waiting = it }
 
   private suspend fun solve(): Fit {
     var inside = false
@@ -171,9 +198,11 @@ internal class DrawingJob(
       }
       val stands = stands(inputs, range)
       try {
-        val axes = known?.model?.axes ?: stands.flatMapIndexed { n, s -> s.axes(n, inside) }
+        val axes = known?.model?.axes ?: stands.flatMapIndexed { n, s -> s.axes(n, inside, sampled = room && !inside) }
+        val near = stands.flatMapIndexed { n, s -> s.axes(n, inside, sampled = false) }
+        room = room && axes.any { a -> near.none { it.slot == a.slot && it.low == a.low && it.high == a.high } }
         val rest = restOf(axes, stands)
-        val sampler = DrawingSampler(axes, rest, still, { flat(axes, stands, it, flat) }, { p -> trial(axes, stands, p) { run.trial() } }, ::spend)
+        val sampler = DrawingSampler(axes, rest, still, { flat(axes, stands, it, flat) }, { p -> trial(axes, stands, p) { run.trial() } }, ::spent, ::pause)
         if (known != null) {
           val sure = known.key == key && known.stamps.fresh()
           val holds = try {
@@ -194,9 +223,9 @@ internal class DrawingJob(
         if (!flat) throw Unfollowable("it draws something else each time it runs")
         flat = false
       } catch (e: Unfollowable) {
-        // It may fail only where a spring overshoots, or between targets it has not had: the host then draws a straight continuation there.
+        // It may fail only between targets it has not had, or where a spring overshoots: the host then draws a straight continuation there.
         if (inside || !e.wider) throw e
-        inside = true
+        if (room && runs > ROOM_RUNS) room = false else inside = true
       }
     }
   }
@@ -209,7 +238,8 @@ internal class DrawingJob(
 
   /** Runs [record] with each value where [point] puts it. */
   private inline fun <R> trial(axes: List<Axis>, stands: List<Stand>, point: DoubleArray, record: () -> R): R {
-    if (++runs > MAX_RUNS) throw Unfollowable("how its numbers change is not found in $MAX_RUNS trial runs", wider = false)
+    // Without room it may still be found. Never by leaving out where a spring overshoots: nobody has seen it fail there.
+    if (++runs > if (room) ROOM_RUNS else MAX_RUNS) throw Unfollowable("how its numbers change is not found in $MAX_RUNS trial runs", wider = room)
     probe.values = values.also { valuesAt(axes, stands, point, it) }
     val result = try {
       Result.success(probing(probe, record))

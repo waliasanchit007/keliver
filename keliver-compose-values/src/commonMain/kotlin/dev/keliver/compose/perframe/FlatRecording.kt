@@ -37,6 +37,9 @@ public class FlatRecording {
     private set
   internal val shape = ArrayList<Any>()
 
+  /** Which of the shapes its [DrawingSampler] has met it has ([-1]: not asked yet): they are compared once, not for every number. */
+  internal var shapeId = -1
+
   public fun number(x: Double) {
     if (size == numbers.size) numbers = numbers.copyOf(size * 2)
     numbers[size++] = x
