@@ -209,9 +209,9 @@ class DrawnTextTest {
       val flow = MutableStateFlow(UiConfiguration())
       val host = told?.let { guestOnHost(uiConfigurations = flow) { WithFeatures { GuestSlotStylePanel() } }.also { hosts += it } }
       setContent {
-        MaterialTheme { if (told == Told.ANOTHER_THEME) SendTheme(flow) }
+        MaterialTheme { if (told == Told.ANOTHER_THEME) SendTheme { flow.value = it } }
         MaterialTheme(typography = Look(FontFamily.Serif, 17).typography) {
-          if (told == Told.ITS_THEME) SendTheme(flow)
+          if (told == Told.ITS_THEME) SendTheme { flow.value = it }
           Box(Modifier.size(160.dp, 260.dp).testTag("slot")) {
             if (host != null) host.root.Render(null) else NativeSlotStylePanel()
           }
@@ -274,9 +274,9 @@ class DrawnTextTest {
 
 /** Tells the guest the theme of this place, as a host does. */
 @Composable
-private fun SendTheme(to: MutableStateFlow<UiConfiguration>) {
+private fun SendTheme(send: (UiConfiguration) -> Unit) {
   val snapshot = themeSnapshot()
-  SideEffect { to.value = UiConfiguration(theme = snapshot) }
+  SideEffect { send(UiConfiguration(theme = snapshot)) }
 }
 
 @Composable
