@@ -79,6 +79,7 @@ def hostTemplateFiles = [
   'main/kotlin/GuestSql.kt',
   'main/kotlin/GuestDatabase.kt',
   'main/kotlin/OkHttpHostHttp.kt', // carries the relay's replay (ReplayHostHttp)
+  'main/kotlin/PathPattern.kt', // named by RequestPolicy
   'main/kotlin/RequestPolicy.kt', // named by OkHttpHostHttp; unused here, as is the next
   'main/kotlin/HostPrefetch.kt',
 ]

@@ -244,8 +244,8 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
     def out = output.get().asFile
     out.deleteDir()
     out.mkdirs()
-    ['main/kotlin/OkHttpHostHttp.kt', 'main/kotlin/RequestPolicy.kt', 'main/kotlin/HostPrefetch.kt', 'line-0.5/kotlin/SqlHostStorage.kt',
-     'test/kotlin/AppClientHostHttpTest.kt', 'test/kotlin/RequestPolicyTest.kt', 'test/kotlin/HostPrefetchTest.kt',
+    ['main/kotlin/OkHttpHostHttp.kt', 'main/kotlin/RequestPolicy.kt', 'main/kotlin/PathPattern.kt', 'main/kotlin/HostPrefetch.kt', 'line-0.5/kotlin/SqlHostStorage.kt',
+     'test/kotlin/AppClientHostHttpTest.kt', 'test/kotlin/RequestPolicyTest.kt', 'test/kotlin/PathPatternTest.kt', 'test/kotlin/HostPrefetchTest.kt',
      'line-0.5/test/kotlin/OkHttpHostHttpLevel2Test.kt', 'line-0.5/test/kotlin/OkHttpHostHttpProgressTest.kt',
      // A held app's calls wait for its gate (StartPolicy.kt's, compiled above), the line's own call among them.
      'main/kotlin/CallGates.kt', 'test/kotlin/CallGatesTest.kt', 'line-0.5/test/kotlin/CallGatesProgressTest.kt',
