@@ -24,7 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The wire text of a drawn text's style, on every target a guest has (JS above all). `name`, `theme`, `alignment`, `trim` and `mode` stand
+ * The wire text of a drawn text's style, on every target a guest has (JS above all). `name`, `theme`, `up`, `alignment`, `trim` and `mode` stand
  * beside the arguments of calls Keliver 0.5.0 knows; an installed host reads them by these names, so they never change.
  */
 class DrawnTextWireTest {
@@ -56,6 +56,11 @@ class DrawnTextWireTest {
       """{"call":534,"args":{"fontSize":"13sp","theme":"typography.labelSmall"}}""",
       wire(TextStyle.reference("typography.labelSmall").copy(fontSize = 13.sp)),
     )
+  }
+
+  @Test fun theLocalTextStyle() {
+    assertEquals("""{"call":534,"args":{"theme":"LocalTextStyle"}}""", wire(TextStyle.reference("LocalTextStyle")))
+    assertEquals("""{"call":534,"args":{"fontSize":"13sp","theme":"LocalTextStyle"}}""", wire(TextStyle.reference("LocalTextStyle").copy(fontSize = 13.sp)))
   }
 
   @Test fun aFieldThatNeedsNoNameBesideIt() {

@@ -3414,6 +3414,7 @@ public abstract interface class dev/keliver/calls/runtime/ScopeRecording {
 
 public final class dev/keliver/calls/runtime/ScopeValueWireKt {
 	public static final fun leaveOutFailedCommands (Ldev/keliver/calls/runtime/CommandStack;Z)Ldev/keliver/calls/runtime/CommandStack;
+	public static final fun reportTextsReadInPart (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/compose/foundation/text/GeneratedCallAliasesKt {

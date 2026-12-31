@@ -395,13 +395,17 @@ private fun fontFamilyRecord(v: FontFamily): FontFamilyRecord = when (v) {
   FontFamily.Serif -> FontFamilyRecord.Serif
   FontFamily.Monospace -> FontFamilyRecord.Monospace
   FontFamily.Cursive -> FontFamilyRecord.Cursive
-  else -> SystemFontFamilyCall(CallRecord(FontFamilyRecord.Default.call.tag, JsonObject(mapOf("name" to JsonPrimitive(v.name)))))
+  else -> {
+    readInPart("the font `${v.name}`", "in the default font; the characters of an icon font are then empty boxes or other signs")
+    SystemFontFamilyCall(CallRecord(FontFamilyRecord.Default.call.tag, JsonObject(mapOf("name" to JsonPrimitive(v.name)))))
+  }
 }
 
 /** As [fontFamilyRecord]: `LineHeightStyle.Default`'s record, with the three parts beside it when they are others. */
 private fun lineHeightStyleRecord(v: LineHeightStyle): LineHeightStyleRecord {
   val default = LineHeightStyleRecord.Default
   if (v == LineHeightStyle.Default) return default
+  readInPart("a LineHeightStyle of its own", "with Compose's default one")
   return LineHeightStyleRecord(CallRecord(default.call.tag, LineHeightStyleCodec.toJson(v).jsonObject))
 }
 
@@ -443,25 +447,58 @@ private fun strokeRecord(v: Stroke): StrokeRecord =
  * | Field | Release build | Debug build | Why |
  * |---|---|---|---|
  * | localeList | draws without it, reports | throws | the same words, perhaps in another regional form of a character |
- * | what the host's `LocalTextStyle.current` has and the guest does not know | draws without it, reports | throws | the host's font is missing, no more |
  * | platformStyle | draws without it | draws without it | a guest can only pass Compose's `Default` |
  *
- * A theme style (`MaterialTheme.typography.labelSmall`) crosses as the numbers the guest knows with its name beside them (`theme`): a newer
- * host takes the rest, its font above all, from its own theme (`overThemeStyle` in keliver-compose-calls-composeui); Keliver 0.5.0 does not
- * read the name and draws the numbers in the default font.
+ * A style of the host's (`MaterialTheme.typography.labelSmall`, `LocalTextStyle.current`) crosses as the fields the guest knows with its
+ * name beside them (`theme`), and for a `LocalTextStyle` read further out than the widget how many places (`up`, design §51 "Places"). A
+ * newer host takes the rest from its own style (`overHostStyle` in keliver-compose-calls-composeui). Keliver 0.5.0 does not read the name:
+ * of a theme style it draws the size, weight, line height and letter spacing in the default font; of `LocalTextStyle.current` the guest
+ * mostly knows none of these, so all of them are Compose's defaults there.
  */
 internal fun textStyleWire(v: TextStyle): JsonElement {
   val call = textStyleRecord(v).call
-  val theme = v.reference?.takeIf { it != LOCAL_TEXT_STYLE } ?: return call.toJson()
-  return CallRecord(call.tag, JsonObject(call.args + ("theme" to JsonPrimitive(theme)))).toJson()
+  val sent = v.at(RecordingPlace.current)
+  val name = sent.reference ?: return call.toJson()
+  if (name == LOCAL_TEXT_STYLE) {
+    readInPart("`LocalTextStyle.current`", "without its size, weight, line height, letter spacing and font, except those the screen sets itself")
+  } else {
+    readInPart("the theme style `$name`", "in the default font, without the theme's line height style")
+  }
+  val beside = buildMap {
+    put("theme", JsonPrimitive(name))
+    if (sent.up != 0) put("up", JsonPrimitive(sent.up))
+  }
+  return CallRecord(call.tag, JsonObject(call.args + beside)).toJson()
 }
 
 private const val LOCAL_TEXT_STYLE = "LocalTextStyle"
 
-private fun textStyleRecord(v: TextStyle): TextStyleRecord {
-  if (v.reference == LOCAL_TEXT_STYLE) {
-    leaveOutPart("the font of `LocalTextStyle.current`", "the style is the host's; use a `MaterialTheme.typography` style, or a TextStyle(...)")
+private var hostReadsTextsInPart = false
+
+/**
+ * [record], for a debug host that has not declared `keliver.drawnText@1` (Keliver 0.5.0): what such a host draws otherwise than Compose is
+ * reported, once for each font and style. Nothing else depends on it: what is sent is the same for every host. A guest runs on one thread.
+ */
+@InternalCallApi
+public fun <T> reportTextsReadInPart(record: () -> T): T {
+  val outer = hostReadsTextsInPart
+  hostReadsTextsInPart = true
+  try {
+    return record()
+  } finally {
+    hostReadsTextsInPart = outer
   }
+}
+
+private fun readInPart(what: String, how: String) {
+  if (!hostReadsTextsInPart) return
+  AnimationMismatches.report(
+    "Keliver: ${inTheCall()}this host has not declared `keliver.drawnText@1`. A host built with Keliver 0.5.0 draws a text with $what $how. " +
+      "Build the host with Keliver 0.5.1 or later and declare it, or show the text in a `Text` over the drawing",
+  )
+}
+
+private fun textStyleRecord(v: TextStyle): TextStyleRecord {
   if (v.localeList != null) {
     leaveOutPart("a TextStyle that sets localeList", "the recorded call does not carry it; leave it out, or show the text in a Text over the drawing")
   }

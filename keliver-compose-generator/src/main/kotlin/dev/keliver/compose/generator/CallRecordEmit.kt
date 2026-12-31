@@ -996,7 +996,7 @@ class CallRecordEmitter(
       val body = when {
         target == "androidx.compose.ui.text.font.FontFamily.Default" -> "namedFontFamily(a, $call)"
         target == "androidx.compose.ui.text.style.LineHeightStyle.Default" -> "sentLineHeightStyle(a, $call)"
-        c.kind == Kind.CTOR && c.returns == "androidx.compose.ui.text.TextStyle" -> "overThemeStyle(a, $call)"
+        c.kind == Kind.CTOR && c.returns == "androidx.compose.ui.text.TextStyle" -> "overHostStyle(a, $call)"
         else -> call
       }
       host.appendLine("  private fun c$tag(a: JsonObject, on: Any?): Any = $body")

@@ -16,8 +16,11 @@
 package dev.keliver.compose.core.composeui.themedraw.native
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -55,5 +58,26 @@ fun DrawnTextPanel(brand: FontFamily) {
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.None),
       ),
     )
+  }
+}
+
+/** Labels in the `LocalTextStyle` of the screen, of a `ProvideTextStyle` around the drawing, and of the screen read from inside it. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun LocalStylePanel() {
+  val measurer = rememberTextMeasurer()
+  val outer = LocalTextStyle.current
+  Column {
+    Canvas(Modifier.size(120.dp, 40.dp)) {
+      drawText(measurer, "Jul illi", style = outer)
+    }
+    ProvideTextStyle(MaterialTheme.typography.titleLarge) {
+      val inner = LocalTextStyle.current
+      Canvas(Modifier.size(120.dp, 100.dp)) {
+        drawText(measurer, "Aug illi", style = inner)
+        drawText(measurer, "Sep illi", topLeft = Offset(0f, 34f), style = outer)
+        drawText(measurer, "Oct illi", topLeft = Offset(0f, 68f), style = outer.copy(fontSize = 11.sp))
+      }
+    }
   }
 }

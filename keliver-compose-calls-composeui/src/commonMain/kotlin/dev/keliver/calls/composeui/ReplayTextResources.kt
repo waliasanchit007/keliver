@@ -23,17 +23,36 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 
+/** The host's text styles where a drawing is. Called in the draw phase, so what an implementation reads is observed by the drawing. */
+public interface ReplayTextStyles {
+  /**
+   * The style of a [reference] as a guest names it (`typography.labelSmall`, `LocalTextStyle`), [up] places further out than the drawing's
+   * widget; null for one this host does not have.
+   */
+  public fun textStyle(reference: String, up: Int): TextStyle?
+}
+
 /**
- * What a text drawn by a recorded call takes from the host: the font families it registered by name and its theme's text styles. The
- * composeui host assigns both, as it assigns [ScopeReplayMismatches.sink]; both are called in the draw phase, so what they read there is
- * observed by the drawing. One host per process, as for the registered families themselves.
+ * What a text drawn by a recorded call takes from the host: the font families it registered by name, one set per process, which the
+ * composeui host assigns as it assigns [ScopeReplayMismatches.sink]; and its text styles where the drawing is, given around each replay
+ * ([provide]). Draw runs on one thread.
  */
 public object ReplayTextResources {
   /** The family registered under a name; null for a name nobody registered (the default font is drawn). */
   public var fontFamily: (String) -> FontFamily? = { null }
 
-  /** The theme's text style of a reference as a guest names it (`typography.labelSmall`); null for one this host does not have. */
-  public var textStyle: (String) -> TextStyle? = { null }
+  @PublishedApi internal var styles: ReplayTextStyles? = null
+
+  /** Runs [block], a replay, with [textStyles] as the host's styles, then restores the outer ones (a drawing's content may draw too). */
+  public inline fun <R> provide(textStyles: ReplayTextStyles?, block: () -> R): R {
+    val outer = styles
+    styles = textStyles
+    try {
+      return block()
+    } finally {
+      styles = outer
+    }
+  }
 }
 
 /*
@@ -48,26 +67,42 @@ private fun JsonObject.text(name: String): String? = (get(name) as? JsonPrimitiv
 internal fun namedFontFamily(a: JsonObject, default: FontFamily): FontFamily =
   a.text("name")?.let { ReplayTextResources.fontFamily(it) } ?: default
 
-/** A `LineHeightStyle(alignment, trim, mode)`: [default]'s call with the three, written as keliver-compose-values writes them. */
+/**
+ * A `LineHeightStyle(alignment, trim, mode)`: [default]'s call with the three, written as keliver-compose-values writes them. A number
+ * this host does not know (a newer guest's) is [default]'s own part, reported once.
+ */
 internal fun sentLineHeightStyle(a: JsonObject, default: LineHeightStyle): LineHeightStyle {
+  if (a.isEmpty()) return default
+  fun <T> unknown(part: String, instead: T): T {
+    ScopeReplayMismatches.report("a LineHeightStyle's $part in a drawn text is not known to this host (a newer guest's); Compose's default is used")
+    return instead
+  }
   // Compose throws on a ratio outside these.
-  val alignment = (a["alignment"] as? JsonPrimitive)?.floatOrNull?.takeIf { it in 0f..1f || it == -1f } ?: return default
+  val alignment = (a["alignment"] as? JsonPrimitive)?.floatOrNull?.takeIf { it in 0f..1f || it == -1f } ?: return unknown("alignment", default)
   return LineHeightStyle(
     alignment = LineHeightStyle.Alignment(alignment),
     trim = when ((a["trim"] as? JsonPrimitive)?.intOrNull) {
       0 -> LineHeightStyle.Trim.None
       1 -> LineHeightStyle.Trim.FirstLineTop
       16 -> LineHeightStyle.Trim.LastLineBottom
-      else -> LineHeightStyle.Trim.Both
+      17 -> LineHeightStyle.Trim.Both
+      else -> unknown("trim", default.trim)
     },
     mode = when ((a["mode"] as? JsonPrimitive)?.intOrNull) {
+      0 -> LineHeightStyle.Mode.Fixed
       1 -> LineHeightStyle.Mode.Minimum
       2 -> LineHeightStyle.Mode.Tight
-      else -> LineHeightStyle.Mode.Fixed
+      else -> unknown("mode", default.mode)
     },
   )
 }
 
-/** `MaterialTheme.typography.labelSmall.copy(…)`: [sent] has the fields the guest set or knows, `theme` the style they are merged over. */
-internal fun overThemeStyle(a: JsonObject, sent: TextStyle): TextStyle =
-  a.text("theme")?.let { ReplayTextResources.textStyle(it) }?.merge(sent) ?: sent
+/**
+ * `MaterialTheme.typography.labelSmall.copy(…)` or `LocalTextStyle.current`: [sent] has the fields the guest set or knows, `theme` names
+ * the host's style they are merged over and `up` says how many places further out than the widget it was read.
+ */
+internal fun overHostStyle(a: JsonObject, sent: TextStyle): TextStyle {
+  val reference = a.text("theme") ?: return sent
+  val up = (a["up"] as? JsonPrimitive)?.intOrNull ?: 0
+  return ReplayTextResources.styles?.textStyle(reference, up)?.merge(sent) ?: sent
+}

@@ -189,7 +189,7 @@ public class CommandStack(size: androidx.compose.ui.geometry.Size = androidx.com
   public var conversionFailure: ((Exception) -> Unit)? = null
 
   /**
-   * What is done about a part of a value that cannot cross when the call is still worth replaying without it (a text style's font): it is
+   * What is done about a part of a value that cannot cross when the call is still worth replaying without it (a text style's localeList): it is
    * told the message, and the part is left out. Null refuses the whole value, as a debug recording does.
    */
   internal var partLeftOut: ((String) -> Unit)? = null

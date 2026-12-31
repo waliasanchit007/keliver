@@ -19,6 +19,7 @@ package dev.keliver.calls.composeui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
 import androidx.compose.ui.graphics.Shadow as HostShadow
 import androidx.compose.ui.graphics.drawscope.Stroke as HostStroke
@@ -39,8 +40,10 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.calls.runtime.leaveOutFailedCommands
+import dev.keliver.calls.runtime.reportTextsReadInPart
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.Shadow
 import dev.keliver.compose.ui.graphics.drawscope.Stroke
@@ -78,7 +81,6 @@ class DrawnTextStyleTest {
   private val reports = mutableListOf<String>()
   private val savedSink = AnimationMismatches.sink
   private val savedFonts = ReplayTextResources.fontFamily
-  private val savedStyles = ReplayTextResources.textStyle
 
   @BeforeTest fun listen() {
     AnimationMismatches.sink = { reports += it }
@@ -89,7 +91,6 @@ class DrawnTextStyleTest {
     AnimationMismatches.sink = savedSink
     AnimationMismatches.reset()
     ReplayTextResources.fontFamily = savedFonts
-    ReplayTextResources.textStyle = savedStyles
   }
 
   private fun scope(debug: Boolean) = RecordingDrawScope(CommandStack(Size(100f, 100f)).leaveOutFailedCommands(debug))
@@ -104,7 +105,6 @@ class DrawnTextStyleTest {
 
   private val notCarried = mapOf(
     "localeList" to TextStyle(fontSize = 11.sp, localeList = LocaleList("tr")),
-    "LocalTextStyle" to TextStyle.reference("LocalTextStyle").copy(fontSize = 11.sp),
   )
 
   @Test fun everyFieldOfAStyleIsComposesOnTheHost() {
@@ -181,11 +181,75 @@ class DrawnTextStyleTest {
   /** `MaterialTheme.typography.labelSmall.copy(…)`: what the guest did not set is the host theme's, its font above all. */
   @Test fun aThemeStyleTakesTheHostsFont() {
     val theme = HostTextStyle(fontFamily = HostFontFamily.Serif, fontWeight = HostFontWeight.Light, fontSize = 9.hostSp)
-    ReplayTextResources.textStyle = { if (it == "typography.labelSmall") theme else null }
-    assertEquals(theme.copy(fontSize = 13.hostSp), onHost(TextStyle.reference("typography.labelSmall").copy(fontSize = 13.sp)))
-    ReplayTextResources.textStyle = { null }
-    assertEquals(HostTextStyle(fontSize = 13.hostSp), onHost(TextStyle.reference("typography.labelSmall").copy(fontSize = 13.sp)))
+    val styles = hostStyles("typography.labelSmall" to theme)
+    val label = TextStyle.reference("typography.labelSmall")
+    assertEquals(theme.copy(fontSize = 13.hostSp), ReplayTextResources.provide(styles) { onHost(label.copy(fontSize = 13.sp)) })
+    assertEquals(HostTextStyle(fontSize = 13.hostSp), ReplayTextResources.provide(hostStyles()) { onHost(label.copy(fontSize = 13.sp)) })
+    assertEquals(HostTextStyle(fontSize = 13.hostSp), onHost(label.copy(fontSize = 13.sp)))
+    // A brush is another call than a colour.
+    val brushed = HostTextStyle(brush = HostBrush.horizontalGradient(listOf(HostColor.Red, HostColor.Blue)))
+    val brush = Brush.horizontalGradient(listOf(Color.Red, Color.Blue))
+    assertEquals(theme.merge(brushed), ReplayTextResources.provide(styles) { onHost(label.merge(TextStyle(brush = brush))) })
     assertEquals(emptyList(), reports)
+  }
+
+  /** The guest knows nothing of this style: size, weight, line height and font are all the host's, unless the screen sets one. */
+  @Test fun theLocalTextStyleIsTheHosts() {
+    val local = HostTextStyle(fontFamily = HostFontFamily.Serif, fontWeight = HostFontWeight.Light, fontSize = 16.hostSp, lineHeight = 24.hostSp)
+    val styles = hostStyles("LocalTextStyle" to local)
+    assertEquals(local, ReplayTextResources.provide(styles) { onHost(TextStyle.reference("LocalTextStyle")) })
+    assertEquals(local.copy(fontSize = 11.hostSp), ReplayTextResources.provide(styles) { onHost(TextStyle.reference("LocalTextStyle").copy(fontSize = 11.sp)) })
+    assertEquals(emptyList(), reports)
+  }
+
+  private fun hostStyles(vararg styles: Pair<String, HostTextStyle>) = object : ReplayTextStyles {
+    override fun textStyle(reference: String, up: Int): HostTextStyle? = styles.toMap()[reference]
+  }
+
+  /** What the review of this change asked: a stand-in is never silent. */
+  @Test fun anUnknownPartOfALineHeightStyleIsReportedOnce() {
+    val said = mutableListOf<String>()
+    val sink = ScopeReplayMismatches.sink
+    ScopeReplayMismatches.reset()
+    ScopeReplayMismatches.sink = { said += it }
+    try {
+      val good = sent(TextStyle(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None, LineHeightStyle.Mode.Tight))).toString()
+      val newer = good.replace("\"trim\":0", "\"trim\":99").replace("\"mode\":2", "\"mode\":99")
+      assertTrue("\"trim\":99,\"mode\":99" in newer, newer)
+      repeat(2) {
+        val host = HostLineHeightStyle(HostLineHeightStyle.Alignment.Center, HostLineHeightStyle.Trim.Both, HostLineHeightStyle.Mode.Fixed)
+        assertEquals(HostTextStyle(lineHeightStyle = host), GeneratedReplay.replay(Json.parseToJsonElement(newer)))
+      }
+      assertEquals(2, said.size, "$said")
+      assertTrue(said.any { "trim" in it } && said.any { "mode" in it }, "$said")
+      GeneratedReplay.replay(Json.parseToJsonElement(good))
+      assertEquals(2, said.size, "a known one says nothing: $said")
+    } finally {
+      ScopeReplayMismatches.sink = sink
+      ScopeReplayMismatches.reset()
+    }
+  }
+
+  /** `keliver.drawnText@1` is asked for this message and nothing else: the record is the same. */
+  @Test fun aDebugBuildSaysOnceWhatA050HostDrawsOtherwise() {
+    val styles = mapOf(
+      "Brand" to TextStyle(fontFamily = FontFamily.named("Brand")),
+      "typography.labelSmall" to TextStyle.reference("typography.labelSmall"),
+      "`LocalTextStyle.current`" to TextStyle.reference("LocalTextStyle"),
+      "LineHeightStyle" to TextStyle(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
+    )
+    for ((name, style) in styles) {
+      reports.clear()
+      val quiet = sent(style)
+      assertEquals(emptyList(), reports, "a host that reads it")
+      repeat(2) { assertEquals(quiet, reportTextsReadInPart { sent(style) }) }
+      assertEquals(1, reports.size, "$name: $reports")
+      assertTrue("`DrawScope.drawText`" in reports.single() && name in reports.single() && "keliver.drawnText@1" in reports.single(), reports.single())
+      assertTrue("Jul" !in reports.single(), "a report never has a text of the app")
+    }
+    reports.clear()
+    reportTextsReadInPart { sent(TextStyle(fontSize = 9.sp, fontFamily = FontFamily.Serif, lineHeightStyle = LineHeightStyle.Default)) }
+    assertEquals(emptyList(), reports, "0.5.0 draws these as Compose does")
   }
 
   @Test fun aReleaseBuildDrawsTheTextWithoutAFieldThatCannotCross() {

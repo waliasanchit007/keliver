@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.calls.runtime.InternalCallApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
 
 package dev.keliver.compose.internal
 
@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.Modifier
+import dev.keliver.calls.runtime.reportTextsReadInPart
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -252,8 +253,15 @@ public class RecordedBlock(
 /** The block, made once per call site and kept up to date by the caller's recomposition. */
 @androidx.compose.runtime.Composable
 public fun rememberRecordedBlock(recordAtZero: Boolean, record: (widthPx: Float, heightPx: Float) -> BlockRecording): RecordedBlock {
-  val block = remember { RecordedBlock(record, recordAtZero) }
-  block.update(record)
+  val features = LocalHostFeatures.current
+  // A debug host of Keliver 0.5.0: what it draws otherwise in a text is said. The recording is the same with and without.
+  val told = if (KeliverHostFeatures.ANIMATION_AUDIT_1 in features && KeliverHostFeatures.DRAWN_TEXT_1 !in features) {
+    remember(record) { { w: Float, h: Float -> reportTextsReadInPart { record(w, h) } } }
+  } else {
+    record
+  }
+  val block = remember { RecordedBlock(told, recordAtZero) }
+  block.update(told)
   return block
 }
 

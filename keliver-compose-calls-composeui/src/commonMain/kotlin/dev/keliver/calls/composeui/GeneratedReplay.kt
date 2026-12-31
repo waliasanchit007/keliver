@@ -2724,7 +2724,7 @@ public object GeneratedReplay {
       end = a.getValue("end").let { it.jsonPrimitive.int }
     )
   private fun c532(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.TextRange.Zero
-  private fun c533(a: JsonObject, on: Any?): Any = overThemeStyle(a, androidx.compose.ui.text.TextStyle(
+  private fun c533(a: JsonObject, on: Any?): Any = overHostStyle(a, androidx.compose.ui.text.TextStyle(
       brush = a.getValue("brush").let { (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush)) },
       alpha = a["alpha"]?.let { decodeFloat(it) } ?: (Float.NaN),
       fontSize = a["fontSize"]?.let { decodeTextUnit(it) } ?: (androidx.compose.ui.unit.TextUnit.Unspecified),
@@ -2749,7 +2749,7 @@ public object GeneratedReplay {
       hyphens = a["hyphens"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.style.Hyphens) } ?: (androidx.compose.ui.text.style.Hyphens.Unspecified),
       textMotion = a["textMotion"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.text.style.TextMotion)) }
     ))
-  private fun c534(a: JsonObject, on: Any?): Any = overThemeStyle(a, androidx.compose.ui.text.TextStyle(
+  private fun c534(a: JsonObject, on: Any?): Any = overHostStyle(a, androidx.compose.ui.text.TextStyle(
       color = a["color"]?.let { decodeColor(it) } ?: (androidx.compose.ui.graphics.Color.Unspecified),
       fontSize = a["fontSize"]?.let { decodeTextUnit(it) } ?: (androidx.compose.ui.unit.TextUnit.Unspecified),
       fontWeight = a["fontWeight"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.text.font.FontWeight)) },

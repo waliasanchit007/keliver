@@ -114,6 +114,12 @@ class DrawnTextOn050Test {
     assertEquals(13.hostSp, (on050(style) as HostTextStyle).fontSize)
   }
 
+  /** All the host's `LocalTextStyle` has is lost there, the size too: only what the screen sets is drawn. */
+  @Test fun theLocalTextStyleIsOnlyWhatTheScreenSets() {
+    assertEquals(HostTextStyle(), on050(styleOf(record(TextStyle.reference("LocalTextStyle")))))
+    assertEquals(HostTextStyle(fontSize = 13.hostSp), on050(styleOf(record(TextStyle.reference("LocalTextStyle").copy(fontSize = 13.sp)))))
+  }
+
   /** The whole path: 0.5.0 draws the labels with a font exactly as those without. */
   @Test fun theTextIsDrawn() {
     fun pixels(style: TextStyle): List<Int> {
