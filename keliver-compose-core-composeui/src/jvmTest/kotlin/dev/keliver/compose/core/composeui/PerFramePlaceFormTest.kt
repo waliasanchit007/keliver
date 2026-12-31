@@ -197,6 +197,10 @@ class PerFramePlaceFormTest {
       val state = states[tick]
       Box(Modifier.graphicsLayer { translationX = a * state.value })
       Box(Modifier.offset { IntOffset((a * state.value).roundToInt(), 0) })
+      // No host value: a constant, which has nothing but its run at rest.
+      Box(Modifier.graphicsLayer { scaleX = state.value * 2f })
+      // Not read at rest.
+      Box(Modifier.graphicsLayer { translationX = a + if (a > 3000f) (a - 3000f) * (state.value * 3f - 3f) else 0f })
     }
     repeat(5) {
       tick++
@@ -204,8 +208,9 @@ class PerFramePlaceFormTest {
     }
     states[5].value = 777f
     host.pump()
-    // In the layer's form and in the offset's.
     assertTrue(Regex("777").findAll(last()).count() >= 2, last())
+    assertTrue("1554" in last(), last())
+    assertTrue("2329" in last(), last())
   }
 
   @Test fun aSecondDifferenceAtTheSamePlaceIsFoundToo() {
