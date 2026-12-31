@@ -1352,7 +1352,7 @@ tasks.register('cases') {
     def no = ['http://127.0.0.1.example.com', 'http://localhost.example.com', 'http://localhost.', 'http://xlocalhost',
       'http://user@127.0.0.1', 'http://127.0.0.1@example.com', 'http://localhost:80@example.com', 'http://user:pw@localhost',
       'http://localhost:@example.com', 'http://localhost:123456', 'http://localhost-x', 'http://127.0.0.2', 'http://127.1',
-      'http://10.0.2.2:8077', 'http://192.168.1.2', 'http://0.0.0.0', 'http://[::1]:8077', 'http://LOCALHOST',
+      'http://10.0.2.2:8077', 'http://192.0.2.1','http://0.0.0.0', 'http://[::1]:8077', 'http://LOCALHOST',
       'http://example.com/localhost', 'http://example.com?u=http://localhost', 'http://example.com#@localhost']
     def wrong = yes.findAll { !(it ==~ loopbackUrl) } + no.findAll { it ==~ loopbackUrl }
     if (wrong) throw new GradleException("wrong: $wrong")
