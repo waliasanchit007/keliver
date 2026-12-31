@@ -31,6 +31,7 @@ import dev.keliver.calls.compose.ui.graphics.ColorFilter as ColorFilterRecord
 import dev.keliver.calls.compose.ui.graphics.PathEffect as PathEffectRecord
 import dev.keliver.calls.compose.ui.graphics.PathFillType as PathFillTypeRecord
 import dev.keliver.calls.compose.ui.graphics.RectangleShape as RectangleShapeRecord
+import dev.keliver.calls.compose.ui.graphics.Shadow as ShadowRecord
 import dev.keliver.calls.compose.ui.graphics.Shape as ShapeRecord
 import dev.keliver.calls.compose.ui.graphics.SolidColor as SolidColorRecord
 import dev.keliver.calls.compose.ui.graphics.StrokeCap as StrokeCapRecord
@@ -38,10 +39,21 @@ import dev.keliver.calls.compose.ui.graphics.StrokeJoin as StrokeJoinRecord
 import dev.keliver.calls.compose.ui.graphics.TileMode as TileModeRecord
 import dev.keliver.calls.compose.ui.graphics.drawscope.Stroke as StrokeRecord
 import dev.keliver.calls.compose.ui.text.TextStyle as TextStyleRecord
+import dev.keliver.calls.compose.ui.text.font.FontFamily as FontFamilyRecord
 import dev.keliver.calls.compose.ui.text.font.FontStyle as FontStyleRecord
+import dev.keliver.calls.compose.ui.text.font.FontSynthesis as FontSynthesisRecord
 import dev.keliver.calls.compose.ui.text.font.FontWeight as FontWeightRecord
+import dev.keliver.calls.compose.ui.text.font.SystemFontFamilyCall
+import dev.keliver.calls.compose.ui.text.style.BaselineShift as BaselineShiftRecord
+import dev.keliver.calls.compose.ui.text.style.Hyphens as HyphensRecord
+import dev.keliver.calls.compose.ui.text.style.LineBreak as LineBreakRecord
+import dev.keliver.calls.compose.ui.text.style.LineHeightStyle as LineHeightStyleRecord
 import dev.keliver.calls.compose.ui.text.style.TextAlign as TextAlignRecord
 import dev.keliver.calls.compose.ui.text.style.TextDecoration as TextDecorationRecord
+import dev.keliver.calls.compose.ui.text.style.TextDirection as TextDirectionRecord
+import dev.keliver.calls.compose.ui.text.style.TextGeometricTransform as TextGeometricTransformRecord
+import dev.keliver.calls.compose.ui.text.style.TextIndent as TextIndentRecord
+import dev.keliver.calls.compose.ui.text.style.TextMotion as TextMotionRecord
 import dev.keliver.calls.compose.ui.text.style.TextOverflow as TextOverflowRecord
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.ui.graphics.BlendMode
@@ -63,12 +75,17 @@ import dev.keliver.compose.ui.graphics.drawscope.DrawStyle
 import dev.keliver.compose.ui.graphics.drawscope.Fill
 import dev.keliver.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.compose.ui.text.TextStyle
+import dev.keliver.compose.ui.text.font.FontFamily
 import dev.keliver.compose.ui.text.font.FontStyle
+import dev.keliver.compose.ui.text.font.FontSynthesis
 import dev.keliver.compose.ui.text.style.Hyphens
 import dev.keliver.compose.ui.text.style.LineBreak
+import dev.keliver.compose.ui.text.style.LineHeightStyle
+import dev.keliver.compose.ui.text.style.LineHeightStyleCodec
 import dev.keliver.compose.ui.text.style.TextAlign
 import dev.keliver.compose.ui.text.style.TextDecoration
 import dev.keliver.compose.ui.text.style.TextDirection
+import dev.keliver.compose.ui.text.style.TextMotion
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.TextUnit
@@ -266,7 +283,7 @@ internal fun colorFilterWire(v: ColorFilter): JsonElement = ColorFilterRecord.ti
 internal fun drawStyleWire(v: DrawStyle): JsonElement = when (v) {
   Fill -> refuse("the draw style Fill", "it is Compose's default: leave `style` out") // never sent: see below
   is Stroke -> lastStroke?.takeIf { it.first === v }?.second
-    ?: StrokeRecord(v.width, v.miter, strokeCapRecord(v.cap), strokeJoinRecord(v.join), v.pathEffect?.let(::pathEffectRecord)).call.toJson().also { lastStroke = v to it }
+    ?: strokeRecord(v).call.toJson().also { lastStroke = v to it }
 }
 
 internal fun pathEffectWire(v: PathEffect): JsonElement = pathEffectRecord(v).call.toJson()
@@ -368,46 +385,99 @@ private fun textDecorationRecord(v: TextDecoration): TextDecorationRecord = when
 private fun fontStyleRecord(v: FontStyle): FontStyleRecord = dev.keliver.calls.compose.ui.text.font.FontStyle(v.value)
 
 /**
- * A TextStyle as the call the host replays. color, brush, alpha, fontSize, fontWeight, fontStyle, letterSpacing, background,
- * textDecoration, textAlign and lineHeight cross. What a release build does with the rest (a debug build throws, naming the field):
- *
- * | Field | Release build | Why |
- * |---|---|---|
- * | fontFamily, fontSynthesis, fontFeatureSettings | leaves the field out, reports | the same words in other glyph shapes |
- * | shadow, drawStyle, textGeometricTransform, textMotion | leaves the field out, reports | how the same words are painted |
- * | baselineShift, textIndent, lineHeightStyle | leaves the field out, reports | the text sits a little elsewhere, all of it is there |
- * | lineBreak, hyphens, localeList | leaves the field out, reports | where a line ends, or a regional form of a character |
- * | a theme style, `LocalTextStyle.current` | draws with the numbers the guest knows, reports | the host's font is missing, no more |
- * | platformStyle | leaves the field out, no report (a debug build neither) | a guest can only pass Compose's `Default` |
- * | textDirection | leaves the TEXT out, reports | it can change the order the words are read in, which is worse than no text |
+ * A font family as the record of a Compose constant. One the host registered by name has no call of its own, so it is `FontFamily.Default`'s
+ * record with the name beside it: Keliver 0.5.0 reads a constant's record without its arguments and draws the default font, a newer host
+ * reads the name (`namedFontFamily` in keliver-compose-calls-composeui). So no bundle needs a newer host for it.
  */
-internal fun textStyleWire(v: TextStyle): JsonElement = textStyleRecord(v).call.toJson()
+private fun fontFamilyRecord(v: FontFamily): FontFamilyRecord = when (v) {
+  FontFamily.Default -> FontFamilyRecord.Default
+  FontFamily.SansSerif -> FontFamilyRecord.SansSerif
+  FontFamily.Serif -> FontFamilyRecord.Serif
+  FontFamily.Monospace -> FontFamilyRecord.Monospace
+  FontFamily.Cursive -> FontFamilyRecord.Cursive
+  else -> SystemFontFamilyCall(CallRecord(FontFamilyRecord.Default.call.tag, JsonObject(mapOf("name" to JsonPrimitive(v.name)))))
+}
+
+/** As [fontFamilyRecord]: `LineHeightStyle.Default`'s record, with the three parts beside it when they are others. */
+private fun lineHeightStyleRecord(v: LineHeightStyle): LineHeightStyleRecord {
+  val default = LineHeightStyleRecord.Default
+  if (v == LineHeightStyle.Default) return default
+  return LineHeightStyleRecord(CallRecord(default.call.tag, LineHeightStyleCodec.toJson(v).jsonObject))
+}
+
+private fun fontSynthesisRecord(v: FontSynthesis): FontSynthesisRecord = when (v) {
+  FontSynthesis.None -> FontSynthesisRecord.None
+  FontSynthesis.Weight -> FontSynthesisRecord.Weight
+  FontSynthesis.Style -> FontSynthesisRecord.Style
+  else -> FontSynthesisRecord.All
+}
+
+private fun textDirectionRecord(v: TextDirection): TextDirectionRecord? = when (v) {
+  TextDirection.Ltr -> TextDirectionRecord.Ltr
+  TextDirection.Rtl -> TextDirectionRecord.Rtl
+  TextDirection.Content -> TextDirectionRecord.Content
+  TextDirection.ContentOrLtr -> TextDirectionRecord.ContentOrLtr
+  TextDirection.ContentOrRtl -> TextDirectionRecord.ContentOrRtl
+  else -> null
+}
+
+private fun lineBreakRecord(v: LineBreak): LineBreakRecord? = when (v) {
+  LineBreak.Simple -> LineBreakRecord.Simple
+  LineBreak.Heading -> LineBreakRecord.Heading
+  LineBreak.Paragraph -> LineBreakRecord.Paragraph
+  else -> null
+}
+
+private fun hyphensRecord(v: Hyphens): HyphensRecord? = when (v) {
+  Hyphens.None -> HyphensRecord.None
+  Hyphens.Auto -> HyphensRecord.Auto
+  else -> null
+}
+
+private fun strokeRecord(v: Stroke): StrokeRecord =
+  StrokeRecord(v.width, v.miter, strokeCapRecord(v.cap), strokeJoinRecord(v.join), v.pathEffect?.let(::pathEffectRecord))
+
+/**
+ * A TextStyle as the call the host replays. Every field crosses but these:
+ *
+ * | Field | Release build | Debug build | Why |
+ * |---|---|---|---|
+ * | localeList | draws without it, reports | throws | the same words, perhaps in another regional form of a character |
+ * | what the host's `LocalTextStyle.current` has and the guest does not know | draws without it, reports | throws | the host's font is missing, no more |
+ * | platformStyle | draws without it | draws without it | a guest can only pass Compose's `Default` |
+ *
+ * A theme style (`MaterialTheme.typography.labelSmall`) crosses as the numbers the guest knows with its name beside them (`theme`): a newer
+ * host takes the rest, its font above all, from its own theme (`overThemeStyle` in keliver-compose-calls-composeui); Keliver 0.5.0 does not
+ * read the name and draws the numbers in the default font.
+ */
+internal fun textStyleWire(v: TextStyle): JsonElement {
+  val call = textStyleRecord(v).call
+  val theme = v.reference?.takeIf { it != LOCAL_TEXT_STYLE } ?: return call.toJson()
+  return CallRecord(call.tag, JsonObject(call.args + ("theme" to JsonPrimitive(theme)))).toJson()
+}
+
+private const val LOCAL_TEXT_STYLE = "LocalTextStyle"
 
 private fun textStyleRecord(v: TextStyle): TextStyleRecord {
-  if (v.textDirection != TextDirection.Unspecified) {
-    refuse("a TextStyle that sets textDirection", "the recorded call does not carry it; leave it out, or show the text in a Text over the drawing")
+  if (v.reference == LOCAL_TEXT_STYLE) {
+    leaveOutPart("the font of `LocalTextStyle.current`", "the style is the host's; use a `MaterialTheme.typography` style, or a TextStyle(...)")
   }
-  v.reference?.let {
-    leaveOutPart("the font of the text style `$it`", "the style is the host's; build a TextStyle(...) with the size and the weight you want")
+  if (v.localeList != null) {
+    leaveOutPart("a TextStyle that sets localeList", "the recorded call does not carry it; leave it out, or show the text in a Text over the drawing")
   }
-  val unsupported = buildList {
-    if (v.fontFamily != null) add("fontFamily")
-    if (v.fontSynthesis != null) add("fontSynthesis")
-    if (v.fontFeatureSettings != null) add("fontFeatureSettings")
-    if (v.baselineShift != null) add("baselineShift")
-    if (v.textGeometricTransform != null) add("textGeometricTransform")
-    if (v.localeList != null) add("localeList")
-    if (v.shadow != null) add("shadow")
-    if (v.drawStyle != null) add("drawStyle")
-    if (v.textIndent != null) add("textIndent")
-    if (v.lineHeightStyle != null) add("lineHeightStyle")
-    if (v.lineBreak != LineBreak.Unspecified) add("lineBreak")
-    if (v.hyphens != Hyphens.Unspecified) add("hyphens")
-    if (v.textMotion != null) add("textMotion")
-  }
-  if (unsupported.isNotEmpty()) {
-    leaveOutPart("a TextStyle that sets ${unsupported.joinToString()}", "the recorded call does not carry it; leave it out, or show the text in a Text over the drawing")
-  }
+  val fontSynthesis = v.fontSynthesis?.let(::fontSynthesisRecord)
+  val fontFamily = v.fontFamily?.let(::fontFamilyRecord)
+  val baselineShift = v.baselineShift?.takeIf { !it.multiplier.isNaN() }?.let { BaselineShiftRecord(it.multiplier) }
+  val transform = v.textGeometricTransform?.let { TextGeometricTransformRecord(it.scaleX, it.skewX) }
+  val shadow = v.shadow?.let { ShadowRecord(resolved(it.color), it.offset, it.blurRadius) }
+  // Fill is what a text has without a draw style.
+  val drawStyle = (v.drawStyle as? Stroke)?.let(::strokeRecord)
+  val textDirection = textDirectionRecord(v.textDirection)
+  val textIndent = v.textIndent?.let { TextIndentRecord(textUnit(it.firstLine), textUnit(it.restLine)) }
+  val lineHeightStyle = v.lineHeightStyle?.let(::lineHeightStyleRecord)
+  val lineBreak = lineBreakRecord(v.lineBreak)
+  val hyphens = hyphensRecord(v.hyphens)
+  val textMotion = v.textMotion?.let { if (it == TextMotion.Animated) TextMotionRecord.Animated else TextMotionRecord.Static }
   val brush = v.brush
   val background = v.background.takeIf { it != Color.Unspecified }?.let(::resolved)
   val common = Triple(textUnit(v.fontSize), v.fontWeight?.let { FontWeightRecord(it.weight) }, v.fontStyle?.let(::fontStyleRecord))
@@ -418,11 +488,24 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
       fontSize = common.first,
       fontWeight = common.second,
       fontStyle = common.third,
+      fontSynthesis = fontSynthesis,
+      fontFamily = fontFamily,
+      fontFeatureSettings = v.fontFeatureSettings,
       letterSpacing = textUnit(v.letterSpacing),
+      baselineShift = baselineShift,
+      textGeometricTransform = transform,
       background = background,
       textDecoration = v.textDecoration?.let(::textDecorationRecord),
+      shadow = shadow,
+      drawStyle = drawStyle,
       textAlign = v.textAlign.takeIf { it != TextAlign.Unspecified }?.let(::textAlignRecord),
+      textDirection = textDirection,
       lineHeight = textUnit(v.lineHeight),
+      textIndent = textIndent,
+      lineHeightStyle = lineHeightStyle,
+      lineBreak = lineBreak,
+      hyphens = hyphens,
+      textMotion = textMotion,
     )
   } else {
     TextStyleRecord(
@@ -430,11 +513,24 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
       fontSize = common.first,
       fontWeight = common.second,
       fontStyle = common.third,
+      fontSynthesis = fontSynthesis,
+      fontFamily = fontFamily,
+      fontFeatureSettings = v.fontFeatureSettings,
       letterSpacing = textUnit(v.letterSpacing),
+      baselineShift = baselineShift,
+      textGeometricTransform = transform,
       background = background,
       textDecoration = v.textDecoration?.let(::textDecorationRecord),
+      shadow = shadow,
+      drawStyle = drawStyle,
       textAlign = v.textAlign.takeIf { it != TextAlign.Unspecified }?.let(::textAlignRecord),
+      textDirection = textDirection,
       lineHeight = textUnit(v.lineHeight),
+      textIndent = textIndent,
+      lineHeightStyle = lineHeightStyle,
+      lineBreak = lineBreak,
+      hyphens = hyphens,
+      textMotion = textMotion,
     )
   }
 }

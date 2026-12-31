@@ -16,7 +16,9 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,9 +30,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import dev.keliver.calls.composeui.ReplayContentColor
+import dev.keliver.calls.composeui.ReplayTextResources
 import dev.keliver.calls.composeui.ScopeReplayMismatches
 import dev.keliver.calls.composeui.replayContentDrawScope
 import dev.keliver.calls.composeui.replayDrawScope
@@ -42,6 +46,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
 import dev.keliver.compose.wire.WireDepth
+import dev.keliver.compose.wire.wireName
 import dev.keliver.widget.EventReportMerge
 import kotlinx.serialization.json.JsonArray
 
@@ -90,11 +95,31 @@ private fun Modifier.reportSize(handle: Int, owner: GeneratedWidget?): Modifier 
 
 /**
  * A command a replay does not know (a newer guest's) is skipped, and reported once through the same
- * channel as the other mismatches the host's converters report (M1).
+ * channel as the other mismatches the host's converters report (M1). A drawn text's font families and theme styles are given to the
+ * replay here too.
  */
 @Composable
 internal fun ReportUnknownCommandsToTheHost() {
-  remember { ScopeReplayMismatches.sink = { reportMismatchOnce(it) } }
+  remember {
+    ScopeReplayMismatches.sink = { reportMismatchOnce(it) }
+    ReplayTextResources.fontFamily = HostResources::fontFamily
+    ReplayTextResources.textStyle = DrawnTypography::style
+  }
+  val typography = hostTypography()
+  SideEffect { DrawnTypography.host = typography }
+}
+
+/** The host theme's typography for the texts of recorded drawings: a state, so a drawing is drawn again when the theme changes. */
+private object DrawnTypography {
+  var host: Typography by mutableStateOf(BaselineTypography)
+
+  fun style(reference: String): TextStyle? {
+    val style = (if (reference.startsWith(BASELINE_PREFIX)) BaselineTypography else host).styleNamed(reference.removePrefix(BASELINE_PREFIX).removePrefix("typography."))
+    if (style == null) reportMismatchOnce("text style ${wireName(reference)} is not known to this host (a newer guest's); drawn with the size and weight the guest sent")
+    return style
+  }
+
+  private const val BASELINE_PREFIX = "baselineTypography."
 }
 
 @Composable

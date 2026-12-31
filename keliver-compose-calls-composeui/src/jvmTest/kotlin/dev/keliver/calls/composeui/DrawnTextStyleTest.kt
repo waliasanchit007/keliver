@@ -17,13 +17,31 @@
 
 package dev.keliver.calls.composeui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color as HostColor
+import androidx.compose.ui.graphics.Shadow as HostShadow
+import androidx.compose.ui.graphics.drawscope.Stroke as HostStroke
+import androidx.compose.ui.text.TextStyle as HostTextStyle
+import androidx.compose.ui.text.font.FontFamily as HostFontFamily
+import androidx.compose.ui.text.font.FontSynthesis as HostFontSynthesis
+import androidx.compose.ui.text.font.FontWeight as HostFontWeight
+import androidx.compose.ui.text.style.BaselineShift as HostBaselineShift
+import androidx.compose.ui.text.style.Hyphens as HostHyphens
+import androidx.compose.ui.text.style.LineBreak as HostLineBreak
+import androidx.compose.ui.text.style.LineHeightStyle as HostLineHeightStyle
+import androidx.compose.ui.text.style.TextDirection as HostTextDirection
+import androidx.compose.ui.text.style.TextGeometricTransform as HostTextGeometricTransform
+import androidx.compose.ui.text.style.TextIndent as HostTextIndent
+import androidx.compose.ui.text.style.TextMotion as HostTextMotion
+import androidx.compose.ui.unit.sp as hostSp
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.calls.runtime.leaveOutFailedCommands
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.Shadow
 import dev.keliver.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.compose.ui.text.PlatformTextStyle
@@ -50,12 +68,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
-/** What a drawn text does with a style field the recorded call does not carry: a release build draws the text without the field. */
+/** The style of a drawn text: what crosses is what Compose would have, and what cannot cross is named while the text is still drawn. */
 class DrawnTextStyleTest {
   private val reports = mutableListOf<String>()
   private val savedSink = AnimationMismatches.sink
+  private val savedFonts = ReplayTextResources.fontFamily
+  private val savedStyles = ReplayTextResources.textStyle
 
   @BeforeTest fun listen() {
     AnimationMismatches.sink = { reports += it }
@@ -65,29 +88,109 @@ class DrawnTextStyleTest {
   @AfterTest fun restore() {
     AnimationMismatches.sink = savedSink
     AnimationMismatches.reset()
+    ReplayTextResources.fontFamily = savedFonts
+    ReplayTextResources.textStyle = savedStyles
   }
 
   private fun scope(debug: Boolean) = RecordingDrawScope(CommandStack(Size(100f, 100f)).leaveOutFailedCommands(debug))
 
-  private val looksOnly = mapOf(
-    "fontFamily" to TextStyle(fontSize = 11.sp, fontFamily = FontFamily.named("Brand")),
-    "fontSynthesis" to TextStyle(fontSize = 11.sp, fontSynthesis = FontSynthesis.None),
-    "fontFeatureSettings" to TextStyle(fontSize = 11.sp, fontFeatureSettings = "tnum"),
-    "baselineShift" to TextStyle(fontSize = 11.sp, baselineShift = BaselineShift.Superscript),
-    "textGeometricTransform" to TextStyle(fontSize = 11.sp, textGeometricTransform = TextGeometricTransform(scaleX = 2f)),
+  /** The style's record as a debug build sends it, through JSON text. */
+  private fun sent(style: TextStyle): JsonElement {
+    val recorded = scope(debug = true).also { it.drawText("Jul", style = style) }.recorded
+    return Json.parseToJsonElement(recorded.toString()).jsonArray.single().jsonObject.getValue("a").jsonObject.getValue("style")
+  }
+
+  private fun onHost(style: TextStyle): Any = GeneratedReplay.replay(sent(style))
+
+  private val notCarried = mapOf(
     "localeList" to TextStyle(fontSize = 11.sp, localeList = LocaleList("tr")),
-    "shadow" to TextStyle(fontSize = 11.sp, shadow = Shadow()),
-    "drawStyle" to TextStyle(fontSize = 11.sp, drawStyle = Stroke(1f)),
-    "textIndent" to TextStyle(fontSize = 11.sp, textIndent = TextIndent(4.sp)),
-    "lineHeightStyle" to TextStyle(fontSize = 11.sp, lineHeightStyle = LineHeightStyle.Default),
-    "lineBreak" to TextStyle(fontSize = 11.sp, lineBreak = LineBreak.Heading),
-    "hyphens" to TextStyle(fontSize = 11.sp, hyphens = Hyphens.Auto),
-    "textMotion" to TextStyle(fontSize = 11.sp, textMotion = TextMotion.Animated),
+    "LocalTextStyle" to TextStyle.reference("LocalTextStyle").copy(fontSize = 11.sp),
   )
 
-  @Test fun aReleaseBuildDrawsTheTextWithoutAFieldThatOnlyChangesTheLook() {
+  @Test fun everyFieldOfAStyleIsComposesOnTheHost() {
+    val pairs = mapOf(
+      TextStyle(fontSynthesis = FontSynthesis.None) to HostTextStyle(fontSynthesis = HostFontSynthesis.None),
+      TextStyle(fontSynthesis = FontSynthesis.Weight) to HostTextStyle(fontSynthesis = HostFontSynthesis.Weight),
+      TextStyle(fontSynthesis = FontSynthesis.Style) to HostTextStyle(fontSynthesis = HostFontSynthesis.Style),
+      TextStyle(fontSynthesis = FontSynthesis.All) to HostTextStyle(fontSynthesis = HostFontSynthesis.All),
+      TextStyle(fontFeatureSettings = "tnum") to HostTextStyle(fontFeatureSettings = "tnum"),
+      TextStyle(baselineShift = BaselineShift.Superscript) to HostTextStyle(baselineShift = HostBaselineShift.Superscript),
+      TextStyle(textGeometricTransform = TextGeometricTransform(2f, 0.5f)) to HostTextStyle(textGeometricTransform = HostTextGeometricTransform(2f, 0.5f)),
+      TextStyle(shadow = Shadow(Color.Red, Offset(1f, 2f), 3f)) to HostTextStyle(shadow = HostShadow(HostColor.Red, Offset(1f, 2f), 3f)),
+      TextStyle(drawStyle = Stroke(2f)) to HostTextStyle(drawStyle = HostStroke(2f)),
+      TextStyle(textIndent = TextIndent(4.sp, 2.sp)) to HostTextStyle(textIndent = HostTextIndent(4.hostSp, 2.hostSp)),
+      TextStyle(lineBreak = LineBreak.Simple) to HostTextStyle(lineBreak = HostLineBreak.Simple),
+      TextStyle(lineBreak = LineBreak.Heading) to HostTextStyle(lineBreak = HostLineBreak.Heading),
+      TextStyle(lineBreak = LineBreak.Paragraph) to HostTextStyle(lineBreak = HostLineBreak.Paragraph),
+      TextStyle(hyphens = Hyphens.Auto) to HostTextStyle(hyphens = HostHyphens.Auto),
+      TextStyle(hyphens = Hyphens.None) to HostTextStyle(hyphens = HostHyphens.None),
+      TextStyle(textMotion = TextMotion.Animated) to HostTextStyle(textMotion = HostTextMotion.Animated),
+      TextStyle(textMotion = TextMotion.Static) to HostTextStyle(textMotion = HostTextMotion.Static),
+      TextStyle(textDirection = TextDirection.Ltr) to HostTextStyle(textDirection = HostTextDirection.Ltr),
+      TextStyle(textDirection = TextDirection.Rtl) to HostTextStyle(textDirection = HostTextDirection.Rtl),
+      TextStyle(textDirection = TextDirection.Content) to HostTextStyle(textDirection = HostTextDirection.Content),
+      TextStyle(textDirection = TextDirection.ContentOrLtr) to HostTextStyle(textDirection = HostTextDirection.ContentOrLtr),
+      TextStyle(textDirection = TextDirection.ContentOrRtl) to HostTextStyle(textDirection = HostTextDirection.ContentOrRtl),
+    )
+    for ((guest, host) in pairs) assertEquals(host, onHost(guest))
+    assertEquals(emptyList(), reports)
+  }
+
+  @Test fun aFontFamilyIsTheOneTheHostRegistered() {
+    ReplayTextResources.fontFamily = { if (it == "Brand") HostFontFamily.Monospace else null }
+    val pairs = mapOf(
+      FontFamily.Default to HostFontFamily.Default,
+      FontFamily.SansSerif to HostFontFamily.SansSerif,
+      FontFamily.Serif to HostFontFamily.Serif,
+      FontFamily.Monospace to HostFontFamily.Monospace,
+      FontFamily.Cursive to HostFontFamily.Cursive,
+      FontFamily.named("Brand") to HostFontFamily.Monospace,
+      FontFamily.named("Nobody") to HostFontFamily.Default,
+    )
+    for ((guest, host) in pairs) assertEquals(HostTextStyle(fontFamily = host), onHost(TextStyle(fontFamily = guest)), "$guest")
+  }
+
+  @Test fun aLineHeightStyleCrossesWithItsThreeParts() {
+    assertEquals(HostTextStyle(lineHeightStyle = HostLineHeightStyle.Default), onHost(TextStyle(lineHeightStyle = LineHeightStyle.Default)))
+    val trims = mapOf(
+      LineHeightStyle.Trim.None to HostLineHeightStyle.Trim.None,
+      LineHeightStyle.Trim.FirstLineTop to HostLineHeightStyle.Trim.FirstLineTop,
+      LineHeightStyle.Trim.LastLineBottom to HostLineHeightStyle.Trim.LastLineBottom,
+      LineHeightStyle.Trim.Both to HostLineHeightStyle.Trim.Both,
+    )
+    val modes = mapOf(
+      LineHeightStyle.Mode.Fixed to HostLineHeightStyle.Mode.Fixed,
+      LineHeightStyle.Mode.Minimum to HostLineHeightStyle.Mode.Minimum,
+      LineHeightStyle.Mode.Tight to HostLineHeightStyle.Mode.Tight,
+    )
+    for ((trim, hostTrim) in trims) {
+      for ((mode, hostMode) in modes) {
+        val host = HostLineHeightStyle(HostLineHeightStyle.Alignment.Center, hostTrim, hostMode)
+        assertEquals(HostTextStyle(lineHeightStyle = host), onHost(TextStyle(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, trim, mode))))
+      }
+    }
+  }
+
+  /** Compose throws on this ratio; a bundle's mistake must not reach it. */
+  @Test fun aLineHeightStyleThatComposeRefusesIsTheDefault() {
+    val bad = Json.parseToJsonElement(sent(TextStyle(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))).toString().replace("\"alignment\":0.5", "\"alignment\":7"))
+    assertTrue("\"alignment\":7" in bad.toString(), "$bad")
+    assertEquals(HostTextStyle(lineHeightStyle = HostLineHeightStyle.Default), GeneratedReplay.replay(bad))
+  }
+
+  /** `MaterialTheme.typography.labelSmall.copy(…)`: what the guest did not set is the host theme's, its font above all. */
+  @Test fun aThemeStyleTakesTheHostsFont() {
+    val theme = HostTextStyle(fontFamily = HostFontFamily.Serif, fontWeight = HostFontWeight.Light, fontSize = 9.hostSp)
+    ReplayTextResources.textStyle = { if (it == "typography.labelSmall") theme else null }
+    assertEquals(theme.copy(fontSize = 13.hostSp), onHost(TextStyle.reference("typography.labelSmall").copy(fontSize = 13.sp)))
+    ReplayTextResources.textStyle = { null }
+    assertEquals(HostTextStyle(fontSize = 13.hostSp), onHost(TextStyle.reference("typography.labelSmall").copy(fontSize = 13.sp)))
+    assertEquals(emptyList(), reports)
+  }
+
+  @Test fun aReleaseBuildDrawsTheTextWithoutAFieldThatCannotCross() {
     val plain = scope(debug = false).also { it.drawText("Jul", style = TextStyle(fontSize = 11.sp)) }.recorded
-    for ((field, style) in looksOnly) {
+    for ((field, style) in notCarried) {
       reports.clear()
       AnimationMismatches.reset()
       val release = scope(debug = false)
@@ -97,13 +200,13 @@ class DrawnTextStyleTest {
       assertEquals(plain.single(), release.recorded.first(), "$field: the text is drawn as if the field was not set")
       assertEquals(1, reports.size, "$field is reported once: $reports")
       val report = reports.single()
-      assertTrue("`DrawScope.drawText`" in report && field in report && "leave it out" in report, report)
+      assertTrue("`DrawScope.drawText`" in report && field in report, report)
       assertTrue("Jul" !in report && "Aug" !in report, "a report never has a text of the app: $report")
     }
   }
 
   @Test fun aDebugBuildThrowsAndNamesTheCallAndTheField() {
-    for ((field, style) in looksOnly) {
+    for ((field, style) in notCarried) {
       val e = assertFailsWith<IllegalArgumentException>(field) { scope(debug = true).drawText("Jul", style = style) }
       val message = e.message.orEmpty()
       assertTrue("`DrawScope.drawText`" in message && field in message && "Jul" !in message, message)
@@ -111,19 +214,8 @@ class DrawnTextStyleTest {
     assertEquals(emptyList(), reports)
   }
 
-  /** The order the words are read in is not a look: a text in the wrong direction can say something else. */
-  @Test fun aTextWithADirectionIsLeftOutRatherThanDrawnInAnother() {
-    val release = scope(debug = false)
-    release.drawText("Jul", style = TextStyle(textDirection = TextDirection.Rtl))
-    release.drawText("Aug")
-    assertEquals(1, release.recorded.size)
-    assertTrue("textDirection" in reports.single() && "left out" in reports.single(), reports.single())
-  }
-
   @Test fun aPlatformStyleSaysNothingAndIsNotSent() {
-    val debug = scope(debug = true)
-    debug.drawText("Jul", style = TextStyle(platformStyle = PlatformTextStyle()))
-    assertTrue("style" in debug.recorded.single().jsonObject.getValue("a").jsonObject)
+    assertEquals(HostTextStyle(), onHost(TextStyle(platformStyle = PlatformTextStyle())))
     assertEquals(emptyList(), reports)
   }
 

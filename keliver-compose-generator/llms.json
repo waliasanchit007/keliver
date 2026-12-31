@@ -40,6 +40,7 @@
       "title": "Value mirrors: Color, dp, Arrangement, Alignment, TextStyle, MaterialTheme",
       "summary": "The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.",
       "kind": "mirrors",
+      "note": "**A font in a drawing:** `drawText(rememberTextMeasurer(), \"Jul\", style = MaterialTheme.typography.labelSmall.copy(color = ink))` in a `Canvas` takes every `TextStyle` field as in Compose, the theme's font and `FontFamily.named(\"Brand\")` included, except `localeList` and the font of `LocalTextStyle.current`: a debug build throws on those, a release build draws the text without them. A host built with Keliver 0.5.0 draws the text in the default font.",
       "propertiesOf": ["Typography", "ColorScheme", "Shapes"],
       "mirrorNotes": {
         "Alignment": "A class of your own works (the two biases are what the host gets); `BiasAlignment` is the usual way.",

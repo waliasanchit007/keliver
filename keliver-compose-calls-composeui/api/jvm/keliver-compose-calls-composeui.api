@@ -40,6 +40,15 @@ public final class dev/keliver/calls/composeui/ReplayContentColor {
 	public final fun setFurther (Ldev/keliver/calls/composeui/OuterContentColor;)V
 }
 
+public final class dev/keliver/calls/composeui/ReplayTextResources {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/calls/composeui/ReplayTextResources;
+	public final fun getFontFamily ()Lkotlin/jvm/functions/Function1;
+	public final fun getTextStyle ()Lkotlin/jvm/functions/Function1;
+	public final fun setFontFamily (Lkotlin/jvm/functions/Function1;)V
+	public final fun setTextStyle (Lkotlin/jvm/functions/Function1;)V
+}
+
 public final class dev/keliver/calls/composeui/ScopeReplayMismatches {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/calls/composeui/ScopeReplayMismatches;

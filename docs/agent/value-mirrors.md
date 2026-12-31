@@ -4,6 +4,8 @@
 
 The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.
 
+**A font in a drawing:** `drawText(rememberTextMeasurer(), "Jul", style = MaterialTheme.typography.labelSmall.copy(color = ink))` in a `Canvas` takes every `TextStyle` field as in Compose, the theme's font and `FontFamily.named("Brand")` included, except `localeList` and the font of `LocalTextStyle.current`: a debug build throws on those, a release build draws the text without them. A host built with Keliver 0.5.0 draws the text in the default font.
+
 **Depend on:** `dev.keliver:keliver-compose-values`. Always present.
 
 The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, icons' `ImageVector`, and the `*Defaults` objects. They have Compose's own spelling and members (`Arrangement.spacedBy(8.dp)`, `Color(0xFF6750A4)`, `MaterialTheme.colorScheme.primary`, `TextStyle(fontSize = 14.sp)`); only the import differs: Compose's `androidx.compose.…` is `dev.keliver.compose.…` (`androidx.compose.runtime.*`, which holds `remember`, `mutableStateOf` and `@Composable`, is unchanged). This page is read from the sources of `keliver-compose-values`, so everything it lists can be imported (the wire's own types are left out). After a type's kind come the names written after it (`Role.Switch`, `GridCells.Fixed(…)`); for `Typography`, `ColorScheme` and `Shapes`, its properties. *Make:* is how one is constructed (long parameter lists, as `TextStyle`'s, are not repeated here). *Members:* is what an interface has.

@@ -1,0 +1,59 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui.themedraw.native
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * A chart's labels, each with a font: one the host registered, the theme's own, a generic one, and two lines with a line height style. The
+ * guest copy differs from the native one in its imports only (`DrawnTextTest`).
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun DrawnTextPanel(brand: FontFamily) {
+  val measurer = rememberTextMeasurer()
+  val label = MaterialTheme.typography.labelSmall
+  val ink = MaterialTheme.colorScheme.onSurface
+  Canvas(Modifier.size(120.dp, 150.dp)) {
+    drawText(measurer, "Jul illi", style = TextStyle(color = Color.Black, fontSize = 16.sp, fontFamily = brand))
+    drawText(measurer, "Aug illi", topLeft = Offset(0f, 24f), style = label.copy(color = ink))
+    drawText(measurer, "Sep illi", topLeft = Offset(0f, 48f), style = TextStyle(fontSize = 14.sp, fontFamily = FontFamily.Serif))
+    drawText(
+      measurer,
+      "Oct illi\nNov illi",
+      topLeft = Offset(0f, 72f),
+      style = TextStyle(
+        fontSize = 12.sp,
+        fontFamily = brand,
+        lineHeight = 30.sp,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.None),
+      ),
+    )
+  }
+}

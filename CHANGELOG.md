@@ -19,6 +19,14 @@
   threw, and a release build drew it at rest. Keliver now looks closer before it refuses. A lambda whose value bends exactly at
   zero, such as `abs(offset / 312f) * 6f`, could be refused as a "jump" for differences under 1e-38; that is gone too. Also in the
   bundle.
+- **Fixed: a text drawn with a font was missing.** `drawText(measurer, "Jul", style = …)` in a `Canvas` was left out in a release
+  build when the style set `fontFamily`, `lineHeightStyle`, `fontFeatureSettings`, `textIndent` or one of ten more fields, or came from
+  `MaterialTheme.typography`. An app with its own font sets one in every style, so all its chart labels were gone.
+  - Publish again with 0.5.1 and the text is drawn, on 0.5.0 hosts too. No `keliver.compose` level moves.
+  - A font the host registered (`FontFamily.named("Brand")`), the theme's own font and a `LineHeightStyle` of your own need a host built
+    with 0.5.1. A 0.5.0 host draws the default font and says nothing about it.
+  - `localeList`, and the font of `LocalTextStyle.current`, still do not cross: a release build draws the text without them and reports
+    it once, a debug build throws. The message names the call, the field and what to do, and never has the app's text in it.
 
 ## Keliver 0.5.0 - 2026-12-30
 
