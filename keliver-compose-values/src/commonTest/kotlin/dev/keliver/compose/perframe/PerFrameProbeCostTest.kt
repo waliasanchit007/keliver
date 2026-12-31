@@ -23,6 +23,7 @@ import dev.keliver.compose.animation.core.FloatReadHandle
 import dev.keliver.compose.animation.core.LoggedState
 import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.PerFrameComponent
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -140,6 +141,52 @@ class PerFrameProbeCostTest {
     repeat(2) { perFrameFloat("progress") { (blocks[0].value * 2f).coerceIn(0.25f, 0.75f) } }
     assertEquals(4, PerFrameProbeStats.memoHits)
     assertEquals(2, FormMemo.checksMade)
+  }
+
+  // Design §37.7: the setters a block leaves alone, or sets to one number, are found in one pass over the points.
+  @Test fun aLayersConstantSettersAreNotRecognisedOneByOne() {
+    val p = anim(1f, "in")
+    val form = perFrameLayer("graphicsLayer", true) { v ->
+      v[LayerSlots.ALPHA] = p.value
+      v[LayerSlots.TRANSLATION_Y] = (1f - p.value) * 24f
+      v[LayerSlots.SCALE_X] = 0.5f
+    }
+    assertTrue(form != null)
+    // About 240 for the pass and as many for each of the two that follow; eight setters one by one were about 1 900.
+    assertTrue(PerFrameProbeStats.lastCalls < 1000, "calls: ${PerFrameProbeStats.lastCalls}")
+  }
+
+  @Test fun theConstantsOfOnePassAreTheOnesTheRecognitionFinds() {
+    val r = ProbeRange(0f, 1f)
+    val shapes: List<(Float) -> Float> = listOf(
+      { _ -> 1f },
+      { _ -> 0f },
+      { _ -> -0f },
+      { x -> if (x < 0f) -0f else 0f },
+      { x -> x },
+      { x -> x * 24f },
+      { x -> x.coerceIn(2e7f, 3e7f) },
+      { x -> x.coerceAtMost(-2e7f) },
+      { x -> if (x > 5f) 1f else 0f },
+      { _ -> Float.NaN },
+      { x -> (x - 8388608f).coerceAtLeast(0f) },
+    )
+    val pass = constantComponents(shapes.size, r) { x -> FloatArray(shapes.size) { shapes[it](x) } }!!
+    shapes.forEachIndexed { k, f ->
+      val full = kotlin.runCatching { recogniseFloat(f, r).component }.getOrNull()
+      val found = pass[k]
+      if (found != null) {
+        assertTrue(full is PerFrameComponent.Constant, "shape $k: $full")
+        assertEquals(full.value.toRawBits(), found.value.toRawBits(), "shape $k")
+      } else if (full is PerFrameComponent.Constant) {
+        // Left to the recognition: only a zero with a sign is.
+        assertEquals((-0f).toRawBits(), full.value.toRawBits(), "shape $k")
+      }
+    }
+    assertEquals(listOf(0, 1, 6, 7), pass.indices.filter { pass[it] != null })
+    // A refusal at any input is the recognition's to report.
+    val refused = constantComponents(1, r) { x -> if (x > 100f) throw NotBindable("", NotBindable.Kind.THROWS) else FloatArray(1) }
+    assertEquals(null, refused)
   }
 
   @Test fun aLambdaThatDiffersOnlyFarOutIsRecognisedInFullNotAnsweredFromTheRememberedForm() {

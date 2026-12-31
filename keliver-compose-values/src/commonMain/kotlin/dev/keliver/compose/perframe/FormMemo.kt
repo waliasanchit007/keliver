@@ -131,14 +131,8 @@ internal object FormMemo {
    */
   private fun verificationPoints(ranges: List<ProbeRange>, rounded: Boolean, held: List<PerFrameComponent>): List<FloatArray> {
     if (ranges.size == 1) {
-      val r = ranges[0]
       val cuts = held.flatMap { c -> (c as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty() }
-      val xs = (r.ladderPoints + cuts).distinct().sorted()
-      val out = ArrayList<Float>(r.ladderPoints)
-      for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) out += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
-      out += usualValidation(r)
-      out += r.middle
-      return out.distinctBy { it.toRawBits() }.map { floatArrayOf(it) }
+      return recognitionPoints(ranges[0], cuts).map { floatArrayOf(it) }
     }
     // Each input's ladder with the others in the middle of theirs (the ladder reaches 2^24 along every axis, and a branch or a
     // clamp out there is what the grid does not see).

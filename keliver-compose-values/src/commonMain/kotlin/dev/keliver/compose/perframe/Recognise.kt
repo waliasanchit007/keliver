@@ -423,6 +423,46 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
 }
 
 /**
+ * The points [recogniseFloat] asks a constant at: the ladder, the checks in every gap, the usual points and the middle. A form with
+ * corners is asked around its [cuts] as well.
+ */
+internal fun recognitionPoints(r: ProbeRange, cuts: List<Float> = emptyList()): List<Float> {
+  val xs = (r.ladderPoints + cuts).distinct().sorted()
+  val out = ArrayList<Float>(r.ladderPoints)
+  for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) out += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
+  out += usualValidation(r)
+  out += r.middle
+  return out.distinctBy { it.toRawBits() }
+}
+
+/**
+ * Of [size] components that come together ([at], a layer block's setters at an input), those with one value at every point
+ * [recogniseFloat] would ask them at: it answers `Constant` for exactly these, so it need not be run for them (design §37.7). Null
+ * where it has to be run for all: a refused input is its to report. [at] may give null (then so is the answer).
+ */
+internal fun constantComponents(size: Int, r: ProbeRange, at: (Float) -> FloatArray?): Array<PerFrameComponent.Constant?>? {
+  val fixed = BooleanArray(size) { true }
+  var first: FloatArray? = null
+  try {
+    for (x in recognitionPoints(r)) {
+      val values = at(x) ?: return null
+      val f = first
+      if (f == null) {
+        first = values
+        // 0 and -0 are two values to the recognition, and equal to `==`: it decides a zero with a sign.
+        for (k in fixed.indices) if (!values[k].isFinite() || (values[k] == 0f && 1f / values[k] < 0f)) fixed[k] = false
+      } else {
+        for (k in fixed.indices) if (fixed[k] && (values[k] != f[k] || (values[k] == 0f && 1f / values[k] < 0f))) fixed[k] = false
+      }
+    }
+  } catch (e: NotBindable) {
+    return null
+  }
+  val f = first ?: return null
+  return Array(size) { k -> if (fixed[k]) PerFrameComponent.Constant(fr(f[k])) else null }
+}
+
+/**
  * Steps 3–7 for an `Int` output (an `IntOffset` component): a constant, or ONE rounded line (`roundToInt()` of an affine
  * form), fitted from its steps (step 6) and validated with rule (4): equal, or one off only where the exact value is
  * within the tolerance of a half. A rounded form with a clamp or a corner is not in version 1's grammar.

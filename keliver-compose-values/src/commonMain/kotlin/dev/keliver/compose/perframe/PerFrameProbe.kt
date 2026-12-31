@@ -656,9 +656,13 @@ internal fun <R> probe(
         },
         host = { c, p -> c.eval(p[0]) },
       ) {
+        // Most of a layer block's eight setters follow nothing: one pass over the points finds those (design §37.7).
+        val fixed = if (size > 1 && !rounded) constantComponents(size, range) { x -> res1(x) as? FloatArray } else null
         List(size) { k ->
-          val f: (Float) -> Float = { x -> at(fr(x), k) }
-          (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
+          fixed?.get(k) ?: run {
+            val f: (Float) -> Float = { x -> at(fr(x), k) }
+            (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
+          }
         }
       }
       ProbePhases.phase("json") {
