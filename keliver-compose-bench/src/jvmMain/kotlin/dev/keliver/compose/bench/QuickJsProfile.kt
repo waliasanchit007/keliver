@@ -140,6 +140,16 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["firstwindow"] != null) {
+    // A lazy list's first window (docs/COMPOSE_GENERATOR_DESIGN.md §61), `firstwindow=1`, `rounds=5`.
+    try {
+      firstWindowRuns(bundle, manifest, dispatcher, warmup, iterations, (a["rounds"] ?: "5").toInt(), File(out, "$label.jsonl"))
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   val readlog = a["readlog"]
   if (readlog != null) {
     // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §28).
@@ -295,6 +305,75 @@ private fun perFrameRuns(
   } finally {
     zipline.close()
   }
+}
+
+/**
+ * A lazy list's first window: the frame that first has the rows, then each frame until none is due (the window is full). Every frame
+ * is one timed `evaluate`. Each round runs every case and variant on a fresh engine: its first run is `cold` (a page opened first
+ * after a launch), then the medians of [iterations] runs after [warmup]. `longest` is the longest frame AFTER the first one.
+ */
+private fun firstWindowRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  warmup: Int,
+  iterations: Int,
+  rounds: Int,
+  outFile: File,
+) {
+  class Reading(val first: Double, val total: Double, val longest: Double, val frames: Int, val firstCreates: Int, val creates: Int)
+  val cold = LinkedHashMap<String, MutableList<Reading>>()
+  val warm = LinkedHashMap<String, MutableList<Reading>>()
+  repeat(rounds) {
+    for (case in listOf("tall", "small", "chat")) for (variant in listOf("now", "staged")) {
+      val zipline = Zipline.create(dispatcher)
+      try {
+        val quickJs = zipline.quickJs
+        for ((id, module) in manifest.modules) {
+          val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+          zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+        }
+        if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+          quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+        }
+        fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+        fun creates(json: String) = Regex(""""creates":(\d+)""").find(json)!!.groupValues[1].toInt()
+        fun run(): Reading {
+          cmd("fw:$case,$variant")
+          cmd("fwprepare")
+          val times = ArrayList<Double>()
+          fun timed(c: String): String {
+            val t = System.nanoTime()
+            return cmd(c).also { times += (System.nanoTime() - t) / 1e6 }
+          }
+          val firstCreates = creates(timed("fwfirst"))
+          var all = firstCreates
+          while (true) {
+            check(times.size < 200) { "$case/$variant did not settle" }
+            val r = timed("fwnext")
+            all += creates(r)
+            if ("\"more\":false" in r) break
+          }
+          times.removeLast() // The call that found nothing to do.
+          return Reading(times.first(), times.sum(), times.drop(1).maxOrNull() ?: 0.0, times.size, firstCreates, all)
+        }
+        val key = "$case/$variant"
+        cold.getOrPut(key) { ArrayList() } += run()
+        repeat(warmup) { run() }
+        repeat(iterations) { warm.getOrPut(key) { ArrayList() } += run() }
+      } finally {
+        zipline.close()
+      }
+    }
+  }
+  val lines = warm.keys.map { key ->
+    fun json(xs: List<Reading>) = """{"firstMs":${median(xs.map { it.first }).r()},"fullMs":${median(xs.map { it.total }).r()},"longestLaterMs":${median(xs.map { it.longest }).r()}}"""
+    val any = warm.getValue(key).first()
+    """{"case":"$key","rounds":$rounds,"iterations":$iterations,"cold":${json(cold.getValue(key))},"warm":${json(warm.getValue(key))},""" +
+      """"frames":${any.frames},"firstWidgets":${any.firstCreates},"widgets":${any.creates}}"""
+  }
+  lines.forEach { println("FIRSTWINDOW $it") }
+  outFile.writeText(lines.joinToString("\n", postfix = "\n"))
 }
 
 private fun readLogRuns(
