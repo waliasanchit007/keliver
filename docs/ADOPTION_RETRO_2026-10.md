@@ -219,7 +219,7 @@ where the web page cost ≈ 91 MB in the app process and ≈ 73–92 MB more in 
 **memory is where native clearly wins on Android.** On iOS the first open costs **≈ 76 MB** of
 footprint and a second open adds ≈ 15 MB more without the first being released. The app had no
 Compose Multiplatform before, so this includes starting that runtime (Skia, Metal) as well as
-QuickJS and the guest; it is not the per-screen figure `PERFORMANCE.md` proposes a budget for, and
+QuickJS and the guest; it is not the per-screen figure `PERFORMANCE.md` proposed a budget for (until 0.5.0), and
 it needs breaking down.
 
 ### App size

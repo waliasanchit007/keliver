@@ -98,6 +98,7 @@ internal class RealEventPublisher(
     ) {
       scopeFailures?.ziplineCreated(guard)
       guard.limit(zipline.quickJs)
+      engineStackBytes()?.let { zipline.quickJs.maxStackSize = it }
       listener!!.ziplineCreated(zipline)
     }
 
