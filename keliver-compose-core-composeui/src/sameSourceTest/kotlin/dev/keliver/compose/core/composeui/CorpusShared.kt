@@ -46,9 +46,10 @@ internal class PairOutcome(
  * The host features the corpus's guest is told it has (MS4-05c, KNOWN_BUGS U73): `keliver.recordedDraw@1`, which every real host
  * declares. Without it a guest does not send `graphicsLayer {}`, `drawBehind {}` or `drawWithContent {}`, so the guest drew a
  * layer-scaled sample (Google's `InfiniteProgressIndicator`: three dots scaled in `graphicsLayer { scaleX = … }`) with no scale at all.
+ * And `keliver.recordedDraw@2`: a drawing follows an animation.
  */
 @OptIn(ExperimentalKeliverHostFeaturesApi::class)
-internal val CORPUS_HOST_FEATURES: Set<String> = setOf(KeliverHostFeatures.RECORDED_DRAW_1)
+internal val CORPUS_HOST_FEATURES: Set<String> = setOf(KeliverHostFeatures.RECORDED_DRAW_1, KeliverHostFeatures.RECORDED_DRAW_2)
 
 /** Each side runs this many frames, so a finite animation (a focus border, a ripple) has ended when it is captured. */
 internal const val CORPUS_SETTLE = 40

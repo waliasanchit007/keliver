@@ -21,7 +21,9 @@ import dev.keliver.compose.animation.AnimatedContentTransitionScope
 import dev.keliver.compose.animation.animatedContentTransitionScope
 import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimatedRefCodec
+import dev.keliver.compose.animation.core.FloatReadHandle
 import dev.keliver.compose.animation.core.LinearEasing
+import dev.keliver.compose.animation.core.LoggedState
 import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.animation.core.wire
 import dev.keliver.compose.animation.fadeIn
@@ -40,6 +42,7 @@ import dev.keliver.compose.foundation.layout.only
 import dev.keliver.compose.foundation.layout.union
 import dev.keliver.compose.material3.SelectableDatesAnswer
 import dev.keliver.compose.material3.SelectableDatesAnswerCodec
+import dev.keliver.compose.perframe.MovingDrawing
 import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
@@ -76,11 +79,15 @@ import dev.keliver.compose.wire.PerFrameComponent
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameInput
 import dev.keliver.compose.wire.PerFrameLayerForm
+import dev.keliver.compose.wire.RecordedDrawForm
 import dev.keliver.compose.wire.TransformedTextWire
 import dev.keliver.compose.wire.perFrameFormJson
+import dev.keliver.compose.wire.toCompact
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -139,6 +146,22 @@ class FormGoldensTest {
 
   @Test fun perFrameLayer() {
     assertEquals(FormGoldens.PER_FRAME_LAYER, PerFrameLayerForm.ctor(listOf("alpha", "scaleX")))
+  }
+
+  /** The drawing's first target, and its next: one command below 0.5, and two whose numbers are lines from there on. */
+  @Test fun recordedDraw() {
+    val handle = FloatReadHandle().also { it.ref = AnimatedRef(1, tween<Float>(400, easing = LinearEasing).wire) }
+    val moving = MovingDrawing("Canvas { … }")
+    fun command(x: Float) = JsonObject(mapOf("c" to JsonPrimitive(1), "a" to JsonObject(mapOf("1" to JsonPrimitive(x.toCompact())))))
+    val forms = listOf(0f, 1f).map { target ->
+      val state = LoggedState(target, handle)
+      val recorded = moving.record({
+        val p = state.value
+        JsonArray(if (p >= 0.5f) listOf(command(64f * p), command(8f - p)) else listOf(command(8f)))
+      }) { true }
+      RecordedDrawForm.formOf(recorded).toString()
+    }
+    assertEquals(FormGoldens.RECORDED_DRAW, forms.joinToString("\n"))
   }
 
   @Test fun styleWire() {

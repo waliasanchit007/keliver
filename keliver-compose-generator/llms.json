@@ -24,7 +24,8 @@
       "editor": "../keliver-compose-core-schema/core.editor.json",
       "config": "core.json",
       "handWrittenSources": ["../keliver-compose-core-compose/src/commonMain/kotlin"],
-      "stateTypes": ["FocusManager"]
+      "stateTypes": ["FocusManager"],
+      "note": "**A drawing that moves:** read the animated value in the block, as in Compose: `val sweep by animateFloatAsState(target, label = \"sweep\")`, then `Canvas(modifier) { drawArc(color, -90f, sweep, useCenter = false) }`. The block runs in the guest a few times per target, at several values of what it reads, and the host then moves the numbers on every frame. So it must only draw: write no state, and give the same drawing for the same values. Arithmetic, `sin`, `coerceIn` and an `if` on the value are fine. A number of commands or a text made from the value is not: such a drawing jumps to its target and says so in the log. Hosts built with Keliver 0.5.0 draw the target at once. `Animatable` also works, but sends a new drawing for every frame."
     },
     {
       "name": "values",

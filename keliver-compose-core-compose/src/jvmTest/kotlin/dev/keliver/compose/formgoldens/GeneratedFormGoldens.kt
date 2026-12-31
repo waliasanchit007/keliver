@@ -25,6 +25,8 @@ internal object FormGoldens {
   const val PER_FRAME: String = "{\"v\":1,\"out\":[{\"k\":0.5}],\"fb\":[0.5]}\n{\"v\":2,\"in\":{\"anim\":{\"id\":1},\"t\":\"f\",\"to\":0.5},\"in2\":{\"anim\":{\"id\":2},\"t\":\"dp\",\"to\":2},\"out\":[{\"pass\":true}],\"fb\":[0.5]}"
   const val PER_FRAME_LAYER_VERSION: Int = 2
   const val PER_FRAME_LAYER: String = "Layer:alpha,scaleX"
+  const val RECORDED_DRAW_VERSION: Int = 1
+  const val RECORDED_DRAW: String = "{\"v\":1,\"in\":[{\"anim\":{\"id\":1,\"spec\":{\"tween\":[400,0,\"linear\"]}},\"t\":\"f\",\"to\":0}]}\n{\"v\":1,\"in\":[{\"anim\":{\"id\":1,\"spec\":{\"tween\":[400,0,\"linear\"]}},\"t\":\"f\",\"to\":1}],\"parts\":[{\"when\":[[0,null,0.5]],\"do\":[{\"c\":1,\"a\":{\"1\":8}}]},{\"when\":[[0,0.5,null]],\"out\":[{\"at\":[0,\"a\",\"1\"],\"n\":{\"i\":0,\"f\":{\"p\":[[0,64]]}}},{\"at\":[1,\"a\",\"1\"],\"n\":{\"i\":0,\"f\":{\"p\":[[8,-1]]}}}]}]}"
   const val REVEAL_ACK_VERSION: Int = 1
   const val REVEAL_ACK: String = "{\"t\":4,\"e\":{\"12\":3,\"13\":2}}"
   const val REVEAL_ANSWERS_VERSION: Int = 1

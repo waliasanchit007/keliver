@@ -87,11 +87,13 @@ import dev.keliver.compose.ui.text.SpanStyleCodec
 import dev.keliver.compose.ui.text.TextStyleCodec
 import dev.keliver.compose.wire.AnnotatedStringWire
 import dev.keliver.compose.wire.CallRecordWire
+import dev.keliver.compose.wire.CompiledRecordedDraw
 import dev.keliver.compose.wire.DefaultsCall
 import dev.keliver.compose.wire.KeyboardActionsWire
 import dev.keliver.compose.wire.LazyRuns
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
+import dev.keliver.compose.wire.RecordedDrawForm
 import dev.keliver.compose.wire.TextFieldValueWire
 import dev.keliver.compose.wire.TransformedTextWire
 import dev.keliver.compose.wire.WireMismatches
@@ -105,6 +107,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -190,6 +193,16 @@ class ReleasedStringsTest {
     assertEquals(listOf("call-record v1"), missing.sorted())
   }
 
+  /** What a drawing's form follows, and what is drawn with every value at 0.25 and at 0.75 (`still`: the drawing at rest). */
+  private fun drawing(form: CompiledRecordedDraw): String {
+    val inputs = form.inputs.map { i ->
+      i.remote?.let { "remote ${it.obj} ${it.cls} ${it.member}" }
+        ?: "anim ${i.ref?.id} spec=${i.ref?.spec?.let(::animation)} to=${if (i.isColor) i.color.toUInt().toString(16) else "${i.target} ${i.type}"}"
+    }
+    val drawn = listOf(0.25f, 0.75f).map { x -> form.at(FloatArray(inputs.size * RecordedDrawForm.SLOTS) { x }) ?: "still" }
+    return "$inputs $drawn"
+  }
+
   private fun decode(form: String, wire: String): String = when (form) {
     "animated-ref" -> AnimatedRefCodec.fromJson(json(wire)).let { ref ->
       // A colour's end is its packed bits in a string, as the host reads it.
@@ -217,6 +230,7 @@ class ReleasedStringsTest {
     }
     "per-frame" -> wire.lines().joinToString(" | ") { PerFrameForm.Codec.fromJson(json(it)).compile().describe() }
     "per-frame-layer" -> "setters=${PerFrameLayerForm.names(wire)}"
+    "recorded-draw" -> wire.lines().joinToString(" | ") { drawing(RecordedDrawForm.compile(json(it), json("""[{"c":1,"a":{"1":64}},{"c":1,"a":{"1":7}}]""").jsonArray)) }
     "reveal-ack" -> assertNotNull(RevealWireText.ack(wire)).let { "token=${it.token} entries=${it.entries}" }
     "reveal-answers" -> RevealWireText.answers(wire).joinToString { a ->
       "token=${a.token} " + when (val o = a.outcome) {

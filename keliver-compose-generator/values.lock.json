@@ -8971,6 +8971,16 @@
         "2": "4401106433b03c3b20ed2e15c507586fadf12fa173287c0ad0d78977592fa1c8"
       }
     },
+    "recorded-draw": {
+      "version": 1,
+      "versions": {
+        "1": 7
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/RecordedDrawForm.kt",
+      "goldens": {
+        "1": "c7ebf648c56dc583b63339bf4566934f0f77af8a6b7d6b1cb338514c61160646"
+      }
+    },
     "reveal-ack": {
       "version": 1,
       "versions": {
