@@ -150,6 +150,17 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["page"] != null) {
+    // An ordinary page's opening (PageOpening.kt): `page=anim+still[,opens=2][,bundleB=<dir>]`, a new engine per iteration.
+    try {
+      val bundles = listOfNotNull("A" to bundle, a["bundleB"]?.let { "B" to File(it) })
+      pageOpenings(bundles, dispatcher, a["page"]!!.split('+'), iterations, (a["opens"] ?: "2").toInt(), out, label)
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   val readlog = a["readlog"]
   if (readlog != null) {
     // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §28).

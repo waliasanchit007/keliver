@@ -19,7 +19,10 @@ package dev.keliver.compose.bench
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.core.modifier.ExtraDrawBehind
+import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
 import dev.keliver.compose.core.modifier.GenClickable1
+import dev.keliver.compose.core.modifier.GenOnSizeChanged1
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.protocol.Change
@@ -106,6 +109,8 @@ internal class ProfileAdapter(
   private val mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing,
   private val encoding: Encoding,
   private val timeCalls: Boolean,
+  /** Remember in [sizeHandles] who waits for a size report (three interface checks per element, so only where a run answers them). */
+  private val collectSizeHandles: Boolean = false,
   private val sendChanges: (changes: dynamic) -> Unit,
 ) : GuestProtocolAdapter(hostVersion) {
   private var nextValue = Id.Root.value + 1
@@ -121,6 +126,9 @@ internal class ProfileAdapter(
 
   /** Generated `LazyColumn` widgets (GenLazyColumn1), in the order they were created (NF3's viewport report). */
   val lazyColumns = ArrayList<Int>()
+
+  /** The (widget, handle) pairs a host reports a size to, in the order they were recorded; the driver empties it. */
+  val sizeHandles = ArrayList<Pair<Int, Int>>()
 
   override val widgetSystem: WidgetSystem<Unit> =
     widgetSystemFactory.create(this, mismatchHandler)
@@ -257,6 +265,14 @@ internal class ProfileAdapter(
       // replaced a class-name check (`element::class.simpleName`); the tables moved by no more than
       // run-to-run noise when it did (docs/GUEST_PROFILE.md).
       if (element is GenClickable1) clickable = true
+      if (collectSizeHandles) {
+        when (element) {
+          is GenOnSizeChanged1 -> sizeHandles += id.value to element.onSizeChanged
+          is ExtraDrawBehind -> sizeHandles += id.value to element.onSize
+          is ExtraGraphicsLayer -> sizeHandles += id.value to element.onSize
+          else -> Unit
+        }
+      }
       when {
         encoding == Encoding.NONE -> Unit
         serializer != null && encoding == Encoding.DIRECT_MODCACHE -> {
