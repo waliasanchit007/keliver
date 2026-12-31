@@ -9,6 +9,18 @@
 
 ## Unreleased (0.5.1)
 
+Both of these are in the bundle only. Build your bundle with 0.5.1 and apps with a 0.5.0 host get them.
+
+- **A screen with animated `graphicsLayer {}`, `offset {}` or `progress = { }` lambdas shows its first frame sooner.** In a release build
+  the first frame draws each lambda's value at rest; Keliver works out how the host can follow it in the frames after, one lambda per
+  frame (docs/COMPOSE_GENERATOR_DESIGN.md §37.6). Measured on a Mac, in the
+  app's own JavaScript engine: the guest's part of the first frame of a screen with nine tilting cards goes from 277 ms to 11 ms, or from
+  135 ms to 11 ms when the nine lambdas are alike. Not measured on a phone yet.
+- **A slow handler no longer leaves a slider behind the finger** (KNOWN_BUGS U91). When the app is behind, `Slider` and `RangeSlider` call
+  `onValueChange` with the newest value only. `onValueChangeFinished`, clicks and all other events still arrive, each once and in order.
+- **A text cleared on Send stays cleared when the next letters were typed before the app had drawn the clear** (KNOWN_BUGS U87;
+  design §57.1).
+
 ## Keliver 0.5.0 - 2026-12-30
 
 *Written for someone who has never seen Keliver. Each claim names the document it comes from. The running log of
