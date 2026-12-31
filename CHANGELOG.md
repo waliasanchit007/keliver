@@ -24,6 +24,10 @@
   members still marked `TODO(portal)` then reads every `.kt` file under the screens directory; while the active screen's file
   exists it reads that file, as before. An app with no screen at all is still refused (docs/PORTAL_USAGE.md, "Ship it").
 
+- **Fixed (tools 0.3.20): `keliver-new-device-target.sh` refused an app set up for `jsNodeTest`.** A `js { }` block holding
+  `browser()` and `nodejs()`, in either order and with comments, is now accepted and keeps its lines. A block with anything
+  else in it (a configured `browser { }`, another statement), or a file with two `js` blocks, is still refused and left unchanged.
+
 ## Keliver 0.5.0 - 2026-12-30
 
 *Written for someone who has never seen Keliver. Each claim names the document it comes from. The running log of
