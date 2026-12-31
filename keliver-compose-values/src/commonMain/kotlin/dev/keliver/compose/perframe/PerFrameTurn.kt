@@ -85,9 +85,12 @@ public class PerFrameTurn internal constructor() {
     return true
   }
 
+  /**
+   * [pending] stays: a layer block's probe is read through a second derived state, which asks for it again once this one has run
+   * ([PerFrameCache.remembered] forgets it when it gives the complete form out).
+   */
   internal fun settle() {
     settled = true
-    pending = null
     first = null
     known.complete()
   }

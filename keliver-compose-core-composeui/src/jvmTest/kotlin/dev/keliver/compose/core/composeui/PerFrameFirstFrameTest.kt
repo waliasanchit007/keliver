@@ -131,6 +131,8 @@ class PerFrameFirstFrameTest {
     assertTrue(frame() > PROBE)
     assertTrue(frame() > PROBE)
     assertEquals(0, frame())
+    // A layer's probe is read through two derived states: a second probe of it would be answered from the remembered forms.
+    assertEquals(0, PerFrameProbeStats.memoHits, "each lambda is probed once")
   }
 
   @Test fun onePlaceIsProbedPerFrameInTheOrderTheyWereComposed() {

@@ -894,6 +894,7 @@ internal object PerFrameCache {
       if (current) {
         entries[lambda] = e
         turn?.settle()
+        turn?.pending = null
         sample(e, p)
         return p
       }
@@ -924,11 +925,13 @@ internal object PerFrameCache {
       // The reference may have a new spec with the same target, which no state says: probed now, as a kept entry is.
       if (waiting != null && !p.inputRefs.all { (h, ref) -> h.ref == ref }) {
         turn!!.settle()
+        turn.pending = null
         return remembered(lambda, site, debug, variant, sampled, turn, probe)
       }
       if (waiting == null) turn!!.pending = Waiting(lambda, variant, state)
       return p
     }
+    turn?.pending = null
     if (!p.unsettled) {
       val entry = Entry(site, debug, variant, sampled, state, probe)
       carried?.let { entry.sampleDebug = it }
