@@ -9,7 +9,8 @@
 
 ## Unreleased (0.5.1)
 
-Everything here so far is in the bundle only. Build your bundle with 0.5.1 and apps with a 0.5.0 host get it.
+Except where an entry names host files or a release build, everything here so far is in the bundle only. Build your bundle with 0.5.1 and
+apps with a 0.5.0 host get it.
 
 - **A screen with animated `graphicsLayer {}`, `offset {}` or `progress = { }` lambdas shows its first frame sooner.** In a release build
   the first frame draws each lambda's value at rest; Keliver works out how the host can follow it in the frames after, one lambda per
@@ -19,12 +20,25 @@ Everything here so far is in the bundle only. Build your bundle with 0.5.1 and a
 - **A page whose parts come in with animated `graphicsLayer {}` lambdas opens with less work in the bundle.** Keliver runs such a lambda
   about 240 times to find or check a form the app can follow. It still does, but each run now costs much less, and plain values and
   text styles are written to the change batch directly (docs/COMPOSE_GENERATOR_DESIGN.md §37.7). Measured on a Mac in the app's own
-  JavaScript engine, on a page with a pulsing skeleton and six parts that come in: 189 ms of bundle work became 74 ms, and without any animation 45 ms became 38 ms. What the app receives is the
-  same. Not measured on a phone yet (docs/GUEST_PROFILE.md, "Opening an ordinary page").
+  JavaScript engine, on a page with a pulsing skeleton and six parts that come in: 189 ms of bundle work became 74 ms, and without any
+  animation 45 ms became 38 ms. What the app receives is the same. Not measured on a phone yet (docs/GUEST_PROFILE.md, "Opening an
+  ordinary page").
 - **A slow handler no longer leaves a slider behind the finger** (KNOWN_BUGS U91). When the app is behind, `Slider` and `RangeSlider` call
   `onValueChange` with the newest value only. `onValueChangeFinished`, clicks and all other events still arrive, each once and in order.
 - **A text cleared on Send stays cleared when the next letters were typed before the app had drawn the clear** (KNOWN_BUGS U87;
   design §57.1).
+- **A host's list of allowed calls can name a path with an id in it** (new host files, tools 0.3.20; Android and iOS
+  alike). `RequestPolicy.Rule("GET", "orders/{id}")` allows `GET orders/123`. `{id}` is one whole part of the path, and its
+  value may hold ASCII letters, digits, `-`, `_`, `.` and `~` only; everything else is refused. It allows every call of that shape,
+  so list exact paths where that matters. A host you already have does not change until you take the new files. **Before you take
+  them, look at your rules that hold a brace:** an existing rule with `{name}` in it allowed only those characters and now allows
+  every such value there, without an error; any other brace stops the app when the rule is made. For a path that really holds a
+  brace, use `Rule.exact`. Rules without a brace work as before (docs/DEVICE_HOST.md, "A path with an id in it").
+- **An iOS release build reads what the App Transport Security settings say** (tools 0.3.20), and no longer refuses a key's
+  name alone. A key set to `<false/>` passes. An exception for one domain is still refused, unless you name that domain in
+  `keliver.releaseHttpDomains`; the build then prints a warning. Every `NSAllows…` switch that is on is refused. New
+  refusals: weaker TLS for one of the host's own servers, an `Info.plist` that is not XML, and one that Xcode could change after the
+  check (`INFOPLIST_PREPROCESS`, loose text, a build setting in a key) (docs/DEVICE_HOST.md, "Build-time checks").
 - **Fixed: a drawing that only works at a real size stopped the screen.** `Canvas {}`, `drawBehind {}` and
   `drawWithContent {}` run once in the bundle before the app has reported a size. A block that throws at the size zero, such as one
   that holds a label inside the canvas with `x.coerceIn(left, size.width - labelWidth)`, ended the screen. It now waits for the

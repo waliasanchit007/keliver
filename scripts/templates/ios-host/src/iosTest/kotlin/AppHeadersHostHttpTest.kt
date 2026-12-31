@@ -102,6 +102,29 @@ class AppHeadersHostHttpTest {
     assertTrue(server.requests.isEmpty())
   }
 
+  @Test fun aCallWithAnIdInItsPathGoesOutAsItWasChecked() = runBlocking {
+    val p = policy(RequestPolicy.Rule("GET", "orders/{id}"))
+    // Every character a value may hold: neither the host nor NSURLSession encodes one, so the request line has the path that was checked.
+    val every = ('a'..'z').joinToString("") + ('A'..'Z').joinToString("") + "0123456789-_.~"
+    for (path in listOf("orders/123", "orders/$every", "orders/a..b")) {
+      assertEquals(200, http(policy = p).execute(get(path)).status)
+      val sent = server.requests.last()
+      assertTrue(sent.startsWith("GET /api/$path HTTP/1.1\r\n"), sent)
+    }
+  }
+
+  @Test fun aValueThatIsNotPlainTextIsNeverSent() {
+    val p = policy(RequestPolicy.Rule("GET", "orders/{id}"), RequestPolicy.Rule("GET", "orders/{id}/items"))
+    val values = listOf("%2F", "1%2Fadmin", "%2e%2e", "%252F", "..", ".", "...", "1;admin", "..;", "..\\admin", "1?x=1", "1#a", "a b", "\u0000", "\r\n", "\u00E9", "{id}")
+    for (path in values.flatMap { listOf("orders/$it", "orders/$it/items") } + listOf("orders", "orders//", "orders//items/1", "orders/1/2", "orders/1/items/2")) {
+      // The policy's refusal; for "." and "..", the check of the path before it.
+      val e = assertFailsWith<Exception>(path) { runBlocking { http(policy = p).execute(get(path)) } }
+      assertTrue("is not in the allow-list" in e.message.orEmpty() || "not a plain relative path" in e.message.orEmpty(), "$path: ${e.message}")
+    }
+    assertTrue(calls.isEmpty())
+    assertTrue(server.requests.isEmpty())
+  }
+
   @Test fun anotherOriginIsRefusedBeforeTheApp() {
     val other = policy(RequestPolicy.Rule("GET", "orders"), origin = "https://api.example.com")
     assertFailsWith<HostHttpRefused> { runBlocking { http(policy = other).execute(get()) } }
