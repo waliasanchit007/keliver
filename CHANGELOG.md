@@ -19,10 +19,13 @@
   threw, and a release build drew it at rest. Keliver now looks closer before it refuses. A lambda whose value bends exactly at
   zero, such as `abs(offset / 312f) * 6f`, could be refused as a "jump" for differences under 1e-38; that is gone too. Also in the
   bundle.
-- **Fixed: a deeply nested screen could end with "stack overflow".** When the first widget of a screen left, as a loading state
-  does when the data comes, and the screen used focus, the keyboard, the clipboard or another platform command, Keliver visited the
-  whole screen with a function that called itself once for each level. About 220 levels, which an ordinary page can reach, used up
-  the engine's stack. It is a loop now. Also in the bundle.
+- **Fixed: in a debug build of an iPhone app, a deeply nested screen ended with "stack overflow".** Kotlin/Native does not optimize
+  the engine's C code in a debug build, so one JavaScript call took about 25 KiB of stack and a guest could go only about 230 calls
+  deep. A debug host now gives its guests a stack of 64 MiB, about 2,500 calls. Release builds had room for thousands of calls and
+  do not change; Android was not affected.
+- **Changed: Keliver no longer walks a screen with a function that calls itself for each level.** It did so when the first widget
+  of a screen left while the screen used focus, the keyboard, the clipboard or another platform command. This is in the bundle, so
+  it also helps debug hosts of 0.5.0.
 
 ## Keliver 0.5.0 - 2026-12-30
 
