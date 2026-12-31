@@ -19,6 +19,10 @@
   threw, and a release build drew it at rest. Keliver now looks closer before it refuses. A lambda whose value bends exactly at
   zero, such as `abs(offset / 312f) * 6f`, could be refused as a "jump" for differences under 1e-38; that is gone too. Also in the
   bundle.
+- **Fixed (tools 0.3.20): the portal refused to publish after the starter's `home.kt` was renamed or deleted** ("nothing to
+  publish: no canonical screen at …/home.kt"). Publishing compiles the whole app, so it now goes on. The check for contract
+  members still marked `TODO(portal)` then reads every `.kt` file under the screens directory; while the active screen's file
+  exists it reads that file, as before. An app with no screen at all is still refused (docs/PORTAL_USAGE.md, "Ship it").
 
 ## Keliver 0.5.0 - 2026-12-30
 
