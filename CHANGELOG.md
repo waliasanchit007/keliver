@@ -67,6 +67,17 @@ An entry marked "tools 0.3.20" is about the host's own files. Every other entry 
   widgets run again when the first widget of a screen left, or when a screen first asks for it afterwards, while the screen uses focus,
   the keyboard, the clipboard or another platform command. This is in the bundle, so it saves some depth on debug hosts of 0.5.0 too;
   a screen that is too deep for them still needs the new host.
+- **Fixed (tools 0.3.20): the portal refused to publish after the starter's `home.kt` was renamed or deleted** ("nothing to
+  publish: no canonical screen at …/home.kt"). Publishing compiles the whole app, so it now goes on. The check for contract
+  members still marked `TODO(portal)` then reads every `.kt` file under the screens directory; while the active screen's file
+  exists it reads that file, as before. An app with no screen at all is still refused (docs/PORTAL_USAGE.md, "Ship it").
+- **Fixed (tools 0.3.20): `keliver-new-device-target.sh` refused an app set up for `jsNodeTest`.** A `js { }` block holding
+  `browser()` and `nodejs()`, in either order and with comments, is now accepted and keeps its lines. A block with anything
+  else in it (a configured `browser { }`, another statement), or a file with two `js` blocks, is still refused and left unchanged.
+- **Changed (tools 0.3.20): a new 0.5 host's measuring build can talk to the portal on your computer.** Android's
+  `benchmark` build type and iOS's `Benchmark` configuration take plain http when every configured server is the device's
+  own loopback (`127.0.0.1` or `localhost`), and say so in the build. Release and every other build refuse `http://` as
+  before. A host already scaffolded is not changed (docs/DEVICE_HOST.md, "Measuring against the portal").
 
 ## Keliver 0.5.0 - 2026-12-30
 

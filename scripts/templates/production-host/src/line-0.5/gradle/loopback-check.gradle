@@ -1,0 +1,9 @@
+
+// The one exception: the benchmark build type, by that exact name, with loopback servers only. It says so in the build.
+def sayLoopbackHttp = tasks.register('sayLoopbackHttp') {
+  doLast {
+    logger.warn("keliver: warning: this benchmark build is for measuring on this device only: it talks plain http to " +
+      "127.0.0.1 or localhost (keliver.bundleServer is '$bundleServer'). Never ship it. @@LOOPBACK_NOTE@@")
+  }
+}
+def urlCheckFor = { String buildType -> loopbackHttp && buildType == 'benchmark' ? sayLoopbackHttp : checkReleaseUrls }

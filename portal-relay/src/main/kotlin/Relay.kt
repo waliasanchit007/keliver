@@ -433,11 +433,18 @@ private fun publish(): Pair<Boolean, String> {
   val log = StringBuilder()
   val (p, s) = activeScreen()
   val canonical = File(screensDirFor(p), "$s.kt")
-  if (!canonical.exists()) return false to "nothing to publish: no canonical screen at $canonical"
+  // Publishing compiles the whole app, so the active screen's file may be gone (renamed, deleted).
+  val screensDirs = listOf(screensDirFor("default"), screensDirFor(p)).distinct()
+  val gate = publishGate(canonical, screensDirs)
+  if (!gate.hasScreen) {
+    return false to "nothing to publish: this app has no screen. No .kt file under " +
+      "${screensDirs.joinToString(" or ")} declares a @Composable screen function. Add one (or restore the " +
+      "deleted file), then publish again."
+  }
   // Publish-safety gate: a contract member still marked TODO(portal) is a portal
   // binding the presenter never implemented — it would ship rendering the
   // defaulted no-op. Drafts must not reach prod; reject and name the members.
-  val unimpl = dev.keliver.portal.ingest.ContractWriteBack.unimplementedMembers(canonical.readText())
+  val unimpl = gate.unimplemented
   if (unimpl.isNotEmpty()) {
     return false to buildString {
       appendLine("publish REJECTED: ${unimpl.size} contract member(s) still TODO(portal) — implement them in the presenter (or remove the binding) before shipping to prod:")
@@ -446,7 +453,14 @@ private fun publish(): Pair<Boolean, String> {
   }
   // U27: measured now, not at startup — the mode can change while the relay runs.
   keyProblem()?.let { return false to "publish REFUSED: $it\nNothing was compiled or signed." }
-  log.appendLine("publish: compiling the canonical project (screens/${canonical.name} + hand-owned logic/)")
+  if (canonical.isFile) {
+    log.appendLine("publish: compiling the canonical project (screens/${canonical.name} + hand-owned logic/)")
+  } else {
+    log.appendLine(
+      "publish: the active screen's file is gone ($canonical); checked every .kt file (${gate.files.size}) under " +
+        "${screensDirs.joinToString(" and ")} for TODO(portal). Compiling the canonical project (screens/ + hand-owned logic/)",
+    )
+  }
 
   // The publish task and output come from keliver.portal.json as it is now (PublishConfig).
   val current = PublishConfig.current(repoDir, configFileAtStart).getOrElse {
@@ -572,7 +586,11 @@ private fun publish(): Pair<Boolean, String> {
   val dest = File(bundlesDir, "v$version")
   ziplineOut.copyRecursively(dest, overwrite = true)
   // M6: the audit hash is of the CANONICAL screen source (what actually compiled).
-  val srcHash = hex(MessageDigest.getInstance("SHA-256").digest(canonical.readBytes())).take(16)
+  // With that file gone, of every screen file checked, and meta.json names no screen.
+  val digest = MessageDigest.getInstance("SHA-256")
+  gate.files.forEach { digest.update(it.readBytes()) }
+  val srcHash = hex(digest.digest()).take(16)
+  val screenName = if (canonical.isFile) s else ""
   // M7: the app project declares required host capabilities beside its screens.
   val capsFile = File(screensDirFor(p), "capabilities.txt")
   val caps = if (capsFile.exists()) {
@@ -582,7 +600,7 @@ private fun publish(): Pair<Boolean, String> {
   }
   val capsJson = caps.joinToString(",") { "\"$it\"" }
   File(dest, "meta.json").writeText(
-    "{\"version\":$version,\"widgetVersion\":1,\"capabilities\":[$capsJson],\"project\":\"$p\",\"screen\":\"$s\",\"srcHash\":\"$srcHash\",\"createdAt\":${System.currentTimeMillis()}}",
+    "{\"version\":$version,\"widgetVersion\":1,\"capabilities\":[$capsJson],\"project\":\"$p\",\"screen\":\"$screenName\",\"srcHash\":\"$srcHash\",\"createdAt\":${System.currentTimeMillis()}}",
   )
   log.appendLine("publish OK: bundle v$version (widgetVersion=1, srcHash=$srcHash) -> $dest")
   return true to log.toString()
