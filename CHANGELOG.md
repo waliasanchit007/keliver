@@ -28,6 +28,11 @@
   `browser()` and `nodejs()`, in either order and with comments, is now accepted and keeps its lines. A block with anything
   else in it (a configured `browser { }`, another statement), or a file with two `js` blocks, is still refused and left unchanged.
 
+- **Changed (tools 0.3.20): a new 0.5 host's measuring build can talk to the portal on your computer.** Android's
+  `benchmark` build type and iOS's `Benchmark` configuration take plain http when every configured server is the device's
+  own loopback (`127.0.0.1` or `localhost`), and say so in the build. Release and every other build refuse `http://` as
+  before. A host already scaffolded is not changed (docs/DEVICE_HOST.md, "Measuring against the portal").
+
 ## Keliver 0.5.0 - 2026-12-30
 
 *Written for someone who has never seen Keliver. Each claim names the document it comes from. The running log of

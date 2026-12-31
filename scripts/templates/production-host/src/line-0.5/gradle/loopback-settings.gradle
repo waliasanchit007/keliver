@@ -1,0 +1,6 @@
+
+// Measuring against the portal on your computer (docs/DEVICE_HOST.md, "Measuring against the portal"): a server that is the
+// device's own loopback, 127.0.0.1 or localhost with any port, and nothing that only looks like it. The benchmark build type
+// takes http when every configured server is one; every other build type refuses http as it always did.
+def loopbackUrl = /https?:\/\/(127\.0\.0\.1|localhost)(:[0-9]{1,5})?([\/?#].*)?/
+def loopbackHttp = cleartext && [bundleServer, apiBaseUrl, reportUrl].every { !it || it ==~ loopbackUrl }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The network of a BENCHMARK build whose servers are all the device's own loopback (build.gradle: loopbackHttp), in place of
+     the debug build's file of the same name: http to 127.0.0.1 and localhost only, everything else https, and only the
+     certificate authorities that come with Android. A benchmark build with https servers does not use this file. Android 6
+     (API 23) does not read it: there such a build may use http to any host. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

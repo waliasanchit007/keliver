@@ -118,7 +118,7 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
   inputs.file(hostConfig)
   doLast {
     def infoPlist = infoPlistFile()
-    def plain = ['BUNDLE_SERVER', 'API_BASE_URL', 'REPORT_URL'].findAll { configValue(it)?.startsWith('http://') }
+    def plain = ['BUNDLE_SERVER', 'API_BASE_URL', 'REPORT_URL'].findAll { configValue(it)?.startsWith('http://') }@@LINE_LOOPBACK@@
     if (plain) {
       throw new GradleException("A release build needs https:// servers; HostConfig.kt has http:// in ${plain.join(', ')}.")
     }
@@ -133,7 +133,7 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
       return
     }
     def exceptions = ['NSExceptionAllowsInsecureHTTPLoads', 'NSAllowsArbitraryLoads', 'NSAllowsLocalNetworking']
-      .findAll { infoPlist.text.contains(it) }
+      .findAll { infoPlist.text@@LINE_LOOPBACK_PLIST@@.contains(it) }
     if (exceptions) {
       throw new GradleException("A release build must not ship App Transport Security exceptions; ${infoPlist} has ${exceptions.join(', ')}. Remove its NSAppTransportSecurity block.")
     }

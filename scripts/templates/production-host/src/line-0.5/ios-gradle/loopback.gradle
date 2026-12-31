@@ -1,0 +1,18 @@
+
+    // Measuring against the portal on this Mac (docs/DEVICE_HOST.md, "Measuring against the portal"): Xcode's Benchmark
+    // configuration, by that exact name, takes http when EVERY configured server is the device's own loopback, 127.0.0.1 or
+    // localhost. Every declaration of the three must say so in a plain literal. Anything else is refused as a release build is.
+    def loopback = 'https?://(127\\.0\\.0\\.1|localhost)(:[0-9]{1,5})?([/?#][^"]*)?'
+    def measuring = System.getenv('CONFIGURATION') == 'Benchmark' && !plain.isEmpty() &&
+      ['BUNDLE_SERVER', 'API_BASE_URL', 'REPORT_URL'].every { name ->
+        // Every mention counts, a commented-out one too: the count only ever refuses, and is never read as a value.
+        def all = hostConfig.text.findAll(/const\s+val\s+${name}\b/).size()
+        all > 0 && all == (hostConfig.text =~ /(?m)^[ \t]*(?:internal )?const val ${name}: String = "(${loopback})?"[ \t]*($|\/\/)/).count
+      }
+    // Its Info.plist may then hold the exceptions the scaffolder writes for those two names, and no other.
+    def loopbackException = /<key>(127\.0\.0\.1|localhost)<\/key>\s*<dict>\s*<key>NSExceptionAllowsInsecureHTTPLoads<\/key>\s*<true\s*\/>\s*<\/dict>/
+    if (measuring) {
+      plain = []
+      logger.warn('keliver: warning: this Benchmark build is for measuring on this device only: it talks plain http to ' +
+        '127.0.0.1 or localhost. Never ship it.')
+    }
