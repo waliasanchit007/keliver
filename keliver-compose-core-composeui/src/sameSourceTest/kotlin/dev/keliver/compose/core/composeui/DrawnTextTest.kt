@@ -141,7 +141,7 @@ class DrawnTextTest {
     var after: ImageBitmap? = null
     runComposeUiTest {
       val flows = List(2) { MutableStateFlow(UiConfiguration()) }
-      val guests = if (guest) flows.map { flow -> guestOnHost(uiConfigurations = flow) { withFeatures { GuestLocalStylePanel() } } } else emptyList()
+      val guests = if (guest) flows.map { flow -> guestOnHost(uiConfigurations = flow) { WithFeatures { GuestLocalStylePanel() } } } else emptyList()
       hosts += guests
       var fonts by mutableStateOf(listOf(FontFamily.Monospace, FontFamily.Serif))
       setContent {
@@ -188,7 +188,7 @@ class DrawnTextTest {
       try {
         runComposeUiTest {
           val host = guestOnHost {
-            withFeatures(*features) {
+            WithFeatures(*features) {
               GuestDrawnTextPanel(GuestFontFamily.named("Brand"))
               GuestDrawnTextPanel(GuestFontFamily.named("Brand"))
             }
@@ -215,6 +215,6 @@ class DrawnTextTest {
 }
 
 @Composable
-private fun withFeatures(vararg features: String = arrayOf(KeliverHostFeatures.RECORDED_DRAW_1), content: @Composable () -> Unit) {
+private fun WithFeatures(vararg features: String = arrayOf(KeliverHostFeatures.RECORDED_DRAW_1), content: @Composable () -> Unit) {
   CompositionLocalProvider(LocalHostFeatures provides features.toSet(), content = content)
 }
