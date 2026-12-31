@@ -70,10 +70,19 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
     probe: (((FloatArray) -> Unit) -> PerFrameForm?) = { run -> perFrameLayer(LAYER_SITE, debug, run) },
   ): Pair<RecordingGraphicsLayerScope, PerFrameForm?> {
     var atRest: RecordingGraphicsLayerScope? = null
+    var numbers: LayerNumbersScope? = null
     val form = probe { values ->
-      val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
-      if (atRest == null) atRest = scope
-      ProbingLayerScope(scope, values).block()
+      val first = atRest
+      if (first == null || debug) {
+        val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
+        if (first == null) atRest = scope
+        ProbingLayerScope(scope, values).block()
+      } else {
+        // Only the run at rest is sent: a release host's other runs (a few hundred) need the numbers alone (design §37.7).
+        val scope = numbers ?: LayerNumbersScope(Size(w, h)).also { numbers = it }
+        scope.values = values
+        scope.block()
+      }
     }
     return atRest!! to form
   }
@@ -155,6 +164,96 @@ public fun Modifier.graphicsLayer(
 }
 
 private const val LAYER_SITE = "Modifier.graphicsLayer { … }"
+
+/**
+ * What a release host's probe runs a `graphicsLayer` block against after the run at rest (design §37.7): the layer-phase setters
+ * leave their number in [values], and every other setter does nothing, because only the recording at rest is sent. One scope serves
+ * every run of a probe. A read gives what the recording gives: [size] is the same, and a setter cannot be read.
+ */
+@Suppress("OVERRIDE_DEPRECATION")
+private class LayerNumbersScope(override val size: Size) : GraphicsLayerScope {
+  var values: FloatArray = FloatArray(0)
+
+  /** Empty: nothing is recorded here. */
+  override val stack: CommandStack = CommandStack(size)
+
+  override var alpha: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ALPHA] = value
+    }
+  override var translationX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.TRANSLATION_X] = value
+    }
+  override var translationY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.TRANSLATION_Y] = value
+    }
+  override var scaleX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.SCALE_X] = value
+    }
+  override var scaleY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.SCALE_Y] = value
+    }
+  override var rotationX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_X] = value
+    }
+  override var rotationY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_Y] = value
+    }
+  override var rotationZ: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_Z] = value
+    }
+  override var shadowElevation: Float
+    get() = error("not readable")
+    set(_) {}
+  override var ambientShadowColor: Color
+    get() = error("not readable")
+    set(_) {}
+  override var spotShadowColor: Color
+    get() = error("not readable")
+    set(_) {}
+  override var cameraDistance: Float
+    get() = error("not readable")
+    set(_) {}
+  override var transformOrigin: dev.keliver.calls.compose.ui.graphics.TransformOrigin
+    get() = error("not readable")
+    set(_) {}
+  override var shape: Shape
+    get() = error("not readable")
+    set(_) {}
+  override var clip: Boolean
+    get() = error("not readable")
+    set(_) {}
+  override var renderEffect: dev.keliver.calls.compose.ui.graphics.RenderEffect?
+    get() = error("not readable")
+    set(_) {}
+  override var blendMode: BlendMode
+    get() = error("not readable")
+    set(_) {}
+  override var colorFilter: ColorFilter?
+    get() = error("not readable")
+    set(_) {}
+  override var compositingStrategy: dev.keliver.calls.compose.ui.graphics.CompositingStrategy
+    get() = error("not readable")
+    set(_) {}
+  override var outsets: dev.keliver.calls.compose.ui.graphics.LayerOutsets
+    get() = error("not readable")
+    set(_) {}
+}
 
 /**
  * The recording scope the probe runs a `graphicsLayer` block against (design §37.2): every call is recorded as usual, and the
