@@ -123,6 +123,25 @@ class PerFrameProbeCostTest {
     assertEquals(2, PerFrameProbeStats.memoHits, "misses: ${PerFrameProbeStats.memoMisses}")
   }
 
+  // Design §37.7: six blocks of a page that come in the same way are checked at the same points.
+  @Test fun theCheckPointsOfOneRangeAreMadeOnceAndACornerGetsItsOwn() {
+    val blocks = List(4) { anim(1f, "in$it") }
+    fun layer(p: LoggedState<Float>) = perFrameLayer("graphicsLayer", true) { v ->
+      v[LayerSlots.ALPHA] = p.value
+      // Not `(1f - p.value) * 24f`: near 1 the JVM's Float line is further from it than the check allows, so a JVM guest would
+      // recognise each in full. A bundle computes in doubles and gets the hits.
+      v[LayerSlots.TRANSLATION_Y] = p.value * 24f
+    }
+    val forms = blocks.map { layer(it)!!.json.toString().replace(Regex("\"id\":\\d+"), "") }
+    assertEquals(3, PerFrameProbeStats.memoHits, "misses: ${PerFrameProbeStats.memoMisses}, ${PerFrameProbeStats.memoLastMiss}")
+    assertEquals(1, forms.distinct().size, forms.toString())
+    assertEquals(1, FormMemo.checksMade)
+    // Another form over the same range: one with corners is checked around them, so not at the points above.
+    repeat(2) { perFrameFloat("progress") { (blocks[0].value * 2f).coerceIn(0.25f, 0.75f) } }
+    assertEquals(4, PerFrameProbeStats.memoHits)
+    assertEquals(2, FormMemo.checksMade)
+  }
+
   @Test fun aLambdaThatDiffersOnlyFarOutIsRecognisedInFullNotAnsweredFromTheRememberedForm() {
     val p = anim(0.8f, "p")
     val plain = perFrameFloat("progress") { p.value * 0.5f }

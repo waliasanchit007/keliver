@@ -172,6 +172,9 @@ internal class ProbeRun {
   var chosen: Any? = null
   var x = 0f
 
+  /** This input is asked for once (a remembered form's check): keeping its result would cost more than it saves. */
+  var askedOnce = false
+
   /** The second input of a lambda that reads two host values (design §37.4), with its probe value; null: one input. */
   var chosen2: Any? = null
   var y = 0f
@@ -640,7 +643,17 @@ internal fun <R> probe(
         rounded,
         size,
         listOf(range),
-        value = { p, _ -> res1(fr(p[0])).let { r -> FloatArray(size) { components(r, it) } } },
+        // Every point is asked for once here, so a layer block's own memo of its runs is left out (design §37.7).
+        value = { p, _ ->
+          run.askedOnce = true
+          val r = try {
+            res1(p[0])
+          } finally {
+            run.askedOnce = false
+          }
+          // A layer block's result is its components.
+          (r as? FloatArray) ?: FloatArray(size) { components(r, it) }
+        },
         host = { c, p -> c.eval(p[0]) },
       ) {
         List(size) { k ->

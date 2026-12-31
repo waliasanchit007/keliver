@@ -107,7 +107,8 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
   val memo = PointMemo<FloatArray>()
   val lambda: () -> FloatArray = {
     // The input triple (the second and third are 0 for a block of fewer host values).
-    val hit = if (probeRun.discovering) null else memo[probeRun.x, probeRun.y, probeRun.z]
+    val once = probeRun.discovering || probeRun.askedOnce
+    val hit = if (once) null else memo[probeRun.x, probeRun.y, probeRun.z]
     if (hit != null) {
       // A value already computed for these inputs (by another component's probe): the reads were made then.
       probeRun.readChosen = true
@@ -118,7 +119,7 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
       val values = rest.copyOf()
       ProbePhases.count("#blockRuns")
       run(values)
-      if (!probeRun.discovering) memo[probeRun.x, probeRun.y, probeRun.z] = values
+      if (!once) memo[probeRun.x, probeRun.y, probeRun.z] = values
       values
     }
   }
