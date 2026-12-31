@@ -199,7 +199,9 @@ class PerFrameProbeCostTest {
       { x -> x * 0.5f + bump(x) },
     )
     val pass = componentsOf(shapes.size, r) { x -> FloatArray(shapes.size) { shapes[it](x) } }!!
-    shapes.forEachIndexed { k, f ->
+    shapes.forEachIndexed { k, shape ->
+      // A layer block writes into a `FloatArray`, which rounds on Kotlin/JS: a run for one component gives the rounded value as well.
+      val f: (Float) -> Float = { x -> floatArrayOf(shape(x))[0] }
       var asked = 0
       pass.start()
       val fromPass = recogniseFloat({ x ->

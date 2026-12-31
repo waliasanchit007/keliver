@@ -1625,8 +1625,9 @@ with a `Canvas` line chart, about twelve labels and six clickable columns, a hea
 `animateFloatAsState` that its `graphicsLayer {}` reads twice. `page=anim` is this page; `page=still` is the same with no animation.
 
 **How it is measured.** Zipline's QuickJS on the Mac, a new engine for each run, two builds run alternately in one process, medians. "Open" is the
-work until the first picture with its skeleton, "data" the composition with the data, "later" all the frames after it, where the
-come-ins are probed one per frame (§37.6). The phone's 570 ms are 54 ms here, about ten times.
+work until the first picture with its skeleton, "data" the composition with the data, "later" all the frames after it. The
+come-ins are probed there, and all six in one frame: §37.6 spreads the lambdas of a screen at rest over the frames after the first, but here
+each target changes at once, which ends its wait. The phone's 570 ms are 54 ms here, about ten times.
 
 **Is anything composed twice? No.** With the data, 65 modifier chains, 27 texts, 16 boxes, 11 columns and 6 rows are composed, each once. The
 frame after it composes one `Canvas` again, for its size.
@@ -1667,7 +1668,19 @@ So with animations it was the probe; without them no single thing is above a fif
 (Each percentage is against the build before it in the same run. The same build varies by 2 to 3 ms from one run to another, so the
 milliseconds of different rows do not subtract exactly. The last three touch only the probe, which `still` never runs.)
 
-**All together, in one run:** FILL
+**All together, in one run** (before and after alternately, 15 times each; "before" already has the first-opening work of §37.6, "after" also
+has two fixes merged from main since: a drawing at size zero and the closer look at a refused lambda):
+
+| | Open | Data | Later | In all | |
+|---|---|---|---|---|---|
+| `anim`, first opening, before | 53.6 | 30.0 | 105.5 | 189.2 | |
+| `anim`, first opening, after | 21.5 | 28.7 | 23.4 | 73.6 | 2.6 times less (−61%) |
+| `anim`, second opening | 42.6 → 16.8 | 29.7 → 25.3 | 98.1 → 19.4 | 170.4 → 61.5 | 2.8 times less (−64%) |
+| `still`, first opening | 15.3 → 13.5 | 27.0 → 22.7 | 2.4 → 2.3 | 44.7 → 38.4 | −14% |
+| `still`, second opening | 12.9 → 10.7 | 23.9 → 19.4 | 2.4 → 2.3 | 39.2 → 32.4 | −17% |
+
+The goal was four times less, and this is not it. Going back got 13 to 15% faster. Every change batch of both pages was compared as text: the same,
+except for the scroll state's identity.
 
 What changed in the probe is `docs/COMPOSE_GENERATOR_DESIGN.md` §37.7. For the values, `ValueEncoder` writes text, numbers
 and flags to the change directly, where `encodeToDynamic` builds an encoder for each value. A `TextStyle` keeps what it was written
