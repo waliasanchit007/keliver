@@ -1625,6 +1625,7 @@ An open of the prepared simple screen and a back to a prepared list did not chan
 ./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jsNodeProductionRun -PprofileJitless \
   "-PprofileArgs=modes=kotlinx,iterations=200,warmup=3" -PprofileCpu -PprofileOut=<scratch>/out/cpu
 ./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileSummary -PcpuProfile=<file.cpuprofile>
+# A lazy list's first window (COMPOSE_GENERATOR_DESIGN.md §61): "-PprofileArgs=firstwindow=1,rounds=7,iterations=15" (QuickJS only)
 # NF1's retained back stack (the guest's `retain`): add retain=1 to profileArgs (QuickJS or Node)
 #   (2026-11-17, Zipline QuickJS on the Mac, profileQuickJs, guest only, 30 iterations:
 #    back 81.05 -> 2.44 ms median, 145 -> 0 creates, 94,817 -> 104 bytes. The host's work for a back

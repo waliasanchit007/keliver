@@ -79,7 +79,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 
 /** A coroutine dispatcher whose tasks run only when [drain] is called. */
-private class ManualDispatcher : CoroutineDispatcher() {
+internal class ManualDispatcher: CoroutineDispatcher() {
   private val queue = ArrayDeque<Runnable>()
   val isEmpty: Boolean get() = queue.isEmpty()
   override fun dispatch(context: CoroutineContext, block: Runnable) {
@@ -853,6 +853,11 @@ private fun command(c: String): String {
     "nop" -> "0"
     // MS4-51b slice 2b: the per-frame probe in this engine (`perframe:<case>,probe|verify`; `perframe:names` lists the cases).
     "perframe" -> if (arg == "names") PerFrameProbeProfile.names() else PerFrameProbeProfile.run(arg)
+    // A lazy list's first window (FirstWindowProfile.kt): one call per frame.
+    "fw" -> FirstWindowProfile.init(arg)
+    "fwprepare" -> FirstWindowProfile.prepare()
+    "fwfirst" -> FirstWindowProfile.first()
+    "fwnext" -> FirstWindowProfile.next()
     "first" -> current!!.first().toJson()
     "loading" -> current!!.loading().toJson()
     // MS4-20b: `rowsFirst:200,animated` or `rowsFirst:200,plain`, then `rowsFlip` per iteration.

@@ -5824,3 +5824,45 @@ The other cases that were thought through:
 `RoundedCornerShape` and `CutCornerShape` take every corner form of Compose's in dp and percent (`CornerBasedShape.kt`, guest only: they cross as the same four corners).
 
 `ScreenNeedsNoOptInTest.aValueTheGuestDoesNotHaveSaysWhatToWrite` compiles one line for each, as a screen writes it, and fails when a line's errors do not name the replacement. None of these values is built: each can be added after the freeze at a new level.
+
+## 61. A lazy list's first frame composes its whole window (`perf/first-list-window`; PROPOSED, only the measurement is built)
+
+**The problem.** With no earlier visit to go by, a list composes 15 rows in the first frame that has rows (`LoadingStrategy.kt`). For 48 dp rows that is one screen. For tall rows it is three or four screens, in one piece of guest work. An empty list whose rows arrive later does the same: the host has already reported an empty viewport, and the window is again 15 rows.
+
+**The measurement** (`FirstWindowProfile.kt`, `firstwindow=1`; Zipline's QuickJS 2026 on a Mac; medians of 105 warm runs, 7 engines; one call per frame, guest work with `JSON.stringify` in place of the bridge). "Staged" is written in the benchmark's rows, not in the runtime: the rows that fill the screen first, one `Spacer` for each other row of the window, then two rows a frame. The number of rows that fill the screen is **given** to it, so the cost of finding it out is not included: these are the most the change can gain.
+
+| List | First frame, now | staged | Window full, now | staged | Longest later frame, now | staged |
+|---|---|---|---|---|---|---|
+| 20 tall rows (26 widgets), 4 fill the screen | 122.7 ms | 41.2 ms | 145.8 ms | 175.0 ms | 24.2 ms | 23.1 ms |
+| 40 rows of 48 dp, 15 kept in the first frame | 19.9 ms | 21.9 ms | 40.6 ms | 73.9 ms | 20.1 ms | 16.2 ms |
+| A conversation: 30 rows of four kinds, `reverseLayout`, arriving after the first frame, 4 fill the screen | 79.5 ms | 26.9 ms | 92.2 ms | 121.2 ms | 12.4 ms | 18.3 ms |
+
+"Window full" is the sum of the guest's work, not the time on a clock: now it takes 2 frames, staged 8. The first frame of tall rows loses two thirds; the whole costs 20 to 30 percent more for tall rows, and 80 percent more for small rows. Not measured: a phone, and the host's work.
+
+**Why the first window is not simply smaller.** A row the guest has not composed is a grey block on the host. A list of small rows would show grey for a frame, which is what the fixed 15 avoids. So the guest may stop early only when it **knows** that the rows it has composed fill the screen. What could tell it:
+
+| Source | Verdict |
+|---|---|
+| The window's size (`UiConfiguration.viewportSize`) | Known at the first composition. It is the height to fill; needed, not enough |
+| Heights of an earlier visit | Used today (`MeasuredViewports`); nothing for a first visit |
+| The host's first report | One frame too late: the grey has been shown |
+| A fixed height in the row's modifier | Right but rare: rows of text have none |
+| A number of widgets, or a time limit | Wrong for dense small rows; a time limit also makes the batches differ from run to run |
+| A lower bound of each row's height, added up while it composes | Right, and what is proposed |
+
+**The proposal.**
+
+1. *Staging, in `LazyDsl.kt`.* The window, its keys and its `before` and `after` stay as they are. A row that has to wait is sent as its keyed `ExtraLazyItem` with one `Spacer` in it, and its content follows in a later frame, nearest to the viewport first. A released 0.5.0 host sees a list whose rows change their content, which it handles today. Nothing on the wire changes. Lists, grids and pagers share this code.
+2. *A lower bound of the height.* A meter that the generated layouts report to while a list is composing: `Column` adds its children, `Row` and `Box` take the largest, `Text` counts its certain lines at its smallest line height, `padding` adds, and a fixed size replaces. Everything it does not know counts as 0. When the sum reaches the window's height, the remaining rows wait. When it never does, all 15 are composed as today, so an unknown widget costs speed and never shows grey.
+3. *Both directions.* A list opened at its end (`scrollToItem(lastIndex)`, or an initial index near the end) shows the rows **before** its target. If those wait, they grow above the target and push it off the screen: a jump. Near the end the meter must also fill the screen backwards from the last row. The same holds for a place restored after back, and for a jump during a fling.
+4. *Always at once:* pinned rows and the sticky header on show. A grid divides the sum by its lanes when it knows their number, and otherwise does not stop early. A pager may leave its second page for later only when a page fills the pager and there is no content padding.
+
+**What it costs, and why it is not in this change.** It is not small:
+
+- The generator's stubs (`Emit.kt`) must open and close a frame of the meter for each layout it knows, and every other children slot must count as unknown, hand-written extras included. That is a hook in the call path of every generated widget: one null check when no list is composing.
+- The meter is about 250 lines, mostly rules for text and modifiers. A rule that is too high shows grey rows or a jump, so each needs a test against the real host's measured height, at several font scales.
+- Staging is about 80 lines, and each promise needs a test on the real host: small rows, `initialFirstVisibleItemIndex` with an offset, `reverseLayout`, sticky headers, a restored place, `scrollToItem` right after opening, an immediate fling, rows that arrive later, `LazyRow`, grids and pagers.
+- The meter's own time is unknown, and it falls on the frame this is meant to shorten. Measure it first: if it takes a large part of the two thirds, the change is not worth its risk.
+- A row's own state and effects start some frames later than today for rows below the screen.
+
+**Order, if it is built:** the meter for `Column`, `Row`, `Box`, `Text`, `Spacer` and the size and padding modifiers, with its tests against the host and its time in this benchmark; then staging for `LazyColumn` alone; then `LazyRow`, grids and pagers. Each step can be merged by itself.
