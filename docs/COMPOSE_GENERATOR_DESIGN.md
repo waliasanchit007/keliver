@@ -3400,6 +3400,8 @@ inputs to check a remembered form, and at more to find a new one. The work aroun
 - **A setter that follows nothing costs one comparison** in the check of a remembered form. Most of the eight are such.
 - **A first recognition finds those setters in one pass** (`componentsOf`), at the points `recogniseFloat` asks. It ran for each of the
   eight before. A component that is not one number at every point, a zero with a sign, and any refused input go to `recogniseFloat` as before.
+  It asks in the same order as the pass, so it takes the values from there one after the other (`OnePass.at`) and runs the block only for a
+  corner's bisection.
 
 **Tests:** `LayerProbeRecordingTest` (how many recordings a probe makes, in a release and in a debug host), `PerFrameProbeCostTest` (the points
 are made once; the constants of one pass are the ones the recognition finds; how many calls a block with constant setters takes). The
