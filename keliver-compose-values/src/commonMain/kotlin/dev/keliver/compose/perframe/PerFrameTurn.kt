@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 The Keliver Authors
+ * Copyright (C) 2026 Keliver contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,19 +18,21 @@
 package dev.keliver.compose.perframe
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.animation.core.ReadHandle
 import dev.keliver.compose.wire.KeliverGeneratedApi
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -54,7 +56,10 @@ import kotlinx.coroutines.sync.withLock
  * constant while an animation runs.
  */
 @KeliverGeneratedApi
-public class PerFrameTurn internal constructor() {
+public class PerFrameTurn internal constructor(
+  /** The place's own scope: gone with the place. */
+  private val scope: CoroutineScope,
+) : RememberObserver {
   /** This place's turn has come. Snapshot state: the remembered probe reads it, so the widget that sends the form runs again. */
   private var open by mutableStateOf(false)
 
@@ -68,8 +73,8 @@ public class PerFrameTurn internal constructor() {
   /** The animations the waiting form names, each with the reference and the target it was sent with. */
   private var first: List<Triple<Any, Any?, Any?>>? = null
 
-  /** Completed when this place starts to wait or is settled: the widget that sends the lambda may be composed after this. */
-  private val known = Job()
+  private var remembered = false
+  private var queued = false
 
   /** Whether a lambda that read [reads] at rest may send its value at rest now. */
   internal fun defers(reads: Map<Any, Any?>): Boolean {
@@ -81,8 +86,29 @@ public class PerFrameTurn internal constructor() {
     val sent = first
     if (sent != null && sent != inputs) return false
     first = inputs
-    known.complete()
+    queue()
     return true
+  }
+
+  override fun onRemembered() {
+    remembered = true
+    queue()
+  }
+
+  override fun onForgotten() {
+    remembered = false
+  }
+
+  override fun onAbandoned() {}
+
+  /**
+   * Starts to wait for a turn, once the composition that placed this is applied, so that places queue in the order they were
+   * composed. A place with nothing to wait for (a constant block, most of them) starts no coroutine.
+   */
+  private fun queue() {
+    if (!remembered || queued || settled || first == null) return
+    queued = true
+    scope.launch { await() }
   }
 
   /**
@@ -92,12 +118,10 @@ public class PerFrameTurn internal constructor() {
   internal fun settle() {
     settled = true
     first = null
-    known.complete()
   }
 
   /** Waits for this place's turn, in the composition's own frames. */
-  internal suspend fun await() {
-    known.join()
+  private suspend fun await() {
     if (settled) return
     Lane.of(checkNotNull(currentCoroutineContext()[MonotonicFrameClock])) {
       var patience = PATIENCE
@@ -157,10 +181,9 @@ public fun rememberPerFrameTurn(debug: Boolean): PerFrameTurn? {
   if (debug) return null
   val presence = LocalKeliverScreenPresence.current
   // Asked once, when the place is first composed, and not observed: showing a screen must not run its widgets again.
-  val turn = remember {
+  val scope = rememberCoroutineScope()
+  return remember {
     val seen = presence == null || Snapshot.withoutReadObservation { presence.isSeen }
-    PerFrameTurn().also { if (!seen) it.settle() }
+    PerFrameTurn(scope).also { if (!seen) it.settle() }
   }
-  LaunchedEffect(turn) { turn.await() }
-  return turn
 }
