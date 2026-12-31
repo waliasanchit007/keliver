@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -34,9 +35,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.core.composeui.gestures.guest.AnchoredCarousel as GuestAnchoredCarousel
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredFlingPanel as GuestAnchoredFlingPanel
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredFlingThree as GuestAnchoredFlingThree
 import dev.keliver.compose.core.composeui.gestures.guest.AnchoredFollowPanel as GuestAnchoredFollowPanel
+import dev.keliver.compose.core.composeui.gestures.native.AnchoredCarousel as NativeAnchoredCarousel
 import dev.keliver.compose.core.composeui.gestures.native.AnchoredFlingPanel as NativeAnchoredFlingPanel
 import dev.keliver.compose.core.composeui.gestures.native.AnchoredFlingThree as NativeAnchoredFlingThree
 import dev.keliver.compose.core.composeui.gestures.native.AnchoredFollowPanel as NativeAnchoredFollowPanel
@@ -51,7 +57,7 @@ import kotlin.test.assertTrue
  * session at the window's origin, with the same frame steps (as the swipe gate of MS4-51b), every frame compared; the guest's batches are
  * counted while the finger drags and the state settles.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class AnchoredPerFrameTest {
   private val guests = mutableListOf<GuestOnHost>()
 
@@ -132,6 +138,28 @@ class AnchoredPerFrameTest {
     assertTrue(differingPixels(native.shots[1], native.shots[dragFrames], "ms4-47r/follow-native-moved-diff.png") > 0, "native's box follows the finger")
     assertSameFrames("follow", native, guest)
     assertEquals(0, guest.batches, "change batches that crossed the bridge while the finger dragged and the state settled")
+  }
+
+  /** Nine cards on one offset, most of them bent outside the usual range: every card follows the finger, as in native Compose. */
+  @Test fun everyCardOfACarouselFollowsTheFinger() {
+    val steps: ComposeUiTest.(() -> Unit, () -> Unit) -> Unit = { frame, shot ->
+      onNodeWithTag("slot").performTouchInput { down(Offset(190f, 24f)) }
+      repeat(dragFrames) {
+        onNodeWithTag("slot").performTouchInput { moveBy(Offset(-17f, 0f)) }
+        frame()
+        shot()
+      }
+      onNodeWithTag("slot").performTouchInput { up() }
+      repeat(settleFrames) {
+        frame()
+        shot()
+      }
+    }
+    val native = run(false, { NativeAnchoredCarousel() }, { GuestAnchoredCarousel() }, steps)
+    val declared = setOf(KeliverHostFeatures.RECORDED_DRAW_1, KeliverHostFeatures.ANIMATION_AUDIT_1)
+    val guest = run(true, { NativeAnchoredCarousel() }, { CompositionLocalProvider(LocalHostFeatures provides declared) { GuestAnchoredCarousel() } }, steps)
+    assertTrue(differingPixels(native.shots[1], native.shots[dragFrames], "ms4-47r/carousel-native-moved-diff.png") > 0, "native's cards follow the finger")
+    assertSameFrames("carousel", native, guest)
   }
 
   /** A drag that ends slowly (a velocity under 125 dp/s) is settled by the positional threshold: here a quarter of the distance. */

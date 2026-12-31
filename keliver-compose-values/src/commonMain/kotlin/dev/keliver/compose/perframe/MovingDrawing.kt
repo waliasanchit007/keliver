@@ -84,8 +84,8 @@ public class MovingDrawing(private val place: String) {
 
   /**
    * The commands of [record] at rest and, when they read values the host moves, the form that says how they follow them, as the last
-   * command. [record] is told whether it is a trial run (whose failures are ours to see). [ready] false after the first run (the size it
-   * read is not known): its result is not going to be drawn, and nothing more is run.
+   * command. [record] is told whether it is a trial run (whose failures are ours to see). [ready] false (the size it
+   * read is not known): its result is not going to be drawn, and nothing more is run or reported.
    *
    * A drawing that cannot follow is recorded as on a host that moves nothing ([still]) and says so once, in every build.
    */
@@ -102,6 +102,8 @@ public class MovingDrawing(private val place: String) {
       refused = 0
       return JsonArray(still + RecordedDrawForm.command(form))
     } catch (e: Unfollowable) {
+      // Only a trial run read the size, which is not known yet: the recording at the real size tells.
+      if (!ready()) return still
       refused++
       val reads = inputs.keys.joinToString(" and ") { named(it) }
       AnimationMismatches.report("`$place` reads $reads, but cannot follow it: ${e.message}. It jumps to the target, where Compose moves. $INSTEAD")
@@ -157,10 +159,10 @@ public class MovingDrawing(private val place: String) {
     val run = ProbeRun()
     run.values = stands.indices.associate { stands[it].read to stands[it].valueAt(numbers[it]) }
     var wrote = false
-    var failure: Exception? = null
+    var failure: Throwable? = null
     val commands = try {
       Snapshot.observe(writeObserver = { wrote = true }) { probing(run) { record(true) } }
-    } catch (e: Exception) {
+    } catch (e: Throwable) { // On Kotlin/JS the engine's own errors (a RangeError) are no `Exception`.
       failure = e
       null
     }

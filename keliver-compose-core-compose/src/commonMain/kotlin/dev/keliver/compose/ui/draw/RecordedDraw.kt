@@ -34,6 +34,8 @@ import dev.keliver.compose.core.compose.ExtraDrawBehindImpl
 import dev.keliver.compose.core.compose.ExtraDrawWithContentImpl
 import dev.keliver.compose.internal.BlockRecording
 import dev.keliver.compose.internal.ModifierRecordedElement
+import dev.keliver.compose.internal.WaitsForSize
+import dev.keliver.compose.internal.recordUnlessItNeedsASize
 import dev.keliver.compose.internal.rememberRecordedBlock
 import dev.keliver.compose.perframe.MovingDrawing
 import dev.keliver.compose.perframe.perFrameDebugHost
@@ -86,15 +88,21 @@ private fun MovingDrawing.recording(size: Size, debug: Boolean, follows: Boolean
   var sizeRead = false
   fun once(trial: Boolean): JsonArray {
     val stack = CommandStack(size).leaveOutFailedCommands(debug || trial)
-    return run(stack).also { sizeRead = sizeRead || stack.sizeRead }
+    try {
+      return run(stack)
+    } finally {
+      sizeRead = sizeRead || stack.sizeRead
+    }
   }
-  val commands = if (follows) {
-    // A drawing that reads its size is recorded at 0 x 0 first, only to learn that.
-    record(::once) { !(sizeRead && size == Size.Zero) }
-  } else {
-    still(debug) { once(false) }
-  }
-  return BlockRecording(commands.toString(), sizeRead)
+  return recordUnlessItNeedsASize(size.width, size.height, { sizeRead }) {
+    val commands = if (follows) {
+      // A drawing that reads its size is recorded at 0 x 0 first, only to learn that.
+      record(::once) { !(sizeRead && size == Size.Zero) }
+    } else {
+      still(debug) { once(false) }
+    }
+    BlockRecording(commands.toString(), sizeRead)
+  } ?: WaitsForSize
 }
 
 /** Draws behind this element's content; nothing is drawn until the guest has recorded at the host's real size. */

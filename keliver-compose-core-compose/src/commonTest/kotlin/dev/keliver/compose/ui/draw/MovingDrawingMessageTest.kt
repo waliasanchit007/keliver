@@ -230,6 +230,38 @@ class MovingDrawingMessageTest {
     assertEquals(null, split(sent).second)
   }
 
+  /** Compose draws after layout only: what fails at the size zero, at rest or only on the way, waits for the size and is no refusal. */
+  @Test fun aMovingDrawingThatOnlyWorksAtARealSizeWaitsForIt() = runTest {
+    for (onlyOnTheWay in listOf(false, true)) {
+      val target = mutableStateOf(0f)
+      sent = "nothing"
+      guest(following, change = { target.value = 1f }) {
+        val p by animateFloatAsState(target.value, tween(400), label = "p")
+        Modifier.drawBehind {
+          if (!onlyOnTheWay || p in 0.3f..0.7f) drawCircle(Color.Red, radius = 4f, center = Offset((90f * p).coerceIn(10f, size.width - 40f), 0f))
+          drawCircle(Color.Red, radius = 2f + p, center = Offset.Zero)
+        }
+      }
+      assertEquals("", sent, "nothing is drawn before the size (only on the way: $onlyOnTheWay)")
+      assertEquals(emptyList(), reports.toList())
+    }
+  }
+
+  /** `FloatArray(-1)` on the way: on Kotlin/JS the engine's own `RangeError`, which must not end the screen either. */
+  @Test fun aDrawingThatFailsOnTheWayStaysAsItWasWhateverItThrows() = runTest {
+    val target = mutableStateOf(0f)
+    guest(following, change = { target.value = 1f }) {
+      val p by animateFloatAsState(target.value, tween(400), label = "p")
+      Modifier.drawBehind {
+        val bars = FloatArray(if (p in 0.3f..0.7f) (-p * 10f).toInt() else 1)
+        drawCircle(Color.Red, radius = bars.size + p, center = Offset.Zero)
+      }
+    }
+    assertEquals(1, reports.size, "$reports")
+    assertTrue("it throws on the way" in reports[0], reports[0])
+    assertEquals(null, split(sent).second)
+  }
+
   @Test fun aReleaseHostAndAStillDrawingSayNothing() = runTest {
     guest(release) { gauge(90f) }
     val still = mutableStateOf(90f)
