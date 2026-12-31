@@ -335,6 +335,17 @@ internal class DelayedRun(
     }
   }
 
+  /**
+   * The same stalled guest with the runtime of design §57.1 (`EventQueue` in keliver-treehouse-guest): it handles everything queued, but
+   * a keystroke that follows a change of the app's own waits until that change is drawn.
+   */
+  fun guestStallHolding() {
+    while (uplink.isNotEmpty()) {
+      if (ownUndrawn && uplink.first() is Ime) draw()
+      guestStep(draw = false)
+    }
+  }
+
   private fun own(text: String) {
     ownUndrawn = true
     state = TextFieldValue(text, TextRange(text.length))

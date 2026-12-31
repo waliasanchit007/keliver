@@ -143,7 +143,9 @@ class SlotEmitTest {
       assertTrue("val progress: dev.keliver.compose.wire.PerFrameForm," in schema, schema)
       // The widget stub passes its host's build, so a refusal throws in a debug host whatever the lambda reads (verify of #422).
       assertTrue(
-        "dev.keliver.compose.perframe.perFrameFloat(\"Probe(progress = { … })\", progress, dev.keliver.compose.perframe.perFrameDebugHost())" in guest,
+        // And its place, which lets a release build's first frame go before the probe (design §37.6).
+        "dev.keliver.compose.perframe.perFrameFloat(\"Probe(progress = { … })\", progress, dev.keliver.compose.perframe.perFrameDebugHost(), " +
+          "dev.keliver.compose.perframe.rememberPerFrameTurn(dev.keliver.compose.perframe.perFrameDebugHost()))" in guest,
         guest,
       )
       assertTrue("val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)" in host, host)

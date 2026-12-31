@@ -19,7 +19,10 @@ package dev.keliver.compose.bench
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.core.modifier.ExtraDrawBehind
+import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
 import dev.keliver.compose.core.modifier.GenClickable1
+import dev.keliver.compose.core.modifier.GenOnSizeChanged1
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.protocol.Change
@@ -38,6 +41,7 @@ import dev.keliver.protocol.guest.ProtocolWidget.Companion.INVALID_INDEX
 import dev.keliver.protocol.guest.ProtocolWidgetChildren
 import dev.keliver.protocol.guest.ProtocolWidgetSystemFactory
 import dev.keliver.protocol.guest.receiveEvent
+import dev.keliver.treehouse.ValueEncoder
 import dev.keliver.widget.WidgetSystem
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -65,7 +69,7 @@ internal const val PRESS_HANDLE = 1
 internal const val CANCEL_HANDLE = 2
 
 internal enum class Encoding {
-  /** As shipped: `json.encodeToDynamic(serializer, value)` for every value (treehouse-guest's FastGuestProtocolAdapter). */
+  /** As shipped: treehouse-guest's own `ValueEncoder` for every value (`json.encodeToDynamic` until 0.5.0). */
   KOTLINX,
 
   /**
@@ -106,8 +110,11 @@ internal class ProfileAdapter(
   private val mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing,
   private val encoding: Encoding,
   private val timeCalls: Boolean,
+  /** Remember in [sizeHandles] who waits for a size report (three interface checks per element, so only where a run answers them). */
+  private val collectSizeHandles: Boolean = false,
   private val sendChanges: (changes: dynamic) -> Unit,
 ) : GuestProtocolAdapter(hostVersion) {
+  private val encoder = ValueEncoder(json)
   private var nextValue = Id.Root.value + 1
   private val widgets = JsMap<Int, ProtocolWidget>()
   private val removed = JsSet<Int>()
@@ -121,6 +128,9 @@ internal class ProfileAdapter(
 
   /** Generated `LazyColumn` widgets (GenLazyColumn1), in the order they were created (NF3's viewport report). */
   val lazyColumns = ArrayList<Int>()
+
+  /** The (widget, handle) pairs a host reports a size to, in the order they were recorded; the driver empties it. */
+  val sizeHandles = ArrayList<Pair<Int, Int>>()
 
   override val widgetSystem: WidgetSystem<Unit> =
     widgetSystemFactory.create(this, mismatchHandler)
@@ -179,7 +189,7 @@ internal class ProfileAdapter(
     val tag = propertyTag
     val encodedValue = when (encoding) {
       Encoding.DIRECT, Encoding.DIRECT_MODCACHE -> value?.let { encodeDirect(serializer, it) }
-      else -> value?.let { json.encodeToDynamic(serializer, it) }
+      else -> value?.let { encoder.encode(serializer, it) }
     }
     changes.push(js("""["property",{"id":id,"widget":widget,"tag":tag,"value":encodedValue}]"""))
     if (timeCalls) stats.propertyMs += now() - start
@@ -257,6 +267,14 @@ internal class ProfileAdapter(
       // replaced a class-name check (`element::class.simpleName`); the tables moved by no more than
       // run-to-run noise when it did (docs/GUEST_PROFILE.md).
       if (element is GenClickable1) clickable = true
+      if (collectSizeHandles) {
+        when (element) {
+          is GenOnSizeChanged1 -> sizeHandles += id.value to element.onSizeChanged
+          is ExtraDrawBehind -> sizeHandles += id.value to element.onSize
+          is ExtraGraphicsLayer -> sizeHandles += id.value to element.onSize
+          else -> Unit
+        }
+      }
       when {
         encoding == Encoding.NONE -> Unit
         serializer != null && encoding == Encoding.DIRECT_MODCACHE -> {
@@ -264,7 +282,7 @@ internal class ProfileAdapter(
           elements.push(js("""[tag,value]"""))
         }
         serializer != null -> {
-          val value = json.encodeToDynamic(serializer, element)
+          val value = encoder.encode(serializer, element)
           elements.push(js("""[tag,value]"""))
         }
         else -> {

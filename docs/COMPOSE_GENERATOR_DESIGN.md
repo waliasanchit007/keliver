@@ -1070,7 +1070,7 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   `onCheckedChange`, `onClick` and `onValueChange` are K11 events with one argument (no per-frame lambda, MS4-51).
   **A `Slider` draws the guest's `value`**, so on a device the thumb trails the finger by one guest round trip:
   Compose's `SliderState` fires `onValueChange` on every pointer move whose value differs from the (stale) one
-  it is given, so nothing is coalesced and each move that changes the value is one event. The events stay in order, and
+  it is given, so each move that changes the value is one event (since 0.5.1 a guest that is behind handles the newest only, §57.1). The events stay in order, and
   `onValueChangeFinished` arrives after the last value. (A host that kept the thumb local, as the text fields
   below do, is MS4-17c's choice to make with the `valueRange` mirror.) `valueRange` is an error stub until MS4-17c
   (a `ClosedFloatingPointRange` does not cross), so the supported slider runs over `0f..1f`; scale in `onValueChange`.
@@ -3264,7 +3264,7 @@ remembered form that is no longer the lambda's is reported there as it was.
   start (they are plain components, `PerFrameComponent` JSON, keyed by a string): a guest-to-host store bridge is a schema change and a
   lock level, 1 day plus review; not built.
 
-**(b), defer: what it would be, what the user sees, what it costs.** The stub sends the value at rest as a constant form (one call of the
+**(b), defer: what it would be, what the user sees, what it costs.** (Built since, in another shape and without the frozen value: §37.6.) The stub sends the value at rest as a constant form (one call of the
 lambda at rest, the discovery that exists), the first frame draws it, and the probe runs after it. While nothing moves, the value at rest
 is exactly what native draws. If the user drags, or an animation the screen started runs, before the form arrives, the host draws the
 value at rest (it has no form to follow): a bar that does not move, an offset that stays, until the form comes as a property update and
@@ -3325,6 +3325,87 @@ two values makes fewer than 2 200 calls (2 679 before). All 104 existing tests o
 (0 differing pixels, 41 frames, 0 batches from the drag), `PerFrameLayerGateTest`, `AnchoredPerFrameTest` and core's
 `AnchoredPerFrameFormTest` pass on this head; `apiCheck` (root) is green (the new `PerFrameProbeStats` members are additive, under
 `@KeliverGeneratedApi`); wasm and the iOS simulator compile. The iOS simulator run is the maintainer's.
+
+### 37.6 The first opening: the value at rest first, then the probe (built for 0.5.1)
+
+§37.5's (b) is built, in the guest only: no wire form, lock or host changes, so a new bundle brings it to every 0.5.0 host.
+
+**What the first frame sends.** One run of the lambda (the discovery, which exists) gives its value at rest and the animations it reads.
+The form sent names those animations as its INPUTS and has constants as its outputs. A 0.5.0 host starts an animated input at its target
+when it first composes it, so a complete form would draw the same picture at that moment; and it keeps the animations' state when a form
+is replaced by another over the same inputs, so nothing jumps when the complete form comes.
+
+**What does not wait**, because the value at rest is not what Compose would draw, or because waiting gains nothing:
+
+| Case | What happens |
+|---|---|
+| the lambda reads a field the host moves on its own (a scroll position, a drag, a swipe) | probed in the composition: a restored list is already scrolled |
+| the lambda reads an infinite animation | probed in the composition: it never rests |
+| the lambda reads no host value | nothing to probe: a constant, as before |
+| the first run refuses the lambda (two values for one point, a write) | refused and reported at once |
+| a screen nobody sees yet (NF5's preparation) | probed in the composition: filling the memo is what the preparation is for |
+| a debug build | probed in the composition, so its exception still names the widget being composed |
+| the animation gets a new target or spec, or the lambda reads another animation, before the probe | probed at once, in the composition that sends the new target: the host has the complete form for the whole movement |
+| another lambda instance at the same place | probed at once: only a place's first one waits |
+
+So the frozen value that §37.5 feared cannot be seen: an animation can only start with a new target, and that composition does not wait. A
+screen whose effect starts an animation as it opens gains the first frame only: the probes of what moves run in the next one.
+
+**Turns** (`PerFrameTurn`). One place is probed per frame, in the order the places were composed (the top of a screen first, which is the
+nearest the guest can know: it has no layout). A frame in which the user touched something is left to that, 30 frames at most, so a finger
+that never rests does not hold a form back for ever. A place that leaves the composition leaves the queue and is never probed. The probe
+runs in the frame's composition, so what it reads is observed as before. **The limit:** one lambda is one piece. A three-setter layer
+block over three values still takes its whole 61 ms on the Mac (about 0.7 s estimated on the A12) in one frame; the first picture is on
+the screen by then, but a tap in that frame waits. Cutting inside a lambda is §37.5's resumable recogniser, not built.
+
+**A modifier's lambda** (`Modifier.offset { … }`) used to be probed when the modifier was made, outside a composable. It now travels in the
+chain as a `ModifierPerFrameElement` and is probed by the widget that carries it, which knows the host's build and has a place. A read
+of guest state in it now recomposes that widget and not the caller.
+
+**Refused lambdas** are still reported in a release build, once, when the probe runs: one frame later than before.
+
+**Cached first frames.** The frame the host keeps for the next launch is recorded from what was sent, so it may hold the value at rest;
+it is drawn while nothing moves, and that is its picture.
+
+**Tests:** `PerFrameFirstFrameTest` (the real guest runtime and protocol: what travels in each frame, and the lambda calls);
+`PerFrameTest` and `PerFrameLayerGateTest` compare every frame's pixels with native Compose, in a release host too.
+
+**Measured** (2026-12-31, QuickJS on this Mac, a new engine per run, median of 20 runs; `profileQuickJs` with `cards=plain+same+own`): the guest's
+time to the first batch of a screen with nine cards, each with a four-setter `graphicsLayer {}` over its own animation.
+
+| Screen | First frame before | First frame after | Later frames after (the first, then the others) |
+|---|---|---|---|
+| `own`: nine different lambdas | 277.5 ms | 11.4 ms | 31, then about 31 each |
+| `same`: nine alike | 135.5 ms | 11.3 ms | 31, then about 13 each |
+| `plain`: nine blocks of constants | 6.9 ms | 7.6 ms | none |
+
+`plain` shows the price: about 0.08 ms for each per-frame lambda on the Mac, for the place that is remembered, also where nothing waits. The
+later frames of `own` add up to the time the first frame no longer takes, spread over nine frames. **Not measured on a phone.**
+
+### 37.7 The probe of a `graphicsLayer {}` block, cheaper (built for 0.5.1)
+
+§37.6 moves the probe out of the first frame. This makes the probe itself cost less. It is in the guest only, and what crosses to the host is
+the same, byte for byte. What was measured, and how: `docs/GUEST_PROFILE.md`, "Opening an ordinary page". A layer block is run at about 240
+inputs to check a remembered form, and at more to find a new one. The work around those runs was most of the cost:
+
+- **One recording, not 240.** Only the run at rest is sent. In a release host the other runs now go to a scope that keeps the numbers of the
+  eight setters and does nothing else (`LayerNumbersScope`). In a debug host every run is still recorded, because a conversion
+  that fails must throw at whichever input it fails.
+- **The check points are made once.** They depend on the input's range and on the form's corners. Six blocks that come in the same way have the
+  same points (`FormMemo.RangePoints`). Which points are asked did not change: §37.5's review settled that, and a check with fewer is not
+  allowed.
+- **Near enough, without the bits.** Kotlin/JS reads a `Float`'s bits through a buffer. One ULP of a number is never less than the number times
+  2^-24, so a difference within that bound is within the tolerance. Only what is outside it is measured as before, so the check accepts the
+  same values.
+- **A setter that follows nothing costs one comparison** in the check of a remembered form. Most of the eight are such.
+- **A first recognition finds those setters in one pass** (`componentsOf`), at the points `recogniseFloat` asks. It ran for each of the
+  eight before. A component that is not one number at every point, a zero with a sign, and any refused input go to `recogniseFloat` as before.
+  It asks in the same order as the pass, so it takes the values from there one after the other (`OnePass.at`) and runs the block only for a
+  corner's bisection.
+
+**Tests:** `LayerProbeRecordingTest` (how many recordings a probe makes, in a release and in a debug host), `PerFrameProbeCostTest` (the points
+are made once; the constants of one pass are the ones the recognition finds; how many calls a block with constant setters takes). The
+frame-by-frame comparisons with native Compose are §37.6's, unchanged.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
@@ -4855,7 +4936,7 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    keystrokes typed before the clear came back see the sent text again** (`helloy`, `helloyo`), then the right text once: a screen that saves a draft or searches in `onValueChange` does so with them;
    (e) **a guest that clears (or sets) its value and then handles queued keystrokes before it draws** (a stalled guest, events processed in one go) never shows the change to the host: those events
    set the old text back, what the guest draws is an echo, and the sent text is back in the field **for good: no correction comes**, and a later Send sends it again
-   (`aClearNeverDrawnBringsTheSentTextBack`; KNOWN_BUGS U87, open, with the fix in the bundle's runtime); the same for a message typed and sent with a
+   (`aClearNeverDrawnBringsTheSentTextBack`; KNOWN_BUGS U87; ended for a bundle built with 0.5.1, §57.1); the same for a message typed and sent with a
    *button* before the guest drew any of it (the keyboard's Send is known to the field, and right); (f) **a second Send pressed before the first one's correction reached the guest** can send
    the earlier text again; (g) a guest that applies the value later than 130 ms after `onValueChange` (a delayed coroutine, IO), or later than 30 ms if it drew at once until then: the last letters go
    off the screen until it does, and letters typed, a caret moved, a chip or a Send in that time act on the text without them, so characters can be lost or stay after a Send; one who waits loses nothing (half a
@@ -4876,8 +4957,8 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    formatter that puts in characters of its own (`1234 5`): letters can be lost, or the sent ones come back; one who waits until the field is empty loses nothing; (o) a field that comes back (a lazy list) while
    events of before are unanswered: what the app does to them (a clear, a chip) while the field is away, or in the moment the user types on, is not told from an echo; (p) an app that clears and puts the
    sent text back within half a second (a failed send), while the user types: the text can be taken for a late echo of the event it was. (d), (e) and (f) have one cause: an event carries the whole text, made on what the host last knew. **What would end (e):**
-   the guest runtime holds a text event until the next frame when a handler has changed state since the last one (guest code only, no wire change, so possible after the freeze; written down in KNOWN_BUGS U87, not
-   built). An event that says which guest text it was made on, rebased by the guest's wrapper before the handler runs (one more argument, a wire change that can be appended later), would end (d) and most of (f), but not (e): the
+   the guest runtime holds a text event until the next frame when a handler has changed state since the last one (guest code only, no wire change, so possible after the freeze; built for 0.5.1,
+   §57.1). An event that says which guest text it was made on, rebased by the guest's wrapper before the handler runs (one more argument, a wire change that can be appended later), would end (d) and most of (f), but not (e): the
    wrapper cannot see a clear that was never drawn.
 
 ### 45.3 The form grammar is named in the lock, with a version (built)
@@ -5672,6 +5753,43 @@ Built before the freeze because it is a form on the wire. A **host report** is w
 6. **The cached first frame.** `FrameRecorder` reads the handle, the last argument: a `@HostReport` modifier's report is not input, a drag's or an accessibility action's is.
 
 **What an app author or a host developer must write that Compose does not have: nothing.** What an author can see: a guest that is behind gets fewer callbacks than native Compose would (the newest position, a sum of deltas, one change of a pinch); one that keeps up gets every one.
+
+### 57.1 The guest's side: a slider's newest value, and a text that waits for a clear (built for 0.5.1; U91, U87)
+
+§57 merges on the host, for a modifier's reports. A widget's own events (a slider's value, a field's text) were each a call that the guest
+handled at once. `EventQueue` (keliver-treehouse-guest) now stands between Zipline and the widgets. It is in the bundle only: no wire, lock
+or host change. The generated widget says what kind its event is (`newestIsEnough()`, `textIsAhead()`), before anything of the app's runs;
+the queue decides what to do. An event that says nothing is handled at once, as before.
+
+| Event | Decision | Why |
+|---|---|---|
+| `Slider` and `RangeSlider`, `onValueChange` | the newest replaces a waiting one of the same slider | it carries the whole value, and Compose gives one value for a frame's moves |
+| `onValueChangeFinished` | always delivered; the waiting value goes first | the app saves the last value there |
+| `TextField`, `OutlinedTextField`, `BasicTextField`, the search bar's `onQueryChange`: a text | never merged; waits for a frame if the app's state changed after what the host was last sent | the text was typed on what the host showed, and a clear must be drawn to be seen |
+| `draggable`: a delta | not merged here | the host already sums what waits (§57), and only the same way: a clamping handler could tell a sum across a turn |
+| `draggable`: start and stop | always delivered, in order | the app acts on each |
+| `Checkbox`, `Switch`, `onSelect`, `onExpandedChange`, a sheet's `onDismissRequest`, clicks, keys | always delivered, in order | each is one act of the user |
+| a remote object's report, positions, sizes, scroll | not merged here | §57 and §45.9 merge them on the host, field by field |
+| an app's own component with an `onValueChange(Float)` | always delivered | the generator cannot know that it is a whole value and not a step |
+
+`ValueEventDecisionsTest` reads every lock and fails for a value event with no decision.
+
+**How a value waits.** It is held in a task posted behind the calls that already wait, so when the guest is behind, the newer ones arrive
+first and replace it. Any other event, a frame, a system back, a save of the state and the end of the screen first deliver what waits. So
+two sliders moved at once keep their order between them, and a guest that keeps up gets every value.
+
+**How a text waits: versions, not time.** The queue counts the versions of the app's state: a write anywhere but in the field's own handler,
+another event handled, and a change of field each make a new one. A text that arrives needs the version of that moment to be drawn. If the
+host was sent it, the text is handled at once. If not, the text and all that comes after it wait, and the queue asks for a frame; when that
+frame's changes are sent, it goes on. So a clear on Send is sent with the count of the events before it, and the host's merge (§45.2, "the
+chat case") puts the letter typed after Send into the cleared field. The field's own handler does not hold its next keystroke: a filter
+or a cap behaves as in Compose. A state that changes all the time holds a text for a frame or two, not for ever.
+
+**What is not covered.** An app whose clear lands much later than the event (a delay, a request) has no version to wait for (§45.2 (g) and (m)).
+While the host sends no frames (the app is in the background) a text that must wait does so until they return or the screen ends. The first
+text on a screen may wait one frame.
+
+**What an app author must write: nothing. What one can see:** a handler slower than the finger is called for fewer values.
 
 ## 58. The overlay widgets' last everyday parameters, and a question asked ahead (`feat/sheet-parts`)
 

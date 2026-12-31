@@ -23,6 +23,7 @@ import dev.keliver.compose.animation.core.FloatReadHandle
 import dev.keliver.compose.animation.core.LoggedState
 import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.PerFrameComponent
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -121,6 +122,98 @@ class PerFrameProbeCostTest {
     }
     assertEquals(l1!!.json, l2!!.json)
     assertEquals(2, PerFrameProbeStats.memoHits, "misses: ${PerFrameProbeStats.memoMisses}")
+  }
+
+  // Design §37.7: six blocks of a page that come in the same way are checked at the same points.
+  @Test fun theCheckPointsOfOneRangeAreMadeOnceAndACornerGetsItsOwn() {
+    val blocks = List(4) { anim(1f, "in$it") }
+    fun layer(p: LoggedState<Float>) = perFrameLayer("graphicsLayer", true) { v ->
+      v[LayerSlots.ALPHA] = p.value
+      // Not `(1f - p.value) * 24f`: near 1 the JVM's Float line is further from it than the check allows, so a JVM guest would
+      // recognise each in full. A bundle computes in doubles and gets the hits.
+      v[LayerSlots.TRANSLATION_Y] = p.value * 24f
+    }
+    val forms = blocks.map { layer(it)!!.json.toString().replace(Regex("\"id\":\\d+"), "") }
+    assertEquals(3, PerFrameProbeStats.memoHits, "misses: ${PerFrameProbeStats.memoMisses}, ${PerFrameProbeStats.memoLastMiss}")
+    assertEquals(1, forms.distinct().size, forms.toString())
+    assertEquals(1, FormMemo.checksMade)
+    // Another form over the same range: one with corners is checked around them, so not at the points above.
+    repeat(2) { perFrameFloat("progress") { (blocks[0].value * 2f).coerceIn(0.25f, 0.75f) } }
+    assertEquals(4, PerFrameProbeStats.memoHits)
+    assertEquals(2, FormMemo.checksMade)
+  }
+
+  // Design §37.7: the setters a block leaves alone, or sets to one number, are found in one pass over the points.
+  @Test fun aLayersConstantSettersAreNotRecognisedOneByOne() {
+    val p = anim(1f, "in")
+    val form = perFrameLayer("graphicsLayer", true) { v ->
+      v[LayerSlots.ALPHA] = p.value
+      v[LayerSlots.TRANSLATION_Y] = (1f - p.value) * 24f
+      v[LayerSlots.SCALE_X] = 0.5f
+    }
+    assertTrue(form != null)
+    // About 240 for the pass and as many for each of the two that follow; eight setters one by one were about 1 900.
+    assertTrue(PerFrameProbeStats.lastCalls < 1000, "calls: ${PerFrameProbeStats.lastCalls}")
+  }
+
+  @Test fun theConstantsOfOnePassAreTheOnesTheRecognitionFinds() {
+    val r = ProbeRange(0f, 1f)
+    val shapes: List<(Float) -> Float> = listOf(
+      { _ -> 1f },
+      { _ -> 0f },
+      { _ -> -0f },
+      { x -> if (x < 0f) -0f else 0f },
+      { x -> x },
+      { x -> x * 24f },
+      { x -> x.coerceIn(2e7f, 3e7f) },
+      { x -> x.coerceAtMost(-2e7f) },
+      { x -> if (x > 5f) 1f else 0f },
+      { _ -> Float.NaN },
+      { x -> (x - 8388608f).coerceAtLeast(0f) },
+    )
+    val pass = componentsOf(shapes.size, r) { x -> FloatArray(shapes.size) { shapes[it](x) } }!!
+    shapes.forEachIndexed { k, f ->
+      val full = kotlin.runCatching { recogniseFloat(f, r).component }.getOrNull()
+      val found = pass.constants[k]
+      if (found != null) {
+        assertTrue(full is PerFrameComponent.Constant, "shape $k: $full")
+        assertEquals(full.value.toRawBits(), found.value.toRawBits(), "shape $k")
+      } else if (full is PerFrameComponent.Constant) {
+        // Left to the recognition: only a zero with a sign is.
+        assertEquals((-0f).toRawBits(), full.value.toRawBits(), "shape $k")
+      }
+    }
+    assertEquals(listOf(0, 1, 6, 7), shapes.indices.filter { pass.constants[it] != null })
+    // A refusal at any input is the recognition's to report.
+    val refused = componentsOf(1, r) { x -> if (x > 100f) throw NotBindable("", NotBindable.Kind.THROWS) else FloatArray(1) }
+    assertEquals(null, refused)
+  }
+
+  @Test fun theValuesOfOnePassGiveTheFormTheLambdaGives() {
+    val r = ProbeRange(0f, 1f)
+    val shapes: List<(Float) -> Float> = listOf(
+      { x -> x },
+      { x -> (1f - x) * 48f },
+      { x -> (x * 2f).coerceIn(0.25f, 0.75f) },
+      { x -> abs(x - 0.3f) * 90f },
+      { x -> x * 0.5f + bump(x) },
+    )
+    val pass = componentsOf(shapes.size, r) { x -> FloatArray(shapes.size) { shapes[it](x) } }!!
+    shapes.forEachIndexed { k, shape ->
+      // A layer block writes into a `FloatArray`, which rounds on Kotlin/JS: a run for one component gives the rounded value as well.
+      val f: (Float) -> Float = { x -> floatArrayOf(shape(x))[0] }
+      var asked = 0
+      pass.start()
+      val fromPass = recogniseFloat({ x ->
+        pass.at(x)?.get(k) ?: run {
+          asked++
+          f(x)
+        }
+      }, r).component
+      assertEquals(recogniseFloat(f, r).component.toString(), fromPass.toString(), "shape $k")
+      // A form without corners asks for nothing more.
+      if (k < 2) assertEquals(0, asked, "shape $k")
+    }
   }
 
   @Test fun aLambdaThatDiffersOnlyFarOutIsRecognisedInFullNotAnsweredFromTheRememberedForm() {

@@ -173,6 +173,9 @@ public class StandardAppLifecycle(
   }
 
   override fun sendFrame(timeNanos: Long) {
+    for (index in frameListeners.indices) {
+      frameListeners[index].beforeFrame()
+    }
     // Each Recomposer recomposes, and applies to the guest's widgets, in its frame callback, so
     // the frame's composition is done when this returns.
     broadcastFrameClock.sendFrame(timeNanos)
@@ -192,6 +195,9 @@ public class StandardAppLifecycle(
   }
 
   internal fun interface FrameListener {
+    /** A frame is about to be composed. */
+    fun beforeFrame() {}
+
     fun onFrame(timeNanos: Long)
   }
 }

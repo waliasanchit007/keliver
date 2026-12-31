@@ -78,8 +78,20 @@ public fun <T : Any> perFrameLayerRemembered(
   widthPx: Float,
   heightPx: Float,
   record: (probe: ((FloatArray) -> Unit) -> PerFrameForm?) -> T,
+): RememberedLayer<T> = perFrameLayerRemembered(block, site, debug, widthPx, heightPx, null, record)
+
+/** [perFrameLayerRemembered] from a place that may send the layer at rest first ([rememberPerFrameTurn]). */
+@KeliverGeneratedApi
+public fun <T : Any> perFrameLayerRemembered(
+  block: Any,
+  site: String,
+  debug: Boolean?,
+  widthPx: Float,
+  heightPx: Float,
+  turn: PerFrameTurn?,
+  record: (probe: ((FloatArray) -> Unit) -> PerFrameForm?) -> T,
 ): RememberedLayer<T> {
-  val p = PerFrameCache.remembered(block, site, debug, variant = widthPx.toRawBits() to heightPx.toRawBits(), sampled = false) { run ->
+  val p = PerFrameCache.remembered(block, site, debug, variant = widthPx.toRawBits() to heightPx.toRawBits(), sampled = false, turn) { run ->
     var form: PerFrameForm? = null
     val value = record { r -> perFrameLayer(site, debug, run, r).also { form = it } }
     ProbeOutcome(form, value)
@@ -93,9 +105,12 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
   val rest = PerFrameLayerForm.SETTERS.values.toFloatArray()
   // One block run gives every setter at once; the probe asks per component, so the runs are kept by input.
   val memo = PointMemo<FloatArray>()
+  // The array of the runs that are asked for once: their values are read before the next run (design §37.7).
+  val once = FloatArray(rest.size)
   val lambda: () -> FloatArray = {
     // The input triple (the second and third are 0 for a block of fewer host values).
-    val hit = if (probeRun.discovering) null else memo[probeRun.x, probeRun.y, probeRun.z]
+    val kept = !probeRun.discovering && !probeRun.askedOnce && !probeRun.keptInOrder
+    val hit = if (kept) memo[probeRun.x, probeRun.y, probeRun.z] else null
     if (hit != null) {
       // A value already computed for these inputs (by another component's probe): the reads were made then.
       probeRun.readChosen = true
@@ -103,15 +118,16 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
       probeRun.readChosen3 = true
       hit
     } else {
-      val values = rest.copyOf()
+      val values = if (probeRun.askedOnce) once else FloatArray(rest.size)
+      for (k in rest.indices) values[k] = rest[k]
       ProbePhases.count("#blockRuns")
       run(values)
-      if (!probeRun.discovering) memo[probeRun.x, probeRun.y, probeRun.z] = values
+      if (kept) memo[probeRun.x, probeRun.y, probeRun.z] = values
       values
     }
   }
   val form = probe(Site(site), lambda, names.size, { v, k -> v[k] }, rounded = false, ctor = PerFrameLayerForm.ctor(names), debug = debug, run = probeRun)
-  return PerFrameLayerForm.narrow(form, names)
+  return if (probeRun.deferred) PerFrameLayerForm.atRest(form, names) else PerFrameLayerForm.narrow(form, names)
 }
 
 /**
