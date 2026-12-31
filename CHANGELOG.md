@@ -9,6 +9,18 @@
 
 ## Unreleased (0.5.1)
 
+An entry marked "tools 0.3.20" is about the host's own files. Every other entry here is in the bundle only: build your bundle with
+0.5.1 and apps with a 0.5.0 host get it.
+
+- **A screen with animated `graphicsLayer {}`, `offset {}` or `progress = { }` lambdas shows its first frame sooner.** In a release build
+  the first frame draws each lambda's value at rest; Keliver works out how the host can follow it in the frames after, one lambda per
+  frame (docs/COMPOSE_GENERATOR_DESIGN.md §37.6). Measured on a Mac, in the
+  app's own JavaScript engine: the guest's part of the first frame of a screen with nine tilting cards goes from 277 ms to 11 ms, or from
+  135 ms to 11 ms when the nine lambdas are alike. Not measured on a phone yet.
+- **A slow handler no longer leaves a slider behind the finger** (KNOWN_BUGS U91). When the app is behind, `Slider` and `RangeSlider` call
+  `onValueChange` with the newest value only. `onValueChangeFinished`, clicks and all other events still arrive, each once and in order.
+- **A text cleared on Send stays cleared when the next letters were typed before the app had drawn the clear** (KNOWN_BUGS U87;
+  design §57.1).
 - **A host's list of allowed calls can name a path with an id in it** (new host files, tools 0.3.20; Android and iOS
   alike). `RequestPolicy.Rule("GET", "orders/{id}")` allows `GET orders/123`. `{id}` is one whole part of the path, and its
   value may hold ASCII letters, digits, `-`, `_`, `.` and `~` only; everything else is refused. It allows every call of that shape,

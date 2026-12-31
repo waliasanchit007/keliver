@@ -1003,17 +1003,16 @@ differs from Compose, each a compile error or a documented difference, not a sil
   gives a false "changes every frame" report. And a gap: a caller that recomposes every frame with a lambda capturing a
   changing guest value makes a new instance each frame; each is a first probe, never counted, so the costliest pattern
   escapes the budget. Both are accepted for 0.5.0: the report is a release-build signal, not an attribution.)
-  **Still first-frame:** the probe runs in the composition, before the first frame (a release build that probed
-  after it, drawing the value at rest first, is the remainder's, about 0.5 day, after the A12 timing: the maintainer,
-  2026-12-15). **Its time (design §37.5, 2026-12-22): on QuickJS on this Mac a first probe is 1 ms (a pass-through) to 64 ms (a
+  **No longer before the first frame (0.5.1, design §37.6):** a release build sends the value at rest first and probes one lambda per
+  frame after it. Still before the frame: a lambda over a scroll, a drag or an infinite animation, and a screen that is being prepared. Still
+  open: one lambda's probe is one piece, so a tap in that frame waits for it. **Its time (design §37.5, 2026-12-22): on QuickJS on this Mac a first probe is 1 ms (a pass-through) to 64 ms (a
   three-setter layer block over three values) and 44 to 57 ms for a rounded offset over two values (before the work of §37.5:
   20, 121, 57 and 142 ms for the four that cost most; the A12 is about 12 times slower, so 0.7 s and 0.5 to 0.7 s now), measured
   against 8 ms on the Mac for the 100 ms per call of the A12 bar; the first probe of a FRESH engine measured the same, 1.4 to 61 ms.**
   Since §37.5 a form the guest has recognised is remembered by what the lambda is and VERIFIED against it, on the full recognition's
   own points (one input: its ladder, gap checks and usual points; two and three: the grid and each input's ladder), on the next open
   (1.3 to 6.6 ms on the Mac, 16 to 79 ms estimated on the A12), so only the FIRST open of a launch pays; for 0.5.0 NF5's preparation
-  fills the memo before the tap (no new code), and the cost of an open nothing prepared is the open item (deferral; the owner decides,
-  §37.5). The memo's key holds the stub's site text, which is the SAME for every call of one API in the app (it does not tell two call
+  fills the memo before the tap (no new code), and an open nothing prepared pays after its first frame since 0.5.1 (§37.6). The memo's key holds the stub's site text, which is the SAME for every call of one API in the app (it does not tell two call
   sites apart); the verification does. What a remembered form still cannot see that a full recognition would: for one input, nothing
   (the same points); for two and three inputs, a lambda that matches the form on the grid and on each input's axis but differs off
   them between grid points gets the remembered form (a debug build's sampled check probes in full and reports it). The k search of a
@@ -4033,14 +4032,19 @@ That reading has the library's own bound: kotlinx.serialization 1.13.0, which th
 A command's plain JSON arguments and a remote object's first value have no depth check. No screen written with Compose comes near the bound: nested composables do not nest values, only nested blocks of a drawing do, 3 levels each.
 **Not done, on purpose:** looking through the message's text before it is read would cost time for every message, so in every frame that changes something.
 
-### U91. A `Slider` or `draggable` whose handler is slower than the finger falls further and further behind — OPEN (seen 2026-12-25 on an emulator with an artificial 300 ms per event; not measured at normal speed)
+### U91. A `Slider` or `draggable` whose handler is slower than the finger falls further and further behind — FIXED for 0.5.1 in the bundle (design §57.1; seen 2026-12-25 on an emulator with an artificial 300 ms per event; not measured at normal speed)
+**Fixed:** a guest that is behind handles only the newest waiting value of a `Slider` or `RangeSlider`; every other event keeps its place (`EventQueueTest`: 200 values and a slow handler). `draggable` needed nothing here: the 0.5.0 host already sums
+the deltas that wait (design §57). A bundle must be built with 0.5.1; the host need not change. An app's own component with a value event still gets every one. Not run on a phone yet. What follows is the finding as made.
 Every move of the finger that changes the value is an event to the app, and the app handles every one of them, in order (design §26: "nothing is coalesced"). While the handler is quicker than the moves arrive, nothing shows. When it is
 slower, the events queue without limit: with 300 ms added to each, the thumb had not moved 14 s after a 1.5 s drag. Compose merges the moves of a frame, so a native app with the same slow handler is jerky but never far behind.
 **Not measured:** whether a real app meets it. Still to do: drag a slider with no added delay on a slow phone (the A12) and see whether the thumb falls behind.
 **The fix, not built:** it is in the runtime inside the app's bundle only, so a later bundle brings it with no new host. The app's side queues incoming events and handles them in a task posted behind the calls already waiting; of consecutive events of the
 same widget and the same value event it keeps the last (for `draggable` it adds up the deltas), never across another event and never for a text field. It is the same place as U87's fix (`FastGuestProtocolAdapter.sendEvent`): build both together.
 
-### U87. A text an app clears and then handles queued keystrokes before it draws comes back, for good — OPEN (older than U76: `main` has it too; found 2026-12-24, review of PR #585)
+### U87. A text an app clears and then handles queued keystrokes before it draws comes back, for good — FIXED for 0.5.1 in the bundle (design §57.1; older than U76; found 2026-12-24, review of PR #585)
+**Fixed:** a text that arrives after the app's state changed waits until a frame with that change is sent; the host then merges it into the cleared field (a real guest holds the keystroke: `GuestEventsTest.aTextWaitsUntilTheClearIsSent`, `EventQueueTest`; the host merges it: `ReconciledMergeTest.aClearDrawnBeforeTheKeystrokesBehindItIsMergedWithThem`).
+A field that empties its own `String` state in its handler (a chat that sends on Enter) is covered too. A bundle must be built with 0.5.1; the host need not change. **Not covered:** an app whose clear lands much later than the event (a delay, a request); a field whose
+own handler clears a `TextFieldValue`, a text inside the app's own class or a flow; a back press or a save that comes before the clear was drawn (they deliver the waiting text at once, as 0.5.0 did). Not run on a phone yet. What follows is the finding as made, and still true of a bundle built with 0.5.0.
 A chat clears its text on Send, and a keystroke typed right after Send reaches the app's thread **after the Send and before the app's next frame**. A text event carries the whole text the field had
 (`helloy`), so that keystroke's handler writes the sent text back over the clear. The app then draws `helloy`, which is exactly what the host sent: an echo. The clear was never drawn, so **no correction ever
 comes**: `helloyou` stays in the field until the user deletes it, and the next Send sends it. A second Send pressed in that gap sends the earlier text again. `String` and `TextFieldValue` fields alike

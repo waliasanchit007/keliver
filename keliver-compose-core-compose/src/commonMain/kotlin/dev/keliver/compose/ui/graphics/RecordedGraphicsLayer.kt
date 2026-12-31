@@ -35,6 +35,7 @@ import dev.keliver.compose.perframe.PerFrameLayerSampler
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.perframe.perFrameLayer
 import dev.keliver.compose.perframe.perFrameLayerRemembered
+import dev.keliver.compose.perframe.rememberPerFrameTurn
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.hostDrawsRecordings
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -55,6 +56,8 @@ import kotlinx.serialization.json.JsonArray
 public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.graphicsLayer")
   val debug = perFrameDebugHost()
+  // A release build's first frame does not wait for the probe (design §37.6).
+  val turn = rememberPerFrameTurn(debug)
   val sampler = remember { PerFrameLayerSampler(LAYER_SITE) }
 
   // MS4-51b slice 2b (design §37.2): the block runs under the per-frame probe. Its first run is the recording at rest (an
@@ -77,7 +80,7 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
   // The probe is remembered per block instance and size, and counted by the per-site budget (design §37.4): a block whose
   // captures did not change is not run again for a recomposition, one whose guest state changed every frame reports.
   val recorded = rememberRecordedBlock(recordAtZero = true) { w, h ->
-    val remembered = perFrameLayerRemembered(block, LAYER_SITE, debug, w, h) { probe ->
+    val remembered = perFrameLayerRemembered(block, LAYER_SITE, debug, w, h, turn) { probe ->
       val (first, form) = probeLayer(w, h, block, probe)
       val commands = if (form == null) first.recorded else JsonArray(first.recorded + PerFrameLayerForm.command(form))
       commands.toString() to first.stack.sizeRead

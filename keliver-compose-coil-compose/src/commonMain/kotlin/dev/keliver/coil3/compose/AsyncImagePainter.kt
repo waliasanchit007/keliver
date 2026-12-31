@@ -21,6 +21,8 @@ import dev.keliver.coil3.Image
 import dev.keliver.coil3.request.ErrorResult
 import dev.keliver.coil3.request.SuccessResult
 import dev.keliver.compose.wire.ImageStateWire
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.eventIsAReport
 
 /**
  * Coil's `AsyncImagePainter`, for the [State] that `AsyncImage`'s `onState`, `onLoading`, `onSuccess` and `onError` give
@@ -73,8 +75,11 @@ internal fun rememberRequest(model: String?): Int {
  * state, such as one of a newer host, and for one of an earlier request, whose model the screen has left. A host built before the
  * number sends none, and its states are all given.
  */
-internal inline fun <reified T : AsyncImagePainter.State> ImageStateWire.toEventValue(current: Int): T? =
-  if (request != null && request != current) null else toState() as? T
+@OptIn(KeliverGeneratedApi::class)
+internal inline fun <reified T : AsyncImagePainter.State> ImageStateWire.toEventValue(current: Int): T? {
+  eventIsAReport()
+  return if (request != null && request != current) null else toState() as? T
+}
 
 internal fun ImageStateWire.toState(): AsyncImagePainter.State? = when (state) {
   ImageStateWire.EMPTY -> AsyncImagePainter.State.Empty

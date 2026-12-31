@@ -78,8 +78,20 @@ public fun <T : Any> perFrameLayerRemembered(
   widthPx: Float,
   heightPx: Float,
   record: (probe: ((FloatArray) -> Unit) -> PerFrameForm?) -> T,
+): RememberedLayer<T> = perFrameLayerRemembered(block, site, debug, widthPx, heightPx, null, record)
+
+/** [perFrameLayerRemembered] from a place that may send the layer at rest first ([rememberPerFrameTurn]). */
+@KeliverGeneratedApi
+public fun <T : Any> perFrameLayerRemembered(
+  block: Any,
+  site: String,
+  debug: Boolean?,
+  widthPx: Float,
+  heightPx: Float,
+  turn: PerFrameTurn?,
+  record: (probe: ((FloatArray) -> Unit) -> PerFrameForm?) -> T,
 ): RememberedLayer<T> {
-  val p = PerFrameCache.remembered(block, site, debug, variant = widthPx.toRawBits() to heightPx.toRawBits(), sampled = false) { run ->
+  val p = PerFrameCache.remembered(block, site, debug, variant = widthPx.toRawBits() to heightPx.toRawBits(), sampled = false, turn) { run ->
     var form: PerFrameForm? = null
     val value = record { r -> perFrameLayer(site, debug, run, r).also { form = it } }
     ProbeOutcome(form, value)
@@ -111,7 +123,7 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
     }
   }
   val form = probe(Site(site), lambda, names.size, { v, k -> v[k] }, rounded = false, ctor = PerFrameLayerForm.ctor(names), debug = debug, run = probeRun)
-  return PerFrameLayerForm.narrow(form, names)
+  return if (probeRun.deferred) PerFrameLayerForm.atRest(form, names) else PerFrameLayerForm.narrow(form, names)
 }
 
 /**
