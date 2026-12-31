@@ -207,8 +207,9 @@ public object KeliverHostFeatures {
 
   /**
    * A drawn text's whole style (0.5.1, KNOWN_BUGS U95): the host reads the font, the line height style and the name of the host's own
-   * style that a guest writes beside a recorded text style. **For a debug build's message only:** a guest sends every host the same, and a
-   * host without it draws the text all the same, in the default font. **Requires [RECORDED_DRAW_1].**
+   * style that a guest writes beside a recorded text style. **For a message only:** a guest sends every host the same, and a host without it
+   * draws the text all the same, in the default font. The message is said on a host that declares [ANIMATION_AUDIT_1] and not this one; the
+   * scaffolded hosts do not declare that audit. **Requires [RECORDED_DRAW_1].**
    */
   public const val DRAWN_TEXT_1: String = "keliver.drawnText@1"
 

@@ -18,13 +18,21 @@ package dev.keliver.compose.core.composeui.themedraw.guest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.foundation.Canvas
+import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.size
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.Card
+import dev.keliver.compose.material3.DropdownMenu
+import dev.keliver.compose.material3.DropdownMenuItem
 import dev.keliver.compose.material3.LocalTextStyle
 import dev.keliver.compose.material3.MaterialTheme
 import dev.keliver.compose.material3.ProvideTextStyle
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.platform.testTag
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.drawText
 import dev.keliver.compose.ui.text.font.FontFamily
@@ -80,4 +88,35 @@ fun LocalStylePanel() {
       }
     }
   }
+}
+
+/**
+ * Labels in the text style that a widget gives its content: a Button's, a Card's (which leaves the one around it), a lazy list's item, and
+ * a menu's, in a window of its own; and in a theme style, once with a brush and once with a colour in its place.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun SlotStylePanel() {
+  Column {
+    Button(onClick = {}) { StyledLabel("Jul") }
+    Card { StyledLabel("Aug") }
+    LazyColumn(Modifier.size(120.dp, 60.dp)) {
+      item { ProvideTextStyle(MaterialTheme.typography.titleLarge) { StyledLabel("Sep") } }
+      item { StyledLabel("Oct", MaterialTheme.typography.labelSmall) }
+    }
+    ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(brush = Brush.horizontalGradient(listOf(Color.Red, Color.Blue)))) {
+      StyledLabel("Nov")
+      StyledLabel("Dec", LocalTextStyle.current.copy(color = Color.Green))
+    }
+    DropdownMenu(expanded = true, onDismissRequest = {}) {
+      DropdownMenuItem(text = { Box(Modifier.testTag("menu")) { StyledLabel("Jan") } }, onClick = {})
+    }
+  }
+}
+
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+private fun StyledLabel(text: String, style: TextStyle = LocalTextStyle.current) {
+  val measurer = rememberTextMeasurer()
+  Canvas(Modifier.size(70.dp, 30.dp)) { drawText(measurer, text, style = style) }
 }

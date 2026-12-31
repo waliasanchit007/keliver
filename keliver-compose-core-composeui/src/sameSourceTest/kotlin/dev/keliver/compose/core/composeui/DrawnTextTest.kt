@@ -37,15 +37,19 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.composeui.themedraw.guest.DrawnTextPanel as GuestDrawnTextPanel
 import dev.keliver.compose.core.composeui.themedraw.guest.LocalStylePanel as GuestLocalStylePanel
+import dev.keliver.compose.core.composeui.themedraw.guest.SlotStylePanel as GuestSlotStylePanel
 import dev.keliver.compose.core.composeui.themedraw.native.DrawnTextPanel as NativeDrawnTextPanel
 import dev.keliver.compose.core.composeui.themedraw.native.LocalStylePanel as NativeLocalStylePanel
+import dev.keliver.compose.core.composeui.themedraw.native.SlotStylePanel as NativeSlotStylePanel
 import dev.keliver.compose.ui.text.font.FontFamily as GuestFontFamily
 import dev.keliver.ui.UiConfiguration
 import kotlin.test.AfterTest
@@ -131,25 +135,36 @@ class DrawnTextTest {
     assertEquals(0, differingPixels(native.second, guest.second, "drawn-text/diff-after.png"), "after the theme's font changed: pixels that differ from Compose")
   }
 
-  /** The fonts of the two themes [localStyles] draws, one above the other: a `LocalTextStyle` (`bodyLarge`) and a `titleLarge` of each. */
-  private fun bodyTypography(font: FontFamily): Typography =
-    Typography().let { it.copy(bodyLarge = it.bodyLarge.copy(fontFamily = font), titleLarge = it.titleLarge.copy(fontFamily = font)) }
+  /** A theme with a font and sizes of its own, none of them Material's: each style is [size] or a little more or less. */
+  private data class Look(val font: FontFamily, val size: Int) {
+    val typography: Typography = Typography().let {
+      it.copy(
+        bodyLarge = it.bodyLarge.copy(fontFamily = font, fontSize = size.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold),
+        titleLarge = it.titleLarge.copy(fontFamily = font, fontSize = (size + 5).sp),
+        labelLarge = it.labelLarge.copy(fontFamily = font, fontSize = (size - 2).sp),
+        labelSmall = it.labelSmall.copy(fontFamily = font, fontSize = (size + 2).sp),
+      )
+    }
+  }
 
-  /** `LocalStylePanel` under two themes at once, then with the first theme's font changed. */
-  private fun localStyles(guest: Boolean): Pair<ImageBitmap, ImageBitmap> {
+  /**
+   * `LocalStylePanel` under two themes at once, then with the first theme changed. Both guests are in one process, where the theme sent
+   * last is what every one of them knows. [sendsTheme]: false for a host without `keliver.themeSnapshot@1`.
+   */
+  private fun localStyles(guest: Boolean, sendsTheme: Boolean = true): Pair<ImageBitmap, ImageBitmap> {
     var before: ImageBitmap? = null
     var after: ImageBitmap? = null
     runComposeUiTest {
       val flows = List(2) { MutableStateFlow(UiConfiguration()) }
       val guests = if (guest) flows.map { flow -> guestOnHost(uiConfigurations = flow) { WithFeatures { GuestLocalStylePanel() } } } else emptyList()
       hosts += guests
-      var fonts by mutableStateOf(listOf(FontFamily.Monospace, FontFamily.Serif))
+      var looks by mutableStateOf(listOf(Look(FontFamily.Monospace, 13), Look(FontFamily.Serif, 20)))
       setContent {
         Column(Modifier.size(120.dp, 280.dp).testTag("slot")) {
-          fonts.forEachIndexed { i, font ->
-            MaterialTheme(typography = bodyTypography(font)) {
+          looks.forEachIndexed { i, look ->
+            MaterialTheme(typography = look.typography) {
               val snapshot = themeSnapshot()
-              SideEffect { flows[i].value = UiConfiguration(theme = snapshot) }
+              SideEffect { if (sendsTheme) flows[i].value = UiConfiguration(theme = snapshot) }
               Box(Modifier.size(120.dp, 140.dp)) {
                 if (guest) guests[i].root.Render(null) else NativeLocalStylePanel()
               }
@@ -160,23 +175,66 @@ class DrawnTextTest {
       fun settleAll() = repeat(2) { if (guest) guests.forEach { settle(it) } else settle(null) }
       settleAll()
       before = onNodeWithTag("slot").captureToImage()
-      fonts = listOf(FontFamily.Cursive, FontFamily.Serif)
+      looks = listOf(Look(FontFamily.Cursive, 17), looks[1])
       settleAll()
       after = onNodeWithTag("slot").captureToImage()
     }
     return before!! to after!!
   }
 
-  @Test fun theLocalTextStyleIsTheOneOfItsPlaceUnderEachOfTwoThemes() {
+  private fun theLocalTextStyleIsTheOneOfItsPlace(sendsTheme: Boolean, name: String) {
     val native = localStyles(guest = false)
-    val guest = localStyles(guest = true)
-    saveImage("drawn-text/local-native-before.png", native.first)
-    saveImage("drawn-text/local-guest-before.png", guest.first)
-    saveImage("drawn-text/local-native-after.png", native.second)
-    saveImage("drawn-text/local-guest-after.png", guest.second)
-    assertNotEquals(0, differingPixels(native.first, native.second, "drawn-text/local-diff-change.png"), "the theme's font is visible in the picture")
-    assertEquals(0, differingPixels(native.first, guest.first, "drawn-text/local-diff-before.png"), "pixels that differ from Compose")
-    assertEquals(0, differingPixels(native.second, guest.second, "drawn-text/local-diff-after.png"), "after one theme's font changed: pixels that differ from Compose")
+    val guest = localStyles(guest = true, sendsTheme)
+    saveImage("drawn-text/$name-native-before.png", native.first)
+    saveImage("drawn-text/$name-guest-before.png", guest.first)
+    saveImage("drawn-text/$name-native-after.png", native.second)
+    saveImage("drawn-text/$name-guest-after.png", guest.second)
+    assertNotEquals(0, differingPixels(native.first, native.second, "drawn-text/$name-diff-change.png"), "the theme's change is visible in the picture")
+    assertEquals(0, differingPixels(native.first, guest.first, "drawn-text/$name-diff-before.png"), "pixels that differ from Compose")
+    assertEquals(0, differingPixels(native.second, guest.second, "drawn-text/$name-diff-after.png"), "after one theme changed: pixels that differ from Compose")
+  }
+
+  @Test fun theLocalTextStyleIsTheOneOfItsPlaceUnderEachOfTwoThemes() = theLocalTextStyleIsTheOneOfItsPlace(sendsTheme = true, "local")
+
+  @Test fun theLocalTextStyleIsTheOneOfItsPlaceOnAHostThatSendsNoTheme() = theLocalTextStyleIsTheOneOfItsPlace(sendsTheme = false, "unsent")
+
+  /** What the host tells the guest of its theme. The last: the theme just changed, or another host of the process sent its own later. */
+  private enum class Told { ITS_THEME, NOTHING, ANOTHER_THEME }
+
+  /** `SlotStylePanel` and its menu, which is in a window of its own. [told] null draws Compose's. */
+  private fun slotStyles(told: Told?): Pair<ImageBitmap, ImageBitmap> {
+    var panel: ImageBitmap? = null
+    var menu: ImageBitmap? = null
+    runComposeUiTest {
+      val flow = MutableStateFlow(UiConfiguration())
+      val host = told?.let { guestOnHost(uiConfigurations = flow) { WithFeatures { GuestSlotStylePanel() } }.also { hosts += it } }
+      setContent {
+        MaterialTheme { if (told == Told.ANOTHER_THEME) SendTheme(flow) }
+        MaterialTheme(typography = Look(FontFamily.Serif, 17).typography) {
+          if (told == Told.ITS_THEME) SendTheme(flow)
+          Box(Modifier.size(160.dp, 260.dp).testTag("slot")) {
+            if (host != null) host.root.Render(null) else NativeSlotStylePanel()
+          }
+        }
+      }
+      settle(host)
+      panel = onNodeWithTag("slot").captureToImage()
+      menu = onNodeWithTag("menu", useUnmergedTree = true).captureToImage()
+    }
+    return panel!! to menu!!
+  }
+
+  @Test fun aTextDrawnInAWidgetsSlotIsInTheStyleTheHostGivesTheSlot() {
+    val native = slotStyles(told = null)
+    saveImage("drawn-text/slots-native.png", native.first)
+    saveImage("drawn-text/menu-native.png", native.second)
+    for (told in Told.entries) {
+      val guest = slotStyles(told)
+      saveImage("drawn-text/slots-$told.png", guest.first)
+      saveImage("drawn-text/menu-$told.png", guest.second)
+      assertEquals(0, differingPixels(native.first, guest.first, "drawn-text/slots-diff-$told.png"), "$told: pixels that differ from Compose")
+      assertEquals(0, differingPixels(native.second, guest.second, "drawn-text/menu-diff-$told.png"), "$told, in the menu: pixels that differ from Compose")
+    }
   }
 
   @Test fun onlyADebugHostThatDoesNotReadTheFontIsTold() {
@@ -212,6 +270,13 @@ class DrawnTextTest {
       "a host that reads them",
     )
   }
+}
+
+/** Tells the guest the theme of this place, as a host does. */
+@Composable
+private fun SendTheme(to: MutableStateFlow<UiConfiguration>) {
+  val snapshot = themeSnapshot()
+  SideEffect { to.value = UiConfiguration(theme = snapshot) }
 }
 
 @Composable

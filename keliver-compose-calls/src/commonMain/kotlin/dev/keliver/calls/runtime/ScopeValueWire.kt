@@ -444,40 +444,84 @@ private fun strokeRecord(v: Stroke): StrokeRecord =
 /**
  * A TextStyle as the call the host replays. Every field crosses but these:
  *
- * | Field | Release build | Debug build | Why |
+ * | Field | Any host | One that declares `keliver.animationAudit@1` | Why |
  * |---|---|---|---|
  * | localeList | draws without it, reports | throws | the same words, perhaps in another regional form of a character |
  * | platformStyle | draws without it | draws without it | a guest can only pass Compose's `Default` |
  *
  * A style of the host's (`MaterialTheme.typography.labelSmall`, `LocalTextStyle.current`) crosses as the fields the guest knows with its
- * name beside them (`theme`), and for a `LocalTextStyle` read further out than the widget how many places (`up`, design §51 "Places"). A
- * newer host takes the rest from its own style (`overHostStyle` in keliver-compose-calls-composeui). Keliver 0.5.0 does not read the name:
- * of a theme style it draws the size, weight, line height and letter spacing in the default font; of `LocalTextStyle.current` the guest
- * mostly knows none of these, so all of them are Compose's defaults there.
+ * name beside them (`theme`), and for a `LocalTextStyle` read further out than the widget how many places (`up`, design §51 "Places").
+ * `known` names the arguments the screen did not set: the guest only knows them, from the theme the host last sent, from Material's own
+ * numbers or from the slot the style was read in, and they may not be the ones of the drawing's place. A newer host takes these and the
+ * rest from its own style, and lets only what the screen set win (`overHostStyle` in keliver-compose-calls-composeui). That is what a
+ * `Text` with the style does.
+ *
+ * Keliver 0.5.0 reads none of the three names and draws the arguments, known ones too, in the default font. Of a `LocalTextStyle.current`
+ * the guest knows a size only where a widget's slot (a Button's) or a `ProvideTextStyle` gives it; elsewhere it is Compose's default there.
  */
 internal fun textStyleWire(v: TextStyle): JsonElement {
   val call = textStyleRecord(v).call
   val sent = v.at(RecordingPlace.current)
   val name = sent.reference ?: return call.toJson()
   if (name == LOCAL_TEXT_STYLE) {
-    readInPart("`LocalTextStyle.current`", "without its size, weight, line height, letter spacing and font, except those the screen sets itself")
+    readInPart(
+      "`LocalTextStyle.current`",
+      "without its font, and with its size, weight, line height and letter spacing only where the screen sets them or a widget's slot or a " +
+        "`ProvideTextStyle` around the drawing gives them",
+    )
   } else {
     readInPart("the theme style `$name`", "in the default font, without the theme's line height style")
   }
+  val known = call.args.keys.filterNot { sent.sets(it) }
   val beside = buildMap {
     put("theme", JsonPrimitive(name))
     if (sent.up != 0) put("up", JsonPrimitive(sent.up))
+    if (known.isNotEmpty()) put("known", JsonArray(known.map(::JsonPrimitive)))
   }
   return CallRecord(call.tag, JsonObject(call.args + beside)).toJson()
 }
 
 private const val LOCAL_TEXT_STYLE = "LocalTextStyle"
 
+/** Whether the screen set the field that crosses as [argument]: a getter of a style also answers what the guest knows, its parts do not. */
+private fun TextStyle.sets(argument: String): Boolean {
+  val span = toSpanStyle()
+  val paragraph = toParagraphStyle()
+  return when (argument) {
+    "color" -> span.color != Color.Unspecified
+    "brush" -> span.brush != null
+    "fontSize" -> span.fontSize != TextUnit.Unspecified
+    "fontWeight" -> span.fontWeight != null
+    "fontStyle" -> span.fontStyle != null
+    "fontSynthesis" -> span.fontSynthesis != null
+    "fontFamily" -> span.fontFamily != null
+    "fontFeatureSettings" -> span.fontFeatureSettings != null
+    "letterSpacing" -> span.letterSpacing != TextUnit.Unspecified
+    "baselineShift" -> span.baselineShift != null
+    "textGeometricTransform" -> span.textGeometricTransform != null
+    "background" -> span.background != Color.Unspecified
+    "textDecoration" -> span.textDecoration != null
+    "shadow" -> span.shadow != null
+    "drawStyle" -> span.drawStyle != null
+    "textAlign" -> paragraph.textAlign != TextAlign.Unspecified
+    "textDirection" -> paragraph.textDirection != TextDirection.Unspecified
+    "lineHeight" -> paragraph.lineHeight != TextUnit.Unspecified
+    "textIndent" -> paragraph.textIndent != null
+    "lineHeightStyle" -> paragraph.lineHeightStyle != null
+    "lineBreak" -> paragraph.lineBreak != LineBreak.Unspecified
+    "hyphens" -> paragraph.hyphens != Hyphens.Unspecified
+    "textMotion" -> paragraph.textMotion != null
+    // `alpha`: a guest knows none, it only sends the one that was set.
+    else -> true
+  }
+}
+
 private var hostReadsTextsInPart = false
 
 /**
- * [record], for a debug host that has not declared `keliver.drawnText@1` (Keliver 0.5.0): what such a host draws otherwise than Compose is
- * reported, once for each font and style. Nothing else depends on it: what is sent is the same for every host. A guest runs on one thread.
+ * [record], for a host that declares `keliver.animationAudit@1` and not `keliver.drawnText@1` (Keliver 0.5.0 with the audit on): what such a
+ * host draws otherwise than Compose is reported, once for each font and style. Nothing else depends on it: what is sent is the same for
+ * every host. A guest runs on one thread.
  */
 @InternalCallApi
 public fun <T> reportTextsReadInPart(record: () -> T): T {
@@ -515,7 +559,8 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
   val lineBreak = lineBreakRecord(v.lineBreak)
   val hyphens = hyphensRecord(v.hyphens)
   val textMotion = v.textMotion?.let { if (it == TextMotion.Animated) TextMotionRecord.Animated else TextMotionRecord.Static }
-  val brush = v.brush
+  // A colour the screen sets replaces the brush of the style around it, as in Compose.
+  val brush = v.brush.takeIf { v.toSpanStyle().color == Color.Unspecified }
   val background = v.background.takeIf { it != Color.Unspecified }?.let(::resolved)
   val common = Triple(textUnit(v.fontSize), v.fontWeight?.let { FontWeightRecord(it.weight) }, v.fontStyle?.let(::fontStyleRecord))
   return if (brush != null) {

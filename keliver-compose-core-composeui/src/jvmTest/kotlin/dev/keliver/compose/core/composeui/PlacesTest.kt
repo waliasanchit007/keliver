@@ -68,6 +68,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** What a value read in one place and used in another puts on the wire, and what the host does with one it cannot place (§51, "Places"). */
 @OptIn(ExperimentalTestApi::class)
@@ -186,6 +188,17 @@ class PlacesTest {
     assertEquals(listOf(Color.Green, Color.Green), listOf(pixels[10, 10], pixels[10, 40]))
     assertEquals(1, reported.size, reported.joinToString())
     assertTrue("LocalContentColor.current was read in a place that is not around the widget" in reported.single(), reported.single())
+  }
+
+  /** `up` is a bundle's number, and a drawing walks it for each frame: two thousand million costs no more than the places there are. */
+  @Test fun aPlaceFurtherOutThanTheScreenIsNoneAndIsFoundAtOnce() {
+    val screen = HostPlace(null, null)
+    val slot = HostPlace(HostPlace(screen, null), null)
+    assertEquals(screen, slot.out(2))
+    assertEquals(null, slot.out(3))
+    val start = TimeSource.Monotonic.markNow()
+    repeat(1000) { assertEquals(null, slot.out(Int.MAX_VALUE)) }
+    assertTrue(start.elapsedNow() < 5.seconds, "${start.elapsedNow()}")
   }
 
   /**

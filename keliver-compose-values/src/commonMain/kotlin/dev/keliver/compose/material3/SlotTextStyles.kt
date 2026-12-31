@@ -23,8 +23,9 @@ import dev.keliver.compose.wire.Place
 /**
  * The text style Material gives a widget's slot, so that `LocalTextStyle.current.fontSize` inside a Button answers what the Button draws
  * with (docs/COMPOSE_GENERATOR_DESIGN.md §51, "Places"). A slot that is not named here is one whose style the guest does not know (a
- * text field's label, whose style moves; an app's own component): a read there answers nothing of the scope around it. What is DRAWN never
- * depends on this table: the host resolves `LocalTextStyle` itself.
+ * text field's label, whose style moves; an app's own component): a read there answers nothing of the scope around it. What is DRAWN does
+ * not depend on this table: the host resolves `LocalTextStyle` itself. The one exception is a text drawn in a `Canvas` on a Keliver 0.5.0
+ * host, which does not read the style's name and draws the numbers from here (`textStyleWire` in keliver-compose-calls, `known`).
  *
  * Every entry is compared with Material's own slot by `SlotTextStylesTest`.
  */

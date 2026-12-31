@@ -4017,12 +4017,14 @@ Not limited in 0.5.0, on purpose: a wrong count would refuse screens that work. 
 - **On a 0.5.0 host** the text is drawn, but not all of its style:
   - a registered font is the default font, so the characters of an icon font are empty boxes or other signs;
   - a `LineHeightStyle` of your own is Compose's default one;
-  - a theme style has the theme's size, weight, line height and letter spacing, without its font, its line height style and its other fields, so the text can sit a little higher or lower;
-  - `LocalTextStyle.current` is without its size, weight, line height, letter spacing and font, except those the screen sets itself (`LocalTextStyle.current.copy(fontSize = 11.sp)` has the size).
+  - a theme style has the size, weight, line height and letter spacing of the theme the host sent the guest last (`keliver.themeSnapshot@1`), without its font, its line height style and its other fields, so the text can sit a little higher or lower. With two themes in one guest these can be the other theme's;
+  - `LocalTextStyle.current` is without its font. Its size, weight, line height and letter spacing are drawn where the screen sets them (`LocalTextStyle.current.copy(fontSize = 11.sp)` has the size) and where the guest knows them: inside a widget that gives its text a style (a `Button`) and inside a `ProvideTextStyle`. Elsewhere they are Compose's defaults.
 
-  A debug build says each once, on a host that has not declared `keliver.drawnText@1`; a release build says nothing. The guest writes these beside the arguments of calls 0.5.0 knows, where it does not look (`docs/COMPATIBILITY_RULES.md`, "JSON inside values"); `DrawnTextOn050Test` runs them in the published 0.5.0 classes.
-- **`localeList`** does not cross. A release build draws the text without it and reports it once; a debug build throws.
-- **An `AnnotatedString` with spans** in `drawText` is refused as before 0.5.1: a debug build throws, a release build leaves the whole text out and reports it once. Draw its parts one by one, or show it in a `Text` over the drawing.
+  A newer host reads none of these numbers as the screen's: the guest names those it only knows (`known`), and the host takes its own.
+
+  The guest says each difference once on a host that declares `keliver.animationAudit@1` and not `keliver.drawnText@1`. The audit is a debug build's choice: the hosts the tools write do not declare it, so on them, and in a release build, nothing is said. They do not declare it for this message either, because it also makes other refused values throw. The guest writes these beside the arguments of calls 0.5.0 knows, where it does not look (`docs/COMPATIBILITY_RULES.md`, "JSON inside values"); `DrawnTextOn050Test` runs them in the published 0.5.0 classes.
+- **`localeList`** does not cross. The text is drawn without it and that is reported once; a host that declares `keliver.animationAudit@1` has it thrown.
+- **An `AnnotatedString` with spans** in `drawText` is refused as before 0.5.1: the whole text is left out and that is reported once; a host that declares `keliver.animationAudit@1` has it thrown. Draw its parts one by one, or show it in a `Text` over the drawing.
 
 ### U92. How deep a value may nest is bounded after the protocol library has read the message — OPEN, A LIMIT (recorded 2026-12-27)
 A host leaves out a value nested deeper than 100 arrays and objects (`WireDepth.MAX`) and reports it once. The check sits in the values' codecs, so the JSON library has read the whole message by then.

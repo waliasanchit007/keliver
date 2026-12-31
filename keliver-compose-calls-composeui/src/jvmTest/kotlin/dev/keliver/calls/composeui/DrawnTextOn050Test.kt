@@ -40,6 +40,7 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.compose.KeliverExperimentalApi
+import dev.keliver.compose.material3.Typography
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.drawText
 import dev.keliver.compose.ui.text.font.FontFamily
@@ -112,6 +113,13 @@ class DrawnTextOn050Test {
     val style = styleOf(record(TextStyle.reference("typography.labelSmall").copy(fontSize = 13.sp)))
     assertTrue("labelSmall" in style.toString(), "the theme style's name is sent: $style")
     assertEquals(13.hostSp, (on050(style) as HostTextStyle).fontSize)
+  }
+
+  /** The numbers the guest only knows are drawn there, though `known` names them. */
+  @Test fun whatTheGuestKnowsOfAThemeStyleIsDrawn() {
+    val style = styleOf(record(Typography().labelSmall))
+    assertTrue("\"known\":[" in style.toString(), "$style")
+    assertEquals(HostTextStyle(fontSize = 11.hostSp, fontWeight = HostFontWeight.Medium, letterSpacing = 0.5.hostSp, lineHeight = 16.hostSp), on050(style))
   }
 
   /** All the host's `LocalTextStyle` has is lost there, the size too: only what the screen sets is drawn. */

@@ -43,6 +43,7 @@ import dev.keliver.calls.runtime.leaveOutFailedCommands
 import dev.keliver.calls.runtime.reportTextsReadInPart
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.material3.Typography
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.Shadow
@@ -200,6 +201,33 @@ class DrawnTextStyleTest {
     assertEquals(local, ReplayTextResources.provide(styles) { onHost(TextStyle.reference("LocalTextStyle")) })
     assertEquals(local.copy(fontSize = 11.hostSp), ReplayTextResources.provide(styles) { onHost(TextStyle.reference("LocalTextStyle").copy(fontSize = 11.sp)) })
     assertEquals(emptyList(), reports)
+  }
+
+  /** What the guest only knows of a style (`Typography().labelSmall`: 11 sp, 500, 16 sp, 0.5 sp) gives way to the host's own. */
+  @Test fun aNumberTheGuestOnlyKnowsIsTheHosts() {
+    val theme = HostTextStyle(fontFamily = HostFontFamily.Serif, fontWeight = HostFontWeight.Light, fontSize = 9.hostSp, lineHeight = 10.hostSp)
+    val styles = hostStyles("baselineTypography.labelSmall" to theme)
+    val label = Typography().labelSmall
+    assertEquals(theme, ReplayTextResources.provide(styles) { onHost(label) })
+    assertEquals(theme.copy(fontSize = 11.hostSp), ReplayTextResources.provide(styles) { onHost(label.copy(fontSize = 11.sp)) }, "what the screen sets wins")
+    // A host without the style has nothing better than the guest's numbers.
+    val guests = HostTextStyle(fontSize = 11.hostSp, fontWeight = HostFontWeight.Medium, letterSpacing = 0.5.hostSp, lineHeight = 16.hostSp)
+    assertEquals(guests, ReplayTextResources.provide(hostStyles()) { onHost(label) })
+    assertEquals(guests, onHost(label))
+  }
+
+  /** `known` is a bundle's text: any name, any shape. The call with a brush cannot be made without one. */
+  @Test fun aKnownBrushAndAStrangeListAreRead() {
+    val theme = HostTextStyle(brush = HostBrush.horizontalGradient(listOf(HostColor.Green, HostColor.Blue)), fontSize = 9.hostSp)
+    val brushed = TextStyle.reference("typography.labelSmall").merge(TextStyle(brush = Brush.horizontalGradient(listOf(Color.Red, Color.Blue)), fontSize = 12.sp))
+    fun drawn(known: String) = ReplayTextResources.provide(hostStyles("typography.labelSmall" to theme)) {
+      GeneratedReplay.replay(Json.parseToJsonElement(sent(brushed).toString().replace("\"theme\":", "\"known\":$known,\"theme\":")))
+    }
+    assertEquals(theme.copy(fontSize = 12.hostSp), drawn("""["brush"]"""))
+    assertEquals(theme, drawn("""["brush","fontSize","aNewerField",7,null,{}]"""))
+    val all = drawn("[]")
+    assertEquals(HostBrush.horizontalGradient(listOf(HostColor.Red, HostColor.Blue)), (all as HostTextStyle).brush)
+    for (strange in listOf("7", "null", "{}", "\"brush\"")) assertEquals(all, drawn(strange), strange)
   }
 
   private fun hostStyles(vararg styles: Pair<String, HostTextStyle>) = object : ReplayTextStyles {

@@ -38,11 +38,15 @@
   - Some of it needs a host built with 0.5.1. A 0.5.0 host draws a font it has registered (`FontFamily.named("Brand")`) as the default
     font, so **the characters of an icon font are empty boxes or other signs there**. It draws a `LineHeightStyle` of your own as
     Compose's default one, a theme style without the theme's font and line height style (the text can sit a little higher or lower), and
-    `LocalTextStyle.current` without its size, weight, line height, letter spacing and font, except those the screen sets itself.
-  - A debug build on such a host says each of these once. For that, a host declares the new feature `keliver.drawnText@1`; the
-    production host the tools write does so with 0.5.1. What is sent does not depend on it.
-  - `localeList` still does not cross: a release build draws the text without it and reports it once, a debug build throws. The message
-    names the call, the field and what to do, and never has the app's text in it.
+    `LocalTextStyle.current` without its font. It has that style's size, weight, line height and letter spacing only where the screen sets
+    them, or inside a widget that gives its text a style (a `Button`) or a `ProvideTextStyle`; elsewhere they are Compose's defaults.
+  - A host built with 0.5.1 takes all that the screen does not set from its own style at the drawing's place, sizes included, as a `Text`
+    does. So the text is right under two themes at once, and after the theme changes.
+  - A 0.5.0 host can say each of these differences once, if it declares `keliver.animationAudit@1` (a debug build may; the hosts the tools
+    write do not). A host that declares the new `keliver.drawnText@1` is told nothing; the production host the tools write declares it with
+    0.5.1. What is sent does not depend on either.
+  - `localeList` still does not cross: the text is drawn without it and that is reported once. On a host that declares
+    `keliver.animationAudit@1` it throws. The message names the call, the field and what to do, and never has the app's text in it.
 
 ## Keliver 0.5.0 - 2026-12-30
 

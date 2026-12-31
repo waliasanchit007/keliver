@@ -15,9 +15,12 @@
  */
 package dev.keliver.calls.composeui
 
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineHeightStyle
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
@@ -98,11 +101,20 @@ internal fun sentLineHeightStyle(a: JsonObject, default: LineHeightStyle): LineH
 }
 
 /**
- * `MaterialTheme.typography.labelSmall.copy(…)` or `LocalTextStyle.current`: [sent] has the fields the guest set or knows, `theme` names
- * the host's style they are merged over and `up` says how many places further out than the widget it was read.
+ * `MaterialTheme.typography.labelSmall.copy(…)` or `LocalTextStyle.current`: `theme` names the host's style, `up` says how many places
+ * further out than the widget it was read, and `known` names the arguments the screen did not set. Those are the guest's copy of a style of
+ * this host, perhaps of another theme's: they are for a host without that style (and for 0.5.0). Here the style's own win, and what the
+ * screen set is merged over it. [style] makes the style of the arguments it is given.
  */
-internal fun overHostStyle(a: JsonObject, sent: TextStyle): TextStyle {
-  val reference = a.text("theme") ?: return sent
+internal fun overHostStyle(a: JsonObject, style: (JsonObject) -> TextStyle): TextStyle {
+  val reference = a.text("theme") ?: return style(a)
   val up = (a["up"] as? JsonPrimitive)?.intOrNull ?: 0
-  return ReplayTextResources.styles?.textStyle(reference, up)?.merge(sent) ?: sent
+  val host = ReplayTextResources.styles?.textStyle(reference, up) ?: return style(a)
+  val known = (a["known"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { name -> name.isString }?.content }
+  val args = a - known.toSet()
+  // The call with a brush always has the argument.
+  val set = style(JsonObject(if ("brush" in a && "brush" !in args) args + ("brush" to JsonNull) else args))
+  val merged = host.merge(set)
+  // `merge` keeps a brush under a colour; a screen sets the colour with `copy(color = …)`, which replaces the brush.
+  return if (set.color.isSpecified) merged.copy(color = set.color) else merged
 }

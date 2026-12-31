@@ -254,7 +254,8 @@ public class RecordedBlock(
 @androidx.compose.runtime.Composable
 public fun rememberRecordedBlock(recordAtZero: Boolean, record: (widthPx: Float, heightPx: Float) -> BlockRecording): RecordedBlock {
   val features = LocalHostFeatures.current
-  // A debug host of Keliver 0.5.0: what it draws otherwise in a text is said. The recording is the same with and without.
+  // A host of Keliver 0.5.0 that declares the audit (a debug build that chose to; no scaffolded host does): what it draws otherwise in a
+  // text is said. The recording is the same with and without.
   val told = if (KeliverHostFeatures.ANIMATION_AUDIT_1 in features && KeliverHostFeatures.DRAWN_TEXT_1 !in features) {
     remember(record) { { w: Float, h: Float -> reportTextsReadInPart { record(w, h) } } }
   } else {
