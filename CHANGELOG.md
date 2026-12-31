@@ -9,8 +9,9 @@
 
 ## Unreleased (0.5.1)
 
-An entry marked "tools 0.3.20" is about the host's own files. Every other entry here is in the bundle only: build your bundle with
-0.5.1 and apps with a 0.5.0 host get it.
+An entry marked "tools 0.3.20" is about the host's own files or the tools. An entry that speaks of a new host, a debug host or a host
+built with 0.5.1 needs a new build of your app for that part. Everything else is in the bundle only: build your bundle with 0.5.1 and apps
+with a 0.5.0 host get it.
 
 - **A screen with animated `graphicsLayer {}`, `offset {}` or `progress = { }` lambdas shows its first frame sooner.** In a release build
   the first frame draws each lambda's value at rest; Keliver works out how the host can follow it in the frames after, one lambda per
