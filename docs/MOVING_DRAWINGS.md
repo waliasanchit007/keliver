@@ -42,15 +42,18 @@ F       = {"v":1,"in":[INPUT…],"parts":[PART…]?}        no parts: nothing mo
 INPUT   = {"anim":<animated-ref>,"t":"f"|"dp"|"c","to":<target>} | {"remote":{"obj":…,"cls":…,"m":…}}
 PART    = {"when":[[i,from|null,below|null]…]?,"do":[commands]?,"out":[MOVE…]?}      no "do": the still drawing's commands
 MOVE    = {"at":[path to a number],"n":NUMBER} | {"at":…,"argb":[NUMBER×4]} | {"at":…,"xy":[NUMBER×2]}     (xy: a packed CornerRadius)
-NUMBER  = 5 | {"i":input,"f":CURVE} | {"i":x,"j":y,"a":CURVE,"b":CURVE,"g":CURVE}                (a(x) + b(x)·g(y))
-CURVE   = {"x":[cuts…]?,"p":[PIECE…]}    PIECE = [c] | [c,slope] in x | [c0,c1,c2,c3] in x − the piece's start
+NUMBER  = 5 | {"i":x,"f":CURVE} | {"i":x,"j":y,"a":CURVE,"b":CURVE,"g":CURVE}                    (a(x) + (b(x) − a(x))·g(y))
+CURVE   = {"x":[cuts…]?,"p":[PIECE…]}
+PIECE   = [c] | [c,slope] | {"q":[c0,c1,c2,c3,x0,x1]} a cubic | {"s":[c,a,b,w,x0]} c + a·sin(w(x−x0)) + b·cos(w(x−x0))
 ```
 
-A straight line is exact. Other curves are cubics within 1/2000 of a pixel at the checked points. For a colour
-input `i` is `[input,channel]` (0 alpha, 1 red, 2 green, 3 blue). Outside the sampled range (half its width beyond the targets
-on each side, for a spring's overshoot) a curve continues straight.
+A curve is within 1/2000 of a pixel at the checked values. For a colour input `i` is `[input,channel]` (0 alpha, 1 red,
+2 green, 3 blue). At rest the host draws the still drawing itself, to the last digit. The range sampled is the targets seen so
+far, plus what the animation adds outside them: 5% and the overshoot for a spring, half the way for an easing that leaves 0..1.
+Beyond it a curve goes on straight.
 
-**Between the points** the guest does not look. A spike narrower than the samples is not seen: the same limit as §37's.
+**Limits.** A spike between two samples is not seen, as in §37. A value first read at the moment its target changes jumps that
+once: the guest has seen one target only. On Kotlin/JS a condition such as `p >= 0.9f` may change one `Float` later.
 
 ## Compatibility
 
@@ -61,6 +64,8 @@ on each side, for a spring's overshoot) a curve continues straight.
   the drawing at its target, correct at rest. It is not skipped by level, because a still drawing is right and a missing bundle is
   not. If the command reached such a host anyway, the host would skip it and report it.
 - **An old bundle on a new host** never sends the command.
+- **The host template** declares `@2` only when the Keliver libraries it is built with have it, so new tools do not make an app on
+  the 0.5.0 libraries promise it.
 
 ## The message
 
@@ -70,8 +75,18 @@ code, so it also works on a 0.5.0 host.
 ## Cost
 
 - **An open:** one recording, as for a still drawing, when the value has had one target only: nothing can move yet, so nothing is
-  sampled. The first new target, or an infinite transition, samples: about 10 runs for straight lines, 20 to 60 with a clamp or
-  a sine, about 25 more for each cut.
-- **The next targets inside the range seen so far:** the form is checked at a few points (about 5 runs) and used again.
+  sampled. The first new target, or an infinite transition, samples.
+- **The next targets inside the range seen so far:** the form is checked at a few points and used again.
+
+  Guest time in Zipline's QuickJS on a Mac, median of 30 (a slow phone takes several times as long); in brackets how often the
+  block ran. `:keliver-compose-bench:profileQuickJs -Pkeliver.guestProfile=true -PprofileArgs=drawings=1` repeats it:
+
+  | | still drawing | first new target | next ones |
+  |---|---|---|---|
+  | a ring | 0.2 ms (1) | 3.7 ms (13) | 1.1 ms (3) |
+  | a ring that appears above 0 and turns green at 0.9 | 0.2 ms (1) | 12 ms (46) | 1.5 ms (5) |
+  | a needle (`sin`, `cos`) | 0.1 ms (1) | 2.2 ms (13) | 0.7 ms (3) |
+  | 30 bars that grow together | 1.0 ms (1) | 40 ms (13) | 12 ms (3) |
+  | 5 bars that grow one after another (`coerceIn`) | 0.2 ms (1) | 74 ms (203) | 2.2 ms (3) |
 - **A frame:** no guest work. The host allocates the changed numbers only (one JSON literal and its text each); the commands around
   them are the same objects.

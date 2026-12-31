@@ -282,6 +282,9 @@ you are most likely to meet:
   drag is at least one frame behind the finger, except an `AnchoredDraggableState`'s offset read in `Modifier.offset { … }`.
 - **Must stay simple:** `progress = { … }`, `offset { … }` and `graphicsLayer { … }` are read once and replayed on the
   device. Anything but simple arithmetic fails in a debug build and shows the starting value in a release build.
+- **Jumps:** a drawing (`Canvas`, `drawBehind`) that reads an `animate*AsState` value shows its target at once, and nothing says so.
+  From 0.5.1 it moves as in Compose ([`MOVING_DRAWINGS.md`](MOVING_DRAWINGS.md)). On 0.5.0 move the whole drawing with
+  `graphicsLayer { … }`, or draw from an `Animatable`.
 - **Is slower than native on a slow phone.** On a Galaxy A12 on 2026-12-26 a simple screen that was not prepared showed its
   data 189 ms after the tap; a native one took 28 ms on 2026-12-24 ([`nf5-b5/BIND_GAP.md`](nf5-b5/BIND_GAP.md)).
 - **Makes the app larger.** Over the same three small screens in Compose alone, an arm64 Android APK grows by 3.87 MB and the

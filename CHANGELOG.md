@@ -9,6 +9,17 @@
 
 ## Unreleased (0.5.1)
 
+- **A drawing follows an animation.** `val sweep by animateFloatAsState(target)` read in `Canvas { drawArc(…, sweep, …) }`,
+  `drawBehind {}` or `drawWithContent {}` now moves on every frame, as in Compose, with no guest work while it moves. In 0.5.0
+  it jumped to the target and said nothing. Progress rings, gauges and charts that draw themselves need no change. It also follows
+  `updateTransition`, `rememberInfiniteTransition` and a gesture's progress; what the drawing computes from them may use `sin`,
+  `coerceIn` and `if` (docs/MOVING_DRAWINGS.md).
+  - It needs a host built with 0.5.1. On a 0.5.0 host the same bundle runs and the drawing jumps to its target, as before. No
+    `keliver.compose` level moves: the host says that it can do this with the feature `keliver.recordedDraw@2`.
+  - A drawing that cannot follow (a text or a number of commands made from the value, among others) stays at the target and now says
+    so once in the log, with the reason and what to do. On a host without the feature, a debug build says it for every such drawing.
+  - The block runs several times for a new target. It must only draw: a block that writes state does not follow.
+
 ## Keliver 0.5.0 - 2026-12-30
 
 *Written for someone who has never seen Keliver. Each claim names the document it comes from. The running log of
