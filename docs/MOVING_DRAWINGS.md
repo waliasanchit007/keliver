@@ -29,10 +29,12 @@ channel: the value itself, `copy(alpha = …)`, `lerp(colour, colour, p)`.
 part has its own commands. At most 8 parts.
 
 **Refused:** a loop whose count follows the value, text made from the value, a number that follows three values, a block that throws
-in the animation's range, more than 96 trial runs for one recording (restarts included). The drawing then stays at the target, as in
+in the animation's range, more than 96 trial runs for one recording (restarts included), a form that with the drawing is more than a
+host reads (100,000 arrays and objects, 10,000 commands), state read in the block that changes on every frame. The drawing then stays at the target, as in
 0.5.0, and **says so once, in every build**, naming the place, the value, the reason and what to do. It never throws: 0.5.0 screens
 with such drawings run today. After three refusals in a row it is not tried again; a cause that passes (`Color.Unspecified` before a
-picture has given its colour) does not count.
+picture has given its colour) does not count. For state that changes on every frame it is tried again after a second, and each time
+after a pause twice as long, up to a minute.
 
 ## The wire
 
@@ -65,6 +67,8 @@ sampled to ±4096 pixels, a progress over its domain.
   in 0..1 is seen, one 0.05 wide may not be (then it is not drawn while it moves). For a gesture's offset it is 40 pixels near 0 and
   grows outwards: 160 at 360, 1000 at 2000. More than one animated value in one block: the same width, but a band that also needs
   another value in a band of its own may be missed.
+- A condition that holds only where a value stands at its target (`if (p == 1f)`) is seen however narrow it is: that value is always
+  looked at too. When it needs two values at their targets at once, it is drawn when both have arrived.
 - A value first read at the moment its target changes jumps that once: the guest has seen one target only.
 - On Kotlin/JS a condition such as `p >= 0.9f` may change one `Float` later.
 - What the block captured, or state it reads, changed: the last fit is used again only if it holds at rest, at every one of the 17
@@ -98,12 +102,17 @@ code, so it also works on a 0.5.0 host.
 
 ## Cost
 
-- **An open:** one recording, as for a still drawing. Nothing is sampled in a page's first frame, and nothing at all while no value
-  moves.
+- **An open:** one recording, as for a still drawing. Nothing is sampled in a page's first frame, and nothing at all while every
+  animation read has arrived. A gesture's field and an infinite animation never count as arrived: a drawing that reads one is sampled
+  in the frames after the page has opened (each swipe row of a list, too), and again when what it captured changes.
 - **A new target:** the block is sampled over the guest's next frames. All drawings of the page share one budget for each frame
   (`DrawingBudget`, about a millisecond on a laptop); what was sent before stays on screen meanwhile. So a drawing sets off a few
   frames late, and more of them set off later still. The budget is counted in work, not in time, so a drawing arrives after the same
   number of guest frames on every run.
+- **Never more than ten guest frames late.** If it is not known by then, the drawing is sent at its target, as on 0.5.0, and what is
+  found after that is for the next target. Alone on a page all drawings of the table below are found in time. Ten charts of 12 bars
+  that change together all jump the first time, and some of them the next times. A gesture or an infinite animation follows as
+  soon as it is known.
 - **The next targets inside the range seen so far:** the form is checked at a few points and used again.
 
   Guest time in Zipline's QuickJS on a Mac, median of 30 (a slow phone takes several times as long); in brackets how often the
@@ -111,16 +120,16 @@ code, so it also works on a 0.5.0 host.
 
   | | still drawing | first new target | its longest frame | next ones |
   |---|---|---|---|---|
-  | a ring | 0.2 ms (1) | 1.5 ms (22) | 1.1 ms of 2 | 0.6 ms (4) |
-  | a ring that appears above 0 and turns green at 0.9 | 0.2 ms (1) | 2.3 ms (31) | 1.2 ms of 2 | 0.7 ms (4) |
+  | a ring | 0.2 ms (1) | 1.5 ms (22) | 1.2 ms of 2 | 0.6 ms (4) |
+  | a ring that appears above 0 and turns green at 0.9 | 0.2 ms (1) | 2.5 ms (31) | 1.3 ms of 2 | 0.8 ms (4) |
   | a needle (`sin`, `cos`) | 0.1 ms (1) | 1.2 ms (21) | 1.2 ms of 1 | 0.5 ms (4) |
-  | 30 bars that grow together | 1.0 ms (1) | 12 ms (22) | 3.6 ms of 10 | 5.5 ms (5) |
-  | 5 bars that grow one after another (`coerceIn`) | 0.2 ms (1) | 5.7 ms (36) | 1.6 ms of 5 | 0.9 ms (4) |
-  | a colour | 0.1 ms (1) | 2.2 ms (23) | 1.1 ms of 2 | 0.7 ms (4) |
-  | two values | 0.1 ms (1) | 1.9 ms (23) | 1.4 ms of 2 | 0.6 ms (4) |
+  | 30 bars that grow together | 1.0 ms (1) | 12.5 ms (22) | 2.3 ms of 10 | 5.9 ms (5) |
+  | 5 bars that grow one after another (`coerceIn`) | 0.2 ms (1) | 5.8 ms (37) | 1.4 ms of 6 | 1.1 ms (4) |
+  | a colour | 0.1 ms (1) | 2.6 ms (26) | 1.4 ms of 2 | 0.8 ms (4) |
+  | two values | 0.1 ms (1) | 2.1 ms (25) | 1.4 ms of 2 | 0.7 ms (4) |
 
-  A frame that only samples takes 0.8 to 1.0 ms. The longest one is mostly the last: it records the drawing and writes its form as
-  JSON, in one piece (3.6 ms for 30 bars, against 1.0 ms for the same drawing still). **The floor** for a ring is about 0.6 ms, what
+  A frame that only samples takes 0.6 to 1.0 ms. The first and the last also record the drawing, and the last writes its form as
+  JSON, in one piece (2.3 ms for 30 bars, against 1.0 ms for the same drawing still). **The floor** for a ring is about 0.6 ms, what
   "next ones" costs: the recording, a few runs that check, and the form's JSON. The 17 runs that see a band of 1/16 come on top;
   fewer would be cheaper and would miss wider bands.
 - **A frame:** no guest work. The host makes one JSON literal for each changed number, and one new object for each command around

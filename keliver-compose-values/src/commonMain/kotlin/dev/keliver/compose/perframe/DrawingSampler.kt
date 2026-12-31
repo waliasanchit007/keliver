@@ -176,10 +176,12 @@ internal class ModelPart(
 
   fun holds(p: DoubleArray): Boolean = p.indices.all { i -> (from[i] ?: p[i]) <= p[i] && (below[i]?.let { p[i] < it } ?: true) }
 
+  /** Whether [r] has these commands, and the same numbers but for those that move. */
+  fun like(r: FlatRecording): Boolean = first.sameShape(r) && moved.indices.none { !moved[it] && r.numbers[it] != first.numbers[it] }
+
   /** Whether this is what the drawing is at [p]. */
   fun right(p: DoubleArray, r: FlatRecording): Boolean {
-    if (!first.sameShape(r)) return false
-    for (i in moved.indices) if (!moved[i] && r.numbers[i] != first.numbers[i]) return false
+    if (!like(r)) return false
     for (m in moves) for (n in m.numbers.indices) if (!(abs(m.numbers[n].at(p) - m.leaf.number(r, n)) <= 2 * m.tolerances[n])) return false
     return true
   }
@@ -197,18 +199,21 @@ internal class ModelPart(
 
   private fun cut(axis: Axis, x: Double?): JsonElement = if (x == null) JsonNull else short(axis.hostCut(x))
 
-  /** [drawn]: this is the part that is drawn at rest, whose commands are the still drawing's. */
+  /** [drawn]: this is the part that is drawn at rest ([DrawingModel.drawn]), whose commands are the still drawing's. */
   fun json(drawn: Boolean): JsonElement = JsonObject(if (drawn) json - "do" else json)
 }
 
 /** What a [DrawingSampler] found. [inside]: over the targets only, because the drawing throws where a spring overshoots them. */
 internal class DrawingModel(val axes: List<Axis>, val parts: List<ModelPart>, val inside: Boolean) {
-  /** The form's parts for a drawing that stands at [rest], or null: nothing moves. */
-  fun json(rest: DoubleArray): List<JsonElement>? {
-    if (parts.size == 1 && parts[0].moves.isEmpty()) return null
-    val drawn = parts.firstOrNull { it.holds(rest) }
-    return parts.map { it.json(it === drawn) }
-  }
+  /**
+   * The part the drawing [still] at [rest] is of, or null: it is drawn like this there alone (`if (p == 1f && q == 1f)`), and every part
+   * brings its own commands.
+   */
+  fun drawn(rest: DoubleArray, still: FlatRecording): ModelPart? = parts.firstOrNull { it.holds(rest) }?.takeIf { it.like(still) }
+
+  /** The form's parts for a drawing that is [drawn] at rest, or null: nothing moves. */
+  fun json(drawn: ModelPart?): List<JsonElement>? =
+    if (parts.size == 1 && parts[0] === drawn && drawn.moves.isEmpty()) null else parts.map { it.json(it === drawn) }
 
   /** The values of axis [d] at which something changes. */
   fun cuts(d: Int): List<Double> {
@@ -235,6 +240,8 @@ internal class DrawingModel(val axes: List<Axis>, val parts: List<ModelPart>, va
 internal class DrawingSampler(
   private val axes: List<Axis>,
   private val rest: DoubleArray,
+  /** Whether all of them come to a stop there, as an animation does at its target. */
+  private val arrives: Boolean,
   private val still: JsonArray,
   private val run: (DoubleArray) -> FlatRecording,
   private val json: (DoubleArray) -> JsonArray,
@@ -281,7 +288,7 @@ internal class DrawingSampler(
 
   private fun line(d: Int, origin: DoubleArray): Line = lines.getOrPut(origin.toMutableList().also { it[d] = -1.0 - d }) { Line(d, origin) }
 
-  private suspend fun at(p: DoubleArray): FlatRecording = take(p).also { breathe() }
+  suspend fun at(p: DoubleArray): FlatRecording = take(p).also { breathe() }
 
   private suspend fun spend(units: Int) {
     charge(units)
@@ -318,7 +325,15 @@ internal class DrawingSampler(
   /** One run of all axes: [i] goes through their points, each axis in another order. */
   private fun joint(i: Int): DoubleArray = DoubleArray(n) { d -> axes[d].point(((d % (POINTS - 1) + 1) * i + d / (POINTS - 1) * 5) % POINTS) }
 
-  private fun irregular(low: DoubleArray, high: DoubleArray, k: Int) = DoubleArray(n) { axes[it].between(low[it], high[it], IRREGULAR[(k + it) % IRREGULAR.size]) }
+  /**
+   * One run for each of several axes, that one where it stands now and the others anywhere: what is drawn only at a target
+   * (`if (p == 1f)`) lies between two of the other values, and is drawn for as long as another value still moves. The two ends are among
+   * the other values.
+   */
+  private fun resting(low: DoubleArray, high: DoubleArray): List<DoubleArray> =
+    (0 until n).filter { rest[it] > low[it] && rest[it] < high[it] }.map { d -> irregular(low, high, d).also { it[d] = rest[d] } }
+
+  private fun irregular(low: DoubleArray, high: DoubleArray, k: Int) =DoubleArray(n) { axes[it].between(low[it], high[it], IRREGULAR[(k + it) % IRREGULAR.size]) }
 
   private val low = DoubleArray(n) { axes[it].low }
   private val high = DoubleArray(n) { axes[it].high }
@@ -347,7 +362,12 @@ internal class DrawingSampler(
     if (!same(own, at(rest))) throw NotFlat()
     repeat(RESTARTS) {
       try {
-        return DrawingModel(axes, boxes().map { part(it, leaves) }, inside)
+        val model = DrawingModel(axes, boxes().map { part(it, leaves) }, inside)
+        // The host draws the still drawing where every animation has arrived. A gesture never does: there the form itself must be right.
+        if (!arrives && model.parts.firstOrNull { it.holds(rest) }?.right(rest, at(rest)) != true) {
+          throw Unfollowable("it draws something else just where its values stand now", passing = true)
+        }
+        return model
       } catch (e: Again) {
         // With the runs made so far.
       }
@@ -367,9 +387,11 @@ internal class DrawingSampler(
         breathe()
       }
       for (k in 0 until 2) main[0].at(irregular(low, high, k)[0])
+      // It has run there already. What is drawn only at a target (`if (p == 1f)`) lies between two of the other values.
+      if (rest[0] >= low[0] && rest[0] <= high[0]) main[0].at(rest[0])
     } else {
-      for (i in 0 until POINTS) {
-        joint(i).let { all += Sample(it, take(it)) }
+      for (p in List(POINTS, ::joint) + resting(low, high)) {
+        all += Sample(p, take(p))
         breathe()
       }
       if (all.any { it.r.shapeId != all[0].r.shapeId }) for (l in main) sweep(l, low[l.axis], high[l.axis])
@@ -401,9 +423,12 @@ internal class DrawingSampler(
     if (from >= to) return
     l.at(from)
     l.at(to)
+    // Where it stands now takes the place of the nearest value, but not of a quarter of the way, which a sine is looked for at.
+    val now = rest[l.axis]
+    val instead = if (now > from && now < to) (2 until POINTS step 4).minBy { abs(axes[l.axis].point(it) - now) } else -1
     var inside = 0
     for (k in 0 until POINTS step 2) {
-      val x = axes[l.axis].point(k)
+      val x = if (k == instead) now else axes[l.axis].point(k)
       if (x > from && x < to) {
         l.at(x)
         inside++
@@ -448,8 +473,8 @@ internal class DrawingSampler(
         null -> known = false
       }
     }
-    if (isRound(b)) put(axis.before(b))
-    if (isRound(a)) put(axis.after(a))
+    if (isRound(b) || b == rest[l.axis]) put(axis.before(b))
+    if (isRound(a) || a == rest[l.axis]) put(axis.after(a))
     var turn = 0
     while (known && !axis.narrow(from, to)) {
       if (axis.channel < 0 && turn++ % 4 == 0) {
@@ -479,13 +504,18 @@ internal class DrawingSampler(
       for (i in 0 until POINTS) joint(i).let { if (b.holds(it)) add(it) }
       if (!whole) for (i in 0 until POINTS step 2) add(DoubleArray(n) { d -> axes[d].between(b.low[d], b.high[d], ((d % 16 + 1) * i % POINTS) / 16.0) })
       for (k in 0 until 3) add(irregular(b.low, b.high, k))
+      for (p in resting(b.low, b.high)) add(p)
     }
     val first = samples[0]
     if (samples.any { it.r.shapeId != first.r.shapeId }) {
       if (n == 1) throw Again()
       throw Unfollowable("its commands change where two of its values meet; read one of them outside the condition")
     }
-    val drawn = b.from.indices.all { d -> (b.from[d] ?: rest[d]) <= rest[d] && (b.below[d]?.let { rest[d] < it } ?: true) }
+    val moved = BooleanArray(first.r.size) { i -> samples.any { it.r.numbers[i] != first.r.numbers[i] } }
+    // It holds where the drawing rests, and the drawing there is one of it: not one that is drawn there alone.
+    val resting = at(rest)
+    val drawn = b.from.indices.all { d -> (b.from[d] ?: rest[d]) <= rest[d] && (b.below[d]?.let { rest[d] < it } ?: true) } &&
+      resting.shapeId == first.r.shapeId && moved.indices.none { !moved[it] && resting.numbers[it] != first.r.numbers[it] }
     val leaves = if (drawn) ofStill else ArrayList()
     val commands = if (drawn) still else json(first.at)
     if (!drawn) {
@@ -493,10 +523,7 @@ internal class DrawingSampler(
       if (!same(FlatRecording().also { it.json(commands, leaves as MutableList<Leaf>) }, first.r)) throw NotFlat()
     }
     spend(samples.size * first.r.size / 4)
-    val moving = leaves.filter { l ->
-      val wide = if (l.kind == Leaf.CORNER) 2 else 1
-      (l.at until l.at + wide).any { i -> samples.any { it.r.numbers[i] != first.r.numbers[i] } }
-    }
+    val moving = leaves.filter { l -> moved[l.at] || (l.kind == Leaf.CORNER && moved[l.at + 1]) }
     if (moving.size > MAX_NUMBERS) throw Unfollowable("${moving.size} of its numbers move (at most $MAX_NUMBERS)")
     val runs = made.size
     val orders = List(n) { d -> if (n == 1) samples.indices.toList() else samples.indices.sortedBy { samples[it].at[d] } }
@@ -533,7 +560,7 @@ internal class DrawingSampler(
     }
     val along = (0 until n).map { d -> line(d, b.base).also { sweep(it, b.low[d], b.high[d]) } }
     val follows = (0 until n).filter { d -> along[d].all.isNotEmpty() && along[d].all.maxOf(value) - along[d].all.minOf(value) > tolerance / 2 }
-    if (follows.size > 2) throw Unfollowable("one of its numbers follows ${follows.size} moving values at once (two is the most); give a part of it its own `animate*AsState`")
+    if (follows.size > 2) throw Unfollowable("one of its numbers follows ${follows.size} moving values at once (two is the most); give a part of it its own `animate*AsState`", wider = false)
     val found = when (follows.size) {
       1 -> Follows.One(follows[0], pieces(along[follows[0]], b.low[follows[0]], b.high[follows[0]], tolerance, !color, value))
       2 -> product(b, along[follows[0]], along[follows[1]], tolerance, !color, value)?.takeIf { fits(it, samples, v, tolerance) }
@@ -626,7 +653,17 @@ internal class DrawingSampler(
         } else if (s.last == 0 && xs.size > 1 && !axis.narrow(xs[0], xs[1])) {
           more += axis.after(xs[0])
         } else {
-          for (k in max(1, s.first)..min(xs.lastIndex, s.last + 1)) if (!axis.narrow(xs[k - 1], xs[k])) more += axis.middle(xs[k - 1], xs[k])
+          for (k in max(1, s.first)..min(xs.lastIndex, s.last + 1)) {
+            if (axis.narrow(xs[k - 1], xs[k])) continue
+            // Beside where it stands now: another number there alone has its two sides at once.
+            more += if (xs[k] == rest[l.axis]) {
+              axis.before(xs[k])
+            } else if (xs[k - 1] == rest[l.axis]) {
+              axis.after(xs[k - 1])
+            } else {
+              axis.middle(xs[k - 1], xs[k])
+            }
+          }
         }
       }
       if (more.isNotEmpty()) {
@@ -657,6 +694,8 @@ internal class DrawingSampler(
       most = min(most, slope + tolerance / dx)
       j = k
     }
+    // Next to each other and apart: a jump, not a line of two values.
+    if (j == i + 1 && abs(ys[j] - ys[i]) > tolerance && axes[l.axis].narrow(xs[i], xs[j])) return Stretch(i, i, doubleArrayOf(ys[i]))
     val line = Stretch(i, j, line(xs[i], ys[i], xs[j], ys[j]))
     if (j == xs.lastIndex || !smooth) return line
     fun right(numbers: DoubleArray, end: Int) = numbers.all { it.isFinite() } && (i..end).all { abs(Curve.value(numbers, xs[it]) - ys[it]) <= tolerance }

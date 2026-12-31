@@ -23,6 +23,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.RecordedDrawForm
+import dev.keliver.compose.wire.WireDepth
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.resume
@@ -30,6 +31,9 @@ import kotlin.coroutines.startCoroutine
 import kotlin.coroutines.suspendCoroutine
 import kotlin.math.max
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * What the drawings of a page may do in one guest frame to find how they follow their animations (docs/MOVING_DRAWINGS.md, "Cost"), all
@@ -127,6 +131,8 @@ internal class Fit(
   val more: Map<Any, () -> Any?>,
   val rest: DoubleArray,
   val model: DrawingModel,
+  /** The part of [model] that the drawing at [rest] is of, or null ([DrawingModel.drawn]). */
+  val drawn: ModelPart?,
   val flat: Boolean,
 )
 
@@ -202,7 +208,7 @@ internal class DrawingJob(
         val near = stands.flatMapIndexed { n, s -> s.axes(n, inside, sampled = false) }
         room = room && axes.any { a -> near.none { it.slot == a.slot && it.low == a.low && it.high == a.high } }
         val rest = restOf(axes, stands)
-        val sampler = DrawingSampler(axes, rest, still, { flat(axes, stands, it, flat) }, { p -> trial(axes, stands, p) { run.trial() } }, ::spent, ::pause)
+        val sampler = DrawingSampler(axes, rest, stands.none { it.read is RemoteRead }, still, { flat(axes, stands, it, flat) }, { p -> trial(axes, stands, p) { run.trial() } }, ::spent, ::pause)
         if (known != null) {
           val sure = known.key == key && known.stamps.fresh()
           val holds = try {
@@ -210,11 +216,11 @@ internal class DrawingJob(
           } catch (e: Unfollowable) {
             false
           }
-          if (holds) return Fit(key, if (sure) known.stamps else stamps, known.reads, more, rest, known.model, flat)
+          if (holds) return fit(if (sure) known.stamps else stamps, known.reads, rest, known.model, sampler, flat)
           prior = null
           inside = known.model.inside
         }
-        return Fit(key, stamps, inputs.keys.toList(), more, rest, sampler.fit(inside), flat)
+        return fit(stamps, inputs.keys.toList(), rest, sampler.fit(inside), sampler, flat)
       } catch (e: AlsoReads) {
         inputs += e.reads
         more += e.readers
@@ -228,6 +234,25 @@ internal class DrawingJob(
         if (room && runs > ROOM_RUNS) room = false else inside = true
       }
     }
+  }
+
+  /** The result, unless a host would not read what is sent for it: it would leave the form out, and the drawing would jump without a word. */
+  private suspend fun fit(stamps: Stamps, reads: List<Any>, rest: DoubleArray, model: DrawingModel, sampler: DrawingSampler, flat: Boolean): Fit {
+    val drawn = model.drawn(rest, sampler.at(rest))
+    if (still.size >= WireDepth.MAX_COMMANDS) {
+      throw Unfollowable("it has ${still.size} commands, and with how they move more than a host reads (${WireDepth.MAX_COMMANDS})", wider = false)
+    }
+    val count = ValueCount()
+    for (command in still) count.add(command, 0)
+    model.json(drawn)?.forEach { count.add(it, FORM_DEPTH) }
+    if (count.values + FORM_VALUES > WireDepth.MAX_COMMAND_VALUES || count.deepest > WireDepth.MAX) {
+      throw Unfollowable(
+        "its commands and how they move are more than a host reads (${count.values} arrays and objects, ${count.deepest} inside each other; " +
+          "at most ${WireDepth.MAX_COMMAND_VALUES} and ${WireDepth.MAX}); put what does not move in a drawing of its own",
+        wider = false,
+      )
+    }
+    return Fit(key, stamps, reads, more, rest, model, drawn, flat)
   }
 
   private fun flat(axes: List<Axis>, stands: List<Stand>, point: DoubleArray, flat: Boolean): FlatRecording {
@@ -257,6 +282,28 @@ internal class DrawingJob(
     return result.getOrElse { throw Unfollowable("it throws on the way (${it.message ?: it})") }
   }
 }
+
+/** What [WireDepth.parseCommands] counts in a host: arrays and objects, and how many are inside each other. */
+private class ValueCount {
+  var values = 0
+    private set
+  var deepest = 0
+    private set
+
+  /** Adds [json], which stands inside [depth] others. */
+  fun add(json: JsonElement, depth: Int) {
+    if (json is JsonPrimitive) return
+    values++
+    if (depth + 1 > deepest) deepest = depth + 1
+    if (json is JsonArray) for (e in json) add(e, depth + 1) else if (json is JsonObject) for (e in json.values) add(e, depth + 1)
+  }
+}
+
+/** A part stands in the form's command, its arguments, the form and the list of parts; a host does not count the block's own array. */
+private const val FORM_DEPTH = 4
+
+/** The most arrays and objects of a form beside its parts: its command and its inputs, each with an animation's spec. */
+private const val FORM_VALUES = 1000
 
 /** Where [axes] stand now. */
 internal fun restOf(axes: List<Axis>, stands: List<Stand>) = DoubleArray(axes.size) { stands[axes[it].input].numbers[max(axes[it].channel, 0)] }

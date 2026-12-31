@@ -270,7 +270,7 @@ class MovingDrawingGateTest {
       waitForIdle()
     }
     println("Moving drawings, the shipped budget: six drawings of one page set off at frames $crossedAt")
-    assertTrue(crossedAt.isNotEmpty() && crossedAt.last() <= 40, "recordings crossed at frames $crossedAt")
+    assertTrue(crossedAt.isNotEmpty() && crossedAt.last() <= 12,"recordings crossed at frames $crossedAt")
     assertTrue(difference(native[0], guest[0]) <= ROUNDING, "the last recording stays on screen")
     assertTrue(difference(native.last(), guest.last()) <= ROUNDING, "it ends where native does")
     assertEquals(emptyList(), reports.toList())

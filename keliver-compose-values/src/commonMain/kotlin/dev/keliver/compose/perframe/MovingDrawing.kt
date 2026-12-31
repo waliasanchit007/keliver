@@ -77,6 +77,9 @@ public class MovingDrawing(private val place: String) {
 
   /** Raised when a job has ended: the recording, which read it, is made again. */
   private var ended by mutableIntStateOf(0)
+
+  /** How often [frame] has asked for a new recording, by changing a state the recording read. */
+  internal val askedAgain: Int get() = ended
   private var job: DrawingJob? = null
   private var fit: Fit? = null
   private var failure: Failure? = null
@@ -85,6 +88,20 @@ public class MovingDrawing(private val place: String) {
   /** Recordings in a row that found the job unfinished, and until when none is started after too many. */
   private var unfinished = 0
   private var pausedUntil: Long? = null
+
+  /** How long the next pause is: twice as long as the last one, until a search is finished. */
+  private var pause = PAUSE_MILLIS
+
+  /** What was [sent] is of an earlier recording than the last one: for so many frames now, and so for [tooLate]. */
+  private var old = false
+  private var behind = 0
+  private var tooLate = false
+
+  /** The targets that the drawing jumped to, because how it gets there was not known in time. */
+  private var jumpedTo: List<Double>? = null
+
+  /** An animation that jumped does not go back on its way when it is known: that is for its next target. */
+  private var staysThere = false
 
   private var refused = 0
   private var references: List<Pair<ReadHandle<*>, AnimatedRef>> = emptyList()
@@ -120,8 +137,8 @@ public class MovingDrawing(private val place: String) {
 
   /**
    * The commands of [run] at rest and, when they read values the host moves, the form that says how they follow them, as the last
-   * command. [key]: an equal one means the same block with the same captures. While that form is looked for, the last recording again;
-   * [later] then asks for [frame] to be called on the next frames.
+   * command. [key]: an equal one means the same block with the same captures. While that form is looked for, the last recording again, for
+   * [LATE] frames at most, and then the drawing at its target; [later] asks for [frame] to be called on the next frames.
    *
    * A drawing that cannot follow is recorded as on a host that moves nothing ([still]) and says so once, in every build.
    */
@@ -149,6 +166,18 @@ public class MovingDrawing(private val place: String) {
         if (stands.all { it.settled } || stands.all { it.axes(0, inside = true).isEmpty() }) {
           job = null
           unfinished = 0
+          jumpedTo = null
+          tooLate = false
+          return send(atRest(still, stands))
+        }
+        val here = numbersOf(stands)
+        if (tooLate) jumpedTo = here
+        tooLate = false
+        if (jumpedTo != here) jumpedTo = null
+        // A gesture has no target, and an infinite animation no other: those set off when it is known how.
+        staysThere = jumpedTo != null && stands.all { it.arrives }
+        if (staysThere) {
+          if (job != null) later()
           return send(atRest(still, stands))
         }
         answer(key, still, stands, run)?.let { return it }
@@ -158,13 +187,14 @@ public class MovingDrawing(private val place: String) {
         later()
         val now = job?.takeIf { it.key == key && it.stamps.fresh() } ?: job(key, still, stands, inputs, run).also { job = it }
         // A page's first frame does not wait: the drawing is right at rest, and nothing has moved yet.
-        if (sent == null) return send(atRest(still, stands))
+        if (sent == null || (jumpedTo != null && ++unfinished <= PATIENCE)) return send(atRest(still, stands))
         DrawingBudget.recorded(still.size)
         if (DrawingBudget.left > 0) now.go()
         if (now.result == null || !DrawingBudget.takes(now.sending)) {
-          if (++unfinished <= PATIENCE) return sent!!
+          if (++unfinished <= PATIENCE) return sent!!.also { old = true }
           unfinished = 0
-          pausedUntil = PerFrameBudget.clock() + PAUSE_MILLIS
+          pausedUntil = PerFrameBudget.clock() + pause
+          pause = min(2 * pause, LONGEST_PAUSE_MILLIS)
           throw Unfollowable("it is recorded again before it is known how it follows them, $PATIENCE times in a row (does state it reads change on every frame?)", passing = true)
         }
       }
@@ -182,19 +212,30 @@ public class MovingDrawing(private val place: String) {
   public fun frame(nanos: Long): Boolean {
     DrawingBudget.begin(nanos)
     val now = job ?: return false
+    if (old) behind++
     if (now.result == null) {
       if (!now.stamps.fresh()) {
         job = null
+        tooLate = behind >= LATE
         ended++
         return false
       }
-      if (DrawingBudget.left <= 0) return true
-      now.go()
-      if (now.result == null) return true
+      if (DrawingBudget.left > 0) now.go()
     }
-    if (!DrawingBudget.takes(now.sending)) return true
-    ended++
-    return false
+    val result = now.result
+    if (result != null && staysThere && result.isSuccess) {
+      finish(now)
+      return false
+    }
+    if (result != null && DrawingBudget.takes(now.sending)) {
+      ended++
+      return false
+    }
+    if (behind >= LATE) {
+      tooLate = true
+      ended++
+    }
+    return true
   }
 
   /** Whether [frame] has nothing to do. */
@@ -243,7 +284,9 @@ public class MovingDrawing(private val place: String) {
     if (!rest.contentEquals(f.rest)) return null
     unfinished = 0
     refused = 0
-    val form = RecordedDrawForm.json(stands.map { it.input() }, f.model.json(rest))
+    pause = PAUSE_MILLIS
+    jumpedTo = null
+    val form = RecordedDrawForm.json(stands.map { it.input() }, f.model.json(f.drawn))
     return send(JsonArray(still + RecordedDrawForm.command(form)))
   }
 
@@ -267,7 +310,11 @@ public class MovingDrawing(private val place: String) {
 
   private fun plain(run: DrawingRun): JsonArray = send(still(debug = false) { run.still() })
 
-  private fun send(recording: JsonArray): JsonArray = recording.also { sent = it }
+  private fun send(recording: JsonArray): JsonArray = recording.also {
+    sent = it
+    old = false
+    behind = 0
+  }
 }
 
 /** Recordings in a row that could not follow, after which it is not tried again. A cause that passes does not count. */
@@ -276,6 +323,10 @@ private const val GIVE_UP = 3
 /** Recordings in a row that may show the drawing as it was. */
 private const val PATIENCE = 8
 private const val PAUSE_MILLIS = 1000L
+private const val LONGEST_PAUSE_MILLIS = 64_000L
+
+/** Frames for which the drawing may stay as it was. A chart of 30 bars, alone on its page, is found in as many. */
+private const val LATE = 10
 
 /** The values read, each where it stands. Throws [Unfollowable]. */
 internal fun stands(inputs: Map<Any, Any?>, range: (Any) -> SeenRange): List<Stand> = inputs.map { (read, value) -> Stand(read, value, range(read)) }
@@ -340,6 +391,9 @@ internal class Stand(val read: Any, private val value: Any?, private val range: 
       val since = read.movedAt ?: return true
       return PerFrameBudget.clock() - since > 10 * millis(read.ref) + 1000
     }
+
+  /** Whether it comes to a stop at [value]. */
+  val arrives: Boolean get() = read is ReadHandle<*> && read.ref.infiniteTo == null
 
   private fun finite(x: Float): Double = if (x.isFinite()) fr(x).toDouble() else throw Unfollowable("${named(read)} is $x", passing = true)
 

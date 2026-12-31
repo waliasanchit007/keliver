@@ -20,8 +20,13 @@
     so once in the log, with the reason and what to do. On a host without the feature, a debug build says it for every such drawing.
   - The block runs some twenty times for a value's first new target and a few times for the next ones. It must only draw: a block that
     writes state does not follow. This work is spread over frames, a small share of each for all drawings of the page together, so a
-    page's first frame does not wait for it; a drawing sets off a few frames after its target changed. Nothing runs when no value moves.
-  - A condition that holds in less than 1/16 of the value's range may not be seen, and is then not drawn on the way.
+    page's first frame does not wait for it; a drawing sets off a few frames after its target changed. If that takes more than ten
+    frames (many charts that change at once), it jumps to that target and follows the next one. Nothing runs while every animation
+    read has arrived. A gesture's field and an infinite animation never count as arrived: a drawing that reads one, a swipe row for
+    example, is sampled after the page has opened.
+  - The narrowest band of a condition that is surely seen is 1/16 of the range sampled: `if (p > 0.85f && p < 0.98f)` for a value in
+    0..1 is seen, one 0.05 wide may not be (then it is not drawn while it moves). The range sampled is wider than the targets: a
+    spring's overshoot is added, and room for the next targets (docs/MOVING_DRAWINGS.md).
 - **A host's list of allowed calls can name a path with an id in it** (new host files, tools 0.3.20; Android and iOS
   alike). `RequestPolicy.Rule("GET", "orders/{id}")` allows `GET orders/123`. `{id}` is one whole part of the path, and its
   value may hold ASCII letters, digits, `-`, `_`, `.` and `~` only; everything else is refused. It allows every call of that shape,
