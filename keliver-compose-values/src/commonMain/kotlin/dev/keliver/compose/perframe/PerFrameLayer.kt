@@ -105,6 +105,7 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
   val rest = PerFrameLayerForm.SETTERS.values.toFloatArray()
   // One block run gives every setter at once; the probe asks per component, so the runs are kept by input.
   val memo = PointMemo<FloatArray>()
+  probeRun.forget = memo::clear
   // The array of the runs that are asked for once: their values are read before the next run (design §37.7).
   val once = FloatArray(rest.size)
   val lambda: () -> FloatArray = {

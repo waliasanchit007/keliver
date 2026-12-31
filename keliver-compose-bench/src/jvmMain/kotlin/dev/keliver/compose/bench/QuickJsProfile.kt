@@ -161,6 +161,18 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["perpage"] != null) {
+    // The per-frame lambdas of a page (PageOpening.kt): `perpage=strip+carousel+bar+fade+idle[,bundleB=<dir>]`, a new engine per iteration.
+    try {
+      val bundles = listOfNotNull("A" to bundle, a["bundleB"]?.let { "B" to File(it) })
+      val kinds = a["perpage"]!!.split('+').flatMap { if (it == "idle") listOf("none+ask", "bar+ask", "ticking+ask", "listed+ask") else listOf(it) }
+      perFramePages(bundles, dispatcher, kinds, iterations, out, label)
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   val readlog = a["readlog"]
   if (readlog != null) {
     // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §28).

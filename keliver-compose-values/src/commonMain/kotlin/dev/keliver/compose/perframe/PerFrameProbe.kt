@@ -87,6 +87,9 @@ internal object ProbeAbort : RuntimeException("Keliver: a per-frame probe read a
 internal object PerFrameProbes {
   var current: ProbeRun? = null
 
+  /** Every run of a lambda since the guest started ([PerFrameProbeStats.totalCalls]). An `Int`: a `Long` is dear on Kotlin/JS. */
+  var calls: Int = 0
+
   /**
    * Whether an unrecognised form throws (a debug build) or draws its value at rest and reports once (a release build, the
    * maintainer's ruling 2026-12-09). Null (the default) follows the host: a host that declares `keliver.animationAudit@1`
@@ -207,6 +210,15 @@ internal class ProbeRun {
   /** The run gave the form at rest only: the lambda waits for its [turn]. */
   var deferred = false
 
+  /** Before the run, what the same lambda's last probe recognised; after it, what this one did (design §37.8). */
+  var recognition: Recognition? = null
+
+  /** What the place's lambda is run through, when its caller makes a new one each time. */
+  var place: PlaceLambda? = null
+
+  /** Forgets the runs a caller keeps ([perFrameLayer]): guest state may change before the lambda is run again. */
+  var forget: (() -> Unit)? = null
+
   /** The hook: what a read of [handle]'s value returns while this run is active ([rest] reads the real value). */
   fun <T> read(handle: ReadHandle<T>, rest: () -> T): T {
     if (discovering) {
@@ -270,7 +282,7 @@ internal class TwoReads(val a: Any, val b: Any)
 /** The three inputs of a lambda that reads three host values (design §37.4 (D)), as a message names them. */
 internal class ManyReads(val all: List<Any>)
 
-private fun describe(h: Any): String = when (h) {
+internal fun describe(h: Any): String = when (h) {
   is ManyReads -> "${h.all.size} host values (${h.all.joinToString(", ") { describe(it) }})"
   is TwoReads -> "two host values (${describe(h.a)} and ${describe(h.b)})"
   is ReadHandle<*> -> h.ref.label?.let { "the animated value '$it' (${h.kind})" } ?: "an animated value of ${h.kind}"
@@ -338,7 +350,7 @@ internal fun targetOf(v: Any?): Float = when (v) {
 }
 
 /** The usual range and domain an input is probed over (an animated value's, or a remote per-frame field's). */
-private fun rangeOf(h: Any, target: Float): ProbeRange = when (h) {
+internal fun rangeOf(h: Any, target: Float): ProbeRange = when (h) {
   is RemoteRead -> remoteRange(h.field, target)
   else -> usualRange(h as ReadHandle<*>, target)
 }
@@ -361,8 +373,11 @@ public object PerFrameProbeStats {
     internal set
 
   /** Every call since the guest started. */
-  public var totalCalls: Long = 0
-    internal set
+  public var totalCalls: Long
+    get() = PerFrameProbes.calls.toLong()
+    internal set(value) {
+      PerFrameProbes.calls = value.toInt()
+    }
 
   /** Probe runs since the guest started (one per stub composition that sends a form). */
   public var runs: Int = 0
@@ -419,17 +434,19 @@ internal fun <R> probe(
 ): PerFrameForm {
   var wrote = false
   val previous = PerFrameProbes.current
-  var calls = 0
+  val callsBefore = PerFrameProbes.calls
   var input: Any? = null
   var atRest: FloatArray? = null
-  // The lambda's results are kept across the components of this probe when it reads two or three host values and there are several
-  // components (design §37.5; for one input a lookup costs as much as the call it saves).
-  var results: ProbeResults? = null
+  val place = run.place
+  place?.begins()
   try {
     PerFrameProbes.current = run
-    return Snapshot.observe(writeObserver = { wrote = true }) {
+    return Snapshot.observe(
+      readObserver = if (place == null) null else { state -> if (run.discovering) place.reads(state) },
+      writeObserver = { wrote = true },
+    ) {
       // Discovery (step 1): one run at rest. A throw here is the lambda's own, as Compose would see it at rest.
-      calls++
+      PerFrameProbes.calls++
       val rest = ProbePhases.phase("discovery") { ProbePhases.lambda { lambda() } }
       val fallback = FloatArray(size) { components(rest, it) }
       atRest = fallback
@@ -440,248 +457,61 @@ internal fun <R> probe(
         throw NotBindable("it reads ${reads.size} host values (${reads.joinToString(" and ") { describe(it) }})", NotBindable.Kind.TWO_INPUTS)
       }
       fallback.forEachIndexed { k, v -> if (!v.isFinite()) throw NotBindable("its component $k is not finite at rest ($v)", NotBindable.Kind.NOT_FINITE) }
+      // A layer block's recording takes the place of these numbers afterwards (its caller knows it).
+      place?.atRest(fallback.toList()) { lambda().let { again -> List(size) { components(again, it) } } }
       if (run.turn?.defers(run.discovered) == true) {
         run.deferred = true
+        place?.found(run)
         return@observe formAtRest(reads, run, fallback, ctor)
       }
-      if (reads.size == 2) {
-        // Two host values (design §37.4): a sum or a product of one form of each.
-        val (h1, h2) = reads
-        val t1 = targetOf(run.discovered.getValue(h1))
-        val t2 = targetOf(run.discovered.getValue(h2))
-        if (!t1.isFinite()) throw NotBindable("${describe(h1)} is not finite ($t1)", NotBindable.Kind.NOT_FINITE)
-        if (!t2.isFinite()) throw NotBindable("${describe(h2)} is not finite ($t2)", NotBindable.Kind.NOT_FINITE)
-        run.discovering = false
-        if (size > 1) results = ProbeResults()
-        run.chosen = h1
-        run.chosen2 = h2
-        @Suppress("UNCHECKED_CAST")
-        fun res2(x: Float, y: Float, fresh: Boolean): R {
-          if (!fresh) results?.next(x, y, 0f)?.let { return it as R }
-          calls++
-          run.x = x
-          run.y = y
-          run.readChosen = false
-          run.readChosen2 = false
-          run.second = null
-          val result = try {
-            ProbePhases.lambda { lambda() }
-          } catch (e: ProbeAbort) {
-            null
-          } catch (e: NotBindable) {
-            throw e
-          } catch (e: Exception) {
-            if (run.second == null) throw NotBindable("it throws at inputs ($x, $y) (${e.message ?: e::class.simpleName})", NotBindable.Kind.THROWS)
-            null
-          }
-          run.second?.let {
-            throw NotBindable(
-              "it reads three host values (${describe(h1)}, ${describe(h2)} and ${describe(it)}), the third only at some inputs",
-              NotBindable.Kind.TWO_INPUTS,
-            )
-          }
-          if (!run.readChosen || !run.readChosen2) {
-            throw NotBindable(
-              "it reads ${describe(h1)} and ${describe(h2)} at rest but not both at inputs ($x, $y), so it follows another value there",
-              NotBindable.Kind.TWO_INPUTS,
-            )
-          }
-          if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-          if (!fresh) results?.store(result as Any)
-          return result as R
-        }
-
-        fun at2(x: Float, y: Float, k: Int): Float = components(res2(x, y, false), k)
-        val r1 = rangeOf(h1, t1)
-        val r2 = rangeOf(h2, t2)
-        input = TwoReads(h1, h2) // the message names both
-        val out = FormMemo.recognise(
-          site.text,
-          rounded,
-          size,
-          listOf(r1, r2),
-          value = { p, fresh -> res2(fr(p[0]), fr(p[1]), fresh).let { r -> FloatArray(size) { components(r, it) } } },
-          host = { c, p -> c.eval2(p[0], p[1]) },
-        ) {
-          List(size) { k ->
-            results?.startPass()
-            recogniseTwo({ x, y -> at2(fr(x), fr(y), k) }, r1, r2, t1, t2, rounded).component
-          }
-        }
-        return@observe ProbePhases.phase("json") {
-          perFrameFormJson(
-            first = animatedInput(h1, t1, run),
-            firstRemote = remoteInput(h1),
-            second = animatedInput(h2, t2, run),
-            secondRemote = remoteInput(h2),
-            components = out,
-            ctor = ctor,
-            fallback = fallback,
-          )
-        }
-      }
-      if (reads.size == 3) {
-        // Three host values (design §37.4 (D)): each component follows one, two, or all three (a sum or a product).
-        val ts = reads.map { targetOf(run.discovered.getValue(it)) }
-        for (n in 0..2) if (!ts[n].isFinite()) throw NotBindable("${describe(reads[n])} is not finite (${ts[n]})", NotBindable.Kind.NOT_FINITE)
-        run.discovering = false
-        if (size > 1) results = ProbeResults()
-        run.chosen = reads[0]
-        run.chosen2 = reads[1]
-        run.chosen3 = reads[2]
-        @Suppress("UNCHECKED_CAST")
-        fun res3(x: Float, y: Float, z: Float, fresh: Boolean): R {
-          if (!fresh) results?.next(x, y, z)?.let { return it as R }
-          calls++
-          run.x = x
-          run.y = y
-          run.z = z
-          run.readChosen = false
-          run.readChosen2 = false
-          run.readChosen3 = false
-          run.second = null
-          val result = try {
-            ProbePhases.lambda { lambda() }
-          } catch (e: ProbeAbort) {
-            null
-          } catch (e: NotBindable) {
-            throw e
-          } catch (e: Exception) {
-            if (run.second == null) throw NotBindable("it throws at inputs ($x, $y, $z) (${e.message ?: e::class.simpleName})", NotBindable.Kind.THROWS)
-            null
-          }
-          run.second?.let {
-            throw NotBindable(
-              "it reads four host values (${reads.joinToString(", ") { h -> describe(h) }} and ${describe(it)}), the fourth only at some inputs",
-              NotBindable.Kind.TWO_INPUTS,
-            )
-          }
-          if (!run.readChosen || !run.readChosen2 || !run.readChosen3) {
-            throw NotBindable(
-              "it reads ${reads.joinToString(", ") { describe(it) }} at rest but not all of them at inputs ($x, $y, $z), so it follows another value there",
-              NotBindable.Kind.TWO_INPUTS,
-            )
-          }
-          if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-          if (!fresh) results?.store(result as Any)
-          return result as R
-        }
-
-        fun at3(x: Float, y: Float, z: Float, k: Int): Float = components(res3(x, y, z, false), k)
-        val ranges = reads.indices.map { rangeOf(reads[it], ts[it]) }
-        input = ManyReads(reads)
-        val out = FormMemo.recognise(
-          site.text,
-          rounded,
-          size,
-          ranges,
-          value = { p, fresh -> res3(fr(p[0]), fr(p[1]), fr(p[2]), fresh).let { r -> FloatArray(size) { components(r, it) } } },
-          host = { c, p -> c.eval3(p[0], p[1], p[2]) },
-        ) {
-          List(size) { k ->
-            results?.startPass()
-            recogniseThree({ x, y, z -> at3(fr(x), fr(y), fr(z), k) }, ranges, ts).component
-          }
-        }
-        return@observe ProbePhases.phase("json") {
-          perFrameFormJson(
-            inputs = reads.indices.map { animatedInput(reads[it], ts[it], run) },
-            remotes = reads.map { remoteInput(it) },
-            components = out,
-            ctor = ctor,
-            fallback = fallback,
-          )
-        }
-      }
-      val h = reads.singleOrNull()
-      if (h == null) {
+      if (reads.isEmpty()) {
         // A constant (rows 4 and 5): still a re-probe when the guest state it read changes. One repeat for a plain var.
-        calls++
+        PerFrameProbes.calls++
         val again = lambda()
         for (k in 0 until size) {
           if (fr(components(again, k)).toRawBits() != fr(fallback[k]).toRawBits()) {
             throw NotBindable("it gave ${fallback[k]} and then ${components(again, k)} with nothing changed", NotBindable.Kind.UNOBSERVABLE)
           }
         }
+        place?.found(run)
         return@observe perFrameFormJson(null, List(size) { PerFrameComponent.Constant(fr(fallback[it])) }, ctor, fallback)
       }
-      input = h
-      val target = targetOf(run.discovered[h])
-      if (!target.isFinite()) throw NotBindable("${describe(h)} is not finite ($target)", NotBindable.Kind.NOT_FINITE)
-      run.discovering = false
-      run.chosen = h
-      fun res1(x: Float): R {
-        calls++
-        run.x = x
-        run.readChosen = false
-        run.second = null
-        val result = try {
-          ProbePhases.lambda { lambda() }
-        } catch (e: ProbeAbort) {
-          null
-        } catch (e: NotBindable) {
-          throw e
-        } catch (e: Exception) {
-          if (run.second == null) throw NotBindable("it throws at input $x (${e.message ?: e::class.simpleName})", NotBindable.Kind.THROWS)
-          null
-        }
-        run.second?.let {
-          throw NotBindable(
-            "it reads two host values (${describe(h)} and ${describe(it)}), the second only at some inputs (at ${describe(h)} = $x)",
-            NotBindable.Kind.TWO_INPUTS,
-          )
-        }
-        if (!run.readChosen) {
-          throw NotBindable("it reads ${describe(h)} at rest but not at input $x, so it follows another value there", NotBindable.Kind.TWO_INPUTS)
-        }
-        if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
-        @Suppress("UNCHECKED_CAST")
-        return result as R
-      }
-
-      fun at(x: Float, k: Int): Float = components(res1(x), k)
-      val range = rangeOf(h, target)
-      val out = FormMemo.recognise(
-        site.text,
-        rounded,
-        size,
-        listOf(range),
-        // Every point is asked for once here, so a layer block's own memo of its runs is left out (design §37.7).
-        value = { p, _ ->
-          run.askedOnce = true
-          val r = try {
-            res1(p[0])
-          } finally {
-            run.askedOnce = false
-          }
-          // A layer block's result is its components.
-          (r as? FloatArray) ?: FloatArray(size) { components(r, it) }
-        },
-        host = { c, p -> c.eval(p[0]) },
-      ) {
-        // Most of a layer block's eight setters follow nothing: one pass over the points finds those (design §37.7).
-        val pass = if (size > 1 && !rounded) {
-          run.keptInOrder = true
-          try {
-            componentsOf(size, range) { x -> res1(x) as? FloatArray }
-          } finally {
-            run.keptInOrder = false
-          }
-        } else {
-          null
-        }
-        List(size) { k ->
-          pass?.constants?.get(k) ?: run {
-            pass?.start()
-            val f: (Float) -> Float = { x -> pass?.at(x)?.get(k) ?: at(fr(x), k) }
-            (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range, closer = true)).component
-          }
-        }
-      }
+      if (reads.size == 1) input = reads[0]
+      val targets = reads.map { targetOf(run.discovered.getValue(it)) }
+      for (n in reads.indices) if (!targets[n].isFinite()) throw NotBindable("${describe(reads[n])} is not finite (${targets[n]})", NotBindable.Kind.NOT_FINITE)
+      // The message names them all.
+      if (reads.size == 2) input = TwoReads(reads[0], reads[1])
+      if (reads.size == 3) input = ManyReads(reads)
+      val probed = ProbedLambda(site, lambda, size, components, rounded, run, reads, targets)
+      val recognition = run.recognition?.takeIf { it.stillHolds(reads, probed.ranges) } ?: Recognition(probed, run.turn?.form)
+      val out = recognition.found.let { found -> found.components ?: throw checkNotNull(found.refusal) }
+      run.recognition = recognition
+      run.turn?.sends(recognition)
+      place?.found(run)
       ProbePhases.phase("json") {
-        when (h) {
-          is RemoteRead -> perFrameFormJson(PerFrameRemoteInput(h.obj.id, h.obj.type, h.member), out, ctor, fallback)
-          else -> perFrameFormJson(animatedInput(h, target, run), out, ctor, fallback)
+        when (reads.size) {
+          1 -> when (val h = reads[0]) {
+            is RemoteRead -> perFrameFormJson(PerFrameRemoteInput(h.obj.id, h.obj.type, h.member), out, ctor, fallback)
+            else -> perFrameFormJson(animatedInput(h, targets[0], run), out, ctor, fallback)
+          }
+
+          2 -> perFrameFormJson(
+            first = animatedInput(reads[0], targets[0], run),
+            firstRemote = remoteInput(reads[0]),
+            second = animatedInput(reads[1], targets[1], run),
+            secondRemote = remoteInput(reads[1]),
+            components = out,
+            ctor = ctor,
+            fallback = fallback,
+          )
+
+          else -> perFrameFormJson(
+            inputs = reads.indices.map { animatedInput(reads[it], targets[it], run) },
+            remotes = reads.map { remoteInput(it) },
+            components = out,
+            ctor = ctor,
+            fallback = fallback,
+          )
         }
       }
     }
@@ -705,8 +535,7 @@ internal fun <R> probe(
     return perFrameFormJson(null, List(size) { PerFrameComponent.Constant(fb[it]) }, ctor, fb)
   } finally {
     PerFrameProbes.current = previous
-    PerFrameProbeStats.lastCalls = calls
-    PerFrameProbeStats.totalCalls += calls
+    PerFrameProbeStats.lastCalls = PerFrameProbes.calls - callsBefore
     PerFrameProbeStats.runs++
   }
 }
@@ -732,8 +561,13 @@ public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?): Pe
 
 /** [perFrameFloat] from a place that may send the value at rest first ([rememberPerFrameTurn]). */
 @KeliverGeneratedApi
-public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?, turn: PerFrameTurn?): PerFrameForm =
-  PerFrameCache.form(lambda, site, debug, turn) { run -> probe(Site(site), lambda, 1, { v, _ -> v }, rounded = false, ctor = null, debug = debug, run = run) }
+public fun perFrameFloat(site: String, lambda: () -> Float, debug: Boolean?, turn: PerFrameTurn?): PerFrameForm {
+  val key = turn?.keyFor(lambda) ?: lambda
+
+  @Suppress("UNCHECKED_CAST")
+  val current = { (PlaceLambda.of(key) as () -> Float)() }
+  return PerFrameCache.form(key, site, debug, turn) { run -> probe(Site(site), current, 1, { v, _ -> v }, rounded = false, ctor = null, debug = debug, run = run) }
+}
 
 /** [perFrameFloat] where the build is not known (null `debug`). */
 @KeliverGeneratedApi
@@ -757,10 +591,15 @@ public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debu
 
 /** [perFrameIntOffset] from a place that may send the value at rest first ([rememberPerFrameTurn]). */
 @KeliverGeneratedApi
-public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?, turn: PerFrameTurn?): PerFrameForm =
-  PerFrameCache.form(lambda, site, debug, turn) { run ->
-    probe(Site(site), { ProbeDensity(hostDensity, hostFontScale).lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
+public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?, turn: PerFrameTurn?): PerFrameForm {
+  val key = turn?.keyFor(lambda) ?: lambda
+
+  @Suppress("UNCHECKED_CAST")
+  val current = { (PlaceLambda.of(key) as Density.() -> IntOffset)(ProbeDensity(hostDensity, hostFontScale)) }
+  return PerFrameCache.form(key, site, debug, turn) { run ->
+    probe(Site(site), current, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
   }
+}
 
 /** A probe's result as [PerFrameCache] keeps it: equal for equal forms, so an unchanged re-probe does not recompose. */
 internal class Probed(
@@ -793,12 +632,16 @@ internal class ProbeOutcome(val form: PerFrameForm?, val extra: Any? = null)
 internal object PerFrameCache {
   const val SIZE: Int = 256
 
+  private class Kept(var recognition: Recognition? = null)
+
   private class Entry(
     val site: String,
     val debug: Boolean?,
     val variant: Any?,
     val sampled: Boolean,
     val state: State<Probed>,
+    /** What the lambda's last probe recognised, for the next one (design §37.8). */
+    val kept: Kept,
     val probe: (ProbeRun) -> ProbeOutcome,
   ) {
     var hits = 0
@@ -866,7 +709,7 @@ internal object PerFrameCache {
   private const val SAMPLED_NOTE = " (Found by the debug build's sampled check, which probes a remembered lambda again every few reuses.)"
 
   /** The probe of a place that waits ([PerFrameTurn.pending]): the same state gives the complete form when its turn comes. */
-  private class Waiting(val lambda: Any, val variant: Any?, val state: State<Probed>)
+  private class Waiting(val lambda: Any, val variant: Any?, val state: State<Probed>, val kept: Kept)
 
   // Insertion order is recency: a hit is removed and put back at the end; the first key is the least recently used.
   private val entries = LinkedHashMap<Any, Entry>()
@@ -915,8 +758,10 @@ internal object PerFrameCache {
   ): Probed {
     // The build an earlier entry of this lambda was settled with: a re-probe of it (its input changed) keeps it.
     var carried: Boolean? = null
+    var kept = Kept()
     entries.remove(lambda)?.takeIf { it.site == site && it.debug == debug && it.variant == variant && it.sampled == sampled }?.let { e ->
       carried = e.sampleDebug
+      kept = e.kept
       val p = e.state.value
       // Re-probed just now into a refusal for the next stub: returned, no longer kept.
       if (p.unsettled) return p
@@ -925,6 +770,9 @@ internal object PerFrameCache {
         entries[lambda] = e
         turn?.settle()
         turn?.pending = null
+        turn?.keeps(lambda)?.let { entries.remove(it) }
+        // The place goes back to this lambda: what was left of its check goes on.
+        if (turn != null) e.kept.recognition?.let { turn.sends(it) }
         sample(e, p)
         return p
       }
@@ -935,14 +783,18 @@ internal object PerFrameCache {
     // `Modifier.offset { … }`), because Kotlin/JS gives every function one class: without it every stub's lambdas pooled
     // into one budget there (design §37.3). Two literals passed to the SAME stub still pool on Kotlin/JS: the generator
     // cannot see the user's literal, and nothing else tells them apart.
-    val site0 = lambda::class to site
+    val site0 = PlaceLambda.of(lambda)::class to site
     val waiting = (turn?.pending as Waiting?)?.takeIf { it.lambda === lambda && it.variant == variant }
     var computed = false
+    val recognised = waiting?.kept ?: kept
     val state = waiting?.state ?: derivedStateOf(structuralEqualityPolicy()) {
       if (computed) PerFrameBudget.count(site0, site)
       val run = ProbeRun()
       run.turn = turn
+      run.recognition = recognised.recognition
+      run.place = lambda as? PlaceLambda
       val out = probe(run)
+      if (turn != null) recognised.recognition = run.recognition
       // The form at rest is one run of the lambda, not a probe: the probe that follows it is the first.
       if (!run.deferred) {
         computed = true
@@ -958,14 +810,15 @@ internal object PerFrameCache {
         turn.pending = null
         return remembered(lambda, site, debug, variant, sampled, turn, probe)
       }
-      if (waiting == null) turn!!.pending = Waiting(lambda, variant, state)
+      if (waiting == null) turn!!.pending = Waiting(lambda, variant, state, recognised)
       return p
     }
     turn?.pending = null
     if (!p.unsettled) {
-      val entry = Entry(site, debug, variant, sampled, state, probe)
+      val entry = Entry(site, debug, variant, sampled, state, recognised, probe)
       carried?.let { entry.sampleDebug = it }
       entries[lambda] = entry
+      turn?.keeps(lambda)?.let { entries.remove(it) }
       if (debug == null && entry.sampleDebug == null) awaitBuild(entry)
       if (entries.size > SIZE) entries.remove(entries.keys.first())
     }

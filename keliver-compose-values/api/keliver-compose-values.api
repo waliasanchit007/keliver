@@ -3008,6 +3008,7 @@ public final class dev/keliver/compose/perframe/PerFrameProbeStats {
 public final class dev/keliver/compose/perframe/PerFrameTurn : androidx/compose/runtime/RememberObserver {
 	public static final field $stable I
 	public static final field PATIENCE I
+	public final fun keyFor (Ljava/lang/Object;)Ljava/lang/Object;
 	public fun onAbandoned ()V
 	public fun onForgotten ()V
 	public fun onRemembered ()V
@@ -3016,6 +3017,12 @@ public final class dev/keliver/compose/perframe/PerFrameTurn : androidx/compose/
 public final class dev/keliver/compose/perframe/PerFrameTurnKt {
 	public static final fun perFrameTouched ()V
 	public static final fun rememberPerFrameTurn (ZLandroidx/compose/runtime/Composer;I)Ldev/keliver/compose/perframe/PerFrameTurn;
+}
+
+public final class dev/keliver/compose/perframe/PlaceLambda {
+	public static final field $stable I
+	public final fun atRest (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)V
+	public final fun getLambda ()Ljava/lang/Object;
 }
 
 public final class dev/keliver/compose/perframe/RememberedLayer {

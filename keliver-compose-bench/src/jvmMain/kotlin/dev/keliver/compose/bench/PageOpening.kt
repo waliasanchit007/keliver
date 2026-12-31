@@ -72,7 +72,7 @@ internal fun pageOpenings(
         }
         fun recordWithLater(command: String) {
           record(call(command))
-          settle(call, ::record)
+          settle(call, onStep = ::record)
         }
         recordWithLater("page:$kind+count")
         recordWithLater("pageOpen")
@@ -89,10 +89,75 @@ internal fun pageOpenings(
   }
 }
 
-private fun settle(call: (String) -> PageStep, onStep: (PageStep) -> Unit = {}): List<PageStep> {
+/**
+ * What the per-frame lambdas of a page cost (docs/COMPOSE_GENERATOR_DESIGN.md §37.8; the guest's side is PerFramePages.kt). A new
+ * engine per iteration, each page and each bundle in turn. `opening`: the first call and the frames after it, their sum and the
+ * longest one. `flip`: the frame in which the page's state changed and the frames after it. `idle`: a frame that something on the
+ * page asked for while nothing changed (`none+ask` is the same frame of an empty page). `resize`: a frame after the host laid the
+ * blocks out at another size. `runs` counts the runs of the page's lambdas. The batches of one run are in `<out>/<label>-wire`.
+ */
+internal fun perFramePages(
+  bundles: List<Pair<String, File>>,
+  dispatcher: CoroutineDispatcher,
+  kinds: List<String>,
+  iterations: Int,
+  out: File,
+  label: String,
+) {
+  val engines = bundles.map { (tag, dir) -> tag to PageEngine(dir) }
+  val times = LinkedHashMap<String, MutableList<Double>>()
+  val counts = LinkedHashMap<String, Int>()
+  val wires = LinkedHashMap<String, StringBuilder>()
+  repeat(iterations) { iteration ->
+    for (kind in kinds) {
+      for ((tag, engine) in engines) {
+        engine.run(dispatcher) { call ->
+          fun wire(step: PageStep) {
+            if (iteration > 0 || "\"bytes\":0" in step.answer) return
+            wires.getOrPut("$kind-$tag") { StringBuilder() }.append("== ${step.name}\n").append(call("perpageWire").answer).append('\n')
+          }
+          fun record(name: String, steps: List<PageStep>) {
+            times.getOrPut("$kind $tag $name total") { ArrayList() }.add(steps.sumOf { it.ms })
+            times.getOrPut("$kind $tag $name longest") { ArrayList() }.add(steps.maxOf { it.ms })
+            counts["$kind $tag $name"] = steps.sumOf { runsOf(it.answer) }
+          }
+          fun withLater(command: String): List<PageStep> {
+            val first = call(command)
+            wire(first)
+            return listOf(first) + settle(call, "perpageFrame", ::wire)
+          }
+          if (kind.endsWith("+ask")) {
+            call("perpage:$kind")
+            repeat(60) { call("perpageFrame") }
+            repeat(20) { record("idle", listOf(call("perpageFrame"))) }
+            repeat(20) { record("resize", listOf(call("perpageResize"))) }
+          } else {
+            val opening = withLater("perpage:$kind")
+            record("first", opening.take(1))
+            record("opening", opening)
+            if (kind == "bar" || kind == "fade") repeat(4) { n -> record("flip${n + 1}", withLater("perpageFlip")) }
+          }
+        }
+      }
+    }
+  }
+  val lines = times.map { (name, ms) ->
+    val sorted = ms.sorted()
+    "%-34s median %8.2f  min %8.2f  max %8.2f  runs %d"
+      .format(name, sorted[sorted.size / 2], sorted.first(), sorted.last(), counts.getValue(name.substringBeforeLast(' ')))
+  }
+  lines.forEach { println("PERPAGE $it") }
+  File(out, "$label.txt").writeText(lines.joinToString("\n", postfix = "\n"))
+  File(out, "$label-wire").mkdirs()
+  wires.forEach { (name, text) -> File(out, "$label-wire/$name.txt").writeText(text.toString()) }
+}
+
+private fun runsOf(answer: String): Int = answer.substringAfter("\"runs\":", "0").takeWhile { it.isDigit() }.toInt()
+
+private fun settle(call: (String) -> PageStep, frame: String = "pageFrame", onStep: (PageStep) -> Unit = {}): List<PageStep> {
   val later = ArrayList<PageStep>()
   while (true) {
-    val step = call("pageFrame")
+    val step = call(frame)
     if (step.answer == "{}") return later
     check(later.size < 400) { "the page still asks for frames" }
     later += step
@@ -111,6 +176,8 @@ private class PageEngine(bundle: File) {
     try {
       for ((id, bytecode) in modules) zipline.loadJsModule(bytecode, id)
       val quickJs = zipline.quickJs
+      // Compose prints a composition's exception before it rethrows it: without a console the print fails and hides it.
+      quickJs.evaluate("globalThis.console = globalThis.console || { log: function(m) { this.said = (this.said || '') + m + '\\n' } }; 1", "PageOpening.kt")
       if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
         quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "PageOpening.kt")
       }

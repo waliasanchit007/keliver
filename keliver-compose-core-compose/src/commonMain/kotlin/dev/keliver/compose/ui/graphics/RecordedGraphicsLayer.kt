@@ -32,6 +32,7 @@ import dev.keliver.compose.internal.ModifierRecordedElement
 import dev.keliver.compose.internal.rememberRecordedBlock
 import dev.keliver.compose.perframe.LayerSlots
 import dev.keliver.compose.perframe.PerFrameLayerSampler
+import dev.keliver.compose.perframe.PlaceLambda
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.perframe.perFrameLayer
 import dev.keliver.compose.perframe.perFrameLayerRemembered
@@ -42,6 +43,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 
 /**
  * MS4-22 (G3): Compose's `Modifier.graphicsLayer { … }`, written against the guest's recorded
@@ -66,7 +68,7 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
   fun probeLayer(
     w: Float,
     h: Float,
-    block: GraphicsLayerScope.() -> Unit,
+    key: Any,
     probe: (((FloatArray) -> Unit) -> PerFrameForm?) = { run -> perFrameLayer(LAYER_SITE, debug, run) },
   ): Pair<RecordingGraphicsLayerScope, PerFrameForm?> {
     var atRest: RecordingGraphicsLayerScope? = null
@@ -76,21 +78,24 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
       if (first == null || debug) {
         val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
         if (first == null) atRest = scope
-        ProbingLayerScope(scope, values).block()
+        ProbingLayerScope(scope, values).run(blockOf(key))
       } else {
         // Only the run at rest is sent: a release host's other runs (a few hundred) need the numbers alone (design §37.7).
         val scope = numbers ?: LayerNumbersScope(Size(w, h)).also { numbers = it }
         scope.values = values
-        scope.block()
+        scope.run(blockOf(key))
       }
     }
     return atRest!! to form
   }
   // The probe is remembered per block instance and size, and counted by the per-site budget (design §37.4): a block whose
   // captures did not change is not run again for a recomposition, one whose guest state changed every frame reports.
+  // A release build keeps the recording when the caller comes with a new block that gives the same (design §37.8).
+  val key = turn?.keyFor(block) ?: block
   val recorded = rememberRecordedBlock(recordAtZero = true) { w, h ->
-    val remembered = perFrameLayerRemembered(block, LAYER_SITE, debug, w, h, turn) { probe ->
-      val (first, form) = probeLayer(w, h, block, probe)
+    val remembered = perFrameLayerRemembered(key, LAYER_SITE, debug, w, h, turn) { probe ->
+      val (first, form) = probeLayer(w, h, key, probe)
+      if (key is PlaceLambda) key.atRest(AtRest(first.recorded, first.stack.sizeRead)) { recordedAtRest(blockOf(key), w, h) }
       val commands = if (form == null) first.recorded else JsonArray(first.recorded + PerFrameLayerForm.command(form))
       commands.toString() to first.stack.sizeRead
     }
@@ -161,6 +166,18 @@ public fun Modifier.graphicsLayer(
     set
   }
   return graphicsLayer(block)
+}
+
+@Suppress("UNCHECKED_CAST")
+private fun blockOf(key: Any) = (if (key is PlaceLambda) key.lambda else key) as GraphicsLayerScope.() -> Unit
+
+/** What a block records at rest: the commands, and whether it read `size`. */
+private data class AtRest(val commands: List<JsonElement>, val readSize: Boolean)
+
+private fun recordedAtRest(block: GraphicsLayerScope.() -> Unit, w: Float, h: Float): AtRest {
+  val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(false))
+  scope.block()
+  return AtRest(scope.recorded, scope.stack.sizeRead)
 }
 
 private const val LAYER_SITE = "Modifier.graphicsLayer { … }"

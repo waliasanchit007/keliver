@@ -53,7 +53,7 @@ import kotlinx.coroutines.sync.withLock
  *   [PATIENCE] frames at most. A place that leaves the composition leaves the queue, and its lambda is never probed.
  *
  * Only a place's FIRST lambda waits. A later instance there is probed at once: the host would otherwise go back from a form to a
- * constant while an animation runs.
+ * constant while an animation runs. It is probed against the form the place sends ([PlaceForm], design §37.8), which costs a few runs.
  */
 @KeliverGeneratedApi
 public class PerFrameTurn internal constructor(
@@ -76,6 +76,53 @@ public class PerFrameTurn internal constructor(
   private var remembered = false
   private var queued = false
 
+  /** The form this place sends: what the next lambda here most likely has too (design §37.8). */
+  internal var form: PlaceForm? = null
+    private set
+
+  /** A form of this place whose check is not finished ([Recognition.left]). */
+  private var checking: Recognition? = null
+  private var looking = false
+
+  /** The keys of the last two lambdas [PerFrameCache] keeps for this place ([keyFor]). */
+  private var last: Any? = null
+  private var beforeLast: Any? = null
+
+  /**
+   * What [lambda] is remembered under. A place's first lambda is its own key: other places with the same instance find it. When the
+   * caller comes with another one, the place gets a [PlaceLambda], and each new lambda that gives what the last one gave only takes its
+   * place there: nothing is remembered, recorded or sent anew (design §37.8). Called in the composition that has [lambda].
+   */
+  public fun keyFor(lambda: Any): Any {
+    val last = last ?: return lambda
+    if (PlaceLambda.of(last) === lambda) return last
+    beforeLast?.let { if (PlaceLambda.of(it) === lambda) return it }
+    if (last is PlaceLambda && last.takes(lambda)) {
+      last.recognition?.let { sends(it) }
+      return last
+    }
+    return PlaceLambda(lambda)
+  }
+
+  /** The place sends [recognition]'s form: the rest of its check, if any, is done in the frames that follow. */
+  internal fun sends(recognition: Recognition) {
+    form = recognition.form
+    checking = recognition.takeIf { it.left > 0 }
+    look()
+  }
+
+  /**
+   * [lambda] (a key) is kept for this place; the one to forget for it, or null. Two are kept, for a caller that goes between two (a pressed
+   * and a released one). A caller that makes a new one in each frame would otherwise push every other place's out.
+   */
+  internal fun keeps(lambda: Any): Any? {
+    if (lambda === last) return null
+    val old = beforeLast
+    beforeLast = last
+    last = lambda
+    return old.takeIf { it !== lambda }
+  }
+
   /** Whether a lambda that read [reads] at rest may send its value at rest now. */
   internal fun defers(reads: Map<Any, Any?>): Boolean {
     if (settled || open || PerFrameProbes.strictOverride == true || reads.isEmpty()) return false
@@ -93,10 +140,12 @@ public class PerFrameTurn internal constructor(
   override fun onRemembered() {
     remembered = true
     queue()
+    look()
   }
 
   override fun onForgotten() {
     remembered = false
+    checking = null
   }
 
   override fun onAbandoned() {}
@@ -136,6 +185,50 @@ public class PerFrameTurn internal constructor(
     }
   }
 
+  /** Starts to finish the check of [checking], unless this place is at it already. */
+  private fun look() {
+    if (!remembered || looking || checking == null) return
+    looking = true
+    scope.launch {
+      try {
+        finishChecks()
+      } finally {
+        looking = false
+      }
+    }
+  }
+
+  /**
+   * Checks what is left of this place's form, [CHECKS_PER_FRAME] runs in a frame for all places together. A form that came in this
+   * very frame is left alone: a page that changes in every frame pays for the first points only, and the check goes on when it rests.
+   */
+  private suspend fun finishChecks() {
+    val clock = checkNotNull(currentCoroutineContext()[MonotonicFrameClock])
+    var seen: Recognition? = null
+    var taken = 0
+    while (checking != null) {
+      clock.withFrameNanos { frame ->
+        val now = checking
+        if (now != null && now === seen && now.taken == taken) {
+          if (frame != checksFrame) {
+            checksFrame = frame
+            checksLeft = CHECKS_PER_FRAME
+          }
+          if (checksLeft > 0) {
+            checksLeft -= now.look(checksLeft)
+            if (now.left == 0) {
+              checking = null
+              // The form was not this lambda's: nor will it be taken for the next one's. The probe runs again, in full.
+              if (now.differed) form = null
+            }
+          }
+        }
+        seen = now
+        taken = now?.taken ?: 0
+      }
+    }
+  }
+
   /** The places of one composition's frames that wait: a coroutine mutex is fair, so they take turns in the order they came. */
   private class Lane {
     val mutex = Mutex()
@@ -162,6 +255,13 @@ public class PerFrameTurn internal constructor(
 
     /** The events a finger has caused since the guest started ([perFrameTouched]). */
     var touches: Int = 0
+
+    /** How many runs of lambdas one frame spends on checks that are not finished, for all places together. */
+    private const val CHECKS_PER_FRAME: Int = 60
+
+    /** The frame [checksLeft] is for. */
+    private var checksFrame = Long.MIN_VALUE
+    private var checksLeft = 0
   }
 }
 

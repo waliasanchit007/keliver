@@ -82,6 +82,9 @@ internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit:
   val hi: Float = minOf(hi, TWO_24)
   val middle: Float get() = fr((usualStart + usualEnd) / 2f)
 
+  /** Whether [o] has the same points. */
+  fun sameAs(o: ProbeRange): Boolean = usualStart == o.usualStart && usualEnd == o.usualEnd && lo == o.lo && hi == o.hi
+
   /** The ladder of this range, made once (a probe recognises a range's input once per component and per slice: design §37.5). */
   val ladderPoints: List<Float> by lazy(LazyThreadSafetyMode.NONE) { ladder(this) }
 

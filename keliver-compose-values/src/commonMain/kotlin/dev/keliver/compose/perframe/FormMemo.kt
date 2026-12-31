@@ -88,6 +88,13 @@ internal object FormMemo {
     return verificationPoints(ranges, rounded, held).also { kept.verification[k] = it }
   }
 
+  /** The points whose values make a lambda's key. */
+  fun fingerprintOf(ranges: List<ProbeRange>): List<FloatArray> = pointsOf(keyOf(ranges), ranges).fingerprint
+
+  /** The points a lambda is checked at before [held] is taken for its form. */
+  fun checksOf(ranges: List<ProbeRange>, rounded: Boolean, held: List<PerFrameComponent>): List<FloatArray> =
+    verificationPointsOf(pointsOf(keyOf(ranges), ranges), ranges, rounded, held)
+
   /** How many lists of check points were made since [clear] (a test reads it). */
   var checksMade = 0
     private set
@@ -194,7 +201,7 @@ internal object FormMemo {
     PerFrameProbeStats.memoLastMiss = if (held == null) "no entry for the key" else ""
     if (held != null) {
       val ok = try {
-        verify(held, ranges.size, verificationPointsOf(points, ranges, rounded, held), rounded, value, host)
+        verify(held, verificationPointsOf(points, ranges, rounded, held), rounded, value, host)
       } catch (e: NotBindable) {
         PerFrameProbeStats.memoLastMiss = "the lambda was refused during the check: ${e.detail}"
         false
@@ -245,55 +252,57 @@ internal object FormMemo {
 
   private fun verify(
     held: List<PerFrameComponent>,
-    inputs: Int,
     points: List<FloatArray>,
     rounded: Boolean,
     value: (FloatArray, Boolean) -> FloatArray,
     host: (PerFrameComponent, FloatArray) -> Float,
   ): Boolean {
+    val form = HeldForm(held)
+    return points.all { p -> agrees(form, p, value(p, false), rounded, host) }
+  }
+
+  /** Whether [form] gives the lambda's [values] at [p], as the host computes it ([host]). */
+  fun agrees(form: HeldForm, p: FloatArray, values: FloatArray, rounded: Boolean, host: (PerFrameComponent, FloatArray) -> Float): Boolean {
     // The recognisers' tolerance for the number of inputs (4, 8 and 12 ULPs of the largest term; here of the larger value, at least 1).
-    val ulps = when (inputs) {
+    val ulps = when (p.size) {
       1 -> 4.0
       2 -> 8.0
       else -> 12.0
     }
-    // A component that follows no input is one number at every point: most of a layer block's eight are, so theirs is read once.
-    val fixed = BooleanArray(held.size)
-    val numbers = FloatArray(held.size)
-    for (k in held.indices) {
-      val c = held[k]
-      if (c is PerFrameComponent.Constant) {
-        fixed[k] = true
-        numbers[k] = c.value
+    val held = form.components
+    val fixed = form.fixed
+    val numbers = form.numbers
+    for (k in numbers.indices) {
+      val v = values[k]
+      if (fixed[k] && numbers[k] == v) continue
+      val h = if (fixed[k]) numbers[k] else host(held[k], p)
+      if (!rounded) {
+        // The tolerance below without the bits of a Float, which are two conversions each on Kotlin/JS: an ULP of a number is never
+        // less than the number times 2^-24, so what is this near is within it. What is not is measured below.
+        val term = maxOf(abs(h), abs(v), 1f)
+        if (h == v || (term < NEAR_LIMIT && abs(h.toDouble() - v) <= ulps * term * TWO_TO_MINUS_24)) continue
       }
-    }
-    for (p in points) {
-      val values = value(p, false)
-      for (k in numbers.indices) {
-        val v = values[k]
-        if (fixed[k] && numbers[k] == v) continue
-        val h = if (fixed[k]) numbers[k] else host(held[k], p)
-        if (!rounded) {
-          // The tolerance below without the bits of a Float, which are two conversions each on Kotlin/JS: an ULP of a number is never
-          // less than the number times 2^-24, so what is this near is within it. What is not is measured below.
-          val term = maxOf(abs(h), abs(v), 1f)
-          if (h == v || (term < NEAR_LIMIT && abs(h.toDouble() - v) <= ulps * term * TWO_TO_MINUS_24)) continue
-        }
-        if (h.toRawBits() == v.toRawBits()) continue
-        // A rounded value beyond what a Float still separates (2^22) is not a whole number there: the recognition does not use it (§37).
-        if (rounded && (abs(v) > ROUNDED_LIMIT || abs(h) > ROUNDED_LIMIT)) continue
-        // The ladder has points where a rounded line sits on a half (`x * 120` at 2^-4): one Int off is the recogniser's own rule
-        // there (its `nearHalf`), whichever side the lambda's Float arithmetic took.
-        if (rounded && abs(h - v) == 1f) {
-          val exact = exactOf(held[k], p)
-          if (exact != null && abs(abs(exact - kotlin.math.floor(exact)) - 0.5) <= 64.0 * ulpOf(maxOf(abs(exact), 1.0))) continue
-        }
-        if (rounded || !v.isFinite() || !h.isFinite() || abs(h.toDouble() - v) > ulps * ulpOf(maxOf(abs(h.toDouble()), abs(v.toDouble()), 1.0))) {
-          PerFrameProbeStats.memoLastMiss = "component $k at ${p.joinToString(prefix = "(", postfix = ")")}: the lambda gives $v, the remembered form $h"
-          return false
-        }
+      if (h.toRawBits() == v.toRawBits()) continue
+      // A rounded value beyond what a Float still separates (2^22) is not a whole number there: the recognition does not use it (§37).
+      if (rounded && (abs(v) > ROUNDED_LIMIT || abs(h) > ROUNDED_LIMIT)) continue
+      // The ladder has points where a rounded line sits on a half (`x * 120` at 2^-4): one Int off is the recogniser's own rule
+      // there (its `nearHalf`), whichever side the lambda's Float arithmetic took.
+      if (rounded && abs(h - v) == 1f) {
+        val exact = exactOf(held[k], p)
+        if (exact != null && abs(abs(exact - kotlin.math.floor(exact)) - 0.5) <= 64.0 * ulpOf(maxOf(abs(exact), 1.0))) continue
+      }
+      if (rounded || !v.isFinite() || !h.isFinite() || abs(h.toDouble() - v) > ulps * ulpOf(maxOf(abs(h.toDouble()), abs(v.toDouble()), 1.0))) {
+        PerFrameProbeStats.memoLastMiss = "component $k at ${p.joinToString(prefix = "(", postfix = ")")}: the lambda gives $v, the remembered form $h"
+        return false
       }
     }
     return true
   }
+}
+
+/** A form that lambdas are checked against. */
+internal class HeldForm(val components: List<PerFrameComponent>) {
+  /** A component that follows no input is one number at every point: most of a layer block's eight are, so theirs is read once. */
+  val fixed = BooleanArray(components.size) { components[it] is PerFrameComponent.Constant }
+  val numbers = FloatArray(components.size) { (components[it] as? PerFrameComponent.Constant)?.value ?: 0f }
 }

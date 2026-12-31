@@ -798,6 +798,7 @@ internal class Nf3(val prepared: Int = -1, val press: Boolean = false, val viewp
 private var current: ProfileRun? = null
 private var cards: TiltCardsRun? = null
 private var weather: WeatherPageRun? = null
+private var perPage: PerFramePagesRun? = null
 
 private fun command(c: String): String {
   val name = c.substringBefore(':')
@@ -858,6 +859,12 @@ private fun command(c: String): String {
     // The first opening of a screen with nine tilting cards (TiltCards.kt): `cards:<kind>`, then `cardsFrame` until -1.
     "cards" -> TiltCardsRun(arg).also { cards = it }.first().toString()
     "cardsFrame" -> cards!!.frame().toString()
+    // The per-frame lambdas of a page (PerFramePages.kt): `perpage:<kind>[+ask]`, then `perpageFrame`, `perpageFlip`, `perpageResize`.
+    "perpage" -> PerFramePagesRun(arg).also { perPage = it }.first()
+    "perpageFrame" -> perPage!!.frame()
+    "perpageFlip" -> perPage!!.flip()
+    "perpageResize" -> perPage!!.resize()
+    "perpageWire" -> perPage!!.wire()
     // An ordinary page opened from another (WeatherPageRun.kt): `page:<kind>[+count]` (the first screen), then
     // `pageOpen`, `pageData`, `pageBack`, and `pageFrame` after each until `{}`; `pageCounts` after a `+count` run.
     "page" -> WeatherPageRun(arg.substringBefore('+'), isCounted = arg.endsWith("+count")).also { weather = it }.home()
@@ -944,6 +951,24 @@ fun main() {
       settle()
     }
     println("PAGE_NODE page=$kind n=$iterations openMeanMs=${(openMs / iterations * 1000).toLong() / 1000.0} dataMeanMs=${(dataMs / iterations * 1000).toLong() / 1000.0}")
+    return
+  }
+  a["perpage"]?.let { kind ->
+    // The per-frame lambdas of a page (PerFramePages.kt), for a Node CPU profile: `perpage=<kind>+ask` runs `iterations` frames of it,
+    // any other kind opens it that many times.
+    val asks = kind.endsWith("+ask")
+    if (asks) command("perpage:$kind")
+    repeat(if (asks) 60 else 0) { command("perpageFrame") }
+    val start = now()
+    repeat(iterations) {
+      if (!asks) {
+        command("perpage:$kind")
+        repeat(20) { command("perpageFrame") }
+      } else {
+        command("perpageFrame")
+      }
+    }
+    println("PERPAGE_NODE $kind n=$iterations meanMs=${((now() - start) / iterations * 1000).toLong() / 1000.0}")
     return
   }
   a["b1shell"]?.let { shell ->
