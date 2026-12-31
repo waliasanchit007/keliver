@@ -3353,7 +3353,8 @@ screen whose effect starts an animation as it opens gains the first frame only: 
 
 **Turns** (`PerFrameTurn`). One place is probed per frame, in the order the places were composed (the top of a screen first, which is the
 nearest the guest can know: it has no layout). A frame in which the user touched something is left to that, 30 frames at most, so a finger
-that never rests does not hold a form back for ever. A place that leaves the composition leaves the queue and is never probed. The probe
+that never rests does not hold a form back for ever. A list or a pager that the app scrolls by itself counts as a finger, for its reports
+are the same: on such a screen each place waits those 30 frames, and its picture stays right meanwhile. A place that leaves the composition leaves the queue and is never probed. The probe
 runs in the frame's composition, so what it reads is observed as before. **The limit:** one lambda is one piece. A three-setter layer
 block over three values still takes its whole 61 ms on the Mac (about 0.7 s estimated on the A12) in one frame; the first picture is on
 the screen by then, but a tap in that frame waits. Cutting inside a lambda is §37.5's resumable recogniser, not built.
@@ -5778,7 +5779,8 @@ was loaded): until a field is used, the queue does not follow such changes, so t
 **What is not covered.** An app whose clear lands much later than the event (a delay, a request) has no version to wait for (§45.2 (g) and (m)).
 A field that clears itself in its own handler is covered for a `String` state only: a `TextFieldValue`, or a text inside a class of the
 app's, that is emptied there is not seen, and a text typed before the app drew that clear brings the sent text back, as in 0.5.0. A clear
-to another text than the empty one is not seen there either.
+to another text than the empty one is not seen there either. Nor is a clear that goes through a flow (a view model's `StateFlow<String>`):
+the handler itself writes no Compose state.
 While the host sends no frames (the app is in the background) a text that must wait does so until they return, or until back, a save or
 the end of the screen.
 

@@ -86,6 +86,9 @@ class GuestEventsTest {
   private val backs = mutableListOf<OnBackPressedCallbackService>()
   private var frameAsked = false
 
+  /** Where the host keeps the guest's uncaught errors, in a test that expects one. */
+  private var uncaught: MutableList<Throwable>? = null
+
   private val lifecycle = StandardAppLifecycle(KeliverComposeProtocolWidgetSystemFactory, Json, UInt.MAX_VALUE).also {
     // A guest has one thread. On the JVM the lifecycle's scope, internal to the guest's module, would take the default pool.
     val scope = StandardAppLifecycle::class.java.getDeclaredField("coroutineScope").apply { isAccessible = true }
@@ -238,6 +241,30 @@ class GuestEventsTest {
     assertTrue("helloy" in saved!!.content.toString(), saved!!.content.toString())
   }
 
+  /** The host takes a failed save for a guest that cannot save, so the handler's error must reach it another way. */
+  @Test fun anErrorInAHandlerThatASaveRunsIsTold() {
+    val told = mutableListOf<Throwable>().also { uncaught = it }
+    show {
+      var text by remember { mutableStateOf("") }
+      Column {
+        BasicTextField(text, onValueChange = {
+          check(it != "bad") { "the app's own error" }
+          text = it
+        })
+        Button(onClick = { text = "" }) {}
+      }
+    }
+    hostTypes("hello")
+    settle()
+    hostSends(BUTTON, CLICK)
+    hostTypes("bad")
+    var thrown: Throwable? = null
+    thread.addLast { thrown = runCatching { ui!!.snapshotState() }.exceptionOrNull() }
+    run()
+    assertEquals("the app's own error", thrown?.message)
+    assertEquals(listOf(thrown), told.toList<Throwable?>())
+  }
+
   @Test fun aScreenThatClosesHandlesTheTextThatWaits() {
     chat()
     hostSends(BUTTON, CLICK)
@@ -355,7 +382,9 @@ class GuestEventsTest {
 
     override fun onUnknownEventNode(id: Id, tag: EventTag) = error("unexpected")
 
-    override fun handleUncaughtException(exception: Throwable) = throw exception
+    override fun handleUncaughtException(exception: Throwable) {
+      (uncaught ?: throw exception) += exception
+    }
   }
 
   /** The schema's tags: they are on the wire, so they never change. */

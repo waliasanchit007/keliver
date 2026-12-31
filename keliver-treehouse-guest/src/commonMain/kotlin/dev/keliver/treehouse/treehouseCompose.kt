@@ -142,7 +142,13 @@ private class RedwoodZiplineTreehouseUi(
   }
 
   override fun snapshotState(): StateSnapshot {
-    events.flush()
+    try {
+      events.flush()
+    } catch (e: Throwable) {
+      // A host takes a save that fails for a guest that cannot save. This is the app's own handler, so the host is told as well.
+      appLifecycle.tellUncaught(e)
+      throw e
+    }
     val encoded = SavedValues.encode(saveableStateRegistry.performSave())
     return StateSnapshot(encoded.text, encoded.notSaved)
   }

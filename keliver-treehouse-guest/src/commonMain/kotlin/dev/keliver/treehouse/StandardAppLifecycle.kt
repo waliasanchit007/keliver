@@ -153,6 +153,11 @@ public class StandardAppLifecycle(
 
   internal val coroutineScope = CoroutineScope(coroutineExceptionHandler)
 
+  /** Tells the host of an error of the app's own that a call from the host would otherwise hide; it ends the session, as any other does. */
+  internal fun tellUncaught(exception: Throwable) {
+    host.handleUncaughtException(exception)
+  }
+
   /** How [start] finds the host's [KeliverTrace]; tests replace it. */
   internal var keliverTraceLookup: () -> KeliverTrace? = ::takeKeliverTrace
 
