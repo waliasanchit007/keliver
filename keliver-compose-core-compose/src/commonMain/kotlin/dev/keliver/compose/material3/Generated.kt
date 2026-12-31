@@ -1738,7 +1738,7 @@ public fun Slider(
   val here = androidx.compose.runtime.currentComposer
   GenSlider1(
     value = value,
-    onValueChange = onValueChange,
+    onValueChange = { v -> if (!dev.keliver.compose.wire.newestIsEnough()) onValueChange(v) },
     enabled = enabled,
     valueRange = if (valueRange == default_valueRange) null else dev.keliver.compose.wire.floatRangeWire(valueRange),
     steps = steps,
@@ -1767,7 +1767,7 @@ public fun RangeSlider(
   val here = androidx.compose.runtime.currentComposer
   GenRangeSlider1(
     value = dev.keliver.compose.wire.floatRangeWire(value),
-    onValueChange = { w -> onValueChange(w.toRange()) },
+    onValueChange = { v -> if (!dev.keliver.compose.wire.newestIsEnough()) onValueChange(v.toRange()) },
     enabled = enabled,
     valueRange = if (valueRange == default_valueRange) null else dev.keliver.compose.wire.floatRangeWire(valueRange),
     steps = steps,
@@ -2203,7 +2203,7 @@ public fun TextField(
   GenTextField3(
     value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
     valueAnswered = valueAnswered.intValue,
-    onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
+    onValueChange = { w -> if (!dev.keliver.compose.wire.textIsAhead()) { valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) } },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
@@ -2276,7 +2276,7 @@ public fun TextField(
   GenTextField2(
     value = value,
     valueAnswered = valueAnswered.intValue,
-    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
+    onValueChange = { v -> if (!dev.keliver.compose.wire.textIsAhead()) { valueAnswered.intValue++; onValueChange(v) } },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
@@ -2349,7 +2349,7 @@ public fun OutlinedTextField(
   GenOutlinedTextField3(
     value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
     valueAnswered = valueAnswered.intValue,
-    onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
+    onValueChange = { w -> if (!dev.keliver.compose.wire.textIsAhead()) { valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) } },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
@@ -2422,7 +2422,7 @@ public fun OutlinedTextField(
   GenOutlinedTextField2(
     value = value,
     valueAnswered = valueAnswered.intValue,
-    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
+    onValueChange = { v -> if (!dev.keliver.compose.wire.textIsAhead()) { valueAnswered.intValue++; onValueChange(v) } },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle.isLocalTextStyle(here)) null else textStyle.atThisPlace(here),
@@ -4041,7 +4041,7 @@ public object SearchBarDefaults {
     GenSearchBarDefaultsInputField1(
       query = query,
       queryAnswered = queryAnswered.intValue,
-      onQueryChange = { v -> queryAnswered.intValue++; onQueryChange(v) },
+      onQueryChange = { v -> if (!dev.keliver.compose.wire.textIsAhead()) { queryAnswered.intValue++; onQueryChange(v) } },
       onSearch = onSearch,
       expanded = expanded,
       onExpandedChange = onExpandedChange,

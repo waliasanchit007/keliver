@@ -150,9 +150,28 @@ class ReconciledMergeTest {
     assertEquals("hi $wink", s.shown.text)
   }
 
+  /** U87: the guest's runtime holds the keystrokes behind the Send until the clear is drawn, and the field does the rest. */
+  @Test fun aStalledGuestThatHoldsTheKeystrokesDrawsTheClearFirst() {
+    for (values in listOf(false, true)) {
+      for (keyboard in listOf(false, true)) {
+        val s = DelayedRun(echo, values)
+        s.type("hello")
+        s.drain()
+        s.act(Act.Send(keyboard))
+        s.type("you")
+        s.guestStallHolding()
+        s.drain()
+        assertEquals(listOf("hello"), s.messages)
+        assertEquals("you", s.shown.text, "values=$values keyboard=$keyboard")
+        assertEquals("you", s.guest)
+      }
+    }
+  }
+
   /**
-   * The limit (design §45.2): the guest clears on Send and handles the keystrokes typed since before it draws, so the clear is
-   * never drawn: each of those events sets the value back, what the guest draws is an echo, and the sent text is back.
+   * The same without that runtime (a bundle built with 0.5.0): the guest clears on Send and handles the keystrokes typed since before
+   * it draws, so the clear is never drawn: each of those events sets the value back, what the guest draws is an echo, and the sent
+   * text is back.
    */
   @Test fun aClearNeverDrawnBringsTheSentTextBack() {
     val s = DelayedRun(echo, values = false)

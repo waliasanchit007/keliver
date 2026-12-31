@@ -20,6 +20,7 @@ import app.cash.zipline.ZiplineScope
 import app.cash.zipline.ZiplineScoped
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.RedwoodComposition
+import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventSink
 import dev.keliver.protocol.guest.GuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
@@ -54,11 +55,21 @@ private class RedwoodZiplineTreehouseUi(
   private val guestAdapter: GuestProtocolAdapter,
 ) : ZiplineTreehouseUi,
   ZiplineScoped,
-  EventSink by guestAdapter,
+  EventSink,
   StandardAppLifecycle.FrameListener {
+
+  override fun beforeFrame() {
+    // A slider's value that waits is drawn by this frame, as it would be had it been handled when it came.
+    events.drain()
+  }
 
   override fun onFrame(timeNanos: Long) {
     guestAdapter.emitChanges()
+    events.frameSent()
+  }
+
+  override fun sendEvent(event: Event) {
+    events.sendEvent(event)
   }
 
   /**
@@ -72,6 +83,8 @@ private class RedwoodZiplineTreehouseUi(
     appLifecycle.coroutineScope.coroutineContext +
       Job(appLifecycle.coroutineScope.coroutineContext.job),
   )
+
+  private val events = EventQueue(coroutineScope, appLifecycle.frameClock, guestAdapter)
 
   private lateinit var composition: RedwoodComposition
 
@@ -109,7 +122,7 @@ private class RedwoodZiplineTreehouseUi(
       scope = coroutineScope + appLifecycle.frameClock,
       guestAdapter = guestAdapter,
       widgetVersion = appLifecycle.widgetVersion,
-      onBackPressedDispatcher = host.asOnBackPressedDispatcher(),
+      onBackPressedDispatcher = host.asOnBackPressedDispatcher(beforeBack = events::drain),
       saveableStateRegistry = saveableStateRegistry,
       uiConfigurations = host.uiConfigurations,
     )
@@ -130,30 +143,35 @@ private class RedwoodZiplineTreehouseUi(
   }
 
   override fun snapshotState(): StateSnapshot {
+    events.drain()
     val encoded = SavedValues.encode(saveableStateRegistry.performSave())
     return StateSnapshot(encoded.text, encoded.notSaved)
   }
 
   override fun close() {
-    appLifecycle.removeFrameListener(this)
-    coroutineScope.coroutineContext.job.invokeOnCompletion {
-      scope.close()
+    try {
+      events.close()
+    } finally {
+      appLifecycle.removeFrameListener(this)
+      coroutineScope.coroutineContext.job.invokeOnCompletion {
+        scope.close()
+      }
+      coroutineScope.cancel()
+      composition.cancel()
+      treehouseUi.close()
     }
-    coroutineScope.cancel()
-    composition.cancel()
-    treehouseUi.close()
   }
 }
 
-private fun ZiplineTreehouseUi.Host.asOnBackPressedDispatcher() = object : OnBackPressedDispatcher {
+private fun ZiplineTreehouseUi.Host.asOnBackPressedDispatcher(beforeBack: () -> Unit) = object : OnBackPressedDispatcher {
   override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
     return this@asOnBackPressedDispatcher.addOnBackPressedCallback(
-      onBackPressedCallback.asService(),
+      onBackPressedCallback.asService(beforeBack),
     )
   }
 }
 
-private fun OnBackPressedCallback.asService() = object : OnBackPressedCallbackService {
+private fun OnBackPressedCallback.asService(beforeBack: () -> Unit) = object : OnBackPressedCallbackService {
   override val isEnabled = MutableStateFlow(this@asService.isEnabled)
 
   init {
@@ -163,6 +181,7 @@ private fun OnBackPressedCallback.asService() = object : OnBackPressedCallbackSe
   }
 
   override fun handleOnBackPressed() {
+    beforeBack()
     this@asService.handleOnBackPressed()
   }
 
