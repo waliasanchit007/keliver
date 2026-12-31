@@ -234,7 +234,8 @@ internal object FormMemo {
     var first = FloatArray(0)
     for ((j, p) in points.withIndex()) {
       val v = value(p, false)
-      if (j == 0) first = v
+      // Copied: a layer block's next run may write its values into the same array.
+      if (j == 0) first = v.copyOf()
       for (k in 0 until size) sb.append(v[k].toRawBits()).append(',')
     }
     // The first point again, asked of the lambda afresh: a read the guest cannot observe (a plain `var`) that changed during these
@@ -262,11 +263,22 @@ internal object FormMemo {
       2 -> 8.0
       else -> 12.0
     }
+    // A component that follows no input is one number at every point: most of a layer block's eight are, so theirs is read once.
+    val fixed = BooleanArray(held.size)
+    val numbers = FloatArray(held.size)
+    for (k in held.indices) {
+      val c = held[k]
+      if (c is PerFrameComponent.Constant) {
+        fixed[k] = true
+        numbers[k] = c.value
+      }
+    }
     for (p in points) {
       val values = value(p, false)
-      for (k in held.indices) {
+      for (k in numbers.indices) {
         val v = values[k]
-        val h = host(held[k], p)
+        if (fixed[k] && numbers[k] == v) continue
+        val h = if (fixed[k]) numbers[k] else host(held[k], p)
         if (!rounded) {
           // The tolerance below without the bits of a Float, which are two conversions each on Kotlin/JS: an ULP of a number is never
           // less than the number times 2^-24, so what is this near is within it. What is not is measured below.
