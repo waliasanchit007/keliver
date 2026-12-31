@@ -18,7 +18,10 @@
     `keliver.compose` level moves: the host says that it can do this with the feature `keliver.recordedDraw@2`.
   - A drawing that cannot follow (a text or a number of commands made from the value, among others) stays at the target and now says
     so once in the log, with the reason and what to do. On a host without the feature, a debug build says it for every such drawing.
-  - The block runs several times for a new target. It must only draw: a block that writes state does not follow.
+  - The block runs some twenty times for a value's first new target and a few times for the next ones. It must only draw: a block that
+    writes state does not follow. This work is spread over frames, a small share of each for all drawings of the page together, so a
+    page's first frame does not wait for it; a drawing sets off a few frames after its target changed. Nothing runs when no value moves.
+  - A condition that holds in less than 1/16 of the value's range may not be seen, and is then not drawn on the way.
 - **Fixed: a drawing that only works at a real size stopped the screen.** `Canvas {}`, `drawBehind {}` and
   `drawWithContent {}` run once in the bundle before the app has reported a size. A block that throws at the size zero, such as one
   that holds a label inside the canvas with `x.coerceIn(left, size.width - labelWidth)`, ended the screen. It now waits for the

@@ -17,7 +17,6 @@
 
 package dev.keliver.compose.perframe
 
-import dev.keliver.compose.wire.CompiledRecordedDraw
 import dev.keliver.compose.wire.Curve
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.RecordedDrawForm
@@ -36,27 +35,41 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.longOrNull
 
 /*
  * docs/MOVING_DRAWINGS.md: how the numbers of a recorded drawing follow the values it reads, found by recording it at several of them.
  *
  * - An [Axis] is one number that moves: an animated Float or Dp, a gesture's field, or one channel of an animated colour.
- * - A region is a box of the axes where the drawing's commands are the same but for numbers. A recording whose commands differ cuts the
- *   box in two at the exact value where they change ([DrawingSampler.boundary]), and each half is looked at again.
- * - In a region every number that differs between two recordings is fitted: straight lines first, then a cubic, then a sine, cut at
- *   jumps and corners, and in halves where nothing fits.
- * - The finished form is run by the host's own code at values that were not used for the fit, and compared with the recordings there.
+ * - The drawing runs at [POINTS] values spread evenly over each axis; with several axes one run moves all of them, each in its own order,
+ *   so the number of runs does not grow with the axes. Every number is fitted from these same runs.
+ * - Where the commands themselves differ between two values, the place is searched, and each side becomes a part of its own.
+ * - A number is a constant or a straight line, or else pieces: lines, cubics and sines, that meet where neighbours cross (one run says
+ *   whether they do) or jump where the value is searched. More runs are made only where a number needs them.
  *
  * Every trial value is a real `Float`: on Kotlin/JS a `Float` is an unrounded double, and a cut is where the host compares one.
  */
 
-/** Why a drawing does not follow what it reads; the end of a sentence that starts with the place and the value. */
-internal class Unfollowable(message: String, val throws: Boolean = false) : Exception(message)
+/** Values of one axis at which a drawing runs: neighbours are 1/16 of the range apart, the smallest band of a condition surely seen. */
+internal const val POINTS = 17
 
-/** One moving number: [slot] of the form's inputs, sampled from [low] to [high]; [channel] of a colour, or -1. */
-internal class Axis(val input: Int, val channel: Int, val low: Double, val high: Double) {
+/** A pixel's share a fitted number may be off by, for each pixel it moves, up to [TOLERATED] of them. */
+internal const val TOLERANCE = 5e-4
+internal const val TOLERATED = 20.0
+
+/** What a colour's channel may be off by, of 255: its values are whole numbers. */
+private const val COLOR_TOLERANCE = 1.01
+
+/**
+ * Why a drawing does not follow what it reads; the end of a sentence that starts with the place and the value. [passing]: because of
+ * where a value stands now, so the next recording may do better. [wider]: perhaps only outside the targets the values have had.
+ */
+internal class Unfollowable(message: String, val passing: Boolean = false, val wider: Boolean = !passing) : Exception(message)
+
+/** The flat recording at rest is not the drawing's own: this drawing's trial runs are recorded as JSON instead. */
+internal class NotFlat : Exception()
+
+/** One moving number: [slot] of the form's inputs, sampled from [low] to [high], at [grid] or evenly; [channel] of a colour, or -1. */
+internal class Axis(val input: Int, val channel: Int, val low: Double, val high: Double, private val grid: DoubleArray? = null) {
   val slot: Int get() = input * RecordedDrawForm.SLOTS + max(channel, 0)
 
   /** The trial value nearest to [x]. A guest's colour keeps 8 bits for a channel. */
@@ -64,337 +77,606 @@ internal class Axis(val input: Int, val channel: Int, val low: Double, val high:
 
   fun between(a: Double, b: Double, fraction: Double): Double = near(a + (b - a) * fraction)
 
+  /** Value [i] of [POINTS]. */
+  fun point(i: Int): Double = if (grid != null) grid[i] else if (i == POINTS - 1) high else between(low, high, i / (POINTS - 1.0))
+
   /** Trial values in order, as integers: neighbours differ by 1. */
-  fun key(x: Double): Long = if (channel >= 0) round(x * 255).toLong() else key(x.toFloat())
-  fun fromKey(k: Long): Double = if (channel >= 0) k / 255.0 else floatOfKey(k).toDouble()
+  private fun key(x: Double): Long = if (channel >= 0) round(x * 255).toLong() else key(x.toFloat())
+  private fun fromKey(k: Long): Double = if (channel >= 0) k / 255.0 else floatOfKey(k).toDouble()
+  fun before(x: Double): Double = fromKey(key(x) - 1)
+  fun after(x: Double): Double = fromKey(key(x) + 1)
+
+  /** Whether [b] comes so soon after [a] that a change between them is not searched further. */
+  fun narrow(a: Double, b: Double): Boolean = b - a <= (high - low) * NARROW || key(b) - key(a) <= 1
+
+  fun middle(a: Double, b: Double): Double = between(a, b, 0.5).let { if (it > a && it < b) it else fromKey((key(a) + key(b)) / 2) }
 
   /** Where the host changes from the value before [cut] to [cut]: between two 8-bit values the host's own colour has others. */
   fun hostCut(cut: Double): Double = if (channel >= 0) cut - 0.5 / 255 else cut
-
-  /**
-   * The first trial value that is not [below], between [from], which is, and [to], which is not. A cut in a program is mostly a short
-   * decimal, so those are tried before the halving goes down to neighbouring values.
-   */
-  fun firstNot(from: Double, to: Double, below: (Double) -> Boolean): Double {
-    var low = from
-    var high = to
-    fun put(x: Double) {
-      if (x > low && x < high) if (below(x)) low = x else high = x
-    }
-    var halvings = 0
-    while (key(high) - key(low) > 1) {
-      if (channel < 0 && halvings in SHORT_AFTER) {
-        val short = near(shortest(low, high))
-        put(short)
-        put(fromKey(key(short) - 1))
-        put(fromKey(key(short) + 1))
-        if (key(high) - key(low) <= 1) break
-      }
-      put(if (halvings++ < BY_VALUE) between(low, high, 0.5) else fromKey((key(low) + key(high)) / 2))
-    }
-    return high
-  }
-
-  private companion object {
-    val SHORT_AFTER = setOf(4, 8, 12)
-    const val BY_VALUE = 14
-  }
 }
+
+private const val NARROW = 1.0 / 16384
 
 private fun floatOfKey(k: Long): Float = fromKey(k)
 
-/** A box of the axes' values, and the cuts it was made by. */
-internal class Region(val low: DoubleArray, val high: DoubleArray, val from: Array<Double?>, val below: Array<Double?>) {
-  fun holds(p: DoubleArray) = p.indices.all { p[it] >= low[it] && p[it] <= high[it] }
+/** How one number follows the axes. */
+internal sealed class Follows {
+  abstract fun at(p: DoubleArray): Double
+  abstract fun json(axes: List<Axis>): JsonElement
+
+  class Constant(private val value: Double) : Follows() {
+    override fun at(p: DoubleArray) = value
+    override fun json(axes: List<Axis>): JsonElement = short(value)
+  }
+
+  class One(val axis: Int, val f: List<Piece>) : Follows() {
+    override fun at(p: DoubleArray) = f.at(p[axis])
+    override fun json(axes: List<Axis>): JsonElement = JsonObject(mapOf("i" to slot(axes[axis]), "f" to f.json(axes[axis])))
+  }
+
+  /** `a(x) + (b(x) - a(x)) * g(y)`. */
+  class Two(val i: Int, val j: Int, val a: List<Piece>, val b: List<Piece>, val g: List<Piece>) : Follows() {
+    override fun at(p: DoubleArray): Double = a.at(p[i]).let { it + (b.at(p[i]) - it) * g.at(p[j]) }
+    override fun json(axes: List<Axis>): JsonElement =
+      JsonObject(mapOf("i" to slot(axes[i]), "j" to slot(axes[j]), "a" to a.json(axes[i]), "b" to b.json(axes[i]), "g" to g.json(axes[j])))
+  }
 }
 
-/** What a [DrawingSampler] found: the form's parts, each with its commands, and the region each was fitted in. */
-internal class DrawingParts(val json: List<JsonElement>, val regions: List<Region>)
+/** A function's piece from [from] on; [numbers] as [Curve.value] takes them. */
+internal class Piece(val from: Double, val numbers: DoubleArray)
 
-/** How a drawing's numbers follow its [axes]. [record] is the drawing at a value of each axis; [rest] is where they stand now. */
+private fun List<Piece>.at(x: Double): Double {
+  var n = lastIndex
+  while (n > 0 && x < this[n].from) n--
+  return Curve.value(this[n].numbers, x)
+}
+
+private fun List<Piece>.json(axis: Axis): JsonElement = curve(this, axis)
+
+private fun curve(pieces: List<Piece>, axis: Axis): JsonElement = JsonObject(
+  buildMap {
+    if (pieces.size > 1) put("x", JsonArray(pieces.drop(1).map { short(axis.hostCut(it.from)) }))
+    put(
+      "p",
+      JsonArray(
+        pieces.map { p ->
+          val a = JsonArray(p.numbers.map(::short))
+          when (p.numbers.size) {
+            Curve.CUBIC -> JsonObject(mapOf("q" to a))
+            Curve.SINE -> JsonObject(mapOf("s" to a))
+            else -> a
+          }
+        },
+      ),
+    )
+  },
+)
+
+private fun slot(a: Axis): JsonElement =
+  if (a.channel < 0) JsonPrimitive(a.input) else JsonArray(listOf(JsonPrimitive(a.input), JsonPrimitive(a.channel)))
+
+/** A number, colour or corner that moves, and how; each number may be off by its [tolerances]. */
+internal class Moves(val leaf: Leaf, val numbers: List<Follows>, val tolerances: DoubleArray)
+
+/** The drawing where each axis is in [from] (inclusive) to [below]: [commands] with [moves]. Its other numbers are those of [first]. */
+internal class ModelPart(
+  private val axes: List<Axis>,
+  val from: List<Double?>,
+  val below: List<Double?>,
+  private val first: FlatRecording,
+  val moves: List<Moves>,
+  private val commands: JsonArray,
+) {
+  private val moved = BooleanArray(first.size).also { m -> for (x in moves) for (i in 0 until if (x.leaf.kind == Leaf.CORNER) 2 else 1) m[x.leaf.at + i] = true }
+
+  fun holds(p: DoubleArray): Boolean = p.indices.all { i -> (from[i] ?: p[i]) <= p[i] && (below[i]?.let { p[i] < it } ?: true) }
+
+  /** Whether this is what the drawing is at [p]. */
+  fun right(p: DoubleArray, r: FlatRecording): Boolean {
+    if (!first.sameShape(r)) return false
+    for (i in moved.indices) if (!moved[i] && r.numbers[i] != first.numbers[i]) return false
+    for (m in moves) for (n in m.numbers.indices) if (!(abs(m.numbers[n].at(p) - m.leaf.number(r, n)) <= 2 * m.tolerances[n])) return false
+    return true
+  }
+
+  private val json by lazy(LazyThreadSafetyMode.NONE) {
+    buildMap {
+      val whens = axes.indices.filter { from[it] != null || below[it] != null }.map { d ->
+        JsonArray(listOf(slot(axes[d]), cut(axes[d], from[d]), cut(axes[d], below[d])))
+      }
+      if (whens.isNotEmpty()) put("when", JsonArray(whens))
+      put("do", commands)
+      if (moves.isNotEmpty()) put("out", JsonArray(moves.map { m -> m.leaf.json(m.numbers.map { it.json(axes) }) }))
+    }
+  }
+
+  private fun cut(axis: Axis, x: Double?): JsonElement = if (x == null) JsonNull else short(axis.hostCut(x))
+
+  /** [drawn]: this is the part that is drawn at rest, whose commands are the still drawing's. */
+  fun json(drawn: Boolean): JsonElement = JsonObject(if (drawn) json - "do" else json)
+}
+
+/** What a [DrawingSampler] found. [inside]: over the targets only, because the drawing throws where a spring overshoots them. */
+internal class DrawingModel(val axes: List<Axis>, val parts: List<ModelPart>, val inside: Boolean) {
+  /** The form's parts for a drawing that stands at [rest], or null: nothing moves. */
+  fun json(rest: DoubleArray): List<JsonElement>? {
+    if (parts.size == 1 && parts[0].moves.isEmpty()) return null
+    val drawn = parts.firstOrNull { it.holds(rest) }
+    return parts.map { it.json(it === drawn) }
+  }
+
+  /** The values of axis [d] at which something changes. */
+  fun cuts(d: Int): List<Double> {
+    val all = HashSet<Double>()
+    fun add(f: List<Piece>) = f.drop(1).forEach { all += it.from }
+    for (p in parts) {
+      p.from[d]?.let(all::add)
+      for (m in p.moves) for (n in m.numbers) {
+        if (n is Follows.One && n.axis == d) add(n.f)
+        if (n is Follows.Two && n.i == d) listOf(n.a, n.b).forEach(::add)
+        if (n is Follows.Two && n.j == d) add(n.g)
+      }
+    }
+    return all.sorted()
+  }
+}
+
+/**
+ * How a drawing's numbers follow its [axes]. [run] is the drawing at a value of each axis, and [json] its commands; [rest] is where they
+ * stand now, and [still] the drawing there. [spend] is told of the work and may wait for the next frame.
+ */
 internal class DrawingSampler(
   private val axes: List<Axis>,
   private val rest: DoubleArray,
   private val still: JsonArray,
-  private val record: (DoubleArray) -> JsonArray,
+  private val run: (DoubleArray) -> FlatRecording,
+  private val json: (DoubleArray) -> JsonArray,
+  private val spend: suspend (Int) -> Unit,
 ) {
-  var runs = 0
-    private set
+  private class Sample(val at: DoubleArray, val r: FlatRecording)
 
-  private val made = HashMap<List<Double>, JsonArray>()
-
-  private fun at(point: DoubleArray): JsonArray = made.getOrPut(point.toList()) {
-    if (++runs > MAX_RUNS) throw Unfollowable("it takes more than $MAX_RUNS trial runs to find how its numbers move")
-    record(point)
+  /** The runs along one axis, the others standing at [origin], in order. */
+  private class Line(val axis: Int, val origin: DoubleArray) {
+    val xs = ArrayList<Double>()
+    val all = ArrayList<FlatRecording>()
   }
 
-  /** The commands change on [axis] at [cut]: thrown out of a region's fit, which starts again with two regions. */
-  private class Changes(val axis: Int, val cut: Double) : Exception()
+  /** A run showed what those before it did not: the fit starts again, with all of them. */
+  private class Again : Exception()
 
-  /** The parts of the form, checked. Throws [Unfollowable]. */
-  fun parts(colors: BooleanArray): DrawingParts {
-    val n = axes.size
-    val open = ArrayDeque<Region>()
-    open += Region(DoubleArray(n) { axes[it].low }, DoubleArray(n) { axes[it].high }, arrayOfNulls(n), arrayOfNulls(n))
-    val done = ArrayList<Pair<Region, JsonElement>>()
-    while (open.isNotEmpty()) {
-      val region = open.removeFirst()
+  private class Box(val low: DoubleArray, val high: DoubleArray, val from: List<Double?>, val below: List<Double?>) {
+    fun holds(p: DoubleArray) = p.indices.all { p[it] >= low[it] && p[it] <= high[it] }
+    val base = DoubleArray(low.size)
+  }
+
+  private val n = axes.size
+  private val made = HashMap<Any, FlatRecording>()
+  private val lines = HashMap<List<Double>, Line>()
+  private val main = List(n) { d -> line(d, DoubleArray(n) { axes[it].between(axes[it].low, axes[it].high, 0.618) }) }
+
+  private fun line(d: Int, origin: DoubleArray): Line = lines.getOrPut(origin.toMutableList().also { it[d] = -1.0 - d }) { Line(d, origin) }
+
+  private suspend fun at(p: DoubleArray): FlatRecording {
+    val key: Any = if (n == 1) p[0] else p.toList()
+    made[key]?.let { return it }
+    val r = run(p)
+    made[key] = r
+    spend(RUN + r.size + 4 * r.shape.size)
+    return r
+  }
+
+  private suspend fun Line.at(x: Double): FlatRecording {
+    var i = xs.size
+    while (i > 0 && xs[i - 1] > x) i--
+    if (i > 0 && xs[i - 1] == x) return all[i - 1]
+    val r = at(origin.copyOf().also { it[axis] = x })
+    xs.add(i, x)
+    all.add(i, r)
+    return r
+  }
+
+  /** One run of all axes: [i] goes through their points, each axis in another order. */
+  private fun joint(i: Int): DoubleArray = DoubleArray(n) { d -> axes[d].point(((d % (POINTS - 1) + 1) * i + d / (POINTS - 1) * 5) % POINTS) }
+
+  private fun irregular(low: DoubleArray, high: DoubleArray, k: Int) = DoubleArray(n) { axes[it].between(low[it], high[it], IRREGULAR[(k + it) % IRREGULAR.size]) }
+
+  private val low = DoubleArray(n) { axes[it].low }
+  private val high = DoubleArray(n) { axes[it].high }
+
+  /**
+   * Whether [model], fitted to an earlier recording, is what the drawing does now: at rest, at every value a first look would run it, and on
+   * both sides of each cut. [sure]: nothing it depends on has changed, and a few values say that this is so.
+   */
+  suspend fun holds(model: DrawingModel, sure: Boolean): Boolean {
+    suspend fun right(p: DoubleArray): Boolean = at(p).let { r -> model.parts.firstOrNull { it.holds(p) }?.right(p, r) == true }
+    if (!right(rest)) return false
+    for (k in 0 until 2) if (!right(irregular(low, high, k))) return false
+    if (sure) return true
+    for (d in axes.indices) {
+      for (c in model.cuts(d).take(MOST_CUTS)) for (x in listOf(axes[d].before(c), c)) if (!right(main[d].origin.copyOf().also { it[d] = x })) return false
+    }
+    for (i in 0 until POINTS) if (!right(joint(i))) return false
+    return true
+  }
+
+  /** Throws [Unfollowable], and [NotFlat]. */
+  suspend fun fit(inside: Boolean): DrawingModel {
+    // At rest it is the drawing itself, twice.
+    val leaves = ArrayList<Leaf>()
+    val own = FlatRecording().also { it.json(still, leaves) }
+    if (!same(own, at(rest))) throw NotFlat()
+    repeat(RESTARTS) {
       try {
-        done += region to Fit(region).part()
-      } catch (c: Changes) {
-        if (done.size + open.size + 2 > MAX_PARTS) throw Unfollowable("its commands change at more than ${MAX_PARTS - 1} values (a count or a text made from the value?)")
-        val before = axes[c.axis].run { fromKey(key(c.cut) - 1) }
-        open += Region(region.low, region.high.with(c.axis, before), region.from, region.below.with(c.axis, c.cut))
-        open += Region(region.low.with(c.axis, c.cut), region.high, region.from.with(c.axis, c.cut), region.below)
+        return DrawingModel(axes, boxes().map { part(it, leaves) }, inside)
+      } catch (e: Again) {
+        // With the runs made so far.
       }
     }
-    val found = DrawingParts(done.map { it.second }, done.map { it.first })
-    if (!close(still, record(rest))) throw Unfollowable("it gives another drawing when it runs again with nothing changed (a plain `var`, a clock, a random number?)")
-    wrongAt(found, colors, 3)?.let { throw Unfollowable("a number of it follows the value in a way the host cannot repeat (near ${show(it)})") }
-    return found
+    throw Unfollowable("its commands change with the value in too many places")
+  }
+
+  private fun same(a: FlatRecording, b: FlatRecording): Boolean =
+    a.size == b.size && (0 until a.size).all { abs(a.numbers[it] - b.numbers[it]) <= 1e-6 * abs(a.numbers[it]) }
+
+  /** The parts of the axes' box in which the drawing has one shape each. */
+  private suspend fun boxes(): List<Box> {
+    val all = ArrayList<Sample>()
+    if (n == 1) {
+      for (i in 0 until POINTS) main[0].at(axes[0].point(i))
+      for (k in 0 until 2) main[0].at(irregular(low, high, k)[0])
+    } else {
+      for (i in 0 until POINTS) joint(i).let { all += Sample(it, at(it)) }
+      if (all.any { !it.r.sameShape(all[0].r) }) for (l in main) sweep(l, low[l.axis], high[l.axis])
+    }
+    var boxes = listOf(Box(low, high, List(n) { null }, List(n) { null }))
+    for (l in main) {
+      val cuts = cuts(l)
+      if (cuts.isEmpty()) continue
+      if (boxes.size * (cuts.size + 1) > MAX_PARTS) tooMany()
+      boxes = boxes.flatMap { b ->
+        (0..cuts.size).map { k ->
+          val from = cuts.getOrNull(k - 1)
+          val below = cuts.getOrNull(k)
+          Box(
+            if (from == null) b.low else b.low.with(l.axis, from),
+            if (below == null) b.high else b.high.with(l.axis, l.xs.last { it < below }),
+            b.from.toMutableList().also { it[l.axis] = from },
+            b.below.toMutableList().also { it[l.axis] = below },
+          )
+        }
+      }
+    }
+    return boxes
+  }
+
+  private fun tooMany(): Nothing = throw Unfollowable("its commands change at more than ${MAX_PARTS - 1} values (a count or a text made from the value?)")
+
+  private suspend fun sweep(l: Line, from: Double, to: Double) {
+    if (from >= to) return
+    l.at(from)
+    l.at(to)
+    var inside = 0
+    for (k in 0 until POINTS step 2) {
+      val x = axes[l.axis].point(k)
+      if (x > from && x < to) {
+        l.at(x)
+        inside++
+      }
+    }
+    if (inside < SWEPT) for (k in 1..SWEPT) l.at(axes[l.axis].between(from, to, k / (SWEPT + 1.0)))
+  }
+
+  /** The values from which on [l] has other commands. */
+  private suspend fun cuts(l: Line): List<Double> {
+    if ((1 until l.xs.size).count { !l.all[it].sameShape(l.all[it - 1]) } >= MAX_PARTS) tooMany()
+    val cuts = ArrayList<Double>()
+    var i = 1
+    while (i < l.xs.size) {
+      val before = l.all[i - 1]
+      if (before.sameShape(l.all[i])) {
+        i++
+      } else if (axes[l.axis].narrow(l.xs[i - 1], l.xs[i])) {
+        cuts += l.xs[i++]
+        if (cuts.size >= MAX_PARTS) tooMany()
+      } else {
+        firstNot(l, l.xs[i - 1], l.xs[i]) { it.sameShape(before) }
+      }
+    }
+    return cuts
   }
 
   /**
-   * Runs the host's code for [found] at rest and at [points] values of each region that no fit used, and returns the first where it does not
-   * draw what the block does. A form of an earlier recording is asked too: what the block captures may have changed since.
+   * The first value from [a], which is [below], to [b], which is not, that is not. A cut in a program is mostly a short decimal, and the
+   * comparison is on either side of it, so those are tried before halving. Null: [below] could not say.
    */
-  fun wrongAt(found: DrawingParts, colors: BooleanArray, points: Int): DoubleArray? {
-    val form = CompiledRecordedDraw(emptyList(), RecordedDrawForm.parts(JsonArray(found.json), colors, still))
-    fun right(p: DoubleArray, expected: JsonArray) = form.at(values(p))?.let { close(expected, it) } == true
-    if (!right(rest, still)) return rest
-    for (r in found.regions) for (k in 0 until points) irregular(r, k).let { if (!right(it, at(it))) return it }
-    return null
+  private suspend fun firstNot(l: Line, a: Double, b: Double, below: (FlatRecording) -> Boolean?): Double? {
+    val axis = axes[l.axis]
+    var from = a
+    var to = b
+    var known = true
+    suspend fun put(x: Double) {
+      if (!known || x <= from || x >= to) return
+      when (below(l.at(x))) {
+        true -> from = x
+        false -> to = x
+        null -> known = false
+      }
+    }
+    if (isRound(b)) put(axis.before(b))
+    if (isRound(a)) put(axis.after(a))
+    var turn = 0
+    while (known && !axis.narrow(from, to)) {
+      if (axis.channel < 0 && turn++ % 4 == 0) {
+        val x = axis.near(shortest(from, to))
+        put(x)
+        put(if (to == x) axis.before(x) else axis.after(x))
+      } else {
+        put(axis.middle(from, to))
+      }
+    }
+    return if (known) to else null
   }
 
-  private fun irregular(r: Region, k: Int) = DoubleArray(axes.size) { axes[it].between(r.low[it], r.high[it], IRREGULAR[(k + it) % IRREGULAR.size]) }
+  private suspend fun part(b: Box, ofStill: List<Leaf>): ModelPart {
+    for (d in 0 until n) b.base[d] = axes[d].between(b.low[d], b.high[d], 0.618)
+    val whole = b.from.all { it == null } && b.below.all { it == null }
+    val samples = ArrayList<Sample>()
+    suspend fun add(p: DoubleArray) {
+      samples += Sample(p, at(p))
+    }
+    if (n == 1) {
+      val l = main[0]
+      fun inside() = l.xs.count { it >= b.low[0] && it <= b.high[0] }
+      for (f in ENOUGH) if (b.low[0] < b.high[0] && inside() < ENOUGH.size) l.at(axes[0].between(b.low[0], b.high[0], f))
+      for (i in l.xs.indices) if (l.xs[i] >= b.low[0] && l.xs[i] <= b.high[0]) samples += Sample(doubleArrayOf(l.xs[i]), l.all[i])
+    } else {
+      for (i in 0 until POINTS) joint(i).let { if (b.holds(it)) add(it) }
+      if (!whole) for (i in 0 until POINTS step 2) add(DoubleArray(n) { d -> axes[d].between(b.low[d], b.high[d], ((d % 16 + 1) * i % POINTS) / 16.0) })
+      for (k in 0 until 3) add(irregular(b.low, b.high, k))
+    }
+    val first = samples[0]
+    if (samples.any { !it.r.sameShape(first.r) }) {
+      if (n == 1) throw Again()
+      throw Unfollowable("its commands change where two of its values meet; read one of them outside the condition")
+    }
+    val drawn = b.from.indices.all { d -> (b.from[d] ?: rest[d]) <= rest[d] && (b.below[d]?.let { rest[d] < it } ?: true) }
+    val leaves = if (drawn) ofStill else ArrayList()
+    val commands = if (drawn) still else json(first.at)
+    if (!drawn) {
+      spend(TREE * first.r.size)
+      if (!same(FlatRecording().also { it.json(commands, leaves as MutableList<Leaf>) }, first.r)) throw NotFlat()
+    }
+    spend(samples.size * first.r.size / 4)
+    val moving = leaves.filter { l ->
+      val wide = if (l.kind == Leaf.CORNER) 2 else 1
+      (l.at until l.at + wide).any { i -> samples.any { it.r.numbers[i] != first.r.numbers[i] } }
+    }
+    if (moving.size > MAX_NUMBERS) throw Unfollowable("${moving.size} of its numbers move (at most $MAX_NUMBERS)")
+    val runs = made.size
+    val orders = List(n) { d -> samples.indices.sortedBy { samples[it].at[d] } }
+    val moves = moving.map { leaf ->
+      val tolerances = DoubleArray(leaf.parts)
+      val numbers = List(leaf.parts) { c ->
+        val v = DoubleArray(samples.size) { leaf.number(samples[it].r, c) }
+        val spread = v.max() - v.min()
+        tolerances[c] = if (leaf.kind == Leaf.COLOR) COLOR_TOLERANCE else TOLERANCE * min(TOLERATED, spread) + 1e-6 * v.maxOf { abs(it) }
+        spend(v.size)
+        if (spread == 0.0) Follows.Constant(v[0]) else number(b, samples, orders, v, tolerances[c], leaf.kind == Leaf.COLOR) { leaf.number(it, c) }
+      }
+      Moves(leaf, numbers, tolerances)
+    }
+    val part = ModelPart(axes, b.from, b.below, first.r, moves, commands)
+    // The runs a fit asked for may show another number that moves.
+    if (made.size > runs && n == 1) {
+      val l = main[0]
+      for (i in l.xs.indices) if (l.xs[i] >= b.low[0] && l.xs[i] <= b.high[0] && !part.right(doubleArrayOf(l.xs[i]), l.all[i])) throw Again()
+    }
+    return part
+  }
 
-  private val inputs = (axes.maxOfOrNull { it.input } ?: 0) + 1
+  private suspend fun number(b: Box, samples: List<Sample>, orders: List<List<Int>>, v: DoubleArray, tolerance: Double, color: Boolean, value: (FlatRecording) -> Double): Follows {
+    if (n == 1) return Follows.One(0, pieces(main[0], b.low[0], b.high[0], tolerance, !color, value))
+    for (d in 0 until n) straight(orders[d], samples, d, v, tolerance)?.let { return Follows.One(d, listOf(Piece(b.low[d], it))) }
+    if (n <= MOST_PAIRED) {
+      for (i in 0 until n) for (j in i + 1 until n) {
+        spend(PAIR)
+        twoLines(b, i, j, samples, v)?.takeIf { fits(it, samples, v, tolerance) }?.let { return it }
+      }
+    }
+    val along = (0 until n).map { d -> line(d, b.base).also { sweep(it, b.low[d], b.high[d]) } }
+    val follows = (0 until n).filter { d -> along[d].all.isNotEmpty() && along[d].all.maxOf(value) - along[d].all.minOf(value) > tolerance / 2 }
+    if (follows.size > 2) throw Unfollowable("one of its numbers follows ${follows.size} moving values at once (two is the most); give a part of it its own `animate*AsState`")
+    val found = when (follows.size) {
+      1 -> Follows.One(follows[0], pieces(along[follows[0]], b.low[follows[0]], b.high[follows[0]], tolerance, !color, value))
+      2 -> product(b, along[follows[0]], along[follows[1]], tolerance, !color, value)?.takeIf { fits(it, samples, v, tolerance) }
+        ?: product(b, along[follows[1]], along[follows[0]], tolerance, !color, value)
+      else -> null
+    }
+    return found?.takeIf { fits(it, samples, v, tolerance) }
+      ?: throw Unfollowable("one of its numbers mixes two moving values in a way that is not a(x) + b(x) * c(y); give the mixed value its own `animate*AsState`")
+  }
 
-  private fun values(p: DoubleArray) = FloatArray(inputs * RecordedDrawForm.SLOTS).also { v -> axes.forEachIndexed { i, a -> v[a.slot] = p[i].toFloat() } }
+  private fun fits(f: Follows, samples: List<Sample>, v: DoubleArray, tolerance: Double) = v.indices.all { abs(f.at(samples[it].at) - v[it]) <= 2 * tolerance }
 
-  private fun show(p: DoubleArray) = p.joinToString { digits(it, 4).toString() }
+  /** [v] as a straight line of axis [d] alone. */
+  private fun straight(order: List<Int>, samples: List<Sample>, d: Int, v: DoubleArray, tolerance: Double): DoubleArray? {
+    val x0 = samples[order.first()].at[d]
+    val x1 = samples[order.last()].at[d]
+    if (x0 == x1) return null
+    val line = line(x0, v[order.first()], x1, v[order.last()])
+    for (i in order) if (abs(line[0] + line[1] * samples[i].at[d] - v[i]) > tolerance) return null
+    return line
+  }
 
-  /** One region's fit. */
-  private inner class Fit(private val region: Region) {
-    private val base = DoubleArray(axes.size) { axes[it].between(region.low[it], region.high[it], 0.618) }
-    private val template = at(base)
-    private val leaves = LinkedHashMap<List<Any>, Leaf>()
+  /** The nearest `c0 + c1 x + c2 y + c3 x y`, by least squares. */
+  private fun twoLines(b: Box, i: Int, j: Int, samples: List<Sample>, v: DoubleArray): Follows? {
+    if (b.low[i] == b.high[i] || b.low[j] == b.high[j]) return null
+    val m = Array(4) { DoubleArray(5) }
+    val t = DoubleArray(4)
+    t[0] = 1.0
+    for (s in samples.indices) {
+      t[1] = 2 * (samples[s].at[i] - b.low[i]) / (b.high[i] - b.low[i]) - 1
+      t[2] = 2 * (samples[s].at[j] - b.low[j]) / (b.high[j] - b.low[j]) - 1
+      t[3] = t[1] * t[2]
+      for (r in 0..3) {
+        for (c in 0..3) m[r][c] += t[r] * t[c]
+        m[r][4] += t[r] * v[s]
+      }
+    }
+    for (c in 0..3) {
+      val pivot = (c..3).maxBy { abs(m[it][c]) }
+      if (abs(m[pivot][c]) < 1e-9) return null
+      m[c] = m[pivot].also { m[pivot] = m[c] }
+      for (r in 0..3) if (r != c) (m[r][c] / m[c][c]).let { f -> for (k in c..4) m[r][k] -= f * m[c][k] }
+    }
+    val c = DoubleArray(4) { m[it][4] / m[it][it] }
+    fun along(y: Double) = listOf(Piece(b.low[i], line(b.low[i], c[0] - c[1] + y * (c[2] - c[3]), b.high[i], c[0] + c[1] + y * (c[2] + c[3]))))
+    return Follows.Two(i, j, along(-1.0), along(1.0), listOf(Piece(b.low[j], line(b.low[j], 0.0, b.high[j], 1.0))))
+  }
 
-    /** The recordings along each axis through the base. Every number is fitted at mostly the same values, and is compared as a whole once. */
-    private val along = List(axes.size) { HashMap<Double, JsonArray>() }
+  /** `a(x) + (b(x) - a(x)) * g(y)`: at two values of y the number is a(x) and b(x). */
+  private suspend fun product(b: Box, x: Line, y: Line, tolerance: Double, smooth: Boolean, value: (FlatRecording) -> Double): Follows? {
+    val start = value(y.at(b.base[y.axis]))
+    val far = y.xs.indices.maxBy { abs(value(y.all[it]) - start) }
+    val span = value(y.all[far]) - start
+    if (abs(span) <= tolerance) return null
+    val a = pieces(x, b.low[x.axis], b.high[x.axis], tolerance / 2, smooth, value)
+    val other = line(x.axis, b.base.with(y.axis, y.xs[far]))
+    for (f in ENOUGH) other.at(axes[x.axis].between(b.low[x.axis], b.high[x.axis], f))
+    val to = pieces(other, b.low[x.axis], b.high[x.axis], tolerance / 2, smooth, value)
+    return Follows.Two(x.axis, y.axis, a, to, pieces(y, b.low[y.axis], b.high[y.axis], tolerance / 2 / abs(span), smooth) { (value(it) - start) / span })
+  }
 
-    /** The same for two axes at once. */
-    private val across = HashMap<List<Double>, JsonArray>()
+  // One function of one value.
 
-    private fun along(axis: Int, x: Double): JsonArray = along[axis].getOrPut(x) { look(base.with(axis, x)) }
+  /** Samples [first] to [last] of a line, and the function through them. */
+  private class Stretch(val first: Int, val last: Int, val numbers: DoubleArray)
 
-    /** The recording at [p]; [Changes] when its commands are not the region's. */
-    private fun look(p: DoubleArray): JsonArray {
-      val tree = at(p)
-      if (tree === template || differ(tree)) return tree
-      // Which axis does it, and where: the way from the base to [p], one axis at a time.
-      var from = base
-      for (d in axes.indices) {
-        if (p[d] == from[d]) continue
-        val next = from.with(d, p[d])
-        if (!sameCommands(at(next))) {
-          val start = from
-          val same = { x: Double -> sameCommands(at(start.with(d, x))) }
-          throw Changes(d, if (start[d] < p[d]) axes[d].firstNot(start[d], p[d], same) else axes[d].firstNot(p[d], start[d]) { !same(it) })
+  private suspend fun pieces(l: Line, from: Double, to: Double, tolerance: Double, smooth: Boolean, value: (FlatRecording) -> Double): List<Piece> {
+    val axis = axes[l.axis]
+    val shape = l.all[l.xs.indexOfFirst { it >= from }]
+    while (true) {
+      val inside = l.xs.indices.filter { l.xs[it] >= from && l.xs[it] <= to }
+      if (inside.any { !l.all[it].sameShape(shape) }) throw Again()
+      val xs = DoubleArray(inside.size) { l.xs[inside[it]] }
+      val ys = DoubleArray(inside.size) { value(l.all[inside[it]]) }
+      spend(2 * xs.size)
+      val found = ArrayList<Stretch>()
+      var i = 0
+      while (i < xs.size) {
+        found += longest(l, xs, ys, i, tolerance, smooth)
+        i = found.last().last + 1
+      }
+      if (found.size > MAX_PIECES) throw Unfollowable("one of its numbers changes too irregularly with the value (more than $MAX_PIECES pieces)")
+      // Two values are a line whatever is between them.
+      val more = ArrayList<Double>()
+      for (s in found) {
+        if (s.last - s.first >= 2) continue
+        if (s.first == xs.lastIndex && s.first > 0 && !axis.narrow(xs[s.first - 1], xs[s.first])) {
+          more += axis.before(xs[s.first])
+        } else if (s.last == 0 && xs.size > 1 && !axis.narrow(xs[0], xs[1])) {
+          more += axis.after(xs[0])
+        } else {
+          for (k in max(1, s.first)..min(xs.lastIndex, s.last + 1)) if (!axis.narrow(xs[k - 1], xs[k])) more += axis.middle(xs[k - 1], xs[k])
         }
-        from = next
       }
-      throw Unfollowable("its commands change with nothing changed")
-    }
-
-    /** Whether [tree] has the region's commands; its moving numbers are added to [leaves]. */
-    private fun differ(tree: JsonArray): Boolean {
-      val found = ArrayList<Leaf>()
-      if (!walk(template, tree, ArrayList(), null, null, found)) return false
-      for (l in found) leaves.getOrPut(l.path) { l }
-      return true
-    }
-
-    private fun sameCommands(tree: JsonArray) = walk(template, tree, ArrayList(), null, null, null)
-
-    fun part(): JsonElement {
-      val sweeps = axes.indices.map { d ->
-        if (region.low[d] == region.high[d]) emptyList() else TOP.map { along(d, axes[d].between(region.low[d], region.high[d], it)) }
+      if (more.isNotEmpty()) {
+        for (x in more) l.at(x)
+        continue
       }
-      for (k in 0 until 3) look(irregular(region, k))
-      if (leaves.size > MAX_NUMBERS) throw Unfollowable("${leaves.size} of its numbers move (at most $MAX_NUMBERS)")
-      // A copy: a look during a fit may find another moving number. One that no value of the sweeps showed is taken as constant.
-      val moves = leaves.values.toList().map { leaf ->
-        val atBase = leaf.numbers(template)
-        val numbers = atBase.indices.map { c ->
-          val follows = axes.indices.filter { d -> sweeps[d].any { leaf.numbers(it)[c] != atBase[c] } }
-          val all = follows.flatMap { d -> sweeps[d].map { leaf.numbers(it)[c] } } + atBase[c]
-          val tolerance = if (leaf.kind == Leaf.COLOR) 1.01 else TOLERANCE * min(1.0, all.max() - all.min()) + 1e-6 * all.maxOf { abs(it) }
-          number(follows, tolerance, atBase[c]) { tree -> leaf.numbers(tree)[c] }
-        }
-        leaf.json(numbers)
+      val result = ArrayList<Piece>()
+      for (k in found.indices) {
+        val s = found[k]
+        val cut = if (k == 0) from else meet(l, found[k - 1].numbers, s.numbers, xs[found[k - 1].last], xs[s.first], tolerance, value) ?: break
+        result += Piece(cut, s.numbers)
       }
-      return JsonObject(
-        buildMap {
-          val whens = axes.indices.filter { region.from[it] != null || region.below[it] != null }.map { d ->
-            JsonArray(listOf(slot(d), cut(axes[d], region.from[d]), cut(axes[d], region.below[d])))
-          }
-          if (whens.isNotEmpty()) put("when", JsonArray(whens))
-          put("do", template)
-          if (moves.isNotEmpty()) put("out", JsonArray(moves))
-        },
-      )
-    }
-
-    private fun cut(axis: Axis, x: Double?): JsonElement = if (x == null) JsonNull else short(axis.hostCut(x))
-
-    private fun slot(axis: Int): JsonElement = axes[axis].let { a ->
-      if (a.channel < 0) JsonPrimitive(a.input) else JsonArray(listOf(JsonPrimitive(a.input), JsonPrimitive(a.channel)))
-    }
-
-    private fun number(follows: List<Int>, tolerance: Double, constant: Double, value: (JsonArray) -> Double): JsonElement = when (follows.size) {
-      0 -> short(constant)
-
-      1 -> JsonObject(mapOf("i" to slot(follows[0]), "f" to curve(follows[0], tolerance) { value(along(follows[0], it)) }))
-
-      2 -> two(follows[0], follows[1], tolerance, value)
-        ?: two(follows[1], follows[0], tolerance, value)
-        ?: throw Unfollowable("one of its numbers mixes two moving values in a way that is not a(x) + b(x) * c(y); give the mixed value its own `animate*AsState`")
-
-      else -> throw Unfollowable("one of its numbers follows ${follows.size} moving values at once (two is the most); give a part of it its own `animate*AsState`")
-    }
-
-    private fun curve(axis: Int, tolerance: Double, f: (Double) -> Double): JsonElement =
-      Pieces(axes[axis], tolerance, f).json(region.low[axis], region.high[axis])
-
-    /** `a(x) + (b(x) - a(x)) * g(y)`: at two values of y the number is a(x) and b(x). Null when it is not of that form. */
-    private fun two(i: Int, j: Int, tolerance: Double, value: (JsonArray) -> Double): JsonElement? {
-      fun v(x: Double, y: Double) = value(across.getOrPut(listOf(i.toDouble(), x, j.toDouble(), y)) { look(base.with(i, x).with(j, y)) })
-      val xs = NODES.map { axes[i].between(region.low[i], region.high[i], it) }
-      val ys = NODES.map { axes[j].between(region.low[j], region.high[j], it) }
-      // The pair of y values, and the x, where y changes the number most: the smallest share of rounding in g.
-      val (y0, y1) = listOf(0 to 4, 0 to 2, 2 to 4, 1 to 3).map { (p, q) -> ys[p] to ys[q] }.maxBy { (p, q) -> xs.maxOf { abs(v(it, q) - v(it, p)) } }
-      val pivot = xs.maxBy { abs(v(it, y1) - v(it, y0)) }
-      val from = v(pivot, y0)
-      val span = v(pivot, y1) - from
-      if (abs(span) <= tolerance) return null
-      fun g(y: Double) = (v(pivot, y) - from) / span
-      for (x in xs) for (y in ys) if (abs(v(x, y0) + (v(x, y1) - v(x, y0)) * g(y) - v(x, y)) > 2 * tolerance) return null
-      return JsonObject(
-        mapOf(
-          "i" to slot(i),
-          "j" to slot(j),
-          "a" to curve(i, tolerance) { v(it, y0) },
-          "b" to curve(i, tolerance) { v(it, y1) },
-          "g" to curve(j, tolerance / abs(span), ::g),
-        ),
-      )
+      if (result.size == found.size) return result
     }
   }
 
-  companion object {
-    const val MAX_RUNS = 400
-    const val MAX_PARTS = 8
-
-    /** Moving numbers of one part. Each is some 15 arrays and objects of JSON, and a host reads 100,000 in a block. */
-    const val MAX_NUMBERS = 1000
-
-    /** A pixel's share a fitted number may be off by, at the checked values. */
-    const val TOLERANCE = 5e-4
-    private val IRREGULAR = doubleArrayOf(0.137, 0.789, 0.447, 0.911, 0.271)
-    private val TOP = listOf(0.0, 0.25, 0.5, 0.75, 1.0, 0.31, 0.83)
-    private val NODES = listOf(0.0, 0.25, 0.5, 0.75, 1.0)
-  }
-}
-
-/** The pieces of one function of one [axis], each within [tolerance] of [f] at the values looked at. */
-private class Pieces(private val axis: Axis, private val tolerance: Double, f: (Double) -> Double) {
-  private class Piece(val from: Double, val to: Double, val numbers: DoubleArray)
-
-  private val known = HashMap<Double, Double>()
-  private val f: (Double) -> Double = { x -> known.getOrPut(x) { f(x) } }
-  private val pieces = ArrayList<Piece>()
-  private var width = 0.0
-
-  fun json(low: Double, high: Double): JsonElement {
-    width = high - low
-    fit(low, high, top = true)
-    return JsonObject(
-      buildMap {
-        if (pieces.size > 1) put("x", JsonArray(pieces.drop(1).map { short(axis.hostCut(it.from)) }))
-        put("p", JsonArray(pieces.map { json(it.numbers) }))
-      },
-    )
-  }
-
-  private fun json(n: DoubleArray): JsonElement {
-    val a = JsonArray(n.map { short(it) })
-    return when (n.size) {
-      Curve.CUBIC -> JsonObject(mapOf("q" to a))
-      Curve.SINE -> JsonObject(mapOf("s" to a))
-      else -> a
+  /** The longest function from sample [i] on. */
+  private suspend fun longest(l: Line, xs: DoubleArray, ys: DoubleArray, i: Int, tolerance: Double, smooth: Boolean): Stretch {
+    if (i == xs.lastIndex) return Stretch(i, i, doubleArrayOf(ys[i]))
+    var least = Double.NEGATIVE_INFINITY
+    var most = Double.POSITIVE_INFINITY
+    var j = i
+    for (k in i + 1..xs.lastIndex) {
+      val dx = xs[k] - xs[i]
+      val slope = (ys[k] - ys[i]) / dx
+      if (slope < least || slope > most) break
+      least = max(least, slope - tolerance / dx)
+      most = min(most, slope + tolerance / dx)
+      j = k
     }
-  }
-
-  private fun fits(numbers: DoubleArray, xs: List<Double>) = numbers.all { it.isFinite() } && xs.all { abs(Curve.value(numbers, it) - f(it)) <= tolerance }
-
-  private fun add(from: Double, to: Double, numbers: DoubleArray) {
-    // Halves of one line are one piece again.
-    val last = pieces.lastOrNull()
-    if (last != null && last.numbers.size <= 2 && numbers.size <= 2 && abs(Curve.value(last.numbers, to) - Curve.value(numbers, to)) <= tolerance / 2 &&
-      abs(Curve.value(last.numbers, from) - Curve.value(numbers, from)) <= tolerance / 2
-    ) {
-      pieces[pieces.lastIndex] = Piece(last.from, to, last.numbers)
-      return
-    }
-    if (pieces.size >= MAX_PIECES) throw Unfollowable("one of its numbers changes too irregularly with the value (more than $MAX_PIECES pieces)")
-    pieces += Piece(from, to, numbers)
-  }
-
-  private fun fit(a: Double, b: Double, top: Boolean) {
-    val ya = f(a)
-    if (a == b) return add(a, b, doubleArrayOf(ya))
-    val yb = f(b)
-    fun x(fraction: Double) = axis.between(a, b, fraction)
-    val checks = if (top) CHECKS_TOP.map(::x) else CHECKS.map(::x)
-    if ((checks + b).all { f(it) == ya }) return add(a, b, doubleArrayOf(ya))
-    val slope = (yb - ya) / (b - a)
-    // Through zero but for the rounding of `Float`s: not sent as a dozen digits.
-    val start = ya - slope * a
-    val line = doubleArrayOf(if (abs(start) <= 2e-7 * max(abs(ya), abs(yb))) 0.0 else start, slope)
-    if (fits(line, checks)) return add(a, b, line)
-    // Nothing between them, or too steep to see: a jump is found below, anything else is a line.
-    val narrow = b - a <= width * NARROWEST || axis.key(b) - axis.key(a) < 8
-    if (!narrow) {
-      cubic(a, x(0.25), x(0.75), b).let { if (fits(it, checks + x(0.5))) return add(a, b, it) }
-      if (axis.channel < 0) {
-        sine(a, b)?.let { if (fits(it, SINE_CHECKS.map(::x))) return add(a, b, it) }
+    val line = Stretch(i, j, line(xs[i], ys[i], xs[j], ys[j]))
+    if (j == xs.lastIndex || !smooth) return line
+    fun right(numbers: DoubleArray, end: Int) = numbers.all { it.isFinite() } && (i..end).all { abs(Curve.value(numbers, xs[it]) - ys[it]) <= tolerance }
+    var end = xs.lastIndex
+    var waves = 2
+    while (end - i >= CURVED && end > j) {
+      spend(end - i)
+      val third = (end - i) / 3
+      cubic(xs, ys, i, i + third, end - third, end).let { if (right(it, end)) return Stretch(i, end, it) }
+      if (waves-- > 0) {
+        val y = DoubleArray(5) { value5(l, xs, ys, xs[i], xs[end], it) ?: Double.NaN }
+        sine(y, xs[i], xs[end], axes[l.axis])?.let { if (right(it, end)) return Stretch(i, end, it) }
       }
+      end = i + (end - i) * 2 / 3
     }
-    val cut = jump((checks + a + b + x(0.5)).distinct().sorted())
-    if (cut != null) {
-      fit(a, axis.fromKey(axis.key(cut) - 1), top = false)
-      fit(cut, b, top = false)
-      return
-    }
-    if (narrow) return add(a, b, line)
-    val at = corner(a, b)?.takeIf { it > a && it < b } ?: x(0.5)
-    fit(a, at, top = false)
-    fit(at, b, top = false)
+    return line
   }
 
-  /** Newton's form through four points. */
-  private fun cubic(x0: Double, x1: Double, x2: Double, x3: Double): DoubleArray {
-    val t = doubleArrayOf(0.0, x1 - x0, x2 - x0, x3 - x0)
-    val d = doubleArrayOf(f(x0), f(x1), f(x2), f(x3))
+  /** The value a quarter [k] of the way: only where it is a sample already, so that looking for a sine costs no run. */
+  private fun value5(l: Line, xs: DoubleArray, ys: DoubleArray, a: Double, b: Double, k: Int): Double? {
+    val x = axes[l.axis].between(a, b, k / 4.0)
+    return xs.indexOfFirst { it == x }.takeIf { it >= 0 }?.let { ys[it] }
+  }
+
+  /** From where on [q] follows [p]: they are right at [a] and at [b]. Null: neither says what is between, and a run there is made. */
+  private suspend fun meet(l: Line, p: DoubleArray, q: DoubleArray, a: Double, b: Double, tolerance: Double, value: (FlatRecording) -> Double): Double? {
+    val axis = axes[l.axis]
+    if (axis.narrow(a, b)) return b
+    fun apart(x: Double) = Curve.value(p, x) - Curve.value(q, x)
+    val start = apart(a)
+    val end = apart(b)
+    if (abs(end) <= tolerance) return b
+    if (start * end < 0 || abs(start) <= tolerance) {
+      var from = a
+      var to = b
+      if (start * end >= 0) {
+        to = a
+      } else if (p.size <= 2 && q.size <= 2) {
+        to = a + (b - a) * start / (start - end)
+      } else {
+        repeat(24) { ((from + to) / 2).let { if (apart(it) * start > 0) from = it else to = it } }
+      }
+      val x = axis.near(to)
+      if (x <= a) return axis.after(a)
+      if (x >= b) return b
+      // One run at the corner says that nothing else happens between the two, and that they meet.
+      return x.takeIf { abs(value(l.at(x)) - Curve.value(p, x)) <= 2 * tolerance }
+    }
+    val left = Curve.value(p, a)
+    val right = Curve.value(q, b)
+    return firstNot(l, a, b) { r ->
+      val v = value(r)
+      // Where they are far apart now, not where it was fitted: either is a guess outside its samples.
+      if (min(abs(v - left), abs(v - right)) > max(8 * tolerance, abs(left - right) / 4)) null else abs(v - left) <= abs(v - right)
+    }
+  }
+
+  /** Newton's form through four samples. */
+  private fun cubic(xs: DoubleArray, ys: DoubleArray, i0: Int, i1: Int, i2: Int, i3: Int): DoubleArray {
+    val x0 = xs[i0]
+    val t = doubleArrayOf(0.0, xs[i1] - x0, xs[i2] - x0, xs[i3] - x0)
+    val d = doubleArrayOf(ys[i0], ys[i1], ys[i2], ys[i3])
     for (order in 1..3) for (i in 3 downTo order) d[i] = (d[i] - d[i - 1]) / (t[i] - t[i - order])
-    val c2 = d[2] - d[3] * (t[1] + t[2])
-    return doubleArrayOf(d[0], d[1] - d[2] * t[1] + d[3] * t[1] * t[2], c2, d[3], x0, x3)
+    return doubleArrayOf(d[0], d[1] - d[2] * t[1] + d[3] * t[1] * t[2], d[2] - d[3] * (t[1] + t[2]), d[3], x0, xs[i3])
   }
 
   /** `c + a sin + b cos` through five equal steps: neighbouring differences of a sine obey `e(n-1) + e(n+1) = 2 cos(w h) e(n)`. */
-  private fun sine(a: Double, b: Double): DoubleArray? {
-    val y = DoubleArray(5) { f(axis.between(a, b, it / 4.0)) }
+  private fun sine(y: DoubleArray, a: Double, b: Double, axis: Axis): DoubleArray? {
+    if (y.any { it.isNaN() }) return null
     val e = DoubleArray(4) { y[it + 1] - y[it] }
     val square = e[1] * e[1] + e[2] * e[2]
     if (square == 0.0) return null
@@ -405,157 +687,44 @@ private class Pieces(private val axis: Axis, private val tolerance: Double, f: (
     return doubleArrayOf(y[2] - cosine, (y[3] - y[1]) / (2 * sin(angle)), cosine, angle / ((b - a) / 4), axis.between(a, b, 0.5))
   }
 
-  /** Where [f] jumps between two of [xs], or null: a step that stays while the distance shrinks. */
-  private fun jump(xs: List<Double>): Double? {
-    val i = (1 until xs.size).maxByOrNull { abs(f(xs[it]) - f(xs[it - 1])) } ?: return null
-    var low = xs[i - 1]
-    var high = xs[i]
-    val whole = abs(f(high) - f(low))
-    if (whole <= 4 * tolerance) return null
-    fun halve() {
-      val m = axis.between(low, high, 0.5)
-      if (m <= low || m >= high) return
-      if (abs(f(m) - f(low)) > abs(f(high) - f(m))) high = m else low = m
-    }
-    repeat(3) { halve() }
-    if (abs(f(high) - f(low)) < 0.6 * whole) return null
-    repeat(3) { halve() }
-    if (abs(f(high) - f(low)) < 0.5 * whole) return null
-    val (below, above) = f(low) to f(high)
-    val cut = axis.firstNot(low, high) { abs(f(it) - below) <= abs(f(it) - above) }
-    return cut.takeIf { abs(f(cut) - f(axis.fromKey(axis.key(cut) - 1))) > 0.5 * abs(above - below) }
-  }
-
-  /** Where the straight lines at the two ends meet: the corner of a `coerceIn`, a `min`, an `abs`. */
-  private fun corner(a: Double, b: Double): Double? {
-    val a1 = axis.between(a, b, 1 / 64.0)
-    val b1 = axis.between(a, b, 63 / 64.0)
-    if (a1 <= a || b1 >= b) return null
-    val left = (f(a1) - f(a)) / (a1 - a)
-    val right = (f(b) - f(b1)) / (b - b1)
-    if (left == right) return null
-    val x = (f(b) - right * b - f(a) + left * a) / (left - right)
-    return x.takeIf { it > a + (b - a) / 64 && it < b - (b - a) / 64 }?.let(axis::near)
+  /** The line through two points; one through zero but for the rounding of `Float`s goes through zero. */
+  private fun line(x0: Double, y0: Double, x1: Double, y1: Double): DoubleArray {
+    if (y0 == y1) return doubleArrayOf(y0)
+    val slope = (y1 - y0) / (x1 - x0)
+    val start = y0 - slope * x0
+    return doubleArrayOf(if (abs(start) <= 2e-7 * max(abs(y0), abs(y1))) 0.0 else start, slope)
   }
 
   companion object {
+    const val MAX_PARTS = 8
+
+    /** Moving numbers of one part. Each is some 15 arrays and objects of JSON, and a host reads 100,000 in a block. */
+    const val MAX_NUMBERS = 1000
     const val MAX_PIECES = 64
-    const val NARROWEST = 1.0 / 4096
-    private val CHECKS = listOf(0.5, 0.31)
-    private val CHECKS_TOP = listOf(0.25, 0.5, 0.75, 0.31, 0.83)
-    private val SINE_CHECKS = listOf(0.31, 0.83, 0.0, 1.0)
-  }
-}
+    private const val RESTARTS = 5
+    private const val MOST_CUTS = 16
 
-/** A number, a colour or a corner's two radii in a recording, at [path]. */
-internal class Leaf(val path: List<Any>, val kind: Int) {
-  /** Its numbers in [tree]: one; a colour's four channels, 0 to 255; a corner's two radii. */
-  fun numbers(tree: JsonArray): DoubleArray {
-    var e: JsonElement = tree
-    for (step in path) e = if (step is Int) (e as JsonArray)[step] else (e as JsonObject).getValue(step as String)
-    return numbers(e as JsonPrimitive, kind)
-  }
+    /** Pairs of more axes are only looked for among those a number is seen to follow. */
+    private const val MOST_PAIRED = 6
 
-  fun json(numbers: List<JsonElement>): JsonElement = JsonObject(
-    mapOf(
-      "at" to pathJson(),
-      when (kind) {
-        COLOR -> "argb" to JsonArray(numbers)
-        CORNER -> "xy" to JsonArray(numbers)
-        else -> "n" to numbers.single()
-      },
-    ),
-  )
+    /** The fewest values inside a part along one of several axes, where a number needs a look at each alone. */
+    private const val SWEPT = 5
 
-  fun pathJson(): JsonArray = JsonArray(path.map { if (it is Int) JsonPrimitive(it) else JsonPrimitive(it as String) })
+    /** A cubic goes through four samples; two more say whether it is one. */
+    private const val CURVED = 5
 
-  companion object {
-    const val NUMBER = 0
-    const val COLOR = 1
-    const val CORNER = 2
-
-    fun numbers(p: JsonPrimitive, kind: Int): DoubleArray = when (kind) {
-      COLOR -> p.longOrNull!!.toInt().let { c -> DoubleArray(4) { ((c ushr (24 - 8 * it)) and 0xFF).toDouble() } }
-      CORNER -> p.longOrNull!!.let { doubleArrayOf(Float.fromBits((it ushr 32).toInt()).toDouble(), Float.fromBits(it.toInt()).toDouble()) }
-      else -> doubleArrayOf(p.doubleOrNull!!)
-    }
-  }
-}
-
-/** The lock tag of `CornerRadius(packedValue)`: the one packed value whose parts are numbers of a drawing. */
-private const val CORNER_RADIUS_TAG = "323"
-
-/**
- * Whether [a] and [b] are the same commands but for numbers; those are added to [found]. [name] is the argument [a] belongs to and
- * [tag] the call it is an argument of.
- */
-internal fun walk(a: JsonElement, b: JsonElement, path: ArrayList<Any>, name: String?, tag: String?, found: MutableList<Leaf>?): Boolean {
-  if (a === b) return true
-  when (a) {
-    is JsonObject -> {
-      if (b !is JsonObject || a.size != b.size) return false
-      // A command is `{"c":tag,"a":{…}}`, a value inside one `{"call":tag,"args":{…}}`: another tag is another drawing, not a number.
-      val call = tagOf(a)
-      if (call != tagOf(b)) return false
-      for ((k, v) in a) {
-        val w = b[k] ?: return false
-        path += k
-        val same = walk(v, w, path, k, call ?: tag, found)
-        path.removeAt(path.lastIndex)
-        if (!same) return false
-      }
-      return true
-    }
-    is JsonArray -> {
-      if (b !is JsonArray || a.size != b.size) return false
-      for (i in a.indices) {
-        path += i
-        val same = walk(a[i], b[i], path, elementName(name, i), tag, found)
-        path.removeAt(path.lastIndex)
-        if (!same) return false
-      }
-      return true
-    }
-    is JsonPrimitive -> {
-      if (b !is JsonPrimitive || a.isString != b.isString) return false
-      if (a.content == b.content) return true
-      if (a.isString || a.doubleOrNull == null || b.doubleOrNull == null) return false
-      val kind = kindOf(name, tag) ?: return false
-      found?.add(Leaf(path.toList(), kind))
-      return true
-    }
-  }
-}
-
-private fun tagOf(o: JsonObject): String? = ((o["c"] ?: o["call"]) as? JsonPrimitive)?.content
-
-/** A gradient's `colorStops` are pairs of a stop and a colour. */
-private fun elementName(name: String?, index: Int): String? = when (name) {
-  "colorStops" -> "colorStop"
-  "colorStop" -> if (index == 1) "color" else "stop"
-  else -> name
-}
-
-private fun kindOf(name: String?, tag: String?): Int? = when {
-  name == "packedValue" -> if (tag == CORNER_RADIUS_TAG) Leaf.CORNER else null
-  name == "color" || name == "colors" || name == "background" || name?.endsWith("Color") == true -> Leaf.COLOR
-  else -> Leaf.NUMBER
-}
-
-/** Whether [b], from the form, draws what [a] does, to the tolerances of the fit. */
-internal fun close(a: JsonArray, b: JsonArray): Boolean {
-  val found = ArrayList<Leaf>()
-  if (!walk(a, b, ArrayList(), null, null, found)) return false
-  return found.all { l ->
-    val x = l.numbers(a)
-    val y = l.numbers(b)
-    x.indices.all { abs(x[it] - y[it]) <= if (l.kind == Leaf.COLOR) 2.0 else 4 * DrawingSampler.TOLERANCE * min(1.0, max(abs(x[it]), 0.1)) + 4e-6 * abs(x[it]) }
+    // What [spend] is told, in numbers looked at.
+    private const val RUN = 10
+    private const val TREE = 8
+    private const val PAIR = 60
+    private val IRREGULAR = doubleArrayOf(0.137, 0.789, 0.447, 0.911, 0.271)
+    private val ENOUGH = doubleArrayOf(0.0, 1.0, 0.5, 0.25, 0.75, 0.137)
   }
 }
 
 private fun DoubleArray.with(i: Int, x: Double): DoubleArray = copyOf().also { it[i] = x }
 
-private fun Array<Double?>.with(i: Int, x: Double): Array<Double?> = copyOf().also { it[i] = x }
+private fun isRound(x: Double) = abs(x * 100 - round(x * 100)) < 1e-9
 
 /** [x] with [n] digits: 9 give a `Float` back exactly. */
 internal fun digits(x: Double, n: Int): Double {
@@ -567,16 +736,17 @@ internal fun digits(x: Double, n: Int): Double {
 }
 
 private fun short(x: Double): JsonPrimitive {
+  if (x == floor(x) && abs(x) < 1e9) return JsonPrimitive(x.toInt())
   val d = digits(x, 9)
   return if (d == floor(d) && abs(d) < 1e9) JsonPrimitive(d.toInt()) else JsonPrimitive(d)
 }
 
-/** The number with the fewest decimals from [low] to [high]. */
+/** The number with the fewest decimals between [low] and [high]. */
 private fun shortest(low: Double, high: Double): Double {
   for (places in -6..8) {
     val p = 10.0.pow(-places)
-    val x = ceil(low / p - 1e-9) * p
-    if (x <= high) return digits(x, 9)
+    val x = digits((floor(low / p + 1e-9) + 1) * p, 9)
+    if (x > low && x < high) return x
   }
   return (low + high) / 2
 }

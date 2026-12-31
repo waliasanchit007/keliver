@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -31,16 +32,23 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.core.composeui.movingdrawings.guest.DraggedPanel as GuestDragged
 import dev.keliver.compose.core.composeui.movingdrawings.guest.MovingDrawingPanel as GuestPanel
+import dev.keliver.compose.core.composeui.movingdrawings.guest.TwoWaysPanel as GuestTwoWays
 import dev.keliver.compose.core.composeui.movingdrawings.guest.WaveformPanel as GuestWaveform
+import dev.keliver.compose.core.composeui.movingdrawings.native.DraggedPanel as NativeDragged
 import dev.keliver.compose.core.composeui.movingdrawings.native.MovingDrawingPanel as NativePanel
+import dev.keliver.compose.core.composeui.movingdrawings.native.TwoWaysPanel as NativeTwoWays
 import dev.keliver.compose.core.composeui.movingdrawings.native.WaveformPanel as NativeWaveform
+import dev.keliver.compose.perframe.DrawingBudget
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.AfterTest
@@ -53,7 +61,7 @@ import kotlin.test.assertTrue
  * docs/MOVING_DRAWINGS.md: a recorded drawing that reads an animated value, native Compose and the guest frame by frame on the test's
  * (stopped) clock. Every frame must look the same, and nothing may cross the bridge while the value moves.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 class MovingDrawingGateTest {
   private val guests = mutableListOf<GuestOnHost>()
   private val reports = mutableListOf<String>()
@@ -63,9 +71,12 @@ class MovingDrawingGateTest {
     AnimationMismatches.reset()
     // The panel has more animated values than an opening screen should: that report is not about drawings.
     AnimationMismatches.sink = { if ("were first composed in one composition pass" !in it) reports += it }
+    // Frame by frame with native: the drawing must know how it follows in the frame of the change. The shipped budget has its own test.
+    DrawingBudget.perFrame = Int.MAX_VALUE
   }
 
   @AfterTest fun close() {
+    DrawingBudget.perFrame = DrawingBudget.PER_FRAME
     guests.forEach { it.close() }
     guests.clear()
     AnimationMismatches.sink = sink
@@ -224,6 +235,124 @@ class MovingDrawingGateTest {
     val later = (0..START + 2).firstOrNull { d -> guest.indices.all { difference(native[it + START - d + 2], guest[it]) <= ROUNDING } }
     assertTrue(later != null, "ten frames of the guest are ten frames of native's in order")
     assertTrue(difference(guest[0], guest[5]) > 100, "it moves")
+    assertEquals(emptyList(), reports.toList())
+  }
+
+  /**
+   * The budget an app has: nothing on the page waits, so a drawing sets off some frames after its target changed. It shows its last
+   * recording until then, ends where native does, and sends nothing more once it is on its way.
+   */
+  @Test fun withTheShippedBudgetADrawingSetsOffLaterAndEndsWhereNativeDoes() {
+    DrawingBudget.perFrame = DrawingBudget.PER_FRAME
+    val native = nativeFrames(listOf(true to 34))
+    val guest = mutableListOf<ImageBitmap>()
+    val crossedAt = mutableListOf<Int>()
+    runComposeUiTest {
+      mainClock.autoAdvance = false
+      val moved = mutableStateOf(false)
+      val host = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides follows) { GuestPanel(moved.value) } }.also(guests::add)
+      slot { host.root.Render(null) }
+      repeat(START) {
+        mainClock.advanceTimeByFrame()
+        pumpAt(host)
+      }
+      moved.value = true
+      Snapshot.sendApplyNotifications()
+      pumpAt(host)
+      repeat(100) { i ->
+        val before = host.wire.size
+        mainClock.advanceTimeByFrame()
+        pumpAt(host)
+        if (host.wire.size > before) crossedAt += i
+        guest += shot()
+      }
+      host.close()
+      waitForIdle()
+    }
+    println("Moving drawings, the shipped budget: six drawings of one page set off at frames $crossedAt")
+    assertTrue(crossedAt.isNotEmpty() && crossedAt.last() <= 40, "recordings crossed at frames $crossedAt")
+    assertTrue(difference(native[0], guest[0]) <= ROUNDING, "the last recording stays on screen")
+    assertTrue(difference(native.last(), guest.last()) <= ROUNDING, "it ends where native does")
+    assertEquals(emptyList(), reports.toList())
+  }
+
+  /** What [native] and [guest] show after each step of [drive], which advances the clock with `frame` and captures with `shot`. */
+  private fun both(native: @Composable () -> Unit, guest: @Composable () -> Unit, drive: ComposeUiTest.(frame: () -> Unit, shot: () -> Unit) -> Unit): Pair<List<ImageBitmap>, List<ImageBitmap>> {
+    fun session(onGuest: Boolean): List<ImageBitmap> {
+      val shots = mutableListOf<ImageBitmap>()
+      runComposeUiTest {
+        mainClock.autoAdvance = false
+        val host = if (onGuest) guestOnHost { CompositionLocalProvider(LocalHostFeatures provides follows) { guest() } }.also(guests::add) else null
+        slot { if (host != null) host.root.Render(null) else native() }
+        val frame = {
+          mainClock.advanceTimeByFrame()
+          if (host != null) pumpAt(host)
+        }
+        repeat(START) { frame() }
+        drive(frame) { shots += shot() }
+        host?.close()
+        waitForIdle()
+      }
+      return shots
+    }
+    return session(false) to session(true)
+  }
+
+  /** There a tween, back a bouncy spring under a `coerceAtLeast`; and on the second way there the drawing gets another size. */
+  @Test fun aTransitionWithTwoSpecsAndANewSizeOnTheWay() {
+    val moved = mutableStateOf(false)
+    val wide = mutableStateOf(false)
+    val (native, guest) = both({ NativeTwoWays(moved.value, wide.value) }, { GuestTwoWays(moved.value, wide.value) }) { frame, shot ->
+      moved.value = false
+      wide.value = false
+      Snapshot.sendApplyNotifications()
+      repeat(3) { frame() }
+      for (to in listOf(true, false, true)) {
+        // The guest composes the change before the host's next frame, where native composes it in that frame.
+        moved.value = to
+        Snapshot.sendApplyNotifications()
+        guests.lastOrNull()?.pump(mainClock.currentTime * 1_000_000)
+        repeat(if (to) 8 else 60) {
+          frame()
+          shot()
+        }
+        if (to) {
+          wide.value = !wide.value
+          Snapshot.sendApplyNotifications()
+          // The new size goes to the guest and its recording comes back: until then the drawing is the one for the old size.
+          repeat(4) { frame() }
+          repeat(20) {
+            frame()
+            shot()
+          }
+        }
+      }
+    }
+    assertTrue(difference(native[0], native[7]) > 100, "it moves")
+    compare("two-ways", native, guest)
+    assertEquals(emptyList(), reports.toList())
+  }
+
+  @Test fun aDrawingThatReadsAGestureFollowsTheFinger() {
+    var crossed = 0
+    val (native, guest) = both({ NativeDragged() }, { GuestDragged() }) { frame, shot ->
+      onNodeWithTag("slot").performTouchInput { down(Offset(20f, 24f)) }
+      val before = guests.lastOrNull()?.wire?.size ?: 0
+      repeat(12) {
+        onNodeWithTag("slot").performTouchInput { moveBy(Offset(12f, 0f)) }
+        frame()
+        shot()
+      }
+      onNodeWithTag("slot").performTouchInput { up() }
+      repeat(30) {
+        frame()
+        shot()
+      }
+      crossed = (guests.lastOrNull()?.wire?.size ?: 0) - before
+    }
+    assertTrue(difference(native[0], native[11]) > 100, "it moves")
+    compare("dragged", native, guest)
+    assertEquals(0, crossed, "change batches that crossed while the finger moved and the state settled")
     assertEquals(emptyList(), reports.toList())
   }
 

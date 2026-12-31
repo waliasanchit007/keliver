@@ -29,8 +29,10 @@ channel: the value itself, `copy(alpha = …)`, `lerp(colour, colour, p)`.
 part has its own commands. At most 8 parts.
 
 **Refused:** a loop whose count follows the value, text made from the value, a number that follows three values, a block that throws
-in the animation's range, more than 400 trial runs. The drawing then stays at the target, as in 0.5.0, and **says so once, in every
-build**, naming the place, the value, the reason and what to do. It never throws: 0.5.0 screens with such drawings run today.
+in the animation's range, more than 96 trial runs for one recording (restarts included). The drawing then stays at the target, as in
+0.5.0, and **says so once, in every build**, naming the place, the value, the reason and what to do. It never throws: 0.5.0 screens
+with such drawings run today. After three refusals in a row it is not tried again; a cause that passes (`Color.Unspecified` before a
+picture has given its colour) does not count.
 
 ## The wire
 
@@ -48,12 +50,25 @@ PIECE   = [c] | [c,slope] | {"q":[c0,c1,c2,c3,x0,x1]} a cubic | {"s":[c,a,b,w,x0
 ```
 
 A curve is within 1/2000 of a pixel at the checked values. For a colour input `i` is `[input,channel]` (0 alpha, 1 red,
-2 green, 3 blue). At rest the host draws the still drawing itself, to the last digit. The range sampled is the targets seen so
-far, plus what the animation adds outside them: 5% and the overshoot for a spring, half the way for an easing that leaves 0..1.
-Beyond it a curve goes on straight.
+2 green, 3 blue). At rest the host draws the still drawing itself, to the last digit. Beyond the range sampled a curve goes on
+straight.
 
-**Limits.** A spike between two samples is not seen, as in §37. A value first read at the moment its target changes jumps that
-once: the guest has seen one target only. On Kotlin/JS a condition such as `p >= 0.9f` may change one `Float` later.
+**The range sampled.** For a value whose targets lie in 0..1 it is 0..1, so progress that comes in steps is fitted once. For any
+other it is the targets so far; one that leaves them widens the range by as much again. On top comes what the animation adds outside
+the targets: 5% and the overshoot for a spring, half the way for an easing that leaves 0..1; keyframes count as targets. When a new
+animation goes further than the last one did (a tween there, a bouncy spring back), the fit is made again. A gesture's offset is
+sampled to ±4096 pixels, a progress over its domain.
+
+**Limits.**
+
+- **The narrowest band of a condition that is surely seen is 1/16 of the range sampled**: `if (p > 0.85f && p < 0.98f)` for a value
+  in 0..1 is seen, one 0.05 wide may not be (then it is not drawn while it moves). For a gesture's offset it is 40 pixels near 0 and
+  grows outwards: 160 at 360, 1000 at 2000. More than one animated value in one block: the same width, but a band that also needs
+  another value in a band of its own may be missed.
+- A value first read at the moment its target changes jumps that once: the guest has seen one target only.
+- On Kotlin/JS a condition such as `p >= 0.9f` may change one `Float` later.
+- What the block captured, or state it reads, changed: the last fit is used again only if it holds at rest, at every one of the 17
+  values and on both sides of each cut. A change that shows at none of these is as unseen as a narrow band.
 
 ## Compatibility
 
@@ -64,6 +79,15 @@ once: the guest has seen one target only. On Kotlin/JS a condition such as `p >=
   the drawing at its target, correct at rest. It is not skipped by level, because a still drawing is right and a missing bundle is
   not. If the command reached such a host anyway, the host would skip it and report it.
 - **An old bundle on a new host** never sends the command.
+- **Limits of the form that a later guest may not pass:** 16 values, 16 parts, 512 pieces, 10,000 moved numbers. They may be raised
+  only behind a new feature, and never lowered (`ValueLimitsAreNeverLoweredTest`).
+- **How the form grows.** Never by a new version of `recorded-draw`: a form's version is part of the values lock, and raising it
+  would raise the level of every bundle. A later grammar is a **new form with its own name and its own command tag**, asked for by its
+  own feature (`keliver.recordedDraw@3`). Naming a new form raises no level. The guest sends the form the host declares, so a host
+  with `@2` keeps getting this one.
+- **`size` is not an input.** A new size records again, as for a still drawing: the old drawing shows until the host's report has
+  come back. As an input it would need products of three values (`size.width * p`, with a second animation), which this form
+  refuses, and two more sampled values in most drawings, on every open. If it is wanted, it comes as the new form above.
 - **The host template** declares `@2` only when the Keliver libraries it is built with have it, so new tools do not make an app on
   the 0.5.0 libraries promise it.
 
@@ -88,5 +112,8 @@ code, so it also works on a 0.5.0 host.
   | a needle (`sin`, `cos`) | 0.1 ms (1) | 2.2 ms (13) | 0.7 ms (3) |
   | 30 bars that grow together | 1.0 ms (1) | 40 ms (13) | 12 ms (3) |
   | 5 bars that grow one after another (`coerceIn`) | 0.2 ms (1) | 74 ms (203) | 2.2 ms (3) |
-- **A frame:** no guest work. The host allocates the changed numbers only (one JSON literal and its text each); the commands around
-  them are the same objects.
+- **A frame:** no guest work. The host makes one JSON literal for each changed number, and one new object for each command around
+  one. Its replay then decodes **every** command of the drawing, as it does for each draw of any recorded drawing: 2 for the ring
+  above, 30 for the 30 bars, and 41 for a chart with one moving line over 40 still ones. Keeping the decoded form of the still
+  ones would need generated code that draws from decoded values; the replay has none today. A drawing with many still commands is
+  cheaper with those in a `Canvas` of their own.

@@ -195,6 +195,9 @@ internal class ProbeRun {
   /** The hooked reads at discovery, in order, with the value each returned. */
   val discovered = LinkedHashMap<Any, Any?>()
 
+  /** How to read each of [discovered] again, for a drawing that reads one only on the way. */
+  val readers = HashMap<Any, () -> Any?>()
+
   /** A hooked read of another input during a probe (set even when the abort's throw is caught). */
   var second: Any? = null
   var readChosen = false
@@ -211,7 +214,10 @@ internal class ProbeRun {
       @Suppress("UNCHECKED_CAST")
       values?.let { if (handle in it) return it[handle] as T }
       val v = rest()
-      if (handle !in discovered) discovered[handle] = v
+      if (handle !in discovered) {
+        discovered[handle] = v
+        readers[handle] = rest
+      }
       return v
     }
     if (handle === chosen) {
@@ -240,8 +246,12 @@ internal class ProbeRun {
     if (discovering) {
       values?.let { if (key in it) return JsonPrimitive(it[key] as Float) }
       val v = discovered.getOrPut(key) {
-        val known = (rest() as? JsonPrimitive)?.takeIf { !it.isString }?.floatOrNull?.takeIf { it.isFinite() } ?: 0f
-        fr(known.coerceIn(field.domainStart, field.domainEnd))
+        val read = {
+          val known = (rest() as? JsonPrimitive)?.takeIf { !it.isString }?.floatOrNull?.takeIf { it.isFinite() } ?: 0f
+          fr(known.coerceIn(field.domainStart, field.domainEnd))
+        }
+        readers[key] = read
+        read()
       } as Float
       return JsonPrimitive(v)
     }

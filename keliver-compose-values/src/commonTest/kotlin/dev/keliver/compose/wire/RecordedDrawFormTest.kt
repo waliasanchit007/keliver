@@ -26,6 +26,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /** The host's half of docs/MOVING_DRAWINGS.md: what a form means, what is refused, and what a frame makes anew. */
 class RecordedDrawFormTest {
@@ -85,6 +86,24 @@ class RecordedDrawFormTest {
     assertNotSame(before, first.toString())
     assertEquals(moved("2"), first.toString())
     assertEquals("5", (still[0] as kotlinx.serialization.json.JsonObject).getValue("a").let { (it as kotlinx.serialization.json.JsonObject).getValue("x").toString() }, "the still drawing is untouched")
+  }
+
+  /** The replay leaves out for good a command object it could not decode: with other numbers it must be another object, nested or not. */
+  @Test fun aCommandWhoseNumbersMoveIsAnotherObjectOnEachFrame() {
+    val nested = Json.parseToJsonElement("""[{"c":1,"a":{"block":[{"c":7,"a":{"x":5}},{"c":8}]}},{"c":2}]""") as JsonArray
+    val parts = """{"out":[{"at":[0,"a","block",0,"a","x"],"n":{"i":0,"f":{"p":[[0,1]]}}}]}"""
+    val compiled = RecordedDrawForm.compile(Json.parseToJsonElement(form(parts)), nested)
+    fun commands(x: Float): List<Any> {
+      val all = assertNotNull(compiled.at(floatArrayOf(x, 0f, 0f, 0f)))
+      val inner = ((all[0] as JsonObject).getValue("a") as JsonObject).getValue("block") as JsonArray
+      return listOf(all[0], inner[0], inner[1], all[1])
+    }
+    val first = commands(1f)
+    val second = commands(2f)
+    assertEquals(listOf(false, false, true, true), first.indices.map { first[it] === second[it] }, "the moved command and the one around it are new")
+    assertEquals("""{"c":7,"a":{"x":2}}""", second[1].toString())
+    val same = commands(2f)
+    assertTrue(second.indices.all { second[it] === same[it] }, "and nothing is when nothing moved")
   }
 
   @Test fun atItsTargetTheStillDrawingIsDrawn() {

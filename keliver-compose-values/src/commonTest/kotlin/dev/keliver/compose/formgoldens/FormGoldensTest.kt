@@ -42,6 +42,7 @@ import dev.keliver.compose.foundation.layout.only
 import dev.keliver.compose.foundation.layout.union
 import dev.keliver.compose.material3.SelectableDatesAnswer
 import dev.keliver.compose.material3.SelectableDatesAnswerCodec
+import dev.keliver.compose.perframe.DrawingRun
 import dev.keliver.compose.perframe.MovingDrawing
 import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Brush
@@ -153,13 +154,17 @@ class FormGoldensTest {
     val handle = FloatReadHandle().also { it.ref = AnimatedRef(1, tween<Float>(400, easing = LinearEasing).wire) }
     val moving = MovingDrawing("Canvas { … }")
     fun command(x: Float) = JsonObject(mapOf("c" to JsonPrimitive(1), "a" to JsonObject(mapOf("1" to JsonPrimitive(x.toCompact())))))
+    val state = LoggedState(0f, handle)
+    val run = object : DrawingRun {
+      override fun still(): JsonArray = state.value.let { p -> JsonArray(if (p >= 0.5f) listOf(command(64f * p), command(8f - p)) else listOf(command(8f))) }
+      override fun trial() = still()
+    }
     val forms = listOf(0f, 1f).map { target ->
-      val state = LoggedState(target, handle)
-      val recorded = moving.record({
-        val p = state.value
-        JsonArray(if (p >= 0.5f) listOf(command(64f * p), command(8f - p)) else listOf(command(8f)))
-      }) { true }
-      RecordedDrawForm.formOf(recorded).toString()
+      state.set(target)
+      moving.record("the block", run) {}
+      var frame = 0L
+      while (moving.frame(++frame)) Unit
+      RecordedDrawForm.formOf(moving.record("the block", run) {}).toString()
     }
     assertEquals(FormGoldens.RECORDED_DRAW, forms.joinToString("\n"))
   }

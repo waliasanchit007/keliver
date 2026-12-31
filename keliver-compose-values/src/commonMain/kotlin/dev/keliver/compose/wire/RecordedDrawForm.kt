@@ -52,7 +52,11 @@ import kotlinx.serialization.json.longOrNull
  * The first part whose every `when` holds is drawn: its commands (`do`; absent, the still drawing's) with the numbers at each path
  * replaced. No part holds, or a number is not finite: the still drawing. The form is CLOSED: an unknown key, kind or version, a path
  * that does not lead to a number and cuts that do not increase are errors ([PerFrameFormException]); the host then draws the still
- * drawing and reports once. Only a host that declares `keliver.recordedDraw@2` is sent it. A later grammar is a new `"v"`.
+ * drawing and reports once. Only a host that declares `keliver.recordedDraw@2` is sent it.
+ *
+ * This grammar is final once released. A later one (`size` as an input, say) is a form with a NAME of its own, a command tag of its own
+ * and the host feature `keliver.recordedDraw@3`: a new version of this form would raise the values level, and released hosts would skip
+ * every bundle built with it (docs/COMPATIBILITY_RULES.md).
  *
  * @form recorded-draw v1
  */
@@ -305,15 +309,27 @@ internal class DrawPart(private val slots: IntArray, private val from: FloatArra
 
 /**
  * [commands] with some numbers that change. Only the arrays and objects on the way to such a number are copied, once; a frame then puts
- * a new number where the old one was, and the replay reads the same objects.
+ * a new number where the old one was, and the replay reads the same objects. Only a command around a changed number is a new object: the
+ * replay remembers by identity a command that it could not decode, and with other numbers that command may be right.
  */
 internal class MovingTree(commands: JsonArray) {
-  /** An array or object that is changed in place. */
-  private class Holder(source: JsonElement) {
+  /** An array or object that is changed in place, at [at] of [parent]. */
+  private class Holder(source: JsonElement, private val parent: Holder?, private val at: Any) {
     val list: ArrayList<JsonElement>? = (source as? JsonArray)?.let { ArrayList(it) }
     val map: LinkedHashMap<String, JsonElement>? = (source as? JsonObject)?.let { LinkedHashMap(it) }
     val json: JsonElement = if (list != null) JsonArray(list) else JsonObject(map!!)
     val opened = HashMap<Any, Holder>()
+    private var renewed = 0
+
+    /** Puts a new object over the same entries in place of every command from here outwards, once in a [frame]. */
+    fun renew(frame: Int) {
+      var h: Holder? = this
+      while (h != null && h.renewed != frame) {
+        h.renewed = frame
+        if (h.parent != null && h.map != null && "c" in h.map) h.parent.set(h.at, JsonObject(h.map))
+        h = h.parent
+      }
+    }
 
     fun get(key: Any): JsonElement? = if (key is Int) list?.getOrNull(key) else map?.get(key)
     fun set(key: Any, value: JsonElement) {
@@ -325,8 +341,9 @@ internal class MovingTree(commands: JsonArray) {
     val now = FloatArray(numbers.size) { Float.NaN }
   }
 
-  private val root = Holder(commands)
+  private val root = Holder(commands, null, 0)
   private val moves = ArrayList<Move>()
+  private var frame = 0
 
   fun move(path: JsonArray, numbers: List<MovingNumber>) {
     if (path.isEmpty()) RecordedDrawForm.refuse("an empty path")
@@ -341,13 +358,14 @@ internal class MovingTree(commands: JsonArray) {
       } else {
         if (child is JsonPrimitive) RecordedDrawForm.refuse("a path that leads nowhere")
         val from = holder
-        holder = from.opened.getOrPut(key) { Holder(child).also { from.set(key, it.json) } }
+        holder = from.opened.getOrPut(key) { Holder(child, from, key).also { from.set(key, it.json) } }
       }
     }
   }
 
   /** The commands at [values], or null when a number is not finite there. */
   fun at(values: FloatArray): JsonArray? {
+    frame++
     for (m in moves) {
       var changed = false
       for (i in m.numbers.indices) {
@@ -361,7 +379,10 @@ internal class MovingTree(commands: JsonArray) {
         }
         if (v != before) changed = true
       }
-      if (changed) m.holder.set(m.key, literal(m.now))
+      if (changed) {
+        m.holder.set(m.key, literal(m.now))
+        m.holder.renew(frame)
+      }
     }
     return root.json as JsonArray
   }

@@ -20,9 +20,18 @@ package dev.keliver.compose.perframe
 import androidx.compose.runtime.mutableStateOf
 import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.ColorReadHandle
 import dev.keliver.compose.animation.core.FloatReadHandle
 import dev.keliver.compose.animation.core.LoggedState
+import dev.keliver.compose.animation.core.RepeatMode
+import dev.keliver.compose.animation.core.keyframes
+import dev.keliver.compose.animation.core.repeatable
+import dev.keliver.compose.animation.core.spring
+import dev.keliver.compose.animation.core.tween
+import dev.keliver.compose.animation.core.wire
+import dev.keliver.compose.remote.PerFrameField
+import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -38,11 +47,14 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * docs/MOVING_DRAWINGS.md: the form a drawing's trial runs give draws, at every value, what the block itself draws there. The expected
@@ -50,23 +62,38 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class MovingDrawingTest {
   private val reports = mutableListOf<String>()
+  private val clockBefore = PerFrameBudget.clock
+  private var now = 0L
 
   @BeforeTest fun listen() {
     PerFrameBudget.reset()
+    PerFrameBudget.clock = { now }
+    DrawingBudget.perFrame = DrawingBudget.PER_FRAME
     AnimationMismatches.reset()
     AnimationMismatches.sink = { reports += it }
   }
 
   @AfterTest fun restore() {
+    PerFrameBudget.clock = clockBefore
     AnimationMismatches.sink = { println("keliver-compose: $it") }
     AnimationMismatches.reset()
   }
 
-  private class Value(label: String) {
-    val handle = FloatReadHandle().also { it.ref = AnimatedRef(it.id, null, label = label) }
-    var state = LoggedState(0f, handle)
+  /** An animated value: `animateFloatAsState(target, spec)`. */
+  private class Value(label: String, spec: AnimationSpec<Float>? = null) {
+    val handle = FloatReadHandle().also { it.ref = AnimatedRef(it.id, spec?.wire, label = label) }
+    val state = LoggedState(0f, handle)
+    private var had = false
+
+    /** The first call is the target it is composed with. */
     fun to(target: Float) {
-      state = LoggedState(target, handle)
+      state.set(target)
+      if (!had) handle.movedAt = null
+      had = true
+    }
+
+    fun spec(spec: AnimationSpec<Float>) {
+      handle.ref = AnimatedRef(handle.id, spec.wire, label = handle.ref.label)
     }
   }
 
@@ -74,42 +101,81 @@ class MovingDrawingTest {
 
   private var runs = 0
 
+  private fun run(block: () -> List<JsonElement>) = object : DrawingRun {
+    override fun still(): JsonArray {
+      runs++
+      return JsonArray(block())
+    }
+    override fun trial() = still()
+  }
+
+  /** One recording of [block], and the frames it asks for. [key]: the block and what it captured. */
+  private fun record(moving: MovingDrawing, key: Any = Any(), block: () -> List<JsonElement>): JsonArray {
+    val run = run(block)
+    var asked = false
+    var last = moving.record(key, run) { asked = true }
+    var frames = 0
+    while (asked) {
+      check(frames++ < 200) { "it never ends" }
+      time += 16_000_000
+      asked = moving.frame(time)
+      if (!asked) last = moving.record(key, run) { asked = true }
+    }
+    return last
+  }
+
   /** Records [block] at each target of [targets] in turn; the last recording. */
-  private fun recorded(moving: MovingDrawing, value: Value, targets: List<Float>, block: (Float) -> List<JsonElement>): JsonArray {
+  private fun recorded(moving: MovingDrawing, value: Value, targets: List<Float>, key: Any = Any(), block: (Float) -> List<JsonElement>): JsonArray {
     var last = JsonArray(emptyList())
     for (t in targets) {
       value.to(t)
       runs = 0
-      last = moving.record({
-        runs++
-        JsonArray(block(value.state.value))
-      }) { true }
+      last = record(moving, key) { block(value.state.value) }
     }
     return last
   }
 
   private fun split(all: JsonArray): Pair<JsonArray, JsonElement> = JsonArray(all.dropLast(1)) to assertNotNull(RecordedDrawForm.formOf(all), "$reports")
 
-  /** [block] over a value that goes [from] one target [to] another: the form is right at values all along the way. Returns the form. */
-  private fun follows(from: Float, to: Float, atMost: Int, block: (Float) -> List<JsonElement>): JsonObject {
-    val (still, form) = split(recorded(MovingDrawing("Canvas { … }"), Value("x"), listOf(from, to), block))
-    assertEquals(JsonArray(block(to)), still, "at rest the block's own drawing")
-    assertTrue(runs <= atMost, "$runs runs of the block (at most $atMost)")
+  /** The recording [all] is right wherever its value stands [from] one value [to] another. Returns the form. */
+  private fun right(all: JsonArray, from: Float, to: Float, block: (Float) -> List<JsonElement>): JsonObject {
+    val (still, form) = split(all)
     val compiled = RecordedDrawForm.compile(form, still)
     for (i in 0..200) {
       // A real `Float`, as a host's value is (Kotlin/JS computes in doubles).
       val x = fr(from + (to - from) * i / 200f)
       assertClose(JsonArray(block(x)), compiled.at(floatArrayOf(x, 0f, 0f, 0f)) ?: still, "at $x")
     }
-    assertEquals(null, compiled.at(floatArrayOf(to, 0f, 0f, 0f)), "arrived: the still drawing")
+    return form as JsonObject
+  }
+
+  /** [block] over a value that goes [from] one target [to] another: the form is right at values all along the way. Returns the form. */
+  private fun follows(from: Float, to: Float, atMost: Int, block: (Float) -> List<JsonElement>): JsonObject {
+    val all = recorded(MovingDrawing("Canvas { … }"), Value("x"), listOf(from, to), block = block)
+    val (still, form) = split(all)
+    assertEquals(JsonArray(block(to)), still, "at rest the block's own drawing")
+    assertTrue(runs <= atMost, "$runs runs of the block (at most $atMost)")
+    right(all, from, to, block)
+    assertEquals(null, RecordedDrawForm.compile(form, still).at(floatArrayOf(to, 0f, 0f, 0f)), "arrived: the still drawing")
     assertEquals(emptyList(), reports)
     return form as JsonObject
   }
 
   private fun assertClose(expected: JsonArray, actual: JsonArray, where: String) = assertTrue(close(expected, actual), "$where: expected $expected, was $actual")
 
+  /** The same commands, and numbers a hundredth of a pixel apart at most (a colour's channels: 2 of 255). */
+  private fun close(expected: JsonArray, actual: JsonArray): Boolean {
+    val leaves = ArrayList<Leaf>()
+    val a = FlatRecording().also { it.json(expected, leaves) }
+    val b = FlatRecording().also { it.json(actual) }
+    if (!a.sameShape(b)) return false
+    return leaves.all { l ->
+      (0 until l.parts).all { abs(l.number(a, it) - l.number(b, it)) <= if (l.kind == Leaf.COLOR) 2.0 else 0.011 + 4e-6 * abs(l.number(a, it)) }
+    }
+  }
+
   private fun refusal(from: Float, to: Float, block: (Float) -> List<JsonElement>): String {
-    val all = recorded(MovingDrawing("Canvas { … }"), Value("x"), listOf(from, to), block)
+    val all = recorded(MovingDrawing("Canvas { … }"), Value("x"), listOf(from, to), block = block)
     assertEquals(null, RecordedDrawForm.formOf(all))
     return reports.single()
   }
@@ -120,18 +186,23 @@ class MovingDrawingTest {
     assertEquals(1, runs)
   }
 
-  @Test fun aDrawingThatReadsNothingMovingIsRunOnceAndHasNoForm() {
-    val all = MovingDrawing("Canvas { … }").record({ JsonArray(listOf(line(1f))) }) { true }
-    assertEquals(JsonArray(listOf(line(1f))), all)
+  @Test fun aDrawingThatStopsReadingItsValueHasNoForm() {
+    val moving = MovingDrawing("Canvas { … }")
+    val value = Value("x")
+    assertNotNull(RecordedDrawForm.formOf(recorded(moving, value, listOf(0f, 1f)) { listOf(line(it)) }), "it has one while it reads a value that moves")
+    runs = 0
+    assertEquals(JsonArray(listOf(line(1f))), record(moving) { listOf(line(1f)) }, "and none once it stops")
+    assertEquals(1, runs)
+    assertNotNull(RecordedDrawForm.formOf(recorded(moving, value, listOf(0f)) { listOf(line(it)) }), "and one again")
   }
 
   @Test fun aSweepIsALine() {
-    val form = follows(0f, 1f, atMost = 20) { listOf(line(-90f, 360f * it, 1f - it)) }
+    val form = follows(0f, 1f, atMost = 22) { listOf(line(-90f, 360f * it, 1f - it)) }
     assertTrue("\"q\"" !in form.toString() && "\"x\"" !in form.toString(), "$form")
   }
 
   @Test fun aConditionCutsWhereTheBlockChanges() {
-    val form = follows(0f, 1f, atMost = 120) { p ->
+    val form = follows(0f, 1f, atMost = 60) { p ->
       buildList {
         add(line(0f))
         if (p > 0f) add(line(if (p >= 0.9f) 7f else 3f, 360f * p))
@@ -142,33 +213,33 @@ class MovingDrawingTest {
   }
 
   @Test fun barsThatGrowOneAfterAnother() {
-    follows(0f, 1f, atMost = 300) { p -> List(5) { i -> line(100f - (p * 5f - i).coerceIn(0f, 1f) * (40f + i)) } }
+    follows(0f, 1f, atMost = 60) { p -> List(5) { i -> line(100f - (p * 5f - i).coerceIn(0f, 1f) * (40f + i)) } }
   }
 
   @Test fun aNeedle() {
-    val form = follows(0f, 1f, atMost = 60) { p -> ((-135f + 270f * p) * PI.toFloat() / 180f).let { listOf(line(40f + 32f * sin(it), 40f - 32f * cos(it))) } }
+    val form = follows(0f, 1f, atMost = 30) { p -> ((-135f + 270f * p) * PI.toFloat() / 180f).let { listOf(line(40f + 32f * sin(it), 40f - 32f * cos(it))) } }
     assertTrue("\"s\"" in form.toString() && "\"x\"" !in form.toString(), "one sine each: $form")
   }
 
   @Test fun powersAndRoots() {
-    follows(0f, 1f, atMost = 60) { listOf(line(it * it * 50f, it * it * it * 20f - it)) }
-    follows(0.1f, 1f, atMost = 200) { listOf(line(40f * sqrt(it))) }
+    follows(0f, 1f, atMost = 30) { listOf(line(it * it * 50f, it * it * it * 20f - it)) }
+    follows(0.1f, 1f, atMost = 96) { listOf(line(40f * sqrt(it.coerceAtLeast(0f)))) }
   }
 
   @Test fun aNumberThatSwitches() {
-    follows(0f, 100f, atMost = 120) { listOf(line(if (it < 33f) 1f else 2f, it)) }
+    follows(0f, 100f, atMost = 60) { listOf(line(if (it < 33f) 1f else 2f, it)) }
   }
 
   @Test fun twoValuesInOneNumber() {
     val p = Value("p")
     val q = Value("q")
     val moving = MovingDrawing("Canvas { … }")
-    fun block(x: Float, y: Float) = JsonArray(listOf(line(x * y * 80f, 10f + x, 3f * y, x * 5f + y * 2f)))
+    fun block(x: Float, y: Float) = listOf(line(x * y * 80f, 10f + x, 3f * y, x * 5f + y * 2f))
     var all = JsonArray(emptyList())
     for (t in listOf(0f, 1f)) {
       p.to(t)
       q.to(2f - t)
-      all = moving.record({ block(p.state.value, q.state.value) }) { true }
+      all = record(moving) { block(p.state.value, q.state.value) }
     }
     val (still, form) = split(all)
     val compiled = RecordedDrawForm.compile(form, still)
@@ -176,51 +247,231 @@ class MovingDrawingTest {
       for (j in 0..20) {
         val x = i / 20f
         val y = 1f + j / 20f
-        assertClose(block(x, y), compiled.at(floatArrayOf(x, 0f, 0f, 0f, y, 0f, 0f, 0f)) ?: still, "at $x, $y")
+        assertClose(JsonArray(block(x, y)), compiled.at(floatArrayOf(x, 0f, 0f, 0f, y, 0f, 0f, 0f)) ?: still, "at $x, $y")
       }
     }
     assertEquals(emptyList(), reports)
   }
 
+  private fun fill(c: Color) = listOf(JsonObject(mapOf("c" to JsonPrimitive(824), "a" to JsonObject(mapOf("color" to ColorCodec.toJson(c))))))
+
   @Test fun aColourFollowsChannelByChannel() {
     val handle = ColorReadHandle().also { it.ref = AnimatedRef(it.id, null, label = "tint") }
     val moving = MovingDrawing("Canvas { … }")
-    fun block(c: Color) = JsonArray(listOf(JsonObject(mapOf("c" to JsonPrimitive(824), "a" to JsonObject(mapOf("color" to ColorCodec.toJson(c)))))))
-    var all = JsonArray(emptyList())
-    for (c in listOf(Color(0xFFE53935), Color(0x801E88E5))) {
-      val state = LoggedState(c, handle)
-      all = moving.record({ block(state.value) }) { true }
-    }
-    val (still, form) = split(all)
+    val state = LoggedState(Color(0xFFE53935), handle)
+    record(moving) { fill(state.value) }
+    state.set(Color(0x801E88E5))
+    val (still, form) = split(record(moving) { fill(state.value) })
     val compiled = RecordedDrawForm.compile(form, still)
     for (argb in listOf(0xFFE53935, 0xC0808080, 0x90102030, 0xFF00FF00)) {
       val at = FloatArray(4) { ((argb shr (24 - 8 * it)) and 0xFF) / 255f }
-      assertClose(block(Color(argb)), assertNotNull(compiled.at(at)), "at $argb")
+      assertClose(JsonArray(fill(Color(argb))), assertNotNull(compiled.at(at)), "at $argb")
     }
     assertEquals(emptyList(), reports)
   }
+
+  // What a recording costs, and when.
 
   @Test fun theNextTargetInTheSameRangeRunsTheBlockLess() {
     val moving = MovingDrawing("Canvas { … }")
     val value = Value("x")
     val block = { p: Float -> listOf(line(360f * p, if (p > 0.5f) 1f else 2f)) }
-    recorded(moving, value, listOf(0f, 1f), block)
+    recorded(moving, value, listOf(0f, 1f), key = "same", block = block)
     val first = runs
-    recorded(moving, value, listOf(0.25f), block)
-    assertTrue(runs <= 8 && runs < first, "$runs runs, after $first")
+    recorded(moving, value, listOf(0.25f), key = "same", block = block)
+    assertTrue(runs <= 6 && runs < first, "$runs runs, after $first")
+  }
+
+  /** Progress that comes in steps: each step is a new target, and each used to be a new range and so a new fit. */
+  @Test fun aValueThatGrowsStepByStepIsNotFittedAtEachStep() {
+    for (unit in listOf(1f, 300f)) {
+      val moving = MovingDrawing("Canvas { … }")
+      val value = Value("x")
+      var fits = 0
+      for (step in 0..10) {
+        recorded(moving, value, listOf(unit * step / 10f), key = "same") { listOf(line(360f * it)) }
+        if (runs > 6) fits++
+      }
+      assertTrue(fits <= if (unit == 1f) 1 else 4, "$fits fits in ten steps to $unit")
+    }
+    assertEquals(emptyList(), reports)
+  }
+
+  /** What another capture changes after the animation has arrived is a still drawing's change. */
+  @Test fun nothingIsSampledWhenNothingMoves() {
+    val moving = MovingDrawing("Canvas { … }")
+    val value = Value("x", tween(300))
+    recorded(moving, value, listOf(0f, 1f)) { listOf(line(it)) }
+    now += 60_000
+    for (width in 1..5) {
+      runs = 0
+      val (still, form) = split(record(moving) { listOf(line(value.state.value * width)) })
+      assertEquals(1, runs, "runs of the block for a capture that changed at rest")
+      assertEquals(JsonArray(listOf(line(1f * width))), still)
+      assertTrue("parts" !in (form as JsonObject))
+    }
+    // It moves again: sampled with the last capture.
+    right(recorded(moving, value, listOf(0f)) { listOf(line(it * 5)) }, 1f, 0f) { listOf(line(it * 5)) }
+  }
+
+  private fun chart(p: Float) = List(12) { i -> line(100f - (p * 5f - i / 3).coerceIn(0f, 1f) * (40f + i)) }
+
+  /** The most a page of drawings costs one frame, and what is on screen meanwhile. */
+  @Test fun severalDrawingsShareOneFramesBudgetAndKeepTheirRecordingMeanwhile() {
+    class Drawing(val key: Any) {
+      val value = Value("x$key")
+      val moving = MovingDrawing("Canvas { … }")
+      var asked = false
+      val block: DrawingRun = this@MovingDrawingTest.run { chart(value.state.value) }
+      fun record() = moving.record(key, block) { asked = true }
+    }
+    val page = List(10) { Drawing(it) }
+    page.forEach { it.value.to(0f) }
+    val before = page.map { it.record() }
+    assertEquals(10, runs, "a page's first recordings sample nothing")
+    page.forEach { it.value.to(1f) }
+    val trials = mutableListOf<Int>()
+    runs = 0
+    time += 16_000_000
+    DrawingBudget.begin(time)
+    page.forEachIndexed { i, d -> assertSame(before[i], d.record(), "the recording before stays on screen") }
+    trials += runs - page.size
+    while (page.any { it.asked }) {
+      check(trials.size < 400) { "it never ends" }
+      time += 16_000_000
+      runs = 0
+      var recorded = 0
+      for (d in page) {
+        if (!d.asked) continue
+        d.asked = d.moving.frame(time)
+        if (d.asked) continue
+        recorded++
+        val all = d.record()
+        if (!d.asked) right(all, 0f, 1f, ::chart)
+      }
+      trials += runs - recorded
+    }
+    println("Moving drawings: ten charts of 12 bars, trial runs in each frame: $trials")
+    assertTrue(trials.size > 5 && trials.max() <= DrawingBudget.PER_FRAME / 60, "trial runs in each frame: $trials")
+    assertEquals(emptyList(), reports)
+  }
+
+  /** One count for a recording, whatever makes its search begin again. */
+  @Test fun theTrialRunsOfOneRecordingAreCounted() {
+    // Never a line, a cubic or a sine for long.
+    val said = refusal(0f, 1f) { p -> listOf(line(40f * abs(sin(200f * p * p)))) }
+    assertTrue(runs <= MAX_RUNS + 4, "$runs runs")
+    assertTrue("cannot follow it" in said, said)
+  }
+
+  /** A block that reads one more value each time it is looked at begins again for each. */
+  @Test fun aSearchThatBeginsAgainDoesNotCountFromZero() {
+    val values = List(12) { Value("v$it") }
+    values.forEach { it.to(0f) }
+    val moving = MovingDrawing("Canvas { … }")
+    fun block(): List<JsonElement> {
+      val p = values[0].state.value
+      return listOf(line(p), line((1..11).count { p * 12f > it && values[it].state.value >= 0f }.toFloat()))
+    }
+    record(moving, "same") { block() }
+    values[0].to(1f)
+    runs = 0
+    record(moving, "same") { block() }
+    assertTrue(runs <= MAX_RUNS + 4, "$runs runs")
+  }
+
+  // What used to be wrong without a word.
+
+  /** There a tween, back a spring that swings past: the fit made for the way there says nothing about the swing. */
+  @Test fun aSpringBackThatOvershootsAClampIsSampledThere() {
+    val moving = MovingDrawing("Canvas { … }")
+    val value = Value("x", tween(300))
+    val block = { p: Float -> listOf(line(100f * p.coerceAtMost(1f), 50f * p.coerceAtLeast(0f))) }
+    recorded(moving, value, listOf(0f, 1f, 0f), key = "same", block = block)
+    value.spec(spring(dampingRatio = 0.2f))
+    right(recorded(moving, value, listOf(1f), key = "same", block = block), -0.5f, 1.5f, block)
+    assertEquals(emptyList(), reports)
+  }
+
+  /** The new capture changes one bar only, and only while that bar grows. */
+  @Test fun aCaptureThatChangesOnePieceIsSeen() {
+    val moving = MovingDrawing("Canvas { … }")
+    val value = Value("x")
+    fun bars(third: Float) = { p: Float -> List(5) { i -> line((p * 5f - i).coerceIn(0f, 1f).let { if (i == 2) it * (1f - it) * third else it * 40f }) } }
+    recorded(moving, value, listOf(0f, 1f), block = bars(10f))
+    right(recorded(moving, value, listOf(0f), block = bars(90f)), 0f, 1f, bars(90f))
+    assertEquals(emptyList(), reports)
   }
 
   @Test fun aBlockWhoseCaptureChangedIsFittedAgain() {
     val moving = MovingDrawing("Canvas { … }")
     val value = Value("x")
     recorded(moving, value, listOf(0f, 1f)) { listOf(line(10f * it)) }
-    val (still, form) = split(recorded(moving, value, listOf(0f)) { listOf(line(70f * it)) })
-    assertClose(JsonArray(listOf(line(35f))), assertNotNull(RecordedDrawForm.compile(form, still).at(floatArrayOf(0.5f, 0f, 0f, 0f))), "at 0.5")
+    right(recorded(moving, value, listOf(0f)) { listOf(line(70f * it)) }, 1f, 0f) { listOf(line(70f * it)) }
+    // A cut that moves by less than the samples are apart.
+    recorded(moving, value, listOf(1f)) { listOf(line(if (it < 0.51f) 1f else 2f)) }
+    right(recorded(moving, value, listOf(0f)) { listOf(line(if (it < 0.55f) 1f else 2f)) }, 1f, 0f) { listOf(line(if (it < 0.55f) 1f else 2f)) }
   }
 
+  /** Wherever it lies, a band as wide as a sixteenth of the range is seen (docs/MOVING_DRAWINGS.md, "Limits"). */
+  @Test fun aNarrowBandIsSeen() {
+    follows(0f, 1f, atMost = 80) { p ->
+      buildList {
+        add(line(p))
+        if (p > .85f && p < .98f) add(line(9f, 9f))
+      }
+    }
+    for (n in 0..29) {
+      val from = n / 32f
+      // A hair wider than a sixteenth of what is sampled (the range and a spring's twentieth on either side).
+      follows(0f, 1f, atMost = 96) { p -> listOf(line(p, if (p >= from && p < from + 0.069f) 5f else 1f)) }
+    }
+  }
+
+  private fun swipe(): RemoteObject = RemoteObject(RemoteObject.nextId(), 9, name = "SwipeToDismissBoxState").apply {
+    perFrame(1, PerFrameField("SwipeToDismissBoxState.progress", 0f, 1f, 0f, 1f))
+    perFrame(9, PerFrameField("SwipeToDismissBoxState.requireOffset()", -16777216f, 16777216f, -1000f, 1000f))
+  }
+
+  private fun RemoteObject.field(member: Int) = read(member)?.jsonPrimitive?.floatOrNull ?: 0f
+
+  @Test fun anOffsetIsRightFurtherThanAScreenIsLong() {
+    val s = swipe()
+    val block = { x: Float -> listOf(line(x.coerceIn(-1080f, 2400f) / 10f, if (x > 1500f) 1f else 2f)) }
+    val form = right(record(MovingDrawing("Canvas { … }")) { block(s.field(9)) }, -4096f, 4096f, block)
+    assertTrue("\"remote\"" in form.toString(), "$form")
+    assertEquals(emptyList(), reports)
+  }
+
+  @Test fun aGesturesProgressStaysInsideItsDomain() {
+    val s = swipe()
+    val block = { x: Float ->
+      check(x in 0f..1f) { "outside: $x" }
+      listOf(line(80f * x))
+    }
+    right(record(MovingDrawing("Canvas { … }")) { block(s.field(1)) }, 0f, 1f, block)
+    assertEquals(emptyList(), reports)
+  }
+
+  /** The value goes where no target is. */
+  @Test fun aKeyframeOutsideTheTargetsIsSampled() {
+    val there = keyframes {
+      durationMillis = 300
+      3f at 150
+    }
+    for (spec in listOf<AnimationSpec<Float>>(there, repeatable(2, there, RepeatMode.Reverse))) {
+      val block = { p: Float -> listOf(line(20f * p.coerceAtMost(2f))) }
+      right(recorded(MovingDrawing("Canvas { … }"), Value("x", spec), listOf(0f, 1f), block = block), 0f, 3f, block)
+    }
+    assertEquals(emptyList(), reports)
+  }
+
+  // Refusals.
+
   @Test fun aCountIsRefused() {
-    val said = refusal(0f, 40f) { p -> List(p.toInt()) { line(it.toFloat()) } }
+    val said = refusal(0f, 40f) { p -> List(p.toInt().coerceAtLeast(0)) { line(it.toFloat()) } }
     assertTrue("a count or a text" in said, said)
+    assertTrue(runs <= 45, "$runs runs to say so")
   }
 
   @Test fun aTextIsRefused() {
@@ -233,7 +484,7 @@ class MovingDrawingTest {
     val moving = MovingDrawing("Canvas { … }")
     for (t in listOf(1f, 2f)) {
       values.forEach { it.to(t) }
-      moving.record({ JsonArray(listOf(line(values[0].state.value * values[1].state.value * values[2].state.value))) }) { true }
+      record(moving) { listOf(line(values[0].state.value * values[1].state.value * values[2].state.value)) }
     }
     assertTrue("follows 3 moving values" in reports.single(), "$reports")
   }
@@ -264,23 +515,42 @@ class MovingDrawingTest {
   @Test fun afterThreeRefusalsItIsNotTriedAgain() {
     val moving = MovingDrawing("Canvas { … }")
     val value = Value("x")
-    val block = { p: Float -> List(p.toInt()) { line(it.toFloat()) } }
-    recorded(moving, value, listOf(0f, 40f, 20f, 40f), block)
-    recorded(moving, value, listOf(20f), block)
+    val block = { p: Float -> List(p.toInt().coerceAtLeast(0)) { line(it.toFloat()) } }
+    recorded(moving, value, listOf(0f, 40f, 20f, 40f), block = block)
+    recorded(moving, value, listOf(20f), block = block)
     assertEquals(1, runs)
     assertEquals(1, reports.size, "said once")
+  }
+
+  /** `Color.Unspecified` before a theme or a picture has given the colour: it can follow every colour after it. */
+  @Test fun aCauseThatPassesIsTriedAgain() {
+    val handle = ColorReadHandle().also { it.ref = AnimatedRef(it.id, null, label = "tint") }
+    val moving = MovingDrawing("Canvas { … }")
+    val state = LoggedState(Color.Unspecified, handle)
+    repeat(5) { record(moving) { fill(state.value) } }
+    assertTrue("Color.Unspecified" in reports.single(), "$reports")
+    state.set(Color(0xFFE53935))
+    record(moving) { fill(state.value) }
+    state.set(Color(0xFF1E88E5))
+    val (_, form) = split(record(moving) { fill(state.value) })
+    assertTrue("parts" in (form as JsonObject), "$form")
   }
 
   /** The guest's work for one open. A number is fitted at its own cost, not at that of the drawing's still commands. */
   @Test fun theCostOfARingAndOfAChart() {
     fun cost(block: (Float) -> List<JsonElement>): Int {
-      val moving = MovingDrawing("Canvas { … }")
-      recorded(moving, Value("x"), listOf(0f, 1f), block)
+      recorded(MovingDrawing("Canvas { … }"), Value("x"), listOf(0f, 1f), block = block)
       return runs
     }
     val ring = cost { listOf(line(0f, 360f), line(-90f, 360f * it)) }
     val chart = cost { p -> List(30) { i -> line(i * 10f, 100f - p * (20f + i)) } }
     println("Moving drawings: a ring takes $ring runs of its block for a new target, 30 bars that grow together $chart")
-    assertTrue(max(ring, chart) <= 20 && abs(ring - chart) <= 2, "$ring and $chart runs")
+    // Each recording of the block itself counts too: one when the target changes, and one when the fit is there.
+    assertTrue(max(ring, chart) <= 22 && abs(ring - chart) <= 2, "$ring and $chart runs")
+  }
+
+  private companion object {
+    /** One clock for all tests: the budget knows a new frame by its time. */
+    var time = 0L
   }
 }

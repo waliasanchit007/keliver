@@ -17,7 +17,9 @@
 
 package dev.keliver.compose.perframe
 
-import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.COLOR_READ
@@ -25,6 +27,7 @@ import dev.keliver.compose.animation.core.DP_READ
 import dev.keliver.compose.animation.core.DecodedSpec
 import dev.keliver.compose.animation.core.ReadHandle
 import dev.keliver.compose.animation.core.decode
+import dev.keliver.compose.remote.PerFrameField
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameForm
@@ -39,23 +42,56 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
+/** One drawing's block at one size, for [MovingDrawing.record] to run. */
+@KeliverGeneratedApi
+public interface DrawingRun {
+  /** The drawing as it is sent. */
+  public fun still(): JsonArray
+
+  /** A trial run, whose failures are not the app's to see. */
+  public fun trial(): JsonArray
+
+  /** A trial run that writes the numbers of [trial]'s JSON, in its order, without making the JSON where it can. */
+  public fun flat(into: FlatRecording) {
+    into.json(trial())
+  }
+
+  /** False: a run read the size, which is not known yet. What it recorded is not going to be drawn. */
+  public val ready: Boolean get() = true
+
+  /** An earlier run of this very block read the size on the way, which is not known yet: as if this one had. */
+  public fun needsSize() {}
+}
+
 /**
  * Runs the recordings of one drawing at [place] (`Canvas { … }`, as a message names it), and knows which moving values they read
- * (docs/MOVING_DRAWINGS.md). It lives as long as the drawing: what it learned of a value's range is used by the next recording.
+ * (docs/MOVING_DRAWINGS.md). It lives as long as the drawing. How the drawing follows the values takes some twenty runs of its block:
+ * they are spread over the guest's frames ([DrawingBudget], [frame]), and what was sent before stays on screen meanwhile.
  */
 @KeliverGeneratedApi
 public class MovingDrawing(private val place: String) {
   private val ranges = HashMap<Any, SeenRange>()
-  private var kept: Kept? = null
-  private var solved = 0
-  private var refused = 0
 
+  /** Raised when a job has ended: the recording, which read it, is made again. */
+  private var ended by mutableIntStateOf(0)
+  private var job: DrawingJob? = null
+  private var fit: Fit? = null
+  private var failure: Failure? = null
+  private var sent: JsonArray? = null
+
+  /** Recordings in a row that found the job unfinished, and until when none is started after too many. */
+  private var unfinished = 0
+  private var pausedUntil: Long? = null
+
+  private var refused = 0
   private var references: List<Pair<ReadHandle<*>, AnimatedRef>> = emptyList()
   private var generation = 0
+
+  /** The drawing [key] does not follow its values where they [stood]; or it [waits] for its size to find out. */
+  private class Failure(val key: Any?, val stamps: Stamps, val stood: List<Double>, val waits: Boolean)
 
   /**
    * A number that changes when an animation the last recording named has another spec, or an infinite one another end, which no state read
@@ -83,127 +119,174 @@ public class MovingDrawing(private val place: String) {
   }
 
   /**
-   * The commands of [record] at rest and, when they read values the host moves, the form that says how they follow them, as the last
-   * command. [record] is told whether it is a trial run (whose failures are ours to see). [ready] false (the size it
-   * read is not known): its result is not going to be drawn, and nothing more is run or reported.
+   * The commands of [run] at rest and, when they read values the host moves, the form that says how they follow them, as the last
+   * command. [key]: an equal one means the same block with the same captures. While that form is looked for, the last recording again;
+   * [later] then asks for [frame] to be called on the next frames.
    *
    * A drawing that cannot follow is recorded as on a host that moves nothing ([still]) and says so once, in every build.
    */
-  public fun record(record: (trial: Boolean) -> JsonArray, ready: () -> Boolean): JsonArray {
+  public fun record(key: Any?, run: DrawingRun, later: () -> Unit): JsonArray {
+    ended
     // It could not follow, several times over: not tried on every recording for ever. It has said so.
-    if (refused >= GIVE_UP) return still(debug = false) { record(false) }
-    val run = ProbeRun()
-    val still = probing(run) { record(false) }
-    if (run.discovered.isEmpty() || !ready()) return still
-    val inputs = LinkedHashMap(run.discovered)
+    if (refused >= GIVE_UP) return plain(run)
+    val probe = ProbeRun()
+    val still = probing(probe) { run.still() }
+    if (!run.ready) return still
+    if (probe.discovered.isEmpty()) {
+      job = null
+      return send(still)
+    }
+    var inputs: Map<Any, Any?> = probe.discovered
     try {
-      val form = follow(still, inputs, record)
-      references = inputs.keys.filterIsInstance<ReadHandle<*>>().map { it to it.ref }
-      refused = 0
-      return JsonArray(still + RecordedDrawForm.command(form))
+      if (inputs.size > RecordedDrawForm.MAX_INPUTS) throw Unfollowable("it reads ${inputs.size} moving values (at most ${RecordedDrawForm.MAX_INPUTS})")
+      // One turn for a job that has just ended, one for a job of this recording, and the answer.
+      repeat(4) {
+        job?.takeIf { it.result != null }?.let(::finish)
+        inputs = inputs(key, probe)
+        val stands = stands(inputs, ::rangeOf)
+        references = inputs.keys.filterIsInstance<ReadHandle<*>>().map { it to it.ref }
+        // Nothing can move before the next target, which records again.
+        if (stands.all { it.settled } || stands.all { it.axes(0, inside = true).isEmpty() }) {
+          job = null
+          unfinished = 0
+          return send(atRest(still, stands))
+        }
+        answer(key, still, stands, run)?.let { return it }
+        pausedUntil?.let { if (PerFrameBudget.clock() < it) return plain(run) }
+        pausedUntil = null
+
+        later()
+        val now = job?.takeIf { it.key == key && it.stamps.fresh() } ?: job(key, still, stands, inputs, run).also { job = it }
+        // A page's first frame does not wait: the drawing is right at rest, and nothing has moved yet.
+        if (sent == null) return send(atRest(still, stands))
+        if (DrawingBudget.left > 0) now.go()
+        if (now.result == null) {
+          if (++unfinished <= PATIENCE) return sent!!
+          unfinished = 0
+          pausedUntil = PerFrameBudget.clock() + PAUSE_MILLIS
+          throw Unfollowable("it is recorded again before it is known how it follows them, $PATIENCE times in a row (does state it reads change on every frame?)", passing = true)
+        }
+      }
+      throw Unfollowable("state it reads has another value each time it is read")
     } catch (e: Unfollowable) {
-      // Only a trial run read the size, which is not known yet: the recording at the real size tells.
-      if (!ready()) return still
-      refused++
-      val reads = inputs.keys.joinToString(" and ") { named(it) }
-      AnimationMismatches.report("`$place` reads $reads, but cannot follow it: ${e.message}. It jumps to the target, where Compose moves. $INSTEAD")
-      return still(debug = false) { record(false) }
+      job = null
+      return refuse(e, inputs.keys, run)
     }
   }
 
-  /** The form for [inputs] (the values read, with where each stands); a value that only a trial run reads is added to them. */
-  private fun follow(still: JsonArray, inputs: LinkedHashMap<Any, Any?>, record: (Boolean) -> JsonArray): JsonElement {
-    while (true) {
-      try {
-        if (inputs.size > RecordedDrawForm.MAX_INPUTS) throw Unfollowable("it reads ${inputs.size} moving values (at most ${RecordedDrawForm.MAX_INPUTS})")
-        val stands = inputs.map { (read, value) -> Stand(read, value, ranges.getOrPut(read) { SeenRange() }) }
-        val wire = stands.map { it.input() }
-        val parts = parts(still, stands, record)
-        return RecordedDrawForm.json(wire, parts)
-      } catch (e: AlsoReads) {
-        for ((read, value) in e.reads) inputs[read] = value
+  /**
+   * One guest frame ([nanos], the same for all drawings): goes on with the job as far as the frame's budget allows. Returns whether to call
+   * it for the next frame too.
+   */
+  public fun frame(nanos: Long): Boolean {
+    DrawingBudget.begin(nanos)
+    val now = job ?: return false
+    if (now.result == null) {
+      if (!now.stamps.fresh()) {
+        job = null
+        ended++
+        return false
+      }
+      if (DrawingBudget.left <= 0) return true
+      now.go()
+      if (now.result == null) return true
+    }
+    ended++
+    return false
+  }
+
+  /** Whether [frame] has nothing to do. */
+  public val idle: Boolean get() = job == null
+
+  private fun rangeOf(read: Any) = ranges.getOrPut(read) { SeenRange() }
+
+  /** The drawing with the values it reads, so that the host starts its animations, and nothing that moves. */
+  private fun atRest(still: JsonArray, stands: List<Stand>) = JsonArray(still + RecordedDrawForm.command(RecordedDrawForm.json(stands.map { it.input() }, null)))
+
+  private fun job(key: Any?, still: JsonArray, stands: List<Stand>, inputs: Map<Any, Any?>, run: DrawingRun): DrawingJob {
+    val prior = fit?.takeIf { f -> f.reads == stands.map { it.read } && covers(f, stands) }
+    return DrawingJob(key, LinkedHashMap(inputs), still, run, prior, numbersOf(stands), ::rangeOf)
+  }
+
+  private fun numbersOf(stands: List<Stand>) = stands.flatMap { it.numbers.toList() }
+
+  /** The values read: those the last fit knows first and in its order, with those that only its trial runs read. */
+  private fun inputs(key: Any?, probe: ProbeRun): Map<Any, Any?> {
+    val known = fit ?: return probe.discovered
+    val inputs = LinkedHashMap<Any, Any?>()
+    for (read in known.reads) {
+      if (read in probe.discovered) {
+        inputs[read] = probe.discovered[read]
+      } else if (known.key == key) {
+        known.more[read]?.let { inputs[read] = it() }
       }
     }
+    for ((read, value) in probe.discovered) inputs[read] = value
+    return inputs
   }
 
-  private fun parts(still: JsonArray, stands: List<Stand>, record: (Boolean) -> JsonArray): List<JsonElement>? {
-    val colors = BooleanArray(stands.size) { stands[it].isColor }
-    kept?.takeIf { it.covers(stands) }?.let { k ->
-      if (sampler(k.axes, still, stands, record).wrongAt(k.parts, colors, 2) == null) return trimmed(k.parts, still)
-    }
-    val axes = stands.flatMapIndexed { n, s -> s.axes(n, beyond = true) }
-    // Every value has had one target only: nothing can move before the next one, which records again.
-    if (axes.isEmpty()) return null
-    if (solved++ > 0) PerFrameBudget.count(this, place)
-    val (used, parts) = try {
-      axes to sampler(axes, still, stands, record).parts(colors)
-    } catch (e: Unfollowable) {
-      if (!e.throws) throw e
-      // It may throw only where a spring overshoots, which the host then draws as a straight continuation.
-      val inside = stands.flatMapIndexed { n, s -> s.axes(n, beyond = false) }
-      inside to sampler(inside, still, stands, record).parts(colors)
-    }
-    kept = Kept(stands.map { it.read }, used, parts)
-    return trimmed(parts, still)
+  private fun covers(fit: Fit, stands: List<Stand>) = stands.withIndex().all { (n, s) ->
+    s.axes(n, fit.model.inside, sampled = false).all { a -> fit.model.axes.any { it.slot == a.slot && it.low <= a.low && it.high >= a.high } }
   }
 
-  private fun sampler(axes: List<Axis>, still: JsonArray, stands: List<Stand>, record: (Boolean) -> JsonArray): DrawingSampler {
-    val rest = DoubleArray(axes.size) { stands[axes[it].input].numbers[max(axes[it].channel, 0)] }
-    return DrawingSampler(axes, rest, still) { point -> trial(axes, point, stands, record) }
+  /** What is known about this very drawing at these values, or null. */
+  private fun answer(key: Any?, still: JsonArray, stands: List<Stand>, run: DrawingRun): JsonArray? {
+    failure?.takeIf { it.key == key && it.stamps.fresh() && it.stood == numbersOf(stands) }?.let {
+      if (!it.waits) return plain(run)
+      run.needsSize()
+      return still
+    }
+    val f = fit?.takeIf { it.key == key && it.stamps.fresh() && it.reads == stands.map { s -> s.read } && covers(it, stands) } ?: return null
+    val rest = restOf(f.model.axes, stands)
+    if (!rest.contentEquals(f.rest)) return null
+    unfinished = 0
+    refused = 0
+    val form = RecordedDrawForm.json(stands.map { it.input() }, f.model.json(rest))
+    return send(JsonArray(still + RecordedDrawForm.command(form)))
   }
 
-  /** The drawing with each value where [point] puts it. */
-  private fun trial(axes: List<Axis>, point: DoubleArray, stands: List<Stand>, record: (Boolean) -> JsonArray): JsonArray {
-    val numbers = stands.map { it.numbers.copyOf() }
-    axes.forEachIndexed { n, a -> numbers[a.input][max(a.channel, 0)] = point[n] }
-    val run = ProbeRun()
-    run.values = stands.indices.associate { stands[it].read to stands[it].valueAt(numbers[it]) }
-    var wrote = false
-    var failure: Throwable? = null
-    val commands = try {
-      Snapshot.observe(writeObserver = { wrote = true }) { probing(run) { record(true) } }
-    } catch (e: Throwable) { // On Kotlin/JS the engine's own errors (a RangeError) are no `Exception`.
-      failure = e
-      null
+  /** Takes a job's result over. Throws what it found against following. */
+  private fun finish(done: DrawingJob) {
+    job = null
+    done.result!!.fold({ fit = it }) { e ->
+      fit = null
+      if (e !is Unfollowable && e !is NeedsSize) throw e
+      failure = Failure(done.key, done.stamps, done.stood, waits = e is NeedsSize)
+      if (e is Unfollowable) throw e
     }
-    if (run.discovered.isNotEmpty()) throw AlsoReads(run.discovered)
-    if (wrote) throw Unfollowable("it writes guest state, and is run several times to see how it moves")
-    return commands ?: throw Unfollowable("it throws on the way (${failure?.message ?: failure})", throws = true)
   }
 
-  /** The form's parts as they are sent: the one that is drawn at rest without its commands, which are the still drawing's. Null: none moves. */
-  private fun trimmed(found: DrawingParts, still: JsonArray): List<JsonElement>? {
-    val parts = found.json.map { it as JsonObject }
-    if (parts.size == 1 && "out" !in parts[0]) return null
-    return parts.map { part ->
-      val moved = (part["out"] as? JsonArray).orEmpty().mapTo(HashSet()) { (it as JsonObject)["at"].toString() }
-      val differences = ArrayList<Leaf>()
-      val same = walk(part.getValue("do"), still, ArrayList(), null, null, differences) && differences.all { it.pathJson().toString() in moved }
-      if (same) JsonObject(part - "do") else part
-    }
+  private fun refuse(e: Unfollowable, inputs: Set<Any>, run: DrawingRun): JsonArray {
+    if (!e.passing) refused++
+    val reads = inputs.joinToString(" and ") { named(it) }
+    AnimationMismatches.report("`$place` reads $reads, but cannot follow it: ${e.message}. It jumps to the target, where Compose moves. $INSTEAD")
+    return plain(run)
   }
+
+  private fun plain(run: DrawingRun): JsonArray = send(still(debug = false) { run.still() })
+
+  private fun send(recording: JsonArray): JsonArray = recording.also { sent = it }
 }
 
-/** Recordings in a row that could not follow, after which it is not tried again. */
+/** Recordings in a row that could not follow, after which it is not tried again. A cause that passes does not count. */
 private const val GIVE_UP = 3
 
-/** A trial run read values the runs before it did not. */
-private class AlsoReads(val reads: Map<Any, Any?>) : Exception()
+/** Recordings in a row that may show the drawing as it was. */
+private const val PATIENCE = 8
+private const val PAUSE_MILLIS = 1000L
 
-/** The last fit: for which values, over which ranges. */
-private class Kept(val reads: List<Any>, val axes: List<Axis>, val parts: DrawingParts) {
-  /** Whether every value of [stands] that moves does so inside the range the fit was made for. */
-  fun covers(stands: List<Stand>): Boolean {
-    if (stands.map { it.read } != reads) return false
-    return stands.withIndex().all { (n, s) -> s.axes(n, beyond = false).all { a -> axes.any { it.slot == a.slot && it.channel == a.channel && it.low <= a.low && it.high >= a.high } } }
-  }
-}
+/** The values read, each where it stands. Throws [Unfollowable]. */
+internal fun stands(inputs: Map<Any, Any?>, range: (Any) -> SeenRange): List<Stand> = inputs.map { (read, value) -> Stand(read, value, range(read)) }
 
 /** The targets one value has had: it moves between them. A number is the first; a colour has four, each 0 to 1. */
-private class SeenRange {
+internal class SeenRange {
   val low = DoubleArray(RecordedDrawForm.SLOTS) { Double.POSITIVE_INFINITY }
   val high = DoubleArray(RecordedDrawForm.SLOTS) { Double.NEGATIVE_INFINITY }
   var ref: AnimatedRef? = null
+
+  /** What a number is sampled over: its targets, and room for the next ones. */
+  private var from = Double.NaN
+  private var to = Double.NaN
 
   fun add(numbers: DoubleArray) {
     for (i in numbers.indices) {
@@ -211,10 +294,29 @@ private class SeenRange {
       high[i] = max(high[i], numbers[i])
     }
   }
+
+  /**
+   * The range to sample. Most values go from 0 to 1, by a third at a time or all at once; one that leaves its range gets as much again, so
+   * that a value that grows step by step is not fitted again at every step.
+   */
+  fun roomy(): Pair<Double, Double> {
+    if (from.isNaN()) {
+      from = low[0]
+      to = high[0]
+      if (from >= 0 && to <= 1) {
+        from = 0.0
+        to = 1.0
+      }
+    }
+    val span = to - from
+    if (low[0] < from) from = min(low[0], from - span)
+    if (high[0] > to) to = max(high[0], to + span)
+    return from to to
+  }
 }
 
 /** One moving value the drawing reads, and where it stands ([value], its target): what is sent for it and where it can go. */
-private class Stand(val read: Any, private val value: Any?, private val range: SeenRange) {
+internal class Stand(val read: Any, private val value: Any?, private val range: SeenRange) {
   val isColor: Boolean = read is ReadHandle<*> && read.type == COLOR_READ
 
   /** [value] as numbers: a colour's channels, or one. */
@@ -229,12 +331,21 @@ private class Stand(val read: Any, private val value: Any?, private val range: S
     }
   }
 
-  private fun finite(x: Float): Double = if (x.isFinite()) fr(x).toDouble() else throw Unfollowable("${named(read)} is $x")
+  /** Whether the host's animation has arrived by now, on a phone that is told to animate ten times slower too. */
+  val settled: Boolean
+    get() {
+      if (read !is ReadHandle<*> || read.ref.infiniteTo != null) return false
+      val since = read.movedAt ?: return true
+      return PerFrameBudget.clock() - since > 10 * millis(read.ref) + 1000
+    }
+
+  private fun finite(x: Float): Double = if (x.isFinite()) fr(x).toDouble() else throw Unfollowable("${named(read)} is $x", passing = true)
 
   private fun argbOf(c: Color): Int {
-    if (c == Color.Unspecified) throw Unfollowable("${named(read)} is Color.Unspecified")
+    if (c == Color.Unspecified) throw Unfollowable("${named(read)} is Color.Unspecified", passing = true)
     if (!c.isReference) return c.argb
-    val theme = c.themeArgbOrNull() ?: throw Unfollowable("${named(read)} is `${c.referenceName}`, whose value only the host knows; animate a literal or a colorScheme colour")
+    val theme = c.themeArgbOrNull()
+      ?: throw Unfollowable("${named(read)} is `${c.referenceName}`, whose value only the host knows; animate a literal or a colorScheme colour", passing = true)
     return if (c.alpha == 1f) theme else (theme and 0xFFFFFF) or ((c.alpha * 255).roundToInt() shl 24)
   }
 
@@ -261,38 +372,58 @@ private class Stand(val read: Any, private val value: Any?, private val range: S
     else -> RecordedDrawInput((read as ReadHandle<*>).ref, if (read.type == DP_READ) PerFrameForm.INPUT_DP else PerFrameForm.INPUT_FLOAT, numbers[0].toFloat(), 0, null)
   }
 
-  /** What it moves over, as input [n]: none when it has stood still. [beyond]: with what a spring or an easing adds outside the targets. */
-  fun axes(n: Int, beyond: Boolean): List<Axis> {
-    if (read is RemoteRead) {
-      val f = read.field
-      return listOf(Axis(n, -1, fr(min(f.usualStart.toDouble(), range.low[0])).toDouble(), fr(max(f.usualEnd.toDouble(), range.high[0])).toDouble()))
-    }
+  /**
+   * What it moves over, as input [n]: none when it has stood still. [inside]: over the targets alone, without what a spring or an easing adds
+   * outside them. [sampled]: with room for the next targets, which is what a new fit is made for.
+   */
+  fun axes(n: Int, inside: Boolean, sampled: Boolean = !inside): List<Axis> {
+    if (read is RemoteRead) return listOf(gesture(n, read.field))
     if (isColor) {
       // The host mixes colours in another colour space, so on the way a channel may leave the span of its two ends.
       val mixes = (1..3).any { range.low[it] < range.high[it] }
-      return (0..3).mapNotNull { c ->
-        if (c > 0 && mixes) {
-          Axis(n, c, 0.0, 1.0)
-        } else if (range.low[c] < range.high[c]) {
-          Axis(n, c, range.low[c], range.high[c])
-        } else {
-          null
-        }
-      }
+      return (0..3).mapNotNull { c -> if ((c > 0 && mixes) || range.low[c] < range.high[c]) Axis(n, c, 0.0, 1.0) else null }
     }
-    if (range.low[0] == range.high[0]) return emptyList()
-    val more = if (beyond) (range.high[0] - range.low[0]) * overshoot((read as ReadHandle<*>).ref) else 0.0
-    return listOf(Axis(n, -1, fr(range.low[0] - more).toDouble(), fr(range.high[0] + more).toDouble()))
+    var low = range.low[0]
+    var high = range.high[0]
+    if (low == high) return emptyList()
+    val more = if (inside) 0.0 else (high - low) * overshoot((read as ReadHandle<*>).ref)
+    low -= more
+    high += more
+    if (sampled) {
+      val (from, to) = range.roomy()
+      low = min(low, from)
+      high = max(high, to)
+    }
+    return listOf(Axis(n, -1, fr(low).toDouble(), fr(high).toDouble()))
+  }
+
+  /** A distance in pixels is looked at closely where a finger mostly is, and further out than any screen is long. */
+  private fun gesture(n: Int, field: PerFrameField): Axis {
+    val pixels = field.usualEnd - field.usualStart > 10
+    val low = fr(max(field.domainStart.toDouble(), min(if (pixels) -PIXELS.last() else field.usualStart.toDouble(), range.low[0]))).toDouble()
+    val high = fr(min(field.domainEnd.toDouble(), max(if (pixels) PIXELS.last() else field.usualEnd.toDouble(), range.high[0]))).toDouble()
+    if (!pixels) return Axis(n, -1, low, high)
+    val half = PIXELS.size
+    val grid = DoubleArray(POINTS) { if (it == half) 0.0 else if (it < half) -PIXELS[half - 1 - it] else PIXELS[it - half - 1] }
+    grid[0] = low
+    grid[POINTS - 1] = high
+    return Axis(n, -1, low, high, grid)
   }
 
   /** The value the drawing reads in a trial run. At rest it is the very one it reads outside one. */
-  fun valueAt(at: DoubleArray): Any? = when {
-    at.contentEquals(numbers) -> value
-    isColor -> Color(at.fold(0) { argb, c -> (argb shl 8) or (c * 255).roundToInt() })
-    read is RemoteRead -> at[0].toFloat()
-    else -> (read as ReadHandle<*>).probeValue(at[0].toFloat())
+  fun numberAt(x: Double): Any? = when {
+    x == numbers[0] -> value
+    read is RemoteRead -> x.toFloat()
+    else -> (read as ReadHandle<*>).probeValue(x.toFloat())
   }
+
+  /** [numberAt] for a colour, by its channels. */
+  fun colorAt(at: DoubleArray): Any? =
+    if (at.contentEquals(numbers)) value else Color(at.fold(0) { argb, c -> (argb shl 8) or (c * 255).roundToInt() })
 }
+
+/** Where a gesture's offset is looked at, on either side of 0: a condition is surely seen if it holds from one to the next. */
+private val PIXELS = doubleArrayOf(40.0, 100.0, 200.0, 360.0, 640.0, 1200.0, 2200.0, 4096.0)
 
 private fun AnimatedRef.decoded(): DecodedSpec? = spec?.takeUnless { it.isExplicitNull() }?.let {
   try {
@@ -301,6 +432,28 @@ private fun AnimatedRef.decoded(): DecodedSpec? = spec?.takeUnless { it.isExplic
     null
   }
 }
+
+/** How long the host's animation runs, in milliseconds. */
+private fun millis(ref: AnimatedRef): Double {
+  val own = ref.decoded()?.let(::millis) ?: DEFAULT_SPRING_MILLIS
+  return if (ref.transition != 0) max(own, DEFAULT_SPRING_MILLIS) else own
+}
+
+private fun millis(spec: DecodedSpec): Double = when (spec) {
+  is DecodedSpec.Tween -> spec.durationMillis.toDouble() + spec.delay
+  is DecodedSpec.Snap -> spec.delay.toDouble()
+  is DecodedSpec.Keyframes -> spec.durationMillis.toDouble() + spec.delay
+  is DecodedSpec.Repeatable -> millis(spec.animation) * spec.iterations + spec.offsetMillis
+  is DecodedSpec.Infinite -> Double.POSITIVE_INFINITY
+  is DecodedSpec.Spring -> {
+    // The slower of its two decays, down to a millionth of the way.
+    val damping = spec.dampingRatio.toDouble()
+    val decay = sqrt(spec.stiffness.toDouble()) * if (damping > 1) damping - sqrt(damping * damping - 1) else damping
+    14_000 / decay
+  }
+}
+
+private const val DEFAULT_SPRING_MILLIS = 400.0
 
 /** How far past its targets an animation goes, as a share of the way. */
 private fun overshoot(ref: AnimatedRef): Double {

@@ -29,6 +29,7 @@ import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.perframe.PerFrameBudget
 import dev.keliver.compose.perframe.PerFrameProbes
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
@@ -433,6 +434,9 @@ internal abstract class ReadHandle<T>(val type: Int) {
   private var builtTransition = 0
   private var builtSegment = 0
 
+  /** When the target last changed, on [PerFrameBudget]'s clock, or null: it never has. */
+  var movedAt: Long? = null
+
   /** How many times [reference] built a new [AnimatedRef] (tests). */
   internal var builds: Int = 0
     private set
@@ -585,6 +589,7 @@ internal class LoggedState<T>(initial: T, val handle: ReadHandle<T>) : State<T> 
   /** Sets the target; true when it is a new one. */
   fun set(value: T): Boolean {
     val changed = value != last
+    if (changed) handle.movedAt = PerFrameBudget.clock()
     last = value
     inner.value = value
     return changed

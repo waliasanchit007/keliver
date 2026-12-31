@@ -45,11 +45,19 @@ import dev.keliver.compose.core.compose.ExtraDrawBehindImpl
 import dev.keliver.compose.core.compose.ExtraDrawWithContentImpl
 import dev.keliver.compose.internal.rememberModifierEvents
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.PathEffect
 import dev.keliver.compose.ui.graphics.StrokeCap
+import dev.keliver.compose.ui.graphics.StrokeJoin
+import dev.keliver.compose.ui.graphics.drawscope.DrawScope
+import dev.keliver.compose.ui.graphics.drawscope.Fill
+import dev.keliver.compose.ui.graphics.drawscope.Stroke
+import dev.keliver.compose.ui.graphics.drawscope.translate
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.RecordedDrawForm
+import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -62,7 +70,11 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.doubleOrNull
 
 /**
  * docs/MOVING_DRAWINGS.md, "The message": a drawing recorded for a host that cannot move it says so in a debug build, once, with
@@ -100,7 +112,8 @@ class MovingDrawingMessageTest {
     var frame = 0L
     backgroundScope.launch(clock) { recomposer.runRecomposeAndApplyChanges() }
 
-    fun settle() = repeat(4) {
+    // How a drawing follows is found over some frames (DrawingBudget).
+    fun settle() = repeat(60) {
       Snapshot.sendApplyNotifications()
       runCurrent()
       frame += 16_000_000L
@@ -219,6 +232,68 @@ class MovingDrawingMessageTest {
     assertEquals(listOf("[[0,null,0.5]]", "[[0,0.5,null]]"), parts.map { (it as JsonObject)["when"].toString() }.sortedDescending())
   }
 
+  /**
+   * Trial runs write a drawing's calls down as numbers (`FlatDrawScope`), not as the JSON that is sent. An argument left out there would
+   * change on the way without a word: each argument of each such call moves or switches here, and the form must say what the call itself does.
+   */
+  @Test fun everyArgumentOfEveryCallThatIsWrittenAsNumbersFollows() = runTest {
+    val red = Color(0xFFE53935)
+    val blue = Color(0xFF1E88E5)
+    val calls = mapOf<String, DrawScope.(Float) -> Unit>(
+      "line" to { p -> drawLine(if (p < .5f) red else blue, Offset(p, 2f * p), Offset(3f * p, 4f * p), strokeWidth = 1f + p, alpha = p) },
+      "line, cap" to { p -> drawLine(red, Offset(p, 0f), Offset.Zero, cap = if (p < .5f) StrokeCap.Round else StrokeCap.Square) },
+      "line, no cap" to { p -> drawLine(red, Offset(p, 0f), Offset.Zero, cap = if (p < .5f) null else StrokeCap.Butt) },
+      "line, no width" to { p -> if (p < .5f) drawLine(red, Offset(p, 0f), Offset.Zero, strokeWidth = 5f) else drawLine(red, Offset(p, 0f), Offset.Zero, alpha = .5f) },
+      "rect" to { p -> drawRect(red, Offset(p, 2f * p), Size(3f * p, 4f * p), alpha = p, style = Stroke(5f * p, miter = 6f * p)) },
+      "rect, filled or not" to { p -> drawRect(red, Offset(p, 0f), style = if (p < .5f) Fill else Stroke(2f)) },
+      "rect, one argument or another" to { p -> if (p < .5f) drawRect(red, topLeft = Offset(5f, 6f)) else drawRect(red, size = Size(5f, 6f)) },
+      "rect, join" to { p -> drawRect(red, Offset(p, 0f), style = Stroke(2f, join = if (p < .5f) StrokeJoin.Round else StrokeJoin.Bevel)) },
+      "rect, stroke cap" to { p -> drawRect(red, Offset(p, 0f), style = Stroke(2f, cap = if (p < .5f) StrokeCap.Round else StrokeCap.Square)) },
+      "rect, dashes" to { p -> drawRect(red, Offset(p, 0f), style = Stroke(2f, pathEffect = if (p < .5f) null else PathEffect.dashPathEffect(floatArrayOf(4f, 4f)))) },
+      "rect, blend mode" to { p -> drawRect(red, Offset(p, 0f), blendMode = if (p < .5f) null else BlendMode.Multiply) },
+      "rect or oval" to { p -> if (p < .5f) drawRect(red, Offset(p, 0f)) else drawOval(red, Offset(p, 0f)) },
+      "round rect" to { p -> drawRoundRect(red, Offset(p, 2f * p), Size(3f * p, 4f * p), CornerRadius(5f * p, 6f * p), Stroke(7f * p), alpha = p) },
+      "circle" to { p -> drawCircle(red, 10f * p, Offset(p, 2f * p), alpha = p, style = Stroke(3f * p)) },
+      "arc" to { p -> drawArc(red, 10f * p, 20f * p, true, Offset(p, 2f * p), Size(3f * p, 4f * p), alpha = p, style = Stroke(5f * p)) },
+      "arc, to the centre" to { p -> drawArc(red, 10f * p, 20f, p < .5f) },
+      "calls of both kinds, in order" to { p ->
+        translate(4f * p, 0f) { drawRect(red, Offset(p, 0f)) }
+        drawCircle(blue, 10f * p)
+        translate(4f, 0f) { drawCircle(red, 3f) }
+      },
+    )
+    for ((name, call) in calls) {
+      sent = ""
+      val target = mutableStateOf(0f)
+      guest(following, change = { target.value = 1f }) {
+        val p by animateFloatAsState(target.value, tween(400), label = "p")
+        Modifier.drawBehind { call(p) }
+      }
+      assertEquals(emptyList(), reports.toList(), name)
+      val (commands, form) = split(sent)
+      assertTrue(form != null && "parts" in form, "$name: $sent")
+      val compiled = RecordedDrawForm.compile(form, commands)
+      for (p in listOf(0.125f, 0.25f, 0.4375f, 0.5625f, 0.75f, 0.9375f)) {
+        guest(following) { Modifier.drawBehind { call(p) } }
+        val moved = compiled.at(floatArrayOf(p, 0f, 0f, 0f)) ?: commands
+        assertTrue(close(Json.parseToJsonElement(sent), moved), "$name at $p: expected $sent, was $moved")
+      }
+    }
+  }
+
+  /** The same JSON, with numbers off by less than a pixel shows. */
+  private fun close(a: JsonElement, b: JsonElement, name: String = ""): Boolean = when (a) {
+    is JsonObject -> b is JsonObject && a.keys == b.keys && a.all { (k, v) -> close(v, b.getValue(k), k) }
+    is JsonArray -> b is JsonArray && a.size == b.size && a.indices.all { close(a[it], b[it], name) }
+    is JsonPrimitive -> a == b ||
+      if (name == "packedValue") {
+        val (x, y) = listOf(a, b).map { (it as JsonPrimitive).content.toLong() }
+        listOf(32, 0).all { abs(Float.fromBits((x ushr it).toInt()) - Float.fromBits((y ushr it).toInt())) < 0.01f }
+      } else {
+        name != "color" && b is JsonPrimitive && !a.isString && !b.isString && a.doubleOrNull != null && b.doubleOrNull != null && abs(a.double - b.double) < 0.01
+      }
+  }
+
   @Test fun aDrawingThatCannotFollowSaysWhyOnceAndStaysAsItWas() = runTest {
     val target = mutableStateOf(0f)
     guest(following - KeliverHostFeatures.ANIMATION_AUDIT_1, change = { target.value = 40f }) {
@@ -262,10 +337,27 @@ class MovingDrawingMessageTest {
     assertEquals(null, split(sent).second)
   }
 
+  /** The same drawings that do speak and move elsewhere: a release host's is silent, and one that reads plain state is as it always was. */
   @Test fun aReleaseHostAndAStillDrawingSayNothing() = runTest {
+    guest(debug) { gauge(90f) }
+    assertEquals(1, reports.size, "a debug host is told: $reports")
+    AnimationMismatches.reset()
+    reports.clear()
     guest(release) { gauge(90f) }
-    val still = mutableStateOf(90f)
-    guest(debug, change = { still.value = 10f }) { Modifier.drawBehind { drawArc(Color.Red, 0f, still.value, false) } }
+    assertTrue("90" in sent && split(sent).second == null, sent)
+    for (features in listOf(debug, following)) {
+      val still = mutableStateOf(90f)
+      var runs = 0
+      guest(features, change = { still.value = 10f }) {
+        Modifier.drawBehind {
+          runs++
+          drawArc(Color.Red, 0f, still.value, false)
+        }
+      }
+      assertEquals(null, split(sent).second, "no form: $sent")
+      assertTrue("10" in sent, sent)
+      assertEquals(2, runs, "the block runs once for each value of the state it reads")
+    }
     assertEquals(emptyList(), reports.toList())
   }
 }

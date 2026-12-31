@@ -334,14 +334,36 @@ private fun drawingRuns(
     for (case in cmd("names").split(',')) {
       val steps = listOf("still", "first", "next").map { step ->
         val times = ArrayList<Double>()
+        val longest = ArrayList<Double>()
+        val each = ArrayList<ArrayList<Double>>()
+        var frames = 0
+        var runs = 0
         var said = ""
         repeat(warmup + iterations) { n ->
           if (step == "first") cmd("$case,fresh")
-          val t = System.nanoTime()
-          said = cmd("$case,$step")
-          if (n >= warmup) times += (System.nanoTime() - t) / 1e6
+          var most = 0.0
+          var all = 0.0
+          frames = 0
+          runs = 0
+          do {
+            val t = System.nanoTime()
+            said = cmd(if (frames == 0) "$case,$step" else "$case,frame")
+            val took = (System.nanoTime() - t) / 1e6
+            all += took
+            most = maxOf(most, took)
+            if (n >= warmup) {
+              if (frames == each.size) each += ArrayList<Double>()
+              each[frames] += took
+            }
+            frames++
+            runs += Regex("\"runs\":(\\d+)").find(said)!!.groupValues[1].toInt()
+          } while ("\"later\":true" in said)
+          if (n >= warmup) {
+            times += all
+            longest += most
+          }
         }
-        """"$step":{"medianMs":${median(times)},"result":$said}"""
+        """"$step":{"medianMs":${median(times)},"longestFrameMs":${median(longest)},"eachFrameMs":[${each.joinToString(",") { "%.2f".format(java.util.Locale.ROOT, median(it)) }}],"frames":$frames,"runs":$runs,"last":$said}"""
       }
       val line = """{"drawing":"$case",${steps.joinToString(",")}}"""
       println("DRAWING $line")

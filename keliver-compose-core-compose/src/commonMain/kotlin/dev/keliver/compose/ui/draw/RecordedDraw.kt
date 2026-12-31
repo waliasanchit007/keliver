@@ -19,6 +19,8 @@ package dev.keliver.compose.ui.draw
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.drawscope.ContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope
@@ -27,6 +29,8 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.calls.runtime.leaveOutFailedCommands
+import dev.keliver.calls.runtime.recordFlat
+import dev.keliver.calls.runtime.recordFlatContent
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -34,12 +38,17 @@ import dev.keliver.compose.core.compose.ExtraDrawBehindImpl
 import dev.keliver.compose.core.compose.ExtraDrawWithContentImpl
 import dev.keliver.compose.internal.BlockRecording
 import dev.keliver.compose.internal.ModifierRecordedElement
+import dev.keliver.compose.internal.RecordedBlock
 import dev.keliver.compose.internal.WaitsForSize
 import dev.keliver.compose.internal.recordUnlessItNeedsASize
 import dev.keliver.compose.internal.rememberRecordedBlock
+import dev.keliver.compose.perframe.DrawingRun
+import dev.keliver.compose.perframe.FlatRecording
 import dev.keliver.compose.perframe.MovingDrawing
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.ui.Modifier
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 
 /*
@@ -80,13 +89,17 @@ internal fun hostDrawsRecordings(what: String): Boolean {
 @Composable
 private fun hostFollowsAnimations(): Boolean = KeliverHostFeatures.RECORDED_DRAW_2 in LocalHostFeatures.current
 
-/**
- * One recording at [size]; [run] draws on the stack it is given and returns the commands. [references] is [MovingDrawing.references]: a
- * parameter, so that the caller's lambda captures it and another value records again.
- */
-private fun MovingDrawing.recording(size: Size, debug: Boolean, follows: Boolean, @Suppress("UNUSED_PARAMETER") references: Int, run: (CommandStack) -> JsonArray): BlockRecording {
+/** The block [block] at [size]: [json] runs it on the stack it is given and returns the commands, [flat] writes them down as numbers. */
+private class BlockRun(
+  private val size: Size,
+  private val debug: Boolean,
+  private val json: (CommandStack) -> JsonArray,
+  private val flat: (CommandStack, FlatRecording) -> Unit,
+) : DrawingRun {
   var sizeRead = false
-  fun once(trial: Boolean): JsonArray {
+    private set
+
+  private inline fun <R> once(trial: Boolean, run: (CommandStack) -> R): R {
     val stack = CommandStack(size).leaveOutFailedCommands(debug || trial)
     try {
       return run(stack)
@@ -94,15 +107,56 @@ private fun MovingDrawing.recording(size: Size, debug: Boolean, follows: Boolean
       sizeRead = sizeRead || stack.sizeRead
     }
   }
-  return recordUnlessItNeedsASize(size.width, size.height, { sizeRead }) {
-    val commands = if (follows) {
-      // A drawing that reads its size is recorded at 0 x 0 first, only to learn that.
-      record(::once) { !(sizeRead && size == Size.Zero) }
-    } else {
-      still(debug) { once(false) }
+
+  override fun still(): JsonArray = once(trial = false, json)
+  override fun trial(): JsonArray = once(trial = true, json)
+  override fun flat(into: FlatRecording) = once(trial = true) { flat(it, into) }
+
+  // A drawing that reads its size is recorded at 0 x 0 first, only to learn that.
+  override val ready: Boolean get() = !(sizeRead && size == Size.Zero)
+
+  override fun needsSize() {
+    sizeRead = true
+  }
+}
+
+/** Asks for frames while [drawing] has work left. */
+private class DrawingFrames(private val drawing: MovingDrawing, private val scope: CoroutineScope) {
+  private var asked = false
+
+  fun ask() {
+    if (asked) return
+    asked = true
+    scope.launch {
+      // [asked] is cleared in the frame itself: a recording made later in that frame can ask again.
+      while (withFrameNanos { nanos -> drawing.frame(nanos).also { asked = it } }) Unit
     }
-    BlockRecording(commands.toString(), sizeRead)
-  } ?: WaitsForSize
+  }
+}
+
+/** How [onDraw], drawn at a place called [place] in messages, is recorded at each size. */
+@Composable
+private fun <S> recordedBlock(
+  place: String,
+  onDraw: S.() -> Unit,
+  json: (CommandStack, S.() -> Unit) -> JsonArray,
+  flat: (CommandStack, FlatRecording, S.() -> Unit) -> Unit,
+): RecordedBlock {
+  val debug = perFrameDebugHost()
+  val moving = remember(place) { MovingDrawing(place) }
+  val scope = rememberCoroutineScope()
+  val frames = remember(moving, scope) { DrawingFrames(moving, scope) }
+  val follows = hostFollowsAnimations()
+  // Captured by the recording's lambda, so that another value records again.
+  val references = moving.references()
+  return rememberRecordedBlock(recordAtZero = false) { w, h ->
+    val size = Size(w, h)
+    val run = BlockRun(size, debug, { json(it, onDraw) }) { stack, into -> flat(stack, into, onDraw) }
+    recordUnlessItNeedsASize(w, h, { run.sizeRead }) {
+      val commands = if (follows) moving.record(listOf(onDraw, size, references), run, frames::ask) else moving.still(debug, run::still)
+      BlockRecording(commands.toString(), run.sizeRead)
+    } ?: WaitsForSize
+  }
 }
 
 /** Draws behind this element's content; nothing is drawn until the guest has recorded at the host's real size. */
@@ -113,13 +167,7 @@ public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier = drawBeh
 @Composable
 internal fun Modifier.drawBehindAt(place: String, onDraw: DrawScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.drawBehind")
-  val debug = perFrameDebugHost()
-  val moving = remember(place) { MovingDrawing(place) }
-  val follows = hostFollowsAnimations()
-  val references = moving.references()
-  val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
-    moving.recording(Size(w, h), debug, follows, references) { stack -> RecordingDrawScope(stack).apply(onDraw).recorded }
-  }
+  val block = recordedBlock(place, onDraw, { stack, draw -> RecordingDrawScope(stack).apply(draw).recorded }) { stack, into, draw -> recordFlat(stack, into, draw) }
   if (!hosted) return this
   return then(ModifierRecordedElement(block) { json, handle -> ExtraDrawBehindImpl(block = json, onSize = handle) })
 }
@@ -131,12 +179,8 @@ internal fun Modifier.drawBehindAt(place: String, onDraw: DrawScope.() -> Unit):
 @Composable
 public fun Modifier.drawWithContent(onDraw: ContentDrawScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.drawWithContent")
-  val debug = perFrameDebugHost()
-  val moving = remember { MovingDrawing("Modifier.drawWithContent { … }") }
-  val follows = hostFollowsAnimations()
-  val references = moving.references()
-  val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
-    moving.recording(Size(w, h), debug, follows, references) { stack -> RecordingContentDrawScope(stack).apply(onDraw).recorded }
+  val block = recordedBlock("Modifier.drawWithContent { … }", onDraw, { stack, draw -> RecordingContentDrawScope(stack).apply(draw).recorded }) { stack, into, draw ->
+    recordFlatContent(stack, into, draw)
   }
   if (!hosted) return this
   return then(ModifierRecordedElement(block) { json, handle -> ExtraDrawWithContentImpl(block = json, onSize = handle) })

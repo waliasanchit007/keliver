@@ -215,6 +215,15 @@ public class CommandStack(size: androidx.compose.ui.geometry.Size = androidx.com
   /** The outermost list: everything recorded at the top level (a snapshot). */
   public val root: kotlinx.serialization.json.JsonArray get() = kotlinx.serialization.json.JsonArray(lists.first().toList())
 
+  /** Whether a nested block is being recorded. */
+  internal val nested: Boolean get() = lists.size > 1
+
+  /** How many commands [take] would give. */
+  internal val waiting: Int get() = if (nested) 0 else lists.first().size
+
+  /** Takes out what was recorded at the top level so far. */
+  internal fun take(): kotlinx.serialization.json.JsonArray = root.also { lists.first().clear() }
+
   /**
    * A builder's `reset()` or `rewind()` (H3): what was recorded before cannot matter to the host, so
    * the list starts again, keeping only the last command whose tag is in [keep] (`fillType`, which a
