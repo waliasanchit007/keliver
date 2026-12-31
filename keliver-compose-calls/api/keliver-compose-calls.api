@@ -3393,6 +3393,11 @@ public final class dev/keliver/calls/runtime/CommandStack {
 	public final fun setSize-uvyYCjk (J)V
 }
 
+public final class dev/keliver/calls/runtime/FlatDrawScopeKt {
+	public static final fun recordFlat (Ldev/keliver/calls/runtime/CommandStack;Ldev/keliver/compose/perframe/FlatRecording;Lkotlin/jvm/functions/Function1;)V
+	public static final fun recordFlatContent (Ldev/keliver/calls/runtime/CommandStack;Ldev/keliver/compose/perframe/FlatRecording;Lkotlin/jvm/functions/Function1;)V
+}
+
 public abstract interface annotation class dev/keliver/calls/runtime/InternalCallApi : java/lang/annotation/Annotation {
 }
 

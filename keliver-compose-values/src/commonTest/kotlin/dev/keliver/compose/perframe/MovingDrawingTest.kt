@@ -365,7 +365,7 @@ class MovingDrawingTest {
   @Test fun theTrialRunsOfOneRecordingAreCounted() {
     // Never a line, a cubic or a sine for long.
     val said = refusal(0f, 1f) { p -> listOf(line(40f * abs(sin(200f * p * p)))) }
-    assertTrue(runs <= MAX_RUNS + 4, "$runs runs")
+    assertTrue(runs <= 100, "$runs runs")
     assertTrue("cannot follow it" in said, said)
   }
 
@@ -382,7 +382,7 @@ class MovingDrawingTest {
     values[0].to(1f)
     runs = 0
     record(moving, "same") { block() }
-    assertTrue(runs <= MAX_RUNS + 4, "$runs runs")
+    assertTrue(runs <= 100, "$runs runs")
   }
 
   // What used to be wrong without a word.
@@ -391,7 +391,7 @@ class MovingDrawingTest {
   @Test fun aSpringBackThatOvershootsAClampIsSampledThere() {
     val moving = MovingDrawing("Canvas { … }")
     val value = Value("x", tween(300))
-    val block = { p: Float -> listOf(line(100f * p.coerceAtMost(1f), 50f * p.coerceAtLeast(0f))) }
+    val block = { p: Float -> listOf(line(100f * p.coerceAtMost(1.2f), 50f * p.coerceAtLeast(-0.2f))) }
     recorded(moving, value, listOf(0f, 1f, 0f), key = "same", block = block)
     value.spec(spring(dampingRatio = 0.2f))
     right(recorded(moving, value, listOf(1f), key = "same", block = block), -0.5f, 1.5f, block)

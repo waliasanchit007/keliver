@@ -121,7 +121,13 @@ public class FlatRecording {
 /** A number, a colour or a corner's two radii of a recording: at [path] in its JSON, and from [at] in its [FlatRecording]. */
 internal class Leaf(val path: List<Any>, val kind: Int, val at: Int) {
   /** How many numbers move it: a colour's four channels, a corner's two radii. */
-  val parts: Int get() = if (kind == COLOR) 4 else if (kind == CORNER) 2 else 1
+  val parts: Int get() = if (kind == COLOR) {
+    4
+  } else if (kind == CORNER) {
+    2
+  } else {
+    1
+  }
 
   /** Number [part] of it in [r]; a colour's are 0 to 255. */
   fun number(r: FlatRecording, part: Int): Double =

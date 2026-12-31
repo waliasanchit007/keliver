@@ -2937,6 +2937,30 @@ public final class dev/keliver/compose/material3/carousel/CarouselDefaults {
 	public final fun singleAdvanceFlingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
 }
 
+public final class dev/keliver/compose/perframe/DrawingBudget {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/perframe/DrawingBudget;
+	public static final field PER_FRAME I
+	public final fun getPerFrame ()I
+	public final fun setPerFrame (I)V
+}
+
+public abstract interface class dev/keliver/compose/perframe/DrawingRun {
+	public fun flat (Ldev/keliver/compose/perframe/FlatRecording;)V
+	public fun getReady ()Z
+	public fun needsSize ()V
+	public abstract fun still ()Lkotlinx/serialization/json/JsonArray;
+	public abstract fun trial ()Lkotlinx/serialization/json/JsonArray;
+}
+
+public final class dev/keliver/compose/perframe/FlatRecording {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun json (Lkotlinx/serialization/json/JsonArray;)V
+	public final fun number (D)V
+	public final fun shape (Ljava/lang/Object;)V
+}
+
 public final class dev/keliver/compose/perframe/LayerSlots {
 	public static final field $stable I
 	public static final field ALPHA I
@@ -2953,7 +2977,9 @@ public final class dev/keliver/compose/perframe/LayerSlots {
 public final class dev/keliver/compose/perframe/MovingDrawing {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;)V
-	public final fun record (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Lkotlinx/serialization/json/JsonArray;
+	public final fun frame (J)Z
+	public final fun getIdle ()Z
+	public final fun record (Ljava/lang/Object;Ldev/keliver/compose/perframe/DrawingRun;Lkotlin/jvm/functions/Function0;)Lkotlinx/serialization/json/JsonArray;
 	public final fun references ()I
 	public final fun still (ZLkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
@@ -2963,6 +2989,8 @@ public final class dev/keliver/compose/perframe/PerFrameFixtures {
 	public static final field INSTANCE Ldev/keliver/compose/perframe/PerFrameFixtures;
 	public final fun animatedFloat (FLjava/lang/String;)Landroidx/compose/runtime/State;
 	public static synthetic fun animatedFloat$default (Ldev/keliver/compose/perframe/PerFrameFixtures;FLjava/lang/String;ILjava/lang/Object;)Landroidx/compose/runtime/State;
+	public final fun movingColor (Ljava/lang/String;)Lkotlin/jvm/functions/Function1;
+	public static synthetic fun movingColor$default (Ldev/keliver/compose/perframe/PerFrameFixtures;Ljava/lang/String;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;
 	public final fun movingFloat (Ljava/lang/String;)Lkotlin/jvm/functions/Function1;
 	public static synthetic fun movingFloat$default (Ldev/keliver/compose/perframe/PerFrameFixtures;Ljava/lang/String;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;
 }

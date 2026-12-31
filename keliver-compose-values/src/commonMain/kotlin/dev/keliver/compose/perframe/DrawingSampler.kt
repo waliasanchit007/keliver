@@ -22,7 +22,6 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.RecordedDrawForm
 import kotlin.math.abs
 import kotlin.math.acos
-import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.max
@@ -78,7 +77,13 @@ internal class Axis(val input: Int, val channel: Int, val low: Double, val high:
   fun between(a: Double, b: Double, fraction: Double): Double = near(a + (b - a) * fraction)
 
   /** Value [i] of [POINTS]. */
-  fun point(i: Int): Double = if (grid != null) grid[i] else if (i == POINTS - 1) high else between(low, high, i / (POINTS - 1.0))
+  fun point(i: Int): Double = if (grid != null) {
+    grid[i]
+  } else if (i == POINTS - 1) {
+    high
+  } else {
+    between(low, high, i / (POINTS - 1.0))
+  }
 
   /** Trial values in order, as integers: neighbours differ by 1. */
   private fun key(x: Double): Long = if (channel >= 0) round(x * 255).toLong() else key(x.toFloat())
@@ -211,10 +216,12 @@ internal class DrawingModel(val axes: List<Axis>, val parts: List<ModelPart>, va
     fun add(f: List<Piece>) = f.drop(1).forEach { all += it.from }
     for (p in parts) {
       p.from[d]?.let(all::add)
-      for (m in p.moves) for (n in m.numbers) {
-        if (n is Follows.One && n.axis == d) add(n.f)
-        if (n is Follows.Two && n.i == d) listOf(n.a, n.b).forEach(::add)
-        if (n is Follows.Two && n.j == d) add(n.g)
+      for (m in p.moves) {
+        for (n in m.numbers) {
+          if (n is Follows.One && n.axis == d) add(n.f)
+          if (n is Follows.Two && n.i == d) listOf(n.a, n.b).forEach(::add)
+          if (n is Follows.Two && n.j == d) add(n.g)
+        }
       }
     }
     return all.sorted()
@@ -517,9 +524,11 @@ internal class DrawingSampler(
     for (d in 0 until n) straight(orders[d], samples, d, v, tolerance)?.let { return Follows.One(d, listOf(Piece(b.low[d], it))) }
     if (n == 1) return Follows.One(0, pieces(main[0], b.low[0], b.high[0], tolerance, !color, value))
     if (n <= MOST_PAIRED) {
-      for (i in 0 until n) for (j in i + 1 until n) {
-        spend(PAIR)
-        twoLines(b, i, j, samples, v)?.takeIf { fits(it, samples, v, tolerance) }?.let { return it }
+      for (i in 0 until n) {
+        for (j in i + 1 until n) {
+          spend(PAIR)
+          twoLines(b, i, j, samples, v)?.takeIf { fits(it, samples, v, tolerance) }?.let { return it }
+        }
       }
     }
     val along = (0 until n).map { d -> line(d, b.base).also { sweep(it, b.low[d], b.high[d]) } }

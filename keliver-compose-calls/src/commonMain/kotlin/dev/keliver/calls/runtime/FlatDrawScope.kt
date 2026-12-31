@@ -49,7 +49,9 @@ public fun recordFlatContent(stack: CommandStack, into: FlatRecording, block: Co
   flat.finish()
 }
 
-private class FlatContentDrawScope(private val json: ContentDrawScope, flat: DrawScope) : ContentDrawScope, DrawScope by flat {
+private class FlatContentDrawScope(private val json: ContentDrawScope, flat: DrawScope) :
+  ContentDrawScope,
+  DrawScope by flat {
   override fun drawContent() = json.drawContent()
 }
 

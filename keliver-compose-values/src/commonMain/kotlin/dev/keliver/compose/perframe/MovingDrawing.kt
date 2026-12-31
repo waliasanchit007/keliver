@@ -407,7 +407,15 @@ internal class Stand(val read: Any, private val value: Any?, private val range: 
     val high = fr(min(field.domainEnd.toDouble(), max(if (pixels) PIXELS.last() else field.usualEnd.toDouble(), range.high[0]))).toDouble()
     if (!pixels) return Axis(n, -1, low, high)
     val half = PIXELS.size
-    val grid = DoubleArray(POINTS) { if (it == half) 0.0 else if (it < half) -PIXELS[half - 1 - it] else PIXELS[it - half - 1] }
+    val grid = DoubleArray(POINTS) {
+      if (it == half) {
+        0.0
+      } else if (it < half) {
+        -PIXELS[half - 1 - it]
+      } else {
+        PIXELS[it - half - 1]
+      }
+    }
     grid[0] = low
     grid[POINTS - 1] = high
     return Axis(n, -1, low, high, grid)

@@ -285,13 +285,14 @@ class MovingDrawingMessageTest {
   private fun close(a: JsonElement, b: JsonElement, name: String = ""): Boolean = when (a) {
     is JsonObject -> b is JsonObject && a.keys == b.keys && a.all { (k, v) -> close(v, b.getValue(k), k) }
     is JsonArray -> b is JsonArray && a.size == b.size && a.indices.all { close(a[it], b[it], name) }
-    is JsonPrimitive -> a == b ||
-      if (name == "packedValue") {
-        val (x, y) = listOf(a, b).map { (it as JsonPrimitive).content.toLong() }
-        listOf(32, 0).all { abs(Float.fromBits((x ushr it).toInt()) - Float.fromBits((y ushr it).toInt())) < 0.01f }
-      } else {
-        name != "color" && b is JsonPrimitive && !a.isString && !b.isString && a.doubleOrNull != null && b.doubleOrNull != null && abs(a.double - b.double) < 0.01
-      }
+    is JsonPrimitive ->
+      a == b ||
+        if (name == "packedValue") {
+          val (x, y) = listOf(a, b).map { (it as JsonPrimitive).content.toLong() }
+          listOf(32, 0).all { abs(Float.fromBits((x ushr it).toInt()) - Float.fromBits((y ushr it).toInt())) < 0.01f }
+        } else {
+          name != "color" && b is JsonPrimitive && !a.isString && !b.isString && a.doubleOrNull != null && b.doubleOrNull != null && abs(a.double - b.double) < 0.01
+        }
   }
 
   @Test fun aDrawingThatCannotFollowSaysWhyOnceAndStaysAsItWas() = runTest {

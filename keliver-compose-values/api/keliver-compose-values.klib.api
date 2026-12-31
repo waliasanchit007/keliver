@@ -149,6 +149,16 @@ abstract interface dev.keliver.compose.material3/SelectableDates { // dev.kelive
     open fun isSelectableYear(kotlin/Int): kotlin/Boolean // dev.keliver.compose.material3/SelectableDates.isSelectableYear|isSelectableYear(kotlin.Int){}[0]
 }
 
+abstract interface dev.keliver.compose.perframe/DrawingRun { // dev.keliver.compose.perframe/DrawingRun|null[0]
+    open val ready // dev.keliver.compose.perframe/DrawingRun.ready|{}ready[0]
+        open fun <get-ready>(): kotlin/Boolean // dev.keliver.compose.perframe/DrawingRun.ready.<get-ready>|<get-ready>(){}[0]
+
+    abstract fun still(): kotlinx.serialization.json/JsonArray // dev.keliver.compose.perframe/DrawingRun.still|still(){}[0]
+    abstract fun trial(): kotlinx.serialization.json/JsonArray // dev.keliver.compose.perframe/DrawingRun.trial|trial(){}[0]
+    open fun flat(dev.keliver.compose.perframe/FlatRecording) // dev.keliver.compose.perframe/DrawingRun.flat|flat(dev.keliver.compose.perframe.FlatRecording){}[0]
+    open fun needsSize() // dev.keliver.compose.perframe/DrawingRun.needsSize|needsSize(){}[0]
+}
+
 abstract interface dev.keliver.compose.remote/CommandGate { // dev.keliver.compose.remote/CommandGate|null[0]
     abstract val isDead // dev.keliver.compose.remote/CommandGate.isDead|{}isDead[0]
         abstract fun <get-isDead>(): kotlin/Boolean // dev.keliver.compose.remote/CommandGate.isDead.<get-isDead>|<get-isDead>(){}[0]
@@ -1998,11 +2008,23 @@ final class dev.keliver.compose.material3/WideNavigationRailColors : dev.keliver
     }
 }
 
+final class dev.keliver.compose.perframe/FlatRecording { // dev.keliver.compose.perframe/FlatRecording|null[0]
+    constructor <init>() // dev.keliver.compose.perframe/FlatRecording.<init>|<init>(){}[0]
+
+    final fun json(kotlinx.serialization.json/JsonArray) // dev.keliver.compose.perframe/FlatRecording.json|json(kotlinx.serialization.json.JsonArray){}[0]
+    final fun number(kotlin/Double) // dev.keliver.compose.perframe/FlatRecording.number|number(kotlin.Double){}[0]
+    final fun shape(kotlin/Any) // dev.keliver.compose.perframe/FlatRecording.shape|shape(kotlin.Any){}[0]
+}
+
 final class dev.keliver.compose.perframe/MovingDrawing { // dev.keliver.compose.perframe/MovingDrawing|null[0]
     constructor <init>(kotlin/String) // dev.keliver.compose.perframe/MovingDrawing.<init>|<init>(kotlin.String){}[0]
 
+    final val idle // dev.keliver.compose.perframe/MovingDrawing.idle|{}idle[0]
+        final fun <get-idle>(): kotlin/Boolean // dev.keliver.compose.perframe/MovingDrawing.idle.<get-idle>|<get-idle>(){}[0]
+
     final fun <#A1: kotlin/Any?> still(kotlin/Boolean, kotlin/Function0<#A1>): #A1 // dev.keliver.compose.perframe/MovingDrawing.still|still(kotlin.Boolean;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
-    final fun record(kotlin/Function1<kotlin/Boolean, kotlinx.serialization.json/JsonArray>, kotlin/Function0<kotlin/Boolean>): kotlinx.serialization.json/JsonArray // dev.keliver.compose.perframe/MovingDrawing.record|record(kotlin.Function1<kotlin.Boolean,kotlinx.serialization.json.JsonArray>;kotlin.Function0<kotlin.Boolean>){}[0]
+    final fun frame(kotlin/Long): kotlin/Boolean // dev.keliver.compose.perframe/MovingDrawing.frame|frame(kotlin.Long){}[0]
+    final fun record(kotlin/Any?, dev.keliver.compose.perframe/DrawingRun, kotlin/Function0<kotlin/Unit>): kotlinx.serialization.json/JsonArray // dev.keliver.compose.perframe/MovingDrawing.record|record(kotlin.Any?;dev.keliver.compose.perframe.DrawingRun;kotlin.Function0<kotlin.Unit>){}[0]
     final fun references(): kotlin/Int // dev.keliver.compose.perframe/MovingDrawing.references|references(){}[0]
 }
 
@@ -6067,6 +6089,15 @@ final object dev.keliver.compose.material3/WideNavigationRailItemDefaults { // d
     final fun colors(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.material3/NavigationItemColors // dev.keliver.compose.material3/WideNavigationRailItemDefaults.colors|colors(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 }
 
+final object dev.keliver.compose.perframe/DrawingBudget { // dev.keliver.compose.perframe/DrawingBudget|null[0]
+    final const val PER_FRAME // dev.keliver.compose.perframe/DrawingBudget.PER_FRAME|{}PER_FRAME[0]
+        final fun <get-PER_FRAME>(): kotlin/Int // dev.keliver.compose.perframe/DrawingBudget.PER_FRAME.<get-PER_FRAME>|<get-PER_FRAME>(){}[0]
+
+    final var perFrame // dev.keliver.compose.perframe/DrawingBudget.perFrame|{}perFrame[0]
+        final fun <get-perFrame>(): kotlin/Int // dev.keliver.compose.perframe/DrawingBudget.perFrame.<get-perFrame>|<get-perFrame>(){}[0]
+        final fun <set-perFrame>(kotlin/Int) // dev.keliver.compose.perframe/DrawingBudget.perFrame.<set-perFrame>|<set-perFrame>(kotlin.Int){}[0]
+}
+
 final object dev.keliver.compose.perframe/LayerSlots { // dev.keliver.compose.perframe/LayerSlots|null[0]
     final const val ALPHA // dev.keliver.compose.perframe/LayerSlots.ALPHA|{}ALPHA[0]
         final fun <get-ALPHA>(): kotlin/Int // dev.keliver.compose.perframe/LayerSlots.ALPHA.<get-ALPHA>|<get-ALPHA>(){}[0]
@@ -6088,6 +6119,7 @@ final object dev.keliver.compose.perframe/LayerSlots { // dev.keliver.compose.pe
 
 final object dev.keliver.compose.perframe/PerFrameFixtures { // dev.keliver.compose.perframe/PerFrameFixtures|null[0]
     final fun animatedFloat(kotlin/Float, kotlin/String? = ...): androidx.compose.runtime/State<kotlin/Float> // dev.keliver.compose.perframe/PerFrameFixtures.animatedFloat|animatedFloat(kotlin.Float;kotlin.String?){}[0]
+    final fun movingColor(kotlin/String? = ...): kotlin/Function1<dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color>> // dev.keliver.compose.perframe/PerFrameFixtures.movingColor|movingColor(kotlin.String?){}[0]
     final fun movingFloat(kotlin/String? = ...): kotlin/Function1<kotlin/Float, androidx.compose.runtime/State<kotlin/Float>> // dev.keliver.compose.perframe/PerFrameFixtures.movingFloat|movingFloat(kotlin.String?){}[0]
 }
 
@@ -6916,6 +6948,11 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNaviga
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop|#static{}dev_keliver_compose_material3_WideNavigationRailColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop|#static{}dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop|#static{}dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_DrawingBudget$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_DrawingBudget$stableprop|#static{}dev_keliver_compose_perframe_DrawingBudget$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_FlatRecording$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_FlatRecording$stableprop|#static{}dev_keliver_compose_perframe_FlatRecording$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_Constant$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_Constant$stableprop|#static{}dev_keliver_compose_perframe_Follows_Constant$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_One$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_One$stableprop|#static{}dev_keliver_compose_perframe_Follows_One$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_Two$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_Two$stableprop|#static{}dev_keliver_compose_perframe_Follows_Two$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_LayerSlots$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_LayerSlots$stableprop|#static{}dev_keliver_compose_perframe_LayerSlots$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_MovingDrawing$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_MovingDrawing$stableprop|#static{}dev_keliver_compose_perframe_MovingDrawing$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameFixtures$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameFixtures$stableprop|#static{}dev_keliver_compose_perframe_PerFrameFixtures$stableprop[0]
@@ -7585,6 +7622,11 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_WideNaviga
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop_getter|dev_keliver_compose_material3_WideNavigationRailDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop_getter|dev_keliver_compose_material3_WideNavigationRailItemDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/lightColorScheme(dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ...): dev.keliver.compose.material3/ColorScheme // dev.keliver.compose.material3/lightColorScheme|lightColorScheme(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_DrawingBudget$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_DrawingBudget$stableprop_getter|dev_keliver_compose_perframe_DrawingBudget$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_FlatRecording$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_FlatRecording$stableprop_getter|dev_keliver_compose_perframe_FlatRecording$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_Constant$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_Constant$stableprop_getter|dev_keliver_compose_perframe_Follows_Constant$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_One$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_One$stableprop_getter|dev_keliver_compose_perframe_Follows_One$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_Two$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_Follows_Two$stableprop_getter|dev_keliver_compose_perframe_Follows_Two$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_LayerSlots$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_LayerSlots$stableprop_getter|dev_keliver_compose_perframe_LayerSlots$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_MovingDrawing$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_MovingDrawing$stableprop_getter|dev_keliver_compose_perframe_MovingDrawing$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameFixtures$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameFixtures$stableprop_getter|dev_keliver_compose_perframe_PerFrameFixtures$stableprop_getter(){}[0]
