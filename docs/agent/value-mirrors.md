@@ -4,7 +4,7 @@
 
 The everyday values a screen imports besides widgets (`Color`, `dp`, `sp`, `Arrangement`, `Alignment`, `TextStyle`, `FontWeight`, `MaterialTheme`, shapes, `*Defaults`) and the import of each.
 
-**A font in a drawing:** `drawText(rememberTextMeasurer(), "Jul", style = MaterialTheme.typography.labelSmall.copy(color = ink))` in a `Canvas` takes every `TextStyle` field as in Compose, the theme's font and `FontFamily.named("Brand")` included, except `localeList` and the font of `LocalTextStyle.current`: a debug build throws on those, a release build draws the text without them. A host built with Keliver 0.5.0 draws the text in the default font.
+**A font in a drawing:** `drawText(rememberTextMeasurer(), "Jul", style = MaterialTheme.typography.labelSmall.copy(color = ink))` in a `Canvas` takes every `TextStyle` field as in Compose, the theme's font and `FontFamily.named("Brand")` included, except `localeList`: a debug build throws on it, a release build draws the text without it. A host built with Keliver 0.5.0 draws the text in the default font (the characters of an icon font are then empty boxes or other signs), a theme style without the theme's line height style, and `LocalTextStyle.current` without its size, weight, line height, letter spacing and font, except those the screen sets itself; a debug build says so once.
 
 **Depend on:** `dev.keliver:keliver-compose-values`. Always present.
 

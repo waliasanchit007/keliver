@@ -23,10 +23,14 @@
   build when the style set `fontFamily`, `lineHeightStyle`, `fontFeatureSettings`, `textIndent` or one of ten more fields, or came from
   `MaterialTheme.typography`. An app with its own font sets one in every style, so all its chart labels were gone.
   - Publish again with 0.5.1 and the text is drawn, on 0.5.0 hosts too. No `keliver.compose` level moves.
-  - A font the host registered (`FontFamily.named("Brand")`), the theme's own font and a `LineHeightStyle` of your own need a host built
-    with 0.5.1. A 0.5.0 host draws the default font and says nothing about it.
-  - `localeList`, and the font of `LocalTextStyle.current`, still do not cross: a release build draws the text without them and reports
-    it once, a debug build throws. The message names the call, the field and what to do, and never has the app's text in it.
+  - Some of it needs a host built with 0.5.1. A 0.5.0 host draws a font it has registered (`FontFamily.named("Brand")`) as the default
+    font, so **the characters of an icon font are empty boxes or other signs there**. It draws a `LineHeightStyle` of your own as
+    Compose's default one, a theme style without the theme's font and line height style (the text can sit a little higher or lower), and
+    `LocalTextStyle.current` without its size, weight, line height, letter spacing and font, except those the screen sets itself.
+  - A debug build on such a host says each of these once. For that, a host declares the new feature `keliver.drawnText@1`; the
+    production host the tools write does so with 0.5.1. What is sent does not depend on it.
+  - `localeList` still does not cross: a release build draws the text without it and reports it once, a debug build throws. The message
+    names the call, the field and what to do, and never has the app's text in it.
 
 ## Keliver 0.5.0 - 2026-12-30
 

@@ -4014,9 +4014,15 @@ Not limited in 0.5.0, on purpose: a wrong count would refuse screens that work. 
 
 `drawText(measurer, "Jul", style = …)` in a `Canvas` refused every style with a `fontFamily`, `lineHeightStyle`, `fontFeatureSettings`, `textIndent`, `textDirection` or one of nine more fields, and every `MaterialTheme.typography` style. A debug build threw; a release build left the whole text out, and its log line did not name the field. From 0.5.1 all but `localeList` cross. **What stays:**
 
-- **On a 0.5.0 host** the text is drawn, but a registered font is the default font, a `LineHeightStyle` of your own is Compose's default one, and a theme style has the theme's size, weight, line height and letter spacing without its font. Nothing is reported: the guest does not know which host draws it. The guest writes these beside the arguments of calls 0.5.0 knows, where it does not look (`docs/COMPATIBILITY_RULES.md`, "JSON inside values"); `DrawnTextOn050Test` runs them in the published 0.5.0 classes.
-- **`localeList`, and the font of `LocalTextStyle.current`,** do not cross. A release build draws the text without them and reports it once; a debug build throws.
-- **Two hosts with different themes in one process:** a drawn theme style takes the typography composed last. `HostResources` is one per process too.
+- **On a 0.5.0 host** the text is drawn, but not all of its style:
+  - a registered font is the default font, so the characters of an icon font are empty boxes or other signs;
+  - a `LineHeightStyle` of your own is Compose's default one;
+  - a theme style has the theme's size, weight, line height and letter spacing, without its font, its line height style and its other fields, so the text can sit a little higher or lower;
+  - `LocalTextStyle.current` is without its size, weight, line height, letter spacing and font, except those the screen sets itself (`LocalTextStyle.current.copy(fontSize = 11.sp)` has the size).
+
+  A debug build says each once, on a host that has not declared `keliver.drawnText@1`; a release build says nothing. The guest writes these beside the arguments of calls 0.5.0 knows, where it does not look (`docs/COMPATIBILITY_RULES.md`, "JSON inside values"); `DrawnTextOn050Test` runs them in the published 0.5.0 classes.
+- **`localeList`** does not cross. A release build draws the text without it and reports it once; a debug build throws.
+- **An `AnnotatedString` with spans** in `drawText` is refused as before 0.5.1: a debug build throws, a release build leaves the whole text out and reports it once. Draw its parts one by one, or show it in a `Text` over the drawing.
 
 ### U92. How deep a value may nest is bounded after the protocol library has read the message — OPEN, A LIMIT (recorded 2026-12-27)
 A host leaves out a value nested deeper than 100 arrays and objects (`WireDepth.MAX`) and reports it once. The check sits in the values' codecs, so the JSON library has read the whole message by then.
