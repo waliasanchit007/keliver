@@ -2724,9 +2724,31 @@ It behaves like the Android host in §2:
 Build-time checks (`host-ios/build.gradle`):
 - `checkHostConfig` fails the build on a malformed key or server;
 - `checkReleaseUrls`, on every release framework link, refuses `http://`
-  servers, and refuses an `Info.plist` that still has any App Transport
-  Security exception. The one exception is the `Benchmark` configuration with loopback servers ("Measuring against the
-  portal").
+  servers, and refuses an `Info.plist` that still allows `http://` through an
+  App Transport Security exception. What counts as one (tools 0.3.20; before,
+  the key's name anywhere in the file was enough):
+  - a key set to `<false/>` is off and passes. Any other value, a build
+    setting such as `$(ALLOW_HTTP)` among them, counts as on;
+  - an `NSAllows…` switch that is on is always refused: it opens the whole app;
+  - a domain in `NSExceptionDomains` with `NSExceptionAllowsInsecureHTTPLoads`
+    on is refused, unless you name it in `host-ios/gradle.properties`:
+    `keliver.releaseHttpDomains=media.example.org` (more with commas; no
+    wildcards). Do this only when another part of your app needs that domain
+    over `http://`: anyone on the network can read and change what comes from
+    it. The build then prints a warning with the domain. An exception that
+    covers a server in `HostConfig.kt` is refused even when named;
+  - a key for one kind of device, such as `NSAppTransportSecurity~iphone`, counts
+    like the plain one;
+  - an exception that lowers TLS for a server in `HostConfig.kt` is refused: a
+    `NSExceptionMinimumTLSVersion` below 1.2, or `NSExceptionRequiresForwardSecrecy`
+    not `<true/>`. For other domains this is not checked;
+  - an `Info.plist` that may not be what ships is refused: one that is not an XML
+    property list, `INFOPLIST_PREPROCESS` on, text loose in a dictionary (an
+    `#include`), or a build setting (`$`) in a top-level key or in a key of these
+    settings.
+
+  The one exception to the `http://` rules is the `Benchmark` configuration
+  with loopback servers ("Measuring against the portal").
 
 URLs follow one grammar in the scaffolder, the build and the host: plain
 ASCII, a host name or `[IPv6]` with no `user@`, an optional port and path,
@@ -2914,11 +2936,35 @@ for byte):
     is anywhere else, every request is refused. It must be `https` unless
     `allowCleartext`, which you set from `BuildConfig.DEBUG` (a release
     build's settings refuse an http API base anyway);
-  - `allowed` holds exact `RequestPolicy.Rule(method, path)` pairs, paths relative
-    to `keliver.apiBaseUrl` and compared segment by segment (no patterns: a
-    path with an id in it is a different path);
+  - `allowed` holds the calls, one `RequestPolicy.Rule(method, path)` each, paths relative
+    to `keliver.apiBaseUrl` and compared part by part. One whole part may be
+    variable: `Rule("GET", "orders/{id}")` ("A path with an id in it", below);
   - a state-changing method (anything but GET, HEAD, OPTIONS) also needs
     `allowStateChanging`, a per-build switch.
+
+  **A path with an id in it** (hosts scaffolded by tools 0.3.20 or later, Android and iOS alike).
+  `Rule("GET", "orders/{id}")` allows `GET orders/123`, and `Rule("POST", "orders/{id}/cancel")`
+  allows `POST orders/123/cancel`:
+  - `{name}` is exactly one whole part of the path, never empty. There is no `*`, no rest of the path, no
+    `v{x}` inside a part and no regular expression. The name (letters, digits, `_`) is for the reader;
+  - a value is made of ASCII letters, digits, `-`, `_`, `.` and `~`, and is not dots alone. These are the
+    characters both hosts send as they are, so the value that is checked is the value that is sent.
+    Every other value is refused: `%` (so `%2F`, `%2e%2e` and `%252F`), `;`, `\`, `?`, `#`, `:`, `@`,
+    `+`, spaces, control characters and other scripts. An id that holds one of these needs a rule with
+    its exact path, or a bridge of your own;
+  - it allows **every** call of that shape. If your API has `orders/export` too, `orders/{id}` lets a
+    bundle call it. List exact paths where that matters, or keep such calls elsewhere in the API;
+  - a brace that is not such a `{name}` throws when the rule is made, naming the rule, so the app
+    does not start with it. For a path that really holds a brace: `RequestPolicy.Rule.exact("GET", "a/{b}")`,
+    on iOS `RequestPolicy.Rule.companion.exact(method: "GET", path: "a/{b}")`;
+  - a path without braces is compared as before, character by character.
+
+  In a debug build the refusal names the call the guest made, not the rule: "GET /orders/a;b is not in the
+  allow-list". A release build says only "a request outside the app's RequestPolicy", in its log and, on the
+  0.5 line, to the guest (a 0.4 host still tells the guest the call).
+  Other places that read `{name}` or a path: `keliver-http`'s API generator uses the same `{name}` in
+  its paths, but it runs in the guest and limits nothing; a value with a `/` in it becomes two parts there,
+  and the host refuses it. The relay's recorder and HTTP replay have no list of paths.
 
   **Images follow it** (the 0.5 line): with a policy, a guest's images come only from the policy's
   origin and the bundle server's, unless `KeliverConfig.imageOrigins` says otherwise ("Guest images and
@@ -3204,7 +3250,8 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   = RequestPolicy(origin: "https://api.example.com", allowed: [RequestPolicy.Rule(method: "GET", path: "orders")], allowStateChanging: false, allowCleartext: false)`
   before the host starts. The origin must be `API_BASE_URL`'s (otherwise every
   request is refused) and `https` unless `allowCleartext` (pass your DEBUG flag, never `true`); paths
-  are exact pairs relative to the API base; a state-changing method also needs
+  are relative to the API base, and one whole part may be variable (`orders/{id}`; "A path with an id in it",
+  under Android's `RequestPolicy` above); a state-changing method also needs
   `allowStateChanging`. Images follow it, as on Android (the 0.5 line): with a policy, a guest's images
   come only from its origin and the bundle server's unless `Keliver.shared.imageOrigins` says otherwise
   ("Guest images and the request policy"). A refused request fails in the guest ("HostHttp
@@ -3241,8 +3288,9 @@ plus `KeliverScreen.swift` and `EMBED.md`:
 - The settings and key are in `src/iosMain/kotlin/<package>/HostConfig.kt`,
   checked by the build as in §3. `checkReleaseUrls` reads the Info.plist Xcode
   is building (`$SRCROOT/$INFOPLIST_FILE`), so a release build refuses an
-  `http://` server or any App Transport Security exception in your app's
-  Info.plist.
+  `http://` server, and an App Transport Security exception that is on in your
+  app's Info.plist. If your app itself needs a domain over `http://`, name it in
+  `keliver.releaseHttpDomains` (§3 has the rules).
 - `EMBED.md` has the Xcode edits: the Run Script phase (`embedAndSignAppleFrameworkForXcode`)
   before Compile Sources, `ENABLE_USER_SCRIPT_SANDBOXING = NO`, `-lsqlite3`,
   `-Wl,-stack_size,0x800000` with `ENABLE_DEBUG_DYLIB = NO` (the linker

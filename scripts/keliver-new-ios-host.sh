@@ -421,7 +421,9 @@ LINE_FRAMEWORK=""; [ ! -f "$LINE_SRC/../ios-framework" ] || LINE_FRAMEWORK="$(ca
 LINE_LOOPBACK=""; LINE_LOOPBACK_PLIST=""
 if [ -f "$LINE_SRC/../ios-gradle/loopback.gradle" ]; then
   LINE_LOOPBACK="$(cat "$LINE_SRC/../ios-gradle/loopback.gradle")"
-  LINE_LOOPBACK_PLIST=".replaceAll(measuring ? loopbackException : /(?!)/, '')"
+  # A line of its own after the Info.plist is read: the two loopback names' plain http exceptions are then not counted.
+  # One that takes in subdomains or lowers TLS still is, and so is every NSAllows switch.
+  LINE_LOOPBACK_PLIST=$'\n'"    if (measuring) ats.domains.removeAll { it.name in ['127.0.0.1', 'localhost'] && it.http && !it.subdomains && !it.tls }"
 fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"

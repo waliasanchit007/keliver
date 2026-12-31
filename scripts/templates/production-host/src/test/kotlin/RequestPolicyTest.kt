@@ -161,6 +161,42 @@ class RequestPolicyTest {
     assertNotNull(p.refusal("GET", "ordersx"))
   }
 
+  @Test fun aCallWithAnIdInItsPathGoesOutAsItWasChecked() {
+    val p = policy(RequestPolicy.Rule("GET", "orders/{id}"), RequestPolicy.Rule("POST", "orders/{id}/cancel"), stateChanging = true)
+    // Every character a value may hold: OkHttp encodes none of them, so the request line has the path that was checked.
+    val every = ('a'..'z').joinToString("") + ('A'..'Z').joinToString("") + "0123456789-_.~"
+    for ((method, path) in listOf("GET" to "orders/123", "GET" to "orders/$every", "GET" to "orders/a..b", "POST" to "orders/123/cancel")) {
+      server.enqueue(MockResponse.Builder().code(200).build())
+      assertEquals(200, runBlocking { http(p).execute(HttpRequest(method, path)) }.status)
+      val sent = server.takeRequest(5, TimeUnit.SECONDS)!!
+      assertEquals("$method /api/$path", "${sent.method} ${sent.target}")
+    }
+  }
+
+  @Test fun aValueThatIsNotPlainTextIsNeverSent() {
+    val p = policy(RequestPolicy.Rule("GET", "orders/{id}"), RequestPolicy.Rule("GET", "orders/{id}/items"))
+    val values = listOf("%2F", "1%2Fadmin", "%2e%2e", "%252F", "..", ".", "...", "1;admin", "..;", "..\\admin", "1?x=1", "1#a", "a b", "\u0000", "\r\n", "\u00E9", "{id}")
+    for (path in values.flatMap { listOf("orders/$it", "orders/$it/items") } + listOf("orders", "orders//", "orders//items/1", "orders/1/2", "orders/1/items/2")) {
+      try {
+        runBlocking { http(p).execute(HttpRequest("GET", path)) }
+        fail("$path: not refused")
+      } catch (e: Exception) {
+        // The policy's refusal; for "." and "..", the check of the path before it.
+        assertTrue("$path: ${e.message}", "is not in the allow-list" in e.message.orEmpty() || "not a plain relative path" in e.message.orEmpty())
+      }
+    }
+    assertEquals(0, server.requestCount)
+  }
+
+  @Test fun aRefusalNamesTheRequestNotTheRule() {
+    val p = policy(RequestPolicy.Rule("GET", "orders/{id}"))
+    assertNull(p.refusal("get", "/orders/7/"))
+    assertEquals("GET /orders/7/items is not in the allow-list", p.refusal("GET", "orders//7/items"))
+    assertEquals("GET /orders/{id} is not in the allow-list", p.refusal("GET", "orders/{id}"))
+    assertEquals("GET /orders/{ is not in the allow-list", p.refusal("GET", "orders/{"))
+    assertEquals("DELETE is a state-changing call, and this build does not allow them", p.refusal("DELETE", "orders/7"))
+  }
+
   @Test fun withoutAPolicyEveryPathUnderTheBaseIsAllowedAsBefore() = runBlocking {
     server.enqueue(MockResponse.Builder().code(200).build())
     assertEquals(200, http(null).execute(HttpRequest("DELETE", "anything/at/all")).status)

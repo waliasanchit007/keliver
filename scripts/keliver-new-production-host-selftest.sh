@@ -411,12 +411,13 @@ dbg_gates="$(python3 "$DISP/debug-gates.py" "$M")"
   && ! grep -q '<receiver' "$H/src/main/AndroidManifest.xml" && grep -q "def updatesOutsideDebug = updates == 'live' ? 'on-resume' : updates" "$H/build.gradle" \
   && ok "debug surfaces: each needs DEBUG and a debuggable app; the receiver also needs DUMP; release never runs live" \
   || bad "debug surfaces: not gated on both: ${dbg_gates:-the receiver permission, the manifest or the release updates mode}"
-# Host kit K1: RequestPolicy (one origin, exact (method, path) pairs, a switch for state-changing
+# Host kit K1: RequestPolicy (one origin, the listed calls (PathPattern.kt), a switch for state-changing
 # calls), checked in OkHttpHostHttp before anything is sent; its JVM tests come with the host.
 grep -q 'class RequestPolicy(' "${M%/*}/RequestPolicy.kt" && grep -q '(baseRefusal ?: policy.refusal(method, request.path))' "${M%/*}/OkHttpHostHttp.kt" \
   && grep -q '"x-http-method-override", "x-http-method", "x-method-override",' "${M%/*}/OkHttpHostHttp.kt" \
   && grep -q 'OkHttpHostHttp(okhttp, apiBase, config.requestPolicy, prefetched = prefetched)' "$M" && grep -q 'val requestPolicy: RequestPolicy? = null' "$M" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/RequestPolicyTest.kt" ] \
+  && [ -f "${M%/*}/PathPattern.kt" ] && [ -f "$H/src/test/kotlin/com/example/demo/host/PathPatternTest.kt" ] \
   && grep -q "testImplementation 'com.squareup.okhttp3:mockwebserver3:" "$H/build.gradle" \
   && grep -q 'if (appOwnsCredentials && method in ECHOING_METHODS) {' "${M%/*}/OkHttpHostHttp.kt" \
   && grep -q 'val ECHOING_METHODS = setOf("TRACE", "TRACK", "CONNECT")' "${M%/*}/OkHttpHostHttp.kt" \
@@ -719,7 +720,7 @@ grep -q 'claim(context, cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && 
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"
 [ ! -e "$LK/HostApp.kt" ] && [ ! -e "$LK/MainActivity.kt" ] && ok "no app shell (HostApp, MainActivity) in the library" || bad "the library carries the app shell"
-same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt LastGoodStore.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt GuestSql.kt OkHttpHostHttp.kt GuestContract.kt; do
+same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt LastGoodStore.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt GuestSql.kt OkHttpHostHttp.kt RequestPolicy.kt PathPattern.kt GuestContract.kt; do
   cmp -s "$LK/$f" "$H/src/main/kotlin/com/example/demo/host/$f" || { same=0; bad "$f differs between the library and the standalone host"; }
 done
 [ "$same" = 1 ] && ok "the host Kotlin is byte-identical in the library and the standalone host (one set of sources)"

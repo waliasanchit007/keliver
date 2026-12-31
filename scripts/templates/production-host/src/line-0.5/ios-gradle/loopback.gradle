@@ -9,8 +9,6 @@
         def all = hostConfig.text.findAll(/const\s+val\s+${name}\b/).size()
         all > 0 && all == (hostConfig.text =~ /(?m)^[ \t]*(?:internal )?const val ${name}: String = "(${loopback})?"[ \t]*($|\/\/)/).count
       }
-    // Its Info.plist may then hold the exceptions the scaffolder writes for those two names, and no other.
-    def loopbackException = /<key>(127\.0\.0\.1|localhost)<\/key>\s*<dict>\s*<key>NSExceptionAllowsInsecureHTTPLoads<\/key>\s*<true\s*\/>\s*<\/dict>/
     if (measuring) {
       plain = []
       logger.warn('keliver: warning: this Benchmark build is for measuring on this device only: it talks plain http to ' +

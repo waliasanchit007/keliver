@@ -43,6 +43,16 @@ class RequestPolicyTest {
     assertNull(p.refusal("GET", "ping"))
   }
 
+  /** The same as the Android host's test of this name. */
+  @Test fun aRefusalNamesTheRequestNotTheRule() {
+    val p = policy(RequestPolicy.Rule("GET", "orders/{id}"))
+    assertNull(p.refusal("get", "/orders/7/"))
+    assertEquals("GET /orders/7/items is not in the allow-list", p.refusal("GET", "orders//7/items"))
+    assertEquals("GET /orders/{id} is not in the allow-list", p.refusal("GET", "orders/{id}"))
+    assertEquals("GET /orders/{ is not in the allow-list", p.refusal("GET", "orders/{"))
+    assertEquals("DELETE is a state-changing call, and this build does not allow them", p.refusal("DELETE", "orders/7"))
+  }
+
   @Test fun thePolicyMustNameTheApiBasesOrigin() {
     assertTrue("is not the policy's origin" in policy(origin = "https://other.example.com").baseRefusal(base)!!)
     assertTrue("is not the policy's origin" in policy(origin = "https://api.example.com:8443").baseRefusal(base)!!)

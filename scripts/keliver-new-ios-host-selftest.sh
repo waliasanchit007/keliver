@@ -312,6 +312,7 @@ grep -q 'public sealed interface KeliverHostState' "$K/MainViewController.kt" \
 # sending; its tests run on the JVM target).
 KC="$H/src/commonMain/kotlin/com/example/demo/host"
 grep -q 'public class RequestPolicy(' "$KC/RequestPolicy.kt" && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/RequestPolicyTest.kt" ] \
+  && [ -f "$KC/PathPattern.kt" ] && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/PathPatternTest.kt" ] \
   && grep -q '    baseRefusal?.let { refused(it) }' "$K/IosHttp.kt" \
   && grep -q '    policy?.refusal(method, request.path)?.let { why ->' "$K/IosHttp.kt" \
   && grep -q '"x-http-method-override", "x-http-method", "x-method-override",' "$K/IosHttp.kt" \
@@ -845,6 +846,10 @@ PY
       && [ "$rc_env" != 0 ] && grep -q "must not ship the debug link" "$DISP/release-dl-env.log" \
       && ok "ED3: checkReleaseUrls refuses the debug link's URL type and KELIVER_DEBUG_LINK=YES (and passes the same Info.plist without them)" \
       || bad "ED3: checkReleaseUrls and the debug link: clean rc=$rc_clean, URL type rc=$rc_plist, KELIVER_DEBUG_LINK rc=$rc_env"
+    # Which App Transport Security settings a release takes, case by case (it puts HostConfig.kt back as it is now).
+    bash "$ROOT/scripts/keliver-ios-release-ats-check.sh" "$H" "$DISP" > "$DISP/release-ats-cases.log" 2>&1; rc=$?
+    [ "$rc" = 0 ] && ok "$(tail -1 "$DISP/release-ats-cases.log")" \
+      || bad "checkReleaseUrls and App Transport Security (rc=$rc): $(grep FAIL "$DISP/release-ats-cases.log" | head -3 | tr '\n' ' ')"
     # The debug key: a release framework does not contain it, a debug one does. HostConfig.kt still
     # has the https:// servers here. The app's key is in both, so the search sees keys.
     sed -i.bak "s/^internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"\"$/internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$OTHER")\"/" "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
@@ -1124,7 +1129,8 @@ if [ "$BUILD" = 1 ]; then
   { echo "def hostConfig = file('HostConfig.kt')"
     sed -n "/^def configValue = /,/^}/p" "$HF"
     sed -n "/^def infoPlistFile = /,/^}/p" "$HF"
-    sed -n "/^def checkReleaseUrls = /,/^}/p" "$HF"; } > "$LB/build.gradle"
+    # releaseHttpDomains, the Info.plist reader and checkReleaseUrls itself.
+    sed -n "/^def releaseHttpDomains = /,/^def sayMinSequence = /{/^def sayMinSequence = /!p;}" "$HF"; } > "$LB/build.gradle"
   lurl() { # <bundle server> <API base> <report URL> [<line put first>]
     { printf '%s\n' "${4:-}"; sed -e "s|\\(const val BUNDLE_SERVER: String = \\)\"[^\"]*\"|\\1\"$1\"|" \
       -e "s|\\(const val API_BASE_URL: String = \\)\"[^\"]*\"|\\1\"$2\"|" -e "s|\\(const val REPORT_URL: String = \\)\"[^\"]*\"|\\1\"$3\"|" "$IH/HostConfig.kt"; } > "$LB/HostConfig.kt"
@@ -1168,12 +1174,13 @@ const val BUNDLE_SERVER: String = "http://localhost"
     || bad "loopback http, run: $refused of $total mixed, remote or look-alike Benchmark cases refused"
   lurl http://localhost:8077 '' ''; refused=0
   for entry in "$(domains localhost example.com)" "$(domains 127.0.0.1.example.com)" '<key>NSAllowsArbitraryLoads</key><true/>' \
-      '<key>NSAllowsLocalNetworking</key><true/>' '<key>NSExceptionDomains</key><dict><key>localhost</key><dict><key>NSIncludesSubdomains</key><true/><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict></dict>'; do
+      '<key>NSAllowsLocalNetworking</key><true/>' '<key>NSExceptionDomains</key><dict><key>localhost</key><dict><key>NSIncludesSubdomains</key><true/><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict></dict>' \
+      '<key>NSExceptionDomains</key><dict><key>localhost</key><dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/><key>NSExceptionMinimumTLSVersion</key><string>TLSv1.0</string></dict></dict>'; do
     plist "$entry"
     check Benchmark || { grep -q 'must not ship App Transport Security exceptions' "$DISP/loopback.log" && refused=$((refused+1)); }
   done
-  [ "$refused" = 5 ] && ok "loopback http, run: Benchmark still refuses every other ATS exception (5 cases)" \
-    || bad "loopback http, run: $refused of 5 other ATS exceptions refused in Benchmark"
+  [ "$refused" = 6 ] && ok "loopback http, run: Benchmark still refuses every other ATS exception (6 cases)" \
+    || bad "loopback http, run: $refused of 6 other ATS exceptions refused in Benchmark"
   lurl https://bundles.example.com '' ''; plist "$(domains localhost)"
   check Benchmark; kept=$?; plist; check Benchmark; clean=$?
   [ "$kept $clean" = "1 0" ] && ok "loopback http, run: with https servers Benchmark is as Release: a leftover exception fails, none builds" \
