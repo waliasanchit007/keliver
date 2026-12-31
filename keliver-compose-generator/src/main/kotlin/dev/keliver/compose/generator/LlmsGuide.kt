@@ -158,6 +158,9 @@ private fun StringBuilder.dataSection(input: LlmsInput) {
   append("The development host never calls a real API. It answers from `portal-fixtures/http/field-researcher.json`, ")
   append("through the relay on port 8077 (`keliver-portal .`); without that file every request fails ")
   append("([what the file holds](${repoDoc(input, "docs/PORTAL_USAGE.md", "PORTAL_USAGE.md")}#deterministic-http-replay)).\n\n")
+  append("An answer whose shape differs from your class, such as an object where the class has a list, throws `SerializationException`, ")
+  append("and a screen that catches every error the same way then says no more than \"try again\". So read your sample answers with the real classes in a unit test, ")
+  append("and log where it failed: the exception's message has the path after `at path: `, up to the end of that line. A field that is missing is in `MissingFieldException.missingFields`; the path is then that of its parent. Do not log the whole message, which also quotes the answer.\n\n")
   if (input.groups.any { it.name == "coil" }) {
     append("Pictures are not HostHttp: `AsyncImage` takes any `https` address by default, and a 0.5 host with a request policy limits which ")
     append("([where a picture may come from](agent/coil.md)).\n\n")

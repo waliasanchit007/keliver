@@ -31,15 +31,21 @@
   threw, and a release build drew it at rest. Keliver now looks closer before it refuses. A lambda whose value bends exactly at
   zero, such as `abs(offset / 312f) * 6f`, could be refused as a "jump" for differences under 1e-38; that is gone too. Also in the
   bundle.
+- **Fixed: in a debug build of an iPhone app, a deeply nested screen ended with "stack overflow".** Kotlin/Native does not optimize
+  the engine's C code in a debug build, so one JavaScript call took about 25 KiB of stack and a guest could go only about 250 calls
+  deep. A debug host now gives its guests a stack of 64 MiB, about 2,500 calls. Release builds had room for thousands of calls and
+  do not change; Android was not affected.
+- **Changed: one walk over a screen's composition is now a loop**, not a function that calls itself for each level: the one that makes
+  widgets run again when the first widget of a screen left, or when a screen first asks for it afterwards, while the screen uses focus,
+  the keyboard, the clipboard or another platform command. This is in the bundle, so it saves some depth on debug hosts of 0.5.0 too;
+  a screen that is too deep for them still needs the new host.
 - **Fixed (tools 0.3.20): the portal refused to publish after the starter's `home.kt` was renamed or deleted** ("nothing to
   publish: no canonical screen at …/home.kt"). Publishing compiles the whole app, so it now goes on. The check for contract
   members still marked `TODO(portal)` then reads every `.kt` file under the screens directory; while the active screen's file
   exists it reads that file, as before. An app with no screen at all is still refused (docs/PORTAL_USAGE.md, "Ship it").
-
 - **Fixed (tools 0.3.20): `keliver-new-device-target.sh` refused an app set up for `jsNodeTest`.** A `js { }` block holding
   `browser()` and `nodejs()`, in either order and with comments, is now accepted and keeps its lines. A block with anything
   else in it (a configured `browser { }`, another statement), or a file with two `js` blocks, is still refused and left unchanged.
-
 - **Changed (tools 0.3.20): a new 0.5 host's measuring build can talk to the portal on your computer.** Android's
   `benchmark` build type and iOS's `Benchmark` configuration take plain http when every configured server is the device's
   own loopback (`127.0.0.1` or `localhost`), and say so in the build. Release and every other build refuse `http://` as
