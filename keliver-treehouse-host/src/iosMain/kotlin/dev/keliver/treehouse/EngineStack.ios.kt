@@ -20,7 +20,10 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import platform.posix.pthread_get_stacksize_np
 import platform.posix.pthread_self
 
-/** The stack of the thread that runs guests. The system gives memory only to the part that is used. */
+/**
+ * The stack of the thread that runs guests. The system gives memory only to the part that is used, but a used part stays with
+ * the thread: a debug guest that once recursed without end can keep up to 62 MiB for as long as its app lives.
+ */
 @OptIn(ExperimentalNativeApi::class)
 internal val iosZiplineThreadStackSize: Int
   get() = if (Platform.isDebugBinary) 64 * 1024 * 1024 else ZIPLINE_THREAD_STACK_SIZE

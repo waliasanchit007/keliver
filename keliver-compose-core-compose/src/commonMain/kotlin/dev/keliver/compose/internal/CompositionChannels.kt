@@ -311,7 +311,7 @@ private class ChannelUser(
 
 /**
  * [visit] for each group and then for those in it, parents first. A loop and no recursion: a screen can have more than 200 groups
- * inside each other, and a debug build on iOS has room for only about 230 calls in hosts up to 0.5.0 (`EngineStack.kt`).
+ * inside each other, and a debug build on iOS has room for only about 250 calls in hosts up to 0.5.0 (`EngineStack.kt`).
  */
 internal inline fun forEachGroup(groups: Iterable<CompositionGroup>, visit: (CompositionGroup) -> Unit) {
   val open = ArrayDeque<Iterator<CompositionGroup>>()
