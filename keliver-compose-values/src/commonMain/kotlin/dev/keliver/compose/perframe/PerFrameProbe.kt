@@ -645,7 +645,7 @@ internal fun <R> probe(
       ) {
         List(size) { k ->
           val f: (Float) -> Float = { x -> at(fr(x), k) }
-          (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
+          (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range, closer = true)).component
         }
       }
       ProbePhases.phase("json") {

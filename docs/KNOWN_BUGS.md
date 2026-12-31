@@ -1061,6 +1061,11 @@ differs from Compose, each a compile error or a documented difference, not a sil
   member 4; in a probe `progress` is the clamped line, without Compose's 1e-6 snap); (c) before the host has a value, `requireOffset()` throws in
   the guest outside a per-frame lambda, as Compose's does; inside one the probe uses the value it knows, or 0, and the
   host draws the form's fallback while its own state has no offset (NaN).
+- **Two host values, bends far from zero** (found by reading, 2026-12-31, not reproduced): the grid that tells a sum of two inputs
+  from their product covers the usual ranges only. Where one input's form is flat over all of that and bends beyond it, both
+  fit, and the wrong one may be chosen: a far card whose tilt is also scaled by an animated press. The debug build's sampled check
+  (section 7 of docs/PER_FRAME_LAMBDAS.md) reports it once the card moves there. For ONE value, bends far from zero are
+  found since 0.5.1. Fix: grid points between the slices' own corners.
 - **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters,
   `() -> Dp`/`() -> Color`/`() -> Int` parameters.
 - **`Modifier.absoluteOffset()` with no arguments: FIXED.** The stub rule was narrowed to names whose real overload is
