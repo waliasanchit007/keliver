@@ -140,18 +140,16 @@ public interface ScopeRecording {
 
   /**
    * Appends one command whose arguments are built by [args], which only CONVERTS values the screen passed (a brush to its record, a shape
-   * to its corners): no app code runs in it. When a conversion throws (a value no call can carry: a dash effect, a theme shape on a host
-   * without the snapshot, a text style with a font family), the stack's [CommandStack.conversionFailure] decides: none (a unit test, a
+   * to its corners): no app code runs in it. When a conversion throws (a value no call can carry: a custom shape, a theme shape on a host
+   * without the snapshot, a colour only the host can evaluate), the stack's [CommandStack.conversionFailure] decides: none (a unit test, a
    * host replay) rethrows; the guest's recorded blocks set one that throws in a debug build and reports once in a release build, leaving
    * out this command only. An exception of the app's own is never here: it passes the way it always did.
    */
-  public fun recordConverted(tag: Int, args: () -> JsonObject, blocks: JsonObject?) {
-    val a = try {
-      args()
-    } catch (e: Exception) {
-      stack.conversionFailed(e)
-      return
-    }
+  public fun recordConverted(tag: Int, args: () -> JsonObject, blocks: JsonObject?): Unit = recordConverted(tag, "a draw or layer call", args, blocks)
+
+  /** As the other `recordConverted`; [call] is the call's name (`DrawScope.drawText`), which a message about a refused value says. */
+  public fun recordConverted(tag: Int, call: String, args: () -> JsonObject, blocks: JsonObject?) {
+    val a = converted(stack, call, args) ?: return
     stack.record(tag, a, blocks)
   }
 
@@ -189,6 +187,12 @@ public class CommandStack(size: androidx.compose.ui.geometry.Size = androidx.com
    * so the command is left out and the rest of the block is recorded.
    */
   public var conversionFailure: ((Exception) -> Unit)? = null
+
+  /**
+   * What is done about a part of a value that cannot cross when the call is still worth replaying without it (a text style's font): it is
+   * told the message, and the part is left out. Null refuses the whole value, as a debug recording does.
+   */
+  internal var partLeftOut: ((String) -> Unit)? = null
 
   /** Called by [recordConverted]. */
   public fun conversionFailed(e: Exception) {

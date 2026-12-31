@@ -64,8 +64,11 @@ import dev.keliver.compose.ui.graphics.drawscope.Fill
 import dev.keliver.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.font.FontStyle
+import dev.keliver.compose.ui.text.style.Hyphens
+import dev.keliver.compose.ui.text.style.LineBreak
 import dev.keliver.compose.ui.text.style.TextAlign
 import dev.keliver.compose.ui.text.style.TextDecoration
+import dev.keliver.compose.ui.text.style.TextDirection
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.TextUnit
@@ -73,6 +76,7 @@ import dev.keliver.compose.wire.RecordingPlace
 import dev.keliver.compose.wire.at
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
@@ -85,13 +89,53 @@ import kotlinx.serialization.json.jsonPrimitive
  * classes of keliver-compose-values; the host replays the call records the generated code already had. Each function below turns the
  * class into the record's JSON, by the producers the call records have, so the wire and the values lock are unchanged.
  *
- * A value that no call can carry is refused with an IllegalArgumentException that says what and why, never dropped (a drawing
- * that silently differs from Compose's is the worse failure). The generated recording calls these by name (RecordedScopeEmit's
- * `SCOPE_VALUE_TYPES`).
+ * A value that no call can carry is refused with an IllegalArgumentException that says what and why, never dropped in silence (a
+ * drawing that silently differs from Compose's is the worse failure). A field of a text style that only changes how the text looks is
+ * the exception: a release build leaves out the field, not the text, and reports it ([leaveOutPart]). The generated recording calls
+ * these by name (RecordedScopeEmit's `SCOPE_VALUE_TYPES`).
  */
 
-private fun refuse(what: String, why: String): Nothing =
-  throw IllegalArgumentException("Keliver: $what cannot cross to the host in a draw, layer or semantics call: $why")
+/**
+ * A refusal of this file. Its message has Keliver's own words and names of Compose's API only, never a text of the app, so a release
+ * build may log it. The message of any other exception may hold anything and is not logged ([leaveOutFailedCommands]).
+ */
+private class ValueRefused(message: String) : IllegalArgumentException(message)
+
+/** The recording whose arguments are being converted, and the name of the call they belong to; null outside [converted]. */
+private var converting: Pair<CommandStack, String>? = null
+
+/**
+ * The arguments [args] makes for one command of [stack], or null when the conversion failed and the stack leaves the command out. A
+ * message about it names [call]. No app code runs in [args].
+ */
+internal fun converted(stack: CommandStack, call: String, args: () -> JsonObject): JsonObject? {
+  val outer = converting
+  converting = stack to call
+  try {
+    return args()
+  } catch (e: Exception) {
+    stack.conversionFailed(e)
+    return null
+  } finally {
+    converting = outer
+  }
+}
+
+private fun inTheCall(): String = converting?.let { "in `${it.second}`, " }.orEmpty()
+
+private fun refusal(what: String, why: String): String =
+  "Keliver: ${inTheCall()}$what cannot cross to the host in a draw, layer or semantics call: $why"
+
+private fun refuse(what: String, why: String): Nothing = throw ValueRefused(refusal(what, why))
+
+/**
+ * A part of a value that cannot cross, where the call without it is better than no call: a release recording reports it once and goes
+ * on ([leaveOutFailedCommands]); any other (a debug host, a unit test) refuses the value, as [refuse].
+ */
+private fun leaveOutPart(what: String, why: String) {
+  val report = converting?.first?.partLeftOut ?: refuse(what, why)
+  report(refusal(what, why))
+}
 
 internal fun blendModeRecord(v: BlendMode): BlendModeRecord = when (v.value) {
   0 -> BlendModeRecord.Clear
@@ -324,14 +368,27 @@ private fun textDecorationRecord(v: TextDecoration): TextDecorationRecord = when
 private fun fontStyleRecord(v: FontStyle): FontStyleRecord = dev.keliver.calls.compose.ui.text.font.FontStyle(v.value)
 
 /**
- * A TextStyle as the call the host replays. The fields below cross; a style that is a theme reference (`MaterialTheme.typography.x`)
- * or sets any other field is refused, naming it: the recorded `TextStyle(...)` call has the fields below only for now.
+ * A TextStyle as the call the host replays. color, brush, alpha, fontSize, fontWeight, fontStyle, letterSpacing, background,
+ * textDecoration, textAlign and lineHeight cross. What a release build does with the rest (a debug build throws, naming the field):
+ *
+ * | Field | Release build | Why |
+ * |---|---|---|
+ * | fontFamily, fontSynthesis, fontFeatureSettings | leaves the field out, reports | the same words in other glyph shapes |
+ * | shadow, drawStyle, textGeometricTransform, textMotion | leaves the field out, reports | how the same words are painted |
+ * | baselineShift, textIndent, lineHeightStyle | leaves the field out, reports | the text sits a little elsewhere, all of it is there |
+ * | lineBreak, hyphens, localeList | leaves the field out, reports | where a line ends, or a regional form of a character |
+ * | a theme style, `LocalTextStyle.current` | draws with the numbers the guest knows, reports | the host's font is missing, no more |
+ * | platformStyle | leaves the field out, no report (a debug build neither) | a guest can only pass Compose's `Default` |
+ * | textDirection | leaves the TEXT out, reports | it can change the order the words are read in, which is worse than no text |
  */
 internal fun textStyleWire(v: TextStyle): JsonElement = textStyleRecord(v).call.toJson()
 
 private fun textStyleRecord(v: TextStyle): TextStyleRecord {
+  if (v.textDirection != TextDirection.Unspecified) {
+    refuse("a TextStyle that sets textDirection", "the recorded call does not carry it; leave it out, or show the text in a Text over the drawing")
+  }
   v.reference?.let {
-    refuse("the theme text style `$it`", "it is the host's, resolved where it renders; build a TextStyle(...) with the fields you want")
+    leaveOutPart("the font of the text style `$it`", "the style is the host's; build a TextStyle(...) with the size and the weight you want")
   }
   val unsupported = buildList {
     if (v.fontFamily != null) add("fontFamily")
@@ -342,16 +399,14 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
     if (v.localeList != null) add("localeList")
     if (v.shadow != null) add("shadow")
     if (v.drawStyle != null) add("drawStyle")
-    if (v.textDirection != dev.keliver.compose.ui.text.style.TextDirection.Unspecified) add("textDirection")
     if (v.textIndent != null) add("textIndent")
-    if (v.platformStyle != null) add("platformStyle")
     if (v.lineHeightStyle != null) add("lineHeightStyle")
-    if (v.lineBreak != dev.keliver.compose.ui.text.style.LineBreak.Unspecified) add("lineBreak")
-    if (v.hyphens != dev.keliver.compose.ui.text.style.Hyphens.Unspecified) add("hyphens")
+    if (v.lineBreak != LineBreak.Unspecified) add("lineBreak")
+    if (v.hyphens != Hyphens.Unspecified) add("hyphens")
     if (v.textMotion != null) add("textMotion")
   }
   if (unsupported.isNotEmpty()) {
-    refuse("a TextStyle that sets ${unsupported.joinToString()}", "the recorded call carries color, brush, alpha, fontSize, fontWeight, fontStyle, letterSpacing, background, textDecoration, textAlign and lineHeight only")
+    leaveOutPart("a TextStyle that sets ${unsupported.joinToString()}", "the recorded call does not carry it; leave it out, or show the text in a Text over the drawing")
   }
   val brush = v.brush
   val background = v.background.takeIf { it != Color.Unspecified }?.let(::resolved)
@@ -387,14 +442,20 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
 /**
  * The policy of a recorded draw or layer block for a conversion that throws ([recordConverted]), the per-frame probe's rule: a debug
  * host (one that declares `keliver.animationAudit@1`, [debug]) throws it where the value was passed; any other reports it once and
- * leaves out that command only, so the rest of the block is drawn. An exception of the app's own is not in the conversion and is not
- * touched.
+ * leaves out that command only, so the rest of the block is drawn. Of a text style, a field that only changes the look is left out alone
+ * and the text is drawn ([textStyleWire] has the list). An exception of the app's own is not in the conversion and is not touched.
  */
 @InternalCallApi
 public fun CommandStack.leaveOutFailedCommands(debug: Boolean): CommandStack {
   conversionFailure = { e ->
     if (debug) throw e
-    AnimationMismatches.report("Keliver: a draw or layer command was left out of the drawing (${e::class.simpleName}); a debug host throws the error")
+    val why = if (e is ValueRefused) e.message else "Keliver: ${inTheCall()}a value could not be converted for the host (${e::class.simpleName})"
+    AnimationMismatches.report("$why. This call was left out of the drawing; a debug host throws the error")
+  }
+  partLeftOut = if (debug) {
+    null
+  } else {
+    { why -> AnimationMismatches.report("$why. The text is drawn without it; a debug host throws the error") }
   }
   return this
 }
