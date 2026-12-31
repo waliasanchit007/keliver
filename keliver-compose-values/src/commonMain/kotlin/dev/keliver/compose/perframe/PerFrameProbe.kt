@@ -674,7 +674,7 @@ internal fun <R> probe(
           pass?.constants?.get(k) ?: run {
             pass?.start()
             val f: (Float) -> Float = { x -> pass?.at(x)?.get(k) ?: at(fr(x), k) }
-            (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
+            (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range, closer = true)).component
           }
         }
       }
