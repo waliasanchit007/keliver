@@ -1612,6 +1612,59 @@ each round (both rounds' medians given):
 
 An open of the prepared simple screen and a back to a prepared list did not change (within 5 ms).
 
+## Opening an ordinary page (2026-12-31)
+
+**The question.** On an A12, with released 0.5.0 libraries and the app already running, one ordinary page took 4.0 s from the tap to its data,
+and a web page with the same content 1.1 s. The host's log put most of it in the bundle: 570 ms for the first composition and 970 ms
+or more for the one with the data, against 16 to 39 ms of encoding and 22 to 53 ms of applying in the host. Without any animation the page still
+took 2.3 s.
+
+**The page** (`WeatherPage` in `keliver-compose-bench`): a screen in a `KeliverNavHost` with a scrolling column, and a bottom bar of five vector
+icons. First a skeleton of five blocks that pulse (one infinite animation, read in each block's `graphicsLayer {}`). Then the data: a card
+with a `Canvas` line chart, about twelve labels and six clickable columns, a heading and four cards. Each of the six comes in with an
+`animateFloatAsState` that its `graphicsLayer {}` reads twice. `page=anim` is this page; `page=still` is the same with no animation.
+
+**How it is measured.** Zipline's QuickJS on the Mac, a new engine for each run, two builds run alternately in one process, medians. "Open" is the
+work until the first picture with its skeleton, "data" the composition with the data, "later" all the frames after it, where the
+come-ins are probed one per frame (§37.6). The phone's 570 ms are 54 ms here, about ten times.
+
+**Is anything composed twice? No.** With the data, 65 modifier chains, 27 texts, 16 boxes, 11 columns and 6 rows are composed, each once. The
+frame after it composes one `Canvas` again, for its size.
+
+**Where the time went before the changes** (CPU profile in Node without its compilers, share of the busy time; a function counts with
+what it calls, so rows overlap):
+
+| Mechanism | `anim` | `still` |
+|---|---|---|
+| The per-frame probe, in all | 54% | none |
+| – of it, checking a remembered form | 48% | none |
+| – of it, recording the layer's block again for each input | 21% | none |
+| – of it, making the list of check points | 7% | none |
+| Compose's runtime, its own code (slot table, recomposer, changes) | 19% | 42% |
+| – of it, 64-bit arithmetic for keys | not taken apart | 5–7% |
+| Values to JSON (`encodeToDynamic`) | 6% | 19% |
+| – of it, text styles | not taken apart | 10–11% |
+| Building and comparing modifier chains (`rememberModifierEvents`) | not taken apart | 10% |
+| Sending modifiers (`SetModifiers`) | not taken apart | 9% |
+| `Text`, with its 27 calls | not taken apart | 9% |
+| The bottom bar with its five icons | not taken apart | 6% |
+| The chart's recorded drawing | not taken apart | 2% |
+
+So with animations it was the probe; without them no single thing is above a fifth.
+
+**What was changed**, each measured against the build before it (first opening, open + data + later, ms):
+
+| Change | `anim` | `still` |
+|---|---|---|
+| Before | 188–193 | 44–45 |
+| A layer's block is recorded once, its other runs keep the numbers only | 127.0 (−33%) | no change |
+| The check points are made once; the tolerance is tested without a `Float`'s bits | 96.7 (−24%) | no change |
+| Plain values are written directly, and one text style once (`ValueEncoder`) | 88.4 (−9%) | 38.3 (−13%) |
+| A constant setter costs one comparison | 81.8 (−3%) | no change |
+| A first recognition finds the constant setters in one pass | FILL | no change |
+
+FILL
+
 ## How to rerun it
 
 ```

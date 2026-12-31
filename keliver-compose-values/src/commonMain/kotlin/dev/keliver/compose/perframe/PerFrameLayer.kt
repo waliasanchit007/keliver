@@ -109,7 +109,7 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
   val once = FloatArray(rest.size)
   val lambda: () -> FloatArray = {
     // The input triple (the second and third are 0 for a block of fewer host values).
-    val kept = !probeRun.discovering && !probeRun.askedOnce
+    val kept = !probeRun.discovering && !probeRun.askedOnce && !probeRun.keptInOrder
     val hit = if (kept) memo[probeRun.x, probeRun.y, probeRun.z] else null
     if (hit != null) {
       // A value already computed for these inputs (by another component's probe): the reads were made then.

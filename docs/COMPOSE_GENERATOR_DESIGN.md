@@ -3382,6 +3382,29 @@ time to the first batch of a screen with nine cards, each with a four-setter `gr
 `plain` shows the price: about 0.08 ms for each per-frame lambda on the Mac, for the place that is remembered, also where nothing waits. The
 later frames of `own` add up to the time the first frame no longer takes, spread over nine frames. **Not measured on a phone.**
 
+### 37.7 The probe of a `graphicsLayer {}` block, cheaper (built for 0.5.1)
+
+§37.6 moves the probe out of the first frame. This makes the probe itself cost less. It is in the guest only, and what crosses to the host is
+the same, byte for byte. What was measured, and how: `docs/GUEST_PROFILE.md`, "Opening an ordinary page". A layer block is run at about 240
+inputs to check a remembered form, and at more to find a new one. The work around those runs was most of the cost:
+
+- **One recording, not 240.** Only the run at rest is sent. In a release host the other runs now go to a scope that keeps the numbers of the
+  eight setters and does nothing else (`LayerNumbersScope`). In a debug host every run is still recorded, because a conversion
+  that fails must throw at whichever input it fails.
+- **The check points are made once.** They depend on the input's range and on the form's corners. Six blocks that come in the same way have the
+  same points (`FormMemo.RangePoints`). Which points are asked did not change: §37.5's review settled that, and a check with fewer is not
+  allowed.
+- **Near enough, without the bits.** Kotlin/JS reads a `Float`'s bits through a buffer. One ULP of a number is never less than the number times
+  2^-24, so a difference within that bound is within the tolerance. Only what is outside it is measured as before, so the check accepts the
+  same values.
+- **A setter that follows nothing costs one comparison** in the check of a remembered form. Most of the eight are such.
+- **A first recognition finds those setters in one pass** (`componentsOf`), at the points `recogniseFloat` asks. It ran for each of the
+  eight before. A component that is not one number at every point, a zero with a sign, and any refused input go to `recogniseFloat` as before.
+
+**Tests:** `LayerProbeRecordingTest` (how many recordings a probe makes, in a release and in a debug host), `PerFrameProbeCostTest` (the points
+are made once; the constants of one pass are the ones the recognition finds; how many calls a block with constant setters takes). The
+frame-by-frame comparisons with native Compose are §37.6's, unchanged.
+
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
 What the K5 error stubs of MS4-09 (§28) are replaced by: the guest composes only the CURRENT target's content, and the

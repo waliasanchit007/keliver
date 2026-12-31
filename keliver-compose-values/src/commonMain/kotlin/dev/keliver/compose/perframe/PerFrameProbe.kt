@@ -175,6 +175,9 @@ internal class ProbeRun {
   /** This input is asked for once (a remembered form's check): keeping its result would cost more than it saves. */
   var askedOnce = false
 
+  /** The caller keeps the result of every input itself ([OnePass]). */
+  var keptInOrder = false
+
   /** The second input of a lambda that reads two host values (design §37.4), with its probe value; null: one input. */
   var chosen2: Any? = null
   var y = 0f
@@ -657,10 +660,20 @@ internal fun <R> probe(
         host = { c, p -> c.eval(p[0]) },
       ) {
         // Most of a layer block's eight setters follow nothing: one pass over the points finds those (design §37.7).
-        val fixed = if (size > 1 && !rounded) constantComponents(size, range) { x -> res1(x) as? FloatArray } else null
+        val pass = if (size > 1 && !rounded) {
+          run.keptInOrder = true
+          try {
+            componentsOf(size, range) { x -> res1(x) as? FloatArray }
+          } finally {
+            run.keptInOrder = false
+          }
+        } else {
+          null
+        }
         List(size) { k ->
-          fixed?.get(k) ?: run {
-            val f: (Float) -> Float = { x -> at(fr(x), k) }
+          pass?.constants?.get(k) ?: run {
+            pass?.start()
+            val f: (Float) -> Float = { x -> pass?.at(x)?.get(k) ?: at(fr(x), k) }
             (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range)).component
           }
         }

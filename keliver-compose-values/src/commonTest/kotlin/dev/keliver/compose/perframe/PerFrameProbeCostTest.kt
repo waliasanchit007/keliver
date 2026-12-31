@@ -171,10 +171,10 @@ class PerFrameProbeCostTest {
       { _ -> Float.NaN },
       { x -> (x - 8388608f).coerceAtLeast(0f) },
     )
-    val pass = constantComponents(shapes.size, r) { x -> FloatArray(shapes.size) { shapes[it](x) } }!!
+    val pass = componentsOf(shapes.size, r) { x -> FloatArray(shapes.size) { shapes[it](x) } }!!
     shapes.forEachIndexed { k, f ->
       val full = kotlin.runCatching { recogniseFloat(f, r).component }.getOrNull()
-      val found = pass[k]
+      val found = pass.constants[k]
       if (found != null) {
         assertTrue(full is PerFrameComponent.Constant, "shape $k: $full")
         assertEquals(full.value.toRawBits(), found.value.toRawBits(), "shape $k")
@@ -183,10 +183,35 @@ class PerFrameProbeCostTest {
         assertEquals((-0f).toRawBits(), full.value.toRawBits(), "shape $k")
       }
     }
-    assertEquals(listOf(0, 1, 6, 7), pass.indices.filter { pass[it] != null })
+    assertEquals(listOf(0, 1, 6, 7), shapes.indices.filter { pass.constants[it] != null })
     // A refusal at any input is the recognition's to report.
-    val refused = constantComponents(1, r) { x -> if (x > 100f) throw NotBindable("", NotBindable.Kind.THROWS) else FloatArray(1) }
+    val refused = componentsOf(1, r) { x -> if (x > 100f) throw NotBindable("", NotBindable.Kind.THROWS) else FloatArray(1) }
     assertEquals(null, refused)
+  }
+
+  @Test fun theValuesOfOnePassGiveTheFormTheLambdaGives() {
+    val r = ProbeRange(0f, 1f)
+    val shapes: List<(Float) -> Float> = listOf(
+      { x -> x },
+      { x -> (1f - x) * 48f },
+      { x -> (x * 2f).coerceIn(0.25f, 0.75f) },
+      { x -> abs(x - 0.3f) * 90f },
+      { x -> x * 0.5f + bump(x) },
+    )
+    val pass = componentsOf(shapes.size, r) { x -> FloatArray(shapes.size) { shapes[it](x) } }!!
+    shapes.forEachIndexed { k, f ->
+      var asked = 0
+      pass.start()
+      val fromPass = recogniseFloat({ x ->
+        pass.at(x)?.get(k) ?: run {
+          asked++
+          f(x)
+        }
+      }, r).component
+      assertEquals(recogniseFloat(f, r).component.toString(), fromPass.toString(), "shape $k")
+      // A form without corners asks for nothing more.
+      if (k < 2) assertEquals(0, asked, "shape $k")
+    }
   }
 
   @Test fun aLambdaThatDiffersOnlyFarOutIsRecognisedInFullNotAnsweredFromTheRememberedForm() {
