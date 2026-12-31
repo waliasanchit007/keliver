@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertNull
 
 /**
  * Review of #471, item 4: a block recorded at once (`graphicsLayer`, [RecordedBlock]'s `recordAtZero`) is recorded again at the
@@ -79,5 +81,14 @@ class RecordedBlockTest {
     block.onSize(100, 50)
     assertEquals("[100,50]", block.json)
     assertEquals(listOf(0f to 0f, 100f to 50f), sizes)
+  }
+
+  /** On Kotlin/JS a negative array size is the engine's own `RangeError`, which is a `Throwable` and no `Exception`. */
+  @Test fun aBlockThatFailsAtTheSizeZeroWaitsWhateverItThrows() {
+    fun bars(width: Float) = FloatArray((width / 8f).toInt() - 1)
+    assertNull(recordUnlessItNeedsASize(0f, 0f, { true }) { bars(0f) }, "it had read its size: it waits")
+    assertEquals(11, recordUnlessItNeedsASize(96f, 10f, { true }) { bars(96f) }?.size)
+    assertFails("it had not read its size") { recordUnlessItNeedsASize(0f, 0f, { false }) { bars(0f) } }
+    assertFails("a real size") { recordUnlessItNeedsASize(4f, 4f, { true }) { bars(4f) } }
   }
 }

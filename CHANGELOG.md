@@ -21,6 +21,16 @@
   `keliver.releaseHttpDomains`; the build then prints a warning. Every `NSAllows…` switch that is on is refused. New
   refusals: weaker TLS for one of the host's own servers, an `Info.plist` that is not XML, and one that Xcode could change after the
   check (`INFOPLIST_PREPROCESS`, loose text, a build setting in a key) (docs/DEVICE_HOST.md, "Build-time checks").
+- **Fixed: a drawing that only works at a real size stopped the screen.** `Canvas {}`, `drawBehind {}` and
+  `drawWithContent {}` run once in the bundle before the app has reported a size. A block that throws at the size zero, such as one
+  that holds a label inside the canvas with `x.coerceIn(left, size.width - labelWidth)`, ended the screen. It now waits for the
+  size, as in Compose, which draws only after layout. A block that fails before it reads `size`, or at a real
+  size, still stops the screen. The fix is in the bundle: publish again with 0.5.1, no store update is needed.
+- **Fixed: a card far along a dragged carousel did not follow the finger.** A `graphicsLayer {}` or another per-frame lambda that
+  follows one moving value and bends twice at inputs far from zero, as `abs((offset / step + 7).coerceIn(-1.6f, 1.6f))` does, was refused: a debug build
+  threw, and a release build drew it at rest. Keliver now looks closer before it refuses. A lambda whose value bends exactly at
+  zero, such as `abs(offset / 312f) * 6f`, could be refused as a "jump" for differences under 1e-38; that is gone too. Also in the
+  bundle.
 
 ## Keliver 0.5.0 - 2026-12-30
 

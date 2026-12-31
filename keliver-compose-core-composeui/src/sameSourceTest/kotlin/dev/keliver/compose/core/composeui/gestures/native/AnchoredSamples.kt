@@ -41,8 +41,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // MS4-47 slice 3's same-source samples: `anchoredDraggable` with `AnchoredDraggableState` and `DraggableAnchors`, and
@@ -297,6 +299,36 @@ fun AnchoredRebind(show: Boolean, onState: (String) -> Unit) {
         Modifier.size(100.dp)
           .offset(y = (if (state.offset.isNaN()) 0f else state.offset).dp)
           .anchoredDraggable(state, Orientation.Vertical)
+          .background(Color(0xFF6750A4)),
+      )
+    }
+  }
+}
+
+/**
+ * A carousel of nine cards on one draggable: each card's layer follows `requireOffset()`, straight for its place and held between two
+ * limits for its tilt (`coerceIn`, `abs`). The anchors reach 2 496 px, so the cards from the sixth on bend only at offsets outside the
+ * range a remote field is usually in; each must still follow the finger.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnchoredCarousel() {
+  val step = 312f
+  val state = remember {
+    AnchoredDraggableState(initialValue = 4, anchors = DraggableAnchors { (0..8).forEach { it at -it * step } })
+  }
+  Box(Modifier.size(200.dp, 240.dp).anchoredDraggable(state, Orientation.Horizontal)) {
+    (0..8).forEach { index ->
+      Box(
+        Modifier.offset(x = 80.dp, y = (24 * index).dp)
+          .graphicsLayer {
+            val slots = (state.requireOffset() / step + index).coerceIn(-1.6f, 1.6f)
+            translationX = (state.requireOffset() + index * step) * 0.05f
+            translationY = abs(slots) * 6f
+            rotationZ = slots * 4f
+            scaleX = 1f - abs(slots) * 0.1f
+          }
+          .size(40.dp, 16.dp)
           .background(Color(0xFF6750A4)),
       )
     }

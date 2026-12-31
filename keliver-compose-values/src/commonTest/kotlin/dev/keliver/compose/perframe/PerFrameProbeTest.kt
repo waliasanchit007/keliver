@@ -585,6 +585,78 @@ class PerFrameProbeTest {
     assertWithin(form, -4f..4f, "(p * 1000f).coerceIn(-3000f, 3000f)") { (it * 1000f).coerceIn(-3000f, 3000f) }
   }
 
+  /**
+   * Nine cards on one dragged offset, each bent around its own place (most of them outside the usual range of -1000..1000), the
+   * first one around zero, where a `Float`'s smallest steps are: every card's tilt is recognised.
+   */
+  @Test fun everyCardOfADraggedCarouselIsRecognised() {
+    val step = 312f
+    val refused = mutableListOf<String>()
+    for (index in 0..8) {
+      fun slots(offset: Float) = (offset / step + index).coerceIn(-1.6f, 1.6f)
+      val parts = listOf<Pair<String, (Float) -> Float>>(
+        "offset + index * step" to { it + index * step },
+        "slots * 4f" to { slots(it) * 4f },
+        "abs(slots) * 12f" to { abs(slots(it)) * 12f },
+        "1f - abs(slots) * 0.01f" to { 1f - abs(slots(it)) * 0.01f },
+        "1f - abs(slots) * 0.1f" to { 1f - abs(slots(it)) * 0.1f },
+      )
+      for ((name, f) in parts) {
+        val s = swipe(offset = -4 * step)
+        try {
+          val form = compile(perFrameFloat("p") { f(s.requireOffset()) })
+          // Every half pixel of the carousel's whole way and beyond it: far less than a pixel or a hundredth of a degree off.
+          val worst = (-7000..2000).maxOf { i -> abs(form.eval(0, i / 2f) - f(i / 2f)) }
+          assertTrue(worst < 0.001f, "$worst off")
+        } catch (e: Throwable) {
+          refused += "card $index, $name: ${e.message?.take(260)}"
+        }
+      }
+    }
+    assertEquals(emptyList(), refused.toList(), refused.joinToString("\n"))
+  }
+
+  /** What the closer look must not take: a smooth curve, a bend too many and a jump, each only between two far probes of the ladder. */
+  @Test fun aCurveAndAJumpBetweenTwoFarProbesAreStillRefused() {
+    val shapes = listOf<Pair<String, (Float) -> Float>>(
+      "a dent" to { x -> if (x > -4096f && x < -2048f) (x + 4096f) * (x + 2048f) * 0.0001f else 0f },
+      "a jump and back" to { x -> if (x < -2500f && x > -3300f) 40f else 0f },
+      "five bends" to { x -> abs(x + 2100f) + abs(x + 2500f) + abs(x + 2900f) + abs(x + 3300f) + abs(x + 3700f) },
+    )
+    for ((name, f) in shapes) {
+      val s = swipe(offset = 0f)
+      var calls = 0
+      assertFailsWith<PerFrameLambdaException>(name) {
+        perFrameFloat("p") {
+          calls++
+          f(s.requireOffset())
+        }
+      }
+      println("lookCloser | $name | refused after $calls calls")
+      assertTrue(calls < 1500, "$name: $calls calls before the refusal")
+    }
+  }
+
+  /** `coerceIn(.41f, .42f)`: both bends between 0.375 and 0.5 of the ladder. 0.5.0 refused it. */
+  @Test fun aNarrowClampIsRecognised() {
+    val a = anim(0f)
+    val f: (Float) -> Float = { it.coerceIn(0.41f, 0.42f) }
+    assertWithin(compile(perFrameFloat("p") { f(a.value) }), 0f..1f, "p.coerceIn(.41f, .42f)", f)
+  }
+
+  /**
+   * With a second input the closer look is off: card 9's three bends all lie between two probes, beyond the 7 x 7 grid, where the
+   * card's lift by a press (a product) and a sum give the same values. A refusal is right there; a wrong form is not.
+   */
+  @Test fun aFarCardThatAlsoFollowsAPressIsRefusedNotMisread() {
+    val s = swipe(offset = 0f)
+    val press = anim(0f)
+    val refused = assertFailsWith<PerFrameLambdaException> {
+      perFrameFloat("p") { abs((s.requireOffset() / 312f + 9).coerceIn(-1.6f, 1.6f)) * 6f * (1f + press.value) }
+    }
+    println("two inputs | ${refused.message?.take(200)}")
+  }
+
   @Test fun absPagerAndFourCornersAreRecognisedAndFiveAreRefused() {
     val a = anim(0f)
     assertWithin(compile(perFrameFloat("p") { abs(a.value) }), -1f..1f, "abs(p)") { abs(it) }

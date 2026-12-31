@@ -88,6 +88,9 @@ internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit:
 
 internal val TWO_24: Float = 2f.pow(24)
 
+/** The smallest normal `Float`, 2^-126. */
+private const val SMALLEST_NORMAL = 1.1754943508222875E-38
+
 /** Rule (1): the usual range, then powers of two out to the domain's bounds (±2^24 at most), and the bounds themselves. */
 private fun ladder(r: ProbeRange): List<Float> {
   val xs = ArrayList<Float>()
@@ -230,7 +233,9 @@ private fun segment(at: (Float) -> Float, pts: List<Pt>): List<List<Pt>> {
     val leftSlope = if (run.size >= 2) abs((run.last().y.toDouble() - run.first().y) / (run.last().x.toDouble() - run.first().x)) else 0.0
     val rightSlope = if (q.x != hi.x) abs((q.y.toDouble() - hi.y) / (q.x.toDouble() - hi.x)) else 0.0
     val step = hi.x.toDouble() - lo.x
-    val allowed = 2 * maxOf(leftSlope, rightSlope) * step + TOLERANCE_ULPS * ulpOf(maxOf(abs(lo.y.toDouble()), abs(hi.y.toDouble())))
+    // Under the smallest normal float the steps between values no longer shrink with the value, so a corner through zero
+    // (`abs(x / 312f) * 6f`) moves by many of them: not a jump, whatever the lambda's own rounding adds.
+    val allowed = 2 * maxOf(leftSlope, rightSlope) * step + TOLERANCE_ULPS * ulpOf(maxOf(abs(lo.y.toDouble()), abs(hi.y.toDouble()))) + SMALLEST_NORMAL
     if (abs(hi.y.toDouble() - lo.y) > allowed) {
       throw NotBindable("it jumps from ${fr(lo.y)} to ${fr(hi.y)} at input ≈ ${hi.x}", NotBindable.Kind.JUMP)
     }
@@ -326,8 +331,12 @@ internal object SnapStats {
   var searches = 0
 }
 
-/** Step 5's fit: the slope from each segment's outermost probes, the intercept from the probe at 0 (rule (4)). */
-private fun fit(runs: List<List<Pt>>, r: ProbeRange, checks: List<Pt> = emptyList()): List<Segment> {
+/**
+ * Step 5's fit: the slope from each segment's outermost probes, the intercept from the probe at 0 (rule (4)). [closer]
+ * ([lookCloser]): the slope from that anchor to the outermost probe farther from it. A probe a hair past a corner still fits the run
+ * within the tolerance; as an outermost probe it would turn the whole line.
+ */
+private fun fit(runs: List<List<Pt>>, r: ProbeRange, checks: List<Pt> = emptyList(), closer: Boolean = false): List<Segment> {
   val middle = r.middle
   val segments = runs.mapIndexed { idx, run ->
     val from = if (idx == 0) Float.NEGATIVE_INFINITY else run.first().x
@@ -336,8 +345,9 @@ private fun fit(runs: List<List<Pt>>, r: ProbeRange, checks: List<Pt> = emptyLis
     } else {
       val a = run.first()
       val b = run.last()
-      val s = (b.y.toDouble() - a.y) / (b.x.toDouble() - a.x)
       val anchor = run.firstOrNull { it.x == 0f } ?: run.minBy { abs(it.x - middle) }
+      val end = if (abs(a.x.toDouble() - anchor.x) >= abs(b.x.toDouble() - anchor.x)) a else b
+      val s = if (closer) (end.y.toDouble() - anchor.y) / (end.x.toDouble() - anchor.x) else (b.y.toDouble() - a.y) / (b.x.toDouble() - a.x)
       val inside = checks.filter { it.x > a.x && it.x < b.x }
       val (slope, intercept) = ProbePhases.phase("snap") { snap(run, s, anchor.y - s * anchor.x, inside) }
       Segment(from, slope, intercept, constant = false)
@@ -372,8 +382,12 @@ internal class Recognised(val component: PerFrameComponent, val calls: Int)
 /**
  * Steps 3–7 for a `Float` output: ladder, repeat, the special forms (pass-through, constant), the corners, the fit and
  * the off-ladder validation. [at] is the lambda at an input (it throws [NotBindable] for a probe the hooks refused).
+ *
+ * [closer] only for a lambda of ONE input: what [lookCloser] finds lies between the ladder's points, where neither the grid that
+ * tells a sum of two inputs from their product nor `FormMemo`'s points for two and three inputs look, so a slice of those that needs
+ * it stays refused.
  */
-internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
+internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange, closer: Boolean = false): Recognised {
   var calls = 0
   val at: (Float) -> Float = { x ->
     calls++
@@ -410,16 +424,49 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
   // and the fitted form is then validated against the same values.
   val checks = ProbePhases.phase("validate") { checkXs.map { Pt(it, at(it)) } }
   val form = if (runs != null) ProbePhases.phase("fit") { linesOf(fit(runs, r, checks)) } else unsnapped
-  ProbePhases.phase("validate") {
-    for (p in checks) {
-      val x = p.x
-      val y = p.y
-      if (!within(form, x, y)) {
-        throw NotBindable("it curves between the probes (at input $x it gives ${fr(y)}, a straight line through its neighbours ${form.eval(x)})", NotBindable.Kind.NOT_LINEAR)
-      }
+  val misses = ProbePhases.phase("validate") { checks.filter { !within(form, it.x, it.y) } }
+  if (misses.isEmpty()) return Recognised(form, calls)
+  if (closer) ProbePhases.phase("closer") { lookCloser(at, r, pts + checks, misses) }?.let { return Recognised(it, calls) }
+  val x = misses[0].x
+  throw NotBindable("it curves between the probes (at input $x it gives ${fr(misses[0].y)}, a straight line through its neighbours ${form.eval(x)})", NotBindable.Kind.NOT_LINEAR)
+}
+
+/** How many times [lookCloser] halves (about) the gaps that a check missed. */
+private const val CLOSER_LOOKS = 4
+
+/**
+ * The second look at a lambda whose first form [misses] some checks: two corners lie between two probes (the ladder is coarse
+ * beyond the usual range: a carousel's card that bends at -2184 and at -2683, both between -4096 and -2048). Every value known so
+ * far ([known]) becomes a probe, and each miss's neighbourhood gets new checks, until a form holds at all of them. A form that the
+ * first look accepts never comes here, so what it gives is unchanged. Null when no form holds: a curve, which has ever more corners
+ * the closer one looks.
+ */
+private fun lookCloser(at: (Float) -> Float, r: ProbeRange, known: List<Pt>, misses: List<Pt>): PerFrameComponent? {
+  var pts = known.distinctBy { it.x }.sortedBy { it.x }
+  var around = misses
+  repeat(CLOSER_LOOKS) {
+    if (pts.any { !it.y.isFinite() }) return null
+    val runs = try {
+      segment(at, pts)
+    } catch (e: NotBindable) {
+      return null
     }
+    val rough = linesOf(fit(runs, r, closer = true))
+    // New checks: in the gaps beside each miss, and in the gaps beside each corner (the probes at the corner's own bracket included).
+    val xs = (pts.map { it.x } + rough.cuts.toList()).distinct().sorted()
+    val near = (around.map { it.x } + rough.cuts.toList()).toSet()
+    val checkXs = ArrayList<Float>()
+    for (j in 0 until xs.size - 1) {
+      if (xs[j] in near || xs[j + 1] in near) for (frac in GAP_FRACTIONS) checkXs += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
+    }
+    val checks = checkXs.map { Pt(it, at(it)) }
+    val form = linesOf(fit(runs, r, checks, closer = true))
+    val missed = (pts + checks).filter { !within(form, it.x, it.y) }
+    if (missed.isEmpty()) return form
+    around = missed
+    pts = (pts + checks).distinctBy { it.x }.sortedBy { it.x }
   }
-  return Recognised(form, calls)
+  return null
 }
 
 /**
