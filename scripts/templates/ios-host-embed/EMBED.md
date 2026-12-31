@@ -32,8 +32,10 @@ standalone host `keliver-new-ios-host.sh` writes). Its settings are in
 3. **Info.plist:** add `CADisableMinimumFrameDurationOnPhone = YES` (Compose
    Multiplatform needs it on ProMotion devices). For an `http://` development
    server only, an App Transport Security exception for that host; a release
-   build of the framework refuses both an `http://` server and any ATS exception
-   in the Info.plist Xcode builds (`$SRCROOT/$INFOPLIST_FILE`).
+   build of the framework refuses both an `http://` server and an ATS exception
+   that is on in the Info.plist Xcode builds (`$SRCROOT/$INFOPLIST_FILE`). If
+   your app itself needs one domain over `http://`, name it in this module's
+   `gradle.properties`: `keliver.releaseHttpDomains=media.example.org`.
 4. **Add `KeliverScreen.swift`** (beside this file) to your app target.
    **Privacy manifest:** the framework is linked into your app, so your app's
    `PrivacyInfo.xcprivacy` needs these under `NSPrivacyAccessedAPITypes`:

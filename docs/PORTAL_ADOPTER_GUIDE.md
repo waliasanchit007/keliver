@@ -620,8 +620,9 @@ same host Kotlin as `host-android/`. Then, in your app:
   ```
 
   The policy is checked before your client sees a request: one origin (the API
-  base's), exact `(method, path)` pairs, and state-changing calls only with
-  `allowStateChanging`. Without a policy, `httpClient` is refused. The origin
+  base's), the calls you list (one whole part of a path may be variable, as in
+  `orders/{id}`, from tools 0.3.20: DEVICE_HOST.md, "A path with an id in it"),
+  and state-changing calls only with `allowStateChanging`. Without a policy, `httpClient` is refused. The origin
   must be the API base's, so a debug build against a local `http://` API needs
   that origin there (and `allowCleartext`). Your client is used only for
   HostHttp, never for bundles. The URL that goes out is checked again after
