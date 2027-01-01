@@ -31,7 +31,9 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.SupersedableEventArg
 import dev.keliver.compose.animation.core.AnimationMismatches
+import dev.keliver.compose.perframe.MovingValue
 import dev.keliver.compose.perframe.PerFrameProbes
+import dev.keliver.compose.perframe.RemoteRead
 import dev.keliver.compose.wire.WireDepth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -299,12 +301,19 @@ public class RemoteObject(
   private val perFrameFields = HashMap<Int, PerFrameField>()
 
   /**
+   * For each of them a state that never changes, read wherever the field is: it tells a drawing's recording that a derived value it reads
+   * follows the field ([dev.keliver.compose.perframe.ProbeRun.observed]).
+   */
+  private val perFrameReads = HashMap<Int, MutableState<Unit>>()
+
+  /**
    * MS4-51b slice 2a (design §37.1): [member] is a per-frame input (the group config's `perFrameFields`, lock-tracked): a
    * per-frame lambda that reads it is probed over it, and the host evaluates the form against its own state each frame.
    * The generated factory calls this.
    */
   public fun perFrame(member: Int, field: PerFrameField) {
     perFrameFields[member] = field
+    perFrameReads[member] = mutableStateOf(Unit, MovingValue(RemoteRead(this, member, field)))
   }
 
   /**
@@ -317,7 +326,8 @@ public class RemoteObject(
    */
   @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
   public fun read(member: Int): JsonElement? {
-    val probe = PerFrameProbes.current
+    perFrameReads[member]?.value
+    val probe = PerFrameProbes.current?.takeUnless { it.remoteLive || it.behind != null }
     if (probe != null) {
       val field = perFrameFields[member]
       if (field != null) return probe.readRemote(this, member, field) { peek(member) }
@@ -363,7 +373,8 @@ public class RemoteObject(
    */
   @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
   public fun probedFloat(member: Int): Float? {
-    val probe = PerFrameProbes.current ?: return null
+    perFrameReads[member]?.value
+    val probe = PerFrameProbes.current?.takeUnless { it.remoteLive || it.behind != null } ?: return null
     val field = perFrameFields[member] ?: return null
     return (probe.readRemote(this, member, field) { peek(member) } as JsonPrimitive).floatOrNull
   }

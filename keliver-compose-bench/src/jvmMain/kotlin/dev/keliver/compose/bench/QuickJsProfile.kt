@@ -140,6 +140,16 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["drawings"] != null) {
+    // docs/MOVING_DRAWINGS.md, "Cost": `drawings=1`.
+    try {
+      drawingRuns(bundle, manifest, dispatcher, warmup, iterations, File(out, "$label.jsonl"))
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   if (a["cards"] != null) {
     // The first opening of a screen with nine tilting cards (design §37.6): `cards=plain+same+own`, a new engine per iteration.
     try {
@@ -302,6 +312,74 @@ private fun perFrameRuns(
     }
     outFile.writeText(lines.joinToString("\n", postfix = "\n"))
     check(failures.isEmpty()) { "the per-frame forms are not within the tolerance in this engine: ${failures.joinToString()}" }
+  } finally {
+    zipline.close()
+  }
+}
+
+/**
+ * docs/MOVING_DRAWINGS.md, "Cost": one recording of a still drawing, against the recording that fits how it follows an animation (its
+ * first new target) and the ones after it, in Zipline's QuickJS (MovingDrawingProfile.kt). `runs` is how often the block ran.
+ */
+private fun drawingRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  warmup: Int,
+  iterations: Int,
+  outFile: File,
+) {
+  val lines = ArrayList<String>()
+  val zipline = Zipline.create(dispatcher)
+  try {
+    val quickJs = zipline.quickJs
+    for ((id, module) in manifest.modules) {
+      val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+      zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+    }
+    if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+      quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+    }
+    fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('drawing:$c')", "QuickJsProfile.kt") as String
+    for (case in cmd("names").split(',')) {
+      val steps = listOf("still", "first", "next").map { step ->
+        val times = ArrayList<Double>()
+        val longest = ArrayList<Double>()
+        val each = ArrayList<ArrayList<Double>>()
+        var frames = 0
+        var runs = 0
+        var said = ""
+        repeat(warmup + iterations) { n ->
+          if (step == "first") cmd("$case,fresh")
+          var most = 0.0
+          var all = 0.0
+          frames = 0
+          runs = 0
+          do {
+            val t = System.nanoTime()
+            said = cmd(if (frames == 0) "$case,$step" else "$case,frame")
+            val took = (System.nanoTime() - t) / 1e6
+            all += took
+            most = maxOf(most, took)
+            if (n >= warmup) {
+              if (frames == each.size) each += ArrayList<Double>()
+              each[frames] += took
+            }
+            frames++
+            runs += Regex("\"runs\":(\\d+)").find(said)!!.groupValues[1].toInt()
+          } while ("\"later\":true" in said)
+          if (n >= warmup) {
+            times += all
+            longest += most
+          }
+        }
+        """"$step":{"medianMs":${median(times)},"longestFrameMs":${median(longest)},"eachFrameMs":[${each.joinToString(",") { "%.2f".format(java.util.Locale.ROOT, median(it)) }}],"frames":$frames,"runs":$runs,"last":$said}"""
+      }
+      val line = """{"drawing":"$case",${steps.joinToString(",")}}"""
+      println("DRAWING $line")
+      lines += line
+    }
+    outFile.writeText(lines.joinToString("\n", postfix = "\n"))
   } finally {
     zipline.close()
   }

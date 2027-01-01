@@ -854,6 +854,8 @@ private fun command(c: String): String {
     "nop" -> "0"
     // MS4-51b slice 2b: the per-frame probe in this engine (`perframe:<case>,probe|verify`; `perframe:names` lists the cases).
     "perframe" -> if (arg == "names") PerFrameProbeProfile.names() else PerFrameProbeProfile.run(arg)
+    // docs/MOVING_DRAWINGS.md: `drawing:<case>,still|fresh|first|next`; `drawing:names` lists the cases.
+    "drawing" -> if (arg == "names") MovingDrawingProfile.names() else MovingDrawingProfile.run(arg)
     // The first opening of a screen with nine tilting cards (TiltCards.kt): `cards:<kind>`, then `cardsFrame` until -1.
     "cards" -> TiltCardsRun(arg).also { cards = it }.first().toString()
     "cardsFrame" -> cards!!.frame().toString()

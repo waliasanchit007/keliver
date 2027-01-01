@@ -38,11 +38,19 @@ class ValueLimitsAreNeverLoweredTest {
     assertTrue(MAX_GRADIENT_COORDINATE >= 1e9f, "MAX_GRADIENT_COORDINATE is $MAX_GRADIENT_COORDINATE; hosts since 0.5.0 take 1e9")
   }
 
+  /** Since 0.5.1, the first release that follows a moving drawing. */
+  @Test fun aMovingDrawingAReleasedHostDraws() {
+    neverLower("RecordedDrawForm.MAX_INPUTS", RecordedDrawForm.MAX_INPUTS, 16, since = "0.5.1")
+    neverLower("RecordedDrawForm.MAX_PARTS", RecordedDrawForm.MAX_PARTS, 16, since = "0.5.1")
+    neverLower("RecordedDrawForm.MAX_PIECES", RecordedDrawForm.MAX_PIECES, 512, since = "0.5.1")
+    neverLower("RecordedDrawForm.MAX_MOVES", RecordedDrawForm.MAX_MOVES, 10_000, since = "0.5.1")
+  }
+
   /** The wire's reader (kotlinx.serialization's Json, docs/KNOWN_BUGS.md U92) takes 400 levels of nesting; an update must not take fewer. */
   @Test fun aTextAsDeepAsAReleasedHostReads() {
     Json.parseToJsonElement("[".repeat(400) + "]".repeat(400))
   }
 
-  private fun neverLower(name: String, now: Int, released: Int) =
-    assertTrue(now >= released, "$name is $now; hosts since 0.5.0 take $released, and bundles on phones may need it")
+  private fun neverLower(name: String, now: Int, released: Int, since: String = "0.5.0") =
+    assertTrue(now >= released, "$name is $now; hosts since $since take $released, and bundles on phones may need it")
 }

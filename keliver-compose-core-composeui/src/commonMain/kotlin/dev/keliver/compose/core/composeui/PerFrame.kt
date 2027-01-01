@@ -19,20 +19,28 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.wire.CompiledPerFrameForm
+import dev.keliver.compose.wire.CompiledRecordedDraw
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameFormException
 import dev.keliver.compose.wire.PerFrameInput
 import dev.keliver.compose.wire.PerFrameLayerForm
 import dev.keliver.compose.wire.PerFrameRemoteInput
+import dev.keliver.compose.wire.RecordedDrawForm
+import dev.keliver.compose.wire.RecordedDrawInput
 import dev.keliver.compose.wire.WireNumbers
 import kotlin.math.roundToInt
+import kotlinx.serialization.json.JsonArray
 
 /*
  * MS4-51b (docs/PER_FRAME_LAMBDAS.md §6, docs/COMPOSE_GENERATOR_DESIGN.md §37): the host's half of a per-frame value
@@ -140,6 +148,86 @@ private fun readerOf(input: PerFrameInput?, remote: PerFrameRemoteInput?): (() -
       else -> null
     }
   }
+}
+
+/** A recorded drawing: its commands at rest and, when it follows values the host moves, how (docs/MOVING_DRAWINGS.md). */
+private class HostDrawing(val still: JsonArray, val moving: CompiledRecordedDraw?)
+
+private fun hostDrawing(text: String): HostDrawing? {
+  var leftOut = false
+  val all = parseBlock(text) { leftOut = true } ?: return null
+  val form = RecordedDrawForm.formOf(all) ?: return HostDrawing(all, null)
+  val still = JsonArray(all.dropLast(1))
+  // The form counts the guest's commands, and some of them are not here. It has been reported.
+  if (leftOut) return HostDrawing(still, null)
+  return try {
+    val moving = RecordedDrawForm.compile(form, still)
+    for (i in moving.inputs) i.ref?.let { if (i.isColor) checkColor(it) else checkInput(PerFrameInput(it, i.type, i.target)) }
+    HostDrawing(still, moving)
+  } catch (e: PerFrameFormException) {
+    reportMismatchOnce("a recorded drawing's form this host cannot evaluate (${e.reason}); drawn at rest")
+    HostDrawing(still, null)
+  } catch (e: Exception) {
+    reportMismatchOnce("Keliver: a value a recorded drawing follows cannot be animated on this host (${e::class.simpleName}); drawn at rest")
+    HostDrawing(still, null)
+  }
+}
+
+private fun checkColor(ref: AnimatedRef) {
+  ref.spec?.decode()
+  ref.spec?.toAnimationSpec<Color>()
+  if (ref.infiniteTo != null) checkNotNull(ref.spec.toInfiniteSpec<Color>())
+}
+
+/** Puts a moving value where [CompiledRecordedDraw.at] reads it; called in the draw phase, so that only the drawing follows it. */
+private fun interface DrawInput {
+  fun read(into: FloatArray, at: Int)
+}
+
+/**
+ * The commands of the recorded block [text] as they are now, to be called in the draw phase; null when nothing is recorded. The
+ * animations it follows run here from the first recording that names them, so that the next target starts from where they are.
+ */
+@Composable
+internal fun rememberHostDrawing(text: String): (() -> JsonArray)? {
+  val drawing = remember(text) { hostDrawing(text) }
+  // An animation belongs to the guest's value and not to its place among the inputs.
+  val inputs = drawing?.moving?.inputs.orEmpty().map { i -> key(i.ref?.id, i.remote?.obj, i.remote?.member) { drawInput(i) } }
+  return remember(drawing, inputs) {
+    val moving = drawing?.moving
+    when {
+      drawing == null -> null
+      moving == null || !moving.moves -> {
+        { drawing.still }
+      }
+      else -> {
+        val values = FloatArray(inputs.size * RecordedDrawForm.SLOTS)
+        val commands = {
+          for (i in inputs.indices) inputs[i].read(values, i * RecordedDrawForm.SLOTS)
+          moving.at(values) ?: drawing.still
+        }
+        commands
+      }
+    }
+  }
+}
+
+@Composable
+private fun drawInput(input: RecordedDrawInput): DrawInput {
+  if (input.isColor) {
+    val color = animatedColorState(input.ref!!, Color(input.color))
+    return remember(color) {
+      DrawInput { into, at ->
+        val c = color.value.convert(ColorSpaces.Srgb)
+        into[at] = c.alpha
+        into[at + 1] = c.red
+        into[at + 2] = c.green
+        into[at + 3] = c.blue
+      }
+    }
+  }
+  val number = readerOf(input.ref?.let { PerFrameInput(it, input.type, input.target) }, input.remote)!!
+  return remember(number) { DrawInput { into, at -> into[at] = number() } }
 }
 
 /** `LinearProgressIndicator(progress = { … })`'s lambda, from the guest's form. */

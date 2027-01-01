@@ -2937,6 +2937,30 @@ public final class dev/keliver/compose/material3/carousel/CarouselDefaults {
 	public final fun singleAdvanceFlingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
 }
 
+public final class dev/keliver/compose/perframe/DrawingBudget {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/perframe/DrawingBudget;
+	public static final field PER_FRAME I
+	public final fun getPerFrame ()I
+	public final fun setPerFrame (I)V
+}
+
+public abstract interface class dev/keliver/compose/perframe/DrawingRun {
+	public fun flat (Ldev/keliver/compose/perframe/FlatRecording;)V
+	public fun getReady ()Z
+	public fun needsSize ()V
+	public abstract fun still ()Lkotlinx/serialization/json/JsonArray;
+	public abstract fun trial ()Lkotlinx/serialization/json/JsonArray;
+}
+
+public final class dev/keliver/compose/perframe/FlatRecording {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun json (Lkotlinx/serialization/json/JsonArray;)V
+	public final fun number (D)V
+	public final fun shape (Ljava/lang/Object;)V
+}
+
 public final class dev/keliver/compose/perframe/LayerSlots {
 	public static final field $stable I
 	public static final field ALPHA I
@@ -2950,11 +2974,25 @@ public final class dev/keliver/compose/perframe/LayerSlots {
 	public static final field TRANSLATION_Y I
 }
 
+public final class dev/keliver/compose/perframe/MovingDrawing {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun frame (J)Z
+	public final fun getIdle ()Z
+	public final fun record (Ljava/lang/Object;Ldev/keliver/compose/perframe/DrawingRun;Lkotlin/jvm/functions/Function0;)Lkotlinx/serialization/json/JsonArray;
+	public final fun references ()I
+	public final fun still (ZLkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
 public final class dev/keliver/compose/perframe/PerFrameFixtures {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/perframe/PerFrameFixtures;
 	public final fun animatedFloat (FLjava/lang/String;)Landroidx/compose/runtime/State;
 	public static synthetic fun animatedFloat$default (Ldev/keliver/compose/perframe/PerFrameFixtures;FLjava/lang/String;ILjava/lang/Object;)Landroidx/compose/runtime/State;
+	public final fun movingColor (Ljava/lang/String;)Lkotlin/jvm/functions/Function1;
+	public static synthetic fun movingColor$default (Ldev/keliver/compose/perframe/PerFrameFixtures;Ljava/lang/String;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;
+	public final fun movingFloat (Ljava/lang/String;)Lkotlin/jvm/functions/Function1;
+	public static synthetic fun movingFloat$default (Ldev/keliver/compose/perframe/PerFrameFixtures;Ljava/lang/String;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;
 }
 
 public final class dev/keliver/compose/perframe/PerFrameLambdaException : java/lang/IllegalArgumentException {
@@ -5962,6 +6000,13 @@ public final class dev/keliver/compose/wire/CompiledPerFrameForm {
 	public final fun getRemote3 ()Ldev/keliver/compose/wire/PerFrameRemoteInput;
 }
 
+public final class dev/keliver/compose/wire/CompiledRecordedDraw {
+	public static final field $stable I
+	public final fun at ([F)Lkotlinx/serialization/json/JsonArray;
+	public final fun getInputs ()Ljava/util/List;
+	public final fun getMoves ()Z
+}
+
 public final class dev/keliver/compose/wire/ComposableSingletons$HostDefaultSlotKt {
 	public static final field INSTANCE Ldev/keliver/compose/wire/ComposableSingletons$HostDefaultSlotKt;
 	public fun <init> ()V
@@ -6424,6 +6469,33 @@ public final class dev/keliver/compose/wire/PlacedSlot : dev/keliver/compose/wir
 	public final fun place ()Landroidx/compose/runtime/ProvidedValue;
 	public final fun setContent (Ljava/lang/Object;)V
 	public final fun setShown (Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/compose/wire/RecordedDrawForm {
+	public static final field $stable I
+	public static final field COMMAND_TAG I
+	public static final field INPUT_COLOR Ljava/lang/String;
+	public static final field INSTANCE Ldev/keliver/compose/wire/RecordedDrawForm;
+	public static final field MAX_INPUTS I
+	public static final field MAX_MOVES I
+	public static final field MAX_PARTS I
+	public static final field MAX_PIECES I
+	public static final field SLOTS I
+	public static final field VERSION I
+	public final fun command (Lkotlinx/serialization/json/JsonElement;)Lkotlinx/serialization/json/JsonElement;
+	public final fun compile (Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonArray;)Ldev/keliver/compose/wire/CompiledRecordedDraw;
+	public final fun formOf (Lkotlinx/serialization/json/JsonArray;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/wire/RecordedDrawInput {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/animation/core/AnimatedRef;Ljava/lang/String;FILdev/keliver/compose/wire/PerFrameRemoteInput;)V
+	public final fun getColor ()I
+	public final fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
+	public final fun getRemote ()Ldev/keliver/compose/wire/PerFrameRemoteInput;
+	public final fun getTarget ()F
+	public final fun getType ()Ljava/lang/String;
+	public final fun isColor ()Z
 }
 
 public final class dev/keliver/compose/wire/RecordingPlace {

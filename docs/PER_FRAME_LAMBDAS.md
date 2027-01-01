@@ -122,7 +122,7 @@ MS4-51b's scope and get their own PR, MS4-51c, after MS4-51b** (the maintainer, 
 by this note's first estimate, **1.5 days (1–2), on L1 after MS4-51b, and outside 0.5.0's calendar** unless
 the owner pulls it in, section 9.2: probe the recorded block as a whole, one form per numeric argument,
 the command list's shape fixed across probes). Until it lands, such a value stays at its target in 0.5.0, as
-today, with MS4-21's audit report.
+today, with MS4-21's audit report. **Built for 0.5.1: [MOVING_DRAWINGS.md](MOVING_DRAWINGS.md).**
 
 ### 2.2 Google's samples
 

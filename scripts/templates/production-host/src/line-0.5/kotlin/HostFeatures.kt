@@ -99,6 +99,9 @@ internal object HostFeatures {
     // The back gesture's progress, for a guest that asks for it (none does yet): TreehouseContent forwards it on both platforms.
     "keliver.backGesture@1",
   ) + sinceTheLibraryHasIt(
+    // 0.5.1: a recorded drawing (Canvas, drawBehind, drawWithContent) that reads an animated value is moved by the host's library on
+    // every frame, with no guest work (requires recordedDraw@1).
+    "keliver.recordedDraw@2",
     // 0.5.1: a drawn text's font, line height style and host style are read (requires recordedDraw@1). A guest asks only to warn in a debug build.
     "keliver.drawnText@1",
   )

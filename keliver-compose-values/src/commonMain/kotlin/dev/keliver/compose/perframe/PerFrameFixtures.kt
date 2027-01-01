@@ -17,8 +17,11 @@ package dev.keliver.compose.perframe
 
 import androidx.compose.runtime.State
 import dev.keliver.compose.animation.core.AnimatedRef
+import dev.keliver.compose.animation.core.ColorReadHandle
 import dev.keliver.compose.animation.core.FloatReadHandle
 import dev.keliver.compose.animation.core.LoggedState
+import dev.keliver.compose.animation.core.ReadHandle
+import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /**
@@ -34,5 +37,24 @@ public object PerFrameFixtures {
     val handle = FloatReadHandle()
     handle.ref = AnimatedRef(handle.id, null, label = label)
     return LoggedState(target, handle)
+  }
+
+  /** One animated float at each target it is given: what `animateFloatAsState(target)` is to a drawing (docs/MOVING_DRAWINGS.md). */
+  public fun movingFloat(label: String? = null): (target: Float) -> State<Float> {
+    val handle = FloatReadHandle()
+    handle.ref = AnimatedRef(handle.id, null, label = label)
+    return moving(handle)
+  }
+
+  /** [movingFloat] for `animateColorAsState`. */
+  public fun movingColor(label: String? = null): (target: Color) -> State<Color> {
+    val handle = ColorReadHandle()
+    handle.ref = AnimatedRef(handle.id, null, label = label)
+    return moving(handle)
+  }
+
+  private fun <T> moving(handle: ReadHandle<T>): (T) -> State<T> {
+    var state: LoggedState<T>? = null
+    return { target -> state?.also { it.set(target) } ?: LoggedState(target, handle).also { state = it } }
   }
 }
