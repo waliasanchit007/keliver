@@ -78,9 +78,12 @@ import kotlinx.serialization.json.JsonPrimitive
  * app writes it.
  */
 
+/** A `-still` page: its layers have the values they have at rest and follow nothing. */
+private var still = false
+
 /** Nine cards on one drag: each card's place, height, tilt and scale follow the drag's offset. */
 @Composable
-private fun Strip() {
+private fun Strip(cards: Int = 9) {
   val step = 170f * LocalDensity.current.density
   val drop = 14f * LocalDensity.current.density
   val state = remember {
@@ -92,7 +95,7 @@ private fun Strip() {
     )
   }
   Box(Modifier.height(220.dp).anchoredDraggable(state, Orientation.Horizontal)) {
-    repeat(9) { index -> StripCard(state, index, step, drop) }
+    repeat(cards) { index -> StripCard(state, index, step, drop) }
   }
 }
 
@@ -101,8 +104,8 @@ private fun StripCard(state: AnchoredDraggableState<Int>, index: Int, step: Floa
   Box(
     Modifier
       .graphicsLayer {
-        val slots = (state.requireOffset() / step + index).coerceIn(-1.6f, 1.6f)
-        translationX = state.requireOffset() + index * step
+        val slots = ((if (still) 0f else state.requireOffset()) / step + index).coerceIn(-1.6f, 1.6f)
+        translationX = (if (still) 0f else state.requireOffset()) + index * step
         translationY = abs(slots) * drop
         rotationZ = slots * 4f
         scaleX = 1f - abs(slots) * 0.01f
@@ -130,7 +133,7 @@ private fun Carousel() {
       Box(
         Modifier
           .graphicsLayer {
-            val away = page + state.requireOffset() / width
+            val away = page + (if (still) -width else state.requireOffset()) / width
             val distance = abs(away).coerceIn(0f, 1f)
             alpha = 1f - 0.5f * distance
             scaleX = 1f - 0.15f * distance
@@ -156,7 +159,7 @@ private fun Bar(open: Boolean) {
     Box(
       Modifier
         .graphicsLayer {
-          val p = popped.value
+          val p = if (still) 1f else popped.value
           alpha = p
           scaleX = 0.8f + 0.2f * p
           scaleY = 0.8f + 0.2f * p
@@ -166,14 +169,15 @@ private fun Bar(open: Boolean) {
     )
     val glance = rememberInfiniteTransition(label = "glance")
       .animateFloat(-1f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "glance")
-    Box(Modifier.graphicsLayer { translationX = glance.value * 120f }.size(20.dp))
+    Box(Modifier.graphicsLayer { translationX = (if (still) 1f else glance.value) * 120f }.size(20.dp))
   }
 }
 
 @Composable
 private fun Faded(open: Boolean, index: Int) {
   val a = animateFloatAsState(if (open) 1f else 0f, tween(200, delayMillis = index * 30), label = "fade")
-  Box(Modifier.graphicsLayer { alpha = a.value }.size(12.dp).background(Color.White))
+  val layer = if (still) Modifier.graphicsLayer { alpha = if (open) 1f else 0f } else Modifier.graphicsLayer { alpha = a.value }
+  Box(layer.size(12.dp).background(Color.White))
 }
 
 /**
@@ -199,12 +203,15 @@ private fun TickingBar(open: Boolean, tick: Int, listed: Boolean) {
 @Composable
 private fun Fade(open: Boolean) {
   val a = animateFloatAsState(if (open) 1f else 0f, label = "fade")
-  Box(Modifier.graphicsLayer { alpha = a.value }.size(96.dp).background(Color.White))
+  val layer = if (still) Modifier.graphicsLayer { alpha = if (open) 1f else 0f } else Modifier.graphicsLayer { alpha = a.value }
+  Box(layer.size(96.dp).background(Color.White))
 }
 
 /**
  * One page, one host call per command: [first] is what the host waits for, [frame] each later frame, [flip] the frame in which the
- * page's state changed. The page is `strip`, `carousel`, `bar`, `fade` or `none`; with `+ask` something on it asks for every frame, as
+ * page's state changed. The page is `strip`, `card` (one card of it), `carousel`, `bar`,
+ * `fade` or `none`; `<page>-still` is the same page with layers that follow nothing, so the difference between the two is what the
+ * per-frame lambdas cost; with `+ask` something on it asks for every frame, as
  * a clock or a countdown does. Between two frames the host answers the size reports that the last batch asked for; [resize] is a frame
  * after the host laid every block out at another size, as it does in each frame of an animated size.
  */
@@ -249,12 +256,18 @@ internal class PerFramePagesRun(spec: String) {
     uiConfigurations = MutableStateFlow(UiConfiguration(density = 2.0)),
   )
 
-  fun first(): String {
+  fun first(phases: Boolean = false): String {
+    still = kind.endsWith("-still")
+    if (phases) {
+      PerFrameProbeStats.phaseReset()
+      PerFrameProbeStats.profiling = true
+    }
     composition.setContent {
       CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.RECORDED_DRAW_1)) {
         Column {
-          when (kind) {
+          when (kind.removeSuffix("-still")) {
             "strip" -> Strip()
+            "card" -> Strip(cards = 1)
             "carousel" -> Carousel()
             "bar" -> Bar(open.value)
             "fade" -> Fade(open.value)
@@ -298,6 +311,9 @@ internal class PerFramePagesRun(spec: String) {
 
   /** The last batch's text. */
   fun wire(): String = lastBatch
+
+  /** The parts of the recognition so far: to be asked after it was turned on with `perpagePhases`. */
+  fun phases(): String = PerFrameProbeStats.phaseReport().also { PerFrameProbeStats.profiling = false }
 
   private fun report(to: Pair<Int, Int>) {
     val (id, handle) = to

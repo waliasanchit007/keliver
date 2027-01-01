@@ -861,6 +861,8 @@ private fun command(c: String): String {
     "cardsFrame" -> cards!!.frame().toString()
     // The per-frame lambdas of a page (PerFramePages.kt): `perpage:<kind>[+ask]`, then `perpageFrame`, `perpageFlip`, `perpageResize`.
     "perpage" -> PerFramePagesRun(arg).also { perPage = it }.first()
+    "perpagePhased" -> PerFramePagesRun(arg).also { perPage = it }.first(phases = true)
+    "perpagePhases" -> perPage!!.phases()
     "perpageFrame" -> perPage!!.frame()
     "perpageFlip" -> perPage!!.flip()
     "perpageResize" -> perPage!!.resize()

@@ -126,7 +126,13 @@ internal fun perFramePages(
             wire(first)
             return listOf(first) + settle(call, "perpageFrame", ::wire)
           }
-          if (kind.endsWith("+ask")) {
+          if (kind.endsWith("~phases")) {
+            // The parts of the recognition, which cost time themselves: to compare with each other, not with the other lines.
+            call("perpagePhased:${kind.removeSuffix("~phases")}")
+            settle(call, "perpageFrame")
+            val report = call("perpagePhases").answer
+            if (iteration == iterations - 1) println("PERPAGE-PHASES $kind $tag\n$report")
+          } else if (kind.endsWith("+ask")) {
             call("perpage:$kind")
             repeat(60) { call("perpageFrame") }
             repeat(20) { record("idle", listOf(call("perpageFrame"))) }
@@ -135,7 +141,7 @@ internal fun perFramePages(
             val opening = withLater("perpage:$kind")
             record("first", opening.take(1))
             record("opening", opening)
-            if (kind == "bar" || kind == "fade") repeat(4) { n -> record("flip${n + 1}", withLater("perpageFlip")) }
+            if (kind.startsWith("bar") || kind.startsWith("fade")) repeat(4) { n -> record("flip${n + 1}", withLater("perpageFlip")) }
           }
         }
       }
