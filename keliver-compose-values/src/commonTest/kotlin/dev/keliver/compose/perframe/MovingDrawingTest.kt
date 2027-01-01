@@ -150,7 +150,13 @@ class MovingDrawingTest {
       // A real `Float`, as a host's value is (Kotlin/JS computes in doubles).
       val x = fr(from + (to - from) * i / 200f)
       // Where it stands at a target, the block has read the target itself, which Kotlin/JS does not round.
-      val read = if (x == fr(to)) to else if (x == fr(from)) from else x
+      val read = if (x == fr(to)) {
+        to
+      } else if (x == fr(from)) {
+        from
+      } else {
+        x
+      }
       assertClose(JsonArray(block(read)), compiled.at(floatArrayOf(x, 0f, 0f, 0f)) ?: still, "at $x")
     }
     return form

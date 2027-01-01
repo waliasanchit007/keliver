@@ -295,7 +295,11 @@ private class ValueCount {
     if (json is JsonPrimitive) return
     values++
     if (depth + 1 > deepest) deepest = depth + 1
-    if (json is JsonArray) for (e in json) add(e, depth + 1) else if (json is JsonObject) for (e in json.values) add(e, depth + 1)
+    if (json is JsonArray) {
+      for (e in json) add(e, depth + 1)
+    } else if (json is JsonObject) {
+      for (e in json.values) add(e, depth + 1)
+    }
   }
 }
 

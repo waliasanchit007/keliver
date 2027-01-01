@@ -333,7 +333,7 @@ internal class DrawingSampler(
   private fun resting(low: DoubleArray, high: DoubleArray): List<DoubleArray> =
     (0 until n).filter { rest[it] > low[it] && rest[it] < high[it] }.map { d -> irregular(low, high, d).also { it[d] = rest[d] } }
 
-  private fun irregular(low: DoubleArray, high: DoubleArray, k: Int) =DoubleArray(n) { axes[it].between(low[it], high[it], IRREGULAR[(k + it) % IRREGULAR.size]) }
+  private fun irregular(low: DoubleArray, high: DoubleArray, k: Int) = DoubleArray(n) { axes[it].between(low[it], high[it], IRREGULAR[(k + it) % IRREGULAR.size]) }
 
   private val low = DoubleArray(n) { axes[it].low }
   private val high = DoubleArray(n) { axes[it].high }
