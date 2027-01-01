@@ -251,7 +251,11 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       appScope = appScope,
       leakDetector = leakDetector,
       hostProtocol = hostProtocol,
-      hostFeatures = @OptIn(ExperimentalKeliverHostFeaturesApi::class) spec.hostFeatures + libraryFeatures,
+      hostFeatures =
+      @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+      spec.hostFeatures
+        +
+        libraryFeatures,
       hostSignals = @OptIn(ExperimentalKeliverHostFeaturesApi::class) hostSignals,
       guestFiles = guestFiles,
     )

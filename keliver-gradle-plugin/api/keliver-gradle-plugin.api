@@ -61,6 +61,19 @@ public abstract class dev/keliver/gradle/KeliverComposeManifestTask : org/gradle
 	public abstract fun getRequiredKeys ()Lorg/gradle/api/provider/SetProperty;
 }
 
+public abstract class dev/keliver/gradle/KeliverPicturesExtension {
+	public fun <init> ()V
+	public abstract fun getPackageOfResClass ()Lorg/gradle/api/provider/Property;
+}
+
+public abstract class dev/keliver/gradle/KeliverPicturesTask : org/gradle/api/DefaultTask {
+	public fun <init> ()V
+	public abstract fun getModules ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getPackageOfResClass ()Lorg/gradle/api/provider/Property;
+	public abstract fun getResources ()Lorg/gradle/api/file/ConfigurableFileCollection;
+	public abstract fun getSources ()Lorg/gradle/api/file/DirectoryProperty;
+}
+
 public final class dev/keliver/gradle/RedwoodComposeGeneratorPlugin : dev/keliver/gradle/RedwoodGeneratorPlugin {
 	public fun <init> ()V
 }

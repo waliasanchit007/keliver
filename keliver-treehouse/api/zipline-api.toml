@@ -1,6 +1,9 @@
 [dev.keliver.treehouse.AppLifecycle]
 
 functions = [
+  # fun bundledFile(kotlin.String): kotlin.String
+  "D7hbhCYt",
+
   # fun close(): kotlin.Unit
   "moYx+T3e",
 

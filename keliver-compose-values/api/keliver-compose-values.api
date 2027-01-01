@@ -3860,6 +3860,21 @@ public final class dev/keliver/compose/ui/graphics/drawscope/Stroke$Companion {
 	public final fun getDefaultJoin-7O3hK-8 ()I
 }
 
+public final class dev/keliver/compose/ui/graphics/painter/BundledPicturePainter : dev/keliver/compose/ui/graphics/painter/Painter {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/graphics/painter/BundledPicturePainter$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeightDp ()F
+	public final fun getSha256 ()Ljava/lang/String;
+	public final fun getWidthDp ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/graphics/painter/BundledPicturePainter$Companion {
+	public final fun of (Ljava/lang/String;FF)Ldev/keliver/compose/ui/graphics/painter/BundledPicturePainter;
+}
+
 public final class dev/keliver/compose/ui/graphics/painter/ColorPainter : dev/keliver/compose/ui/graphics/painter/Painter {
 	public static final field $stable I
 	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
