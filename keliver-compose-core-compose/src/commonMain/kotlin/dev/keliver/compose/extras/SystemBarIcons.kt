@@ -43,6 +43,9 @@ import dev.keliver.compose.ui.platform.SystemBarRequest
  * It holds from when the screen is on show until it leaves; null leaves that bar to a call around this one, or to the host. iOS has
  * no icons in its navigation bar, so [darkNavigationBarIcons] does nothing there.
  *
+ * Of several calls on show the last that spoke up counts, bar by bar. So give a call around the whole app its value from the start: one
+ * that begins with null and speaks up later comes after the screens that have spoken by then.
+ *
  * A host without [KeliverHostFeatures.SYSTEM_BARS_1] (0.5.0) keeps the icons it chose: the call does nothing there and says so once.
  */
 @KeliverExperimentalApi

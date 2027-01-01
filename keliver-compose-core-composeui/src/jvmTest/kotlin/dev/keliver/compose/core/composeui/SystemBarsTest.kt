@@ -293,14 +293,14 @@ class SystemBarsTest {
       bars.setAside(bars.leftBehind)
     }
     assertEquals(null, bars.darkStatusBarIcons)
-    assertEquals((43..50).map { "c$it" }, bars.kept)
+    assertEquals((19..50).map { "c$it" }, bars.kept)
     bars.carried("c50")
     assertEquals(true, bars.darkStatusBarIcons)
     // One that says nothing any more is not worth keeping.
     bars.ask("c50", darkStatus = null, darkNavigation = null)
     bars.left("c50")
     bars.setAside(bars.leftBehind)
-    assertEquals((43..49).map { "c$it" }, bars.kept)
+    assertEquals((19..49).map { "c$it" }, bars.kept)
   }
 
   /** A colour that lets something through does not say what is behind the bars: its own luminance would be a guess. */

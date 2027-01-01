@@ -152,7 +152,9 @@ public fun GuestSystemBars(content: @Composable (GuestSystemBars) -> Unit) {
 }
 
 private const val MOVE_MILLIS = 500
-private const val MOST_ASIDE = 8
+
+/** More than an app keeps screens in its back stack: the first one forgotten may be the call around the whole app. */
+private const val MOST_ASIDE = 32
 
 /** This widget carries [channel]. */
 @Composable
