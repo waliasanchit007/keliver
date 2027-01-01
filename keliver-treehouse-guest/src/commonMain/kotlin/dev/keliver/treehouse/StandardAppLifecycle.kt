@@ -100,6 +100,8 @@ public class StandardAppLifecycle(
     signalHub.dispatch(code)
   }
 
+  override fun bundledFile(sha256: String): String? = fileInBundle(sha256)
+
   private fun tellHostSignalsWanted(wanted: Boolean) {
     if (!started) return
     try {

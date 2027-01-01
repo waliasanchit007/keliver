@@ -206,6 +206,14 @@ public object KeliverHostFeatures {
   public const val BACK_GESTURE_1: String = "keliver.backGesture@1"
 
   /**
+   * The pictures a bundle carries (docs/COMPOSE_GENERATOR_DESIGN.md §61): the host draws the painter that names a file of the
+   * bundle by its sha256, and asks the guest for the bytes with `AppLifecycle.bundledFile`. A host without it would not know the
+   * painter, so a guest does not send it one: it sends an empty picture of the same size and says so once. **keliver-treehouse-host
+   * declares it itself** (0.5.1): an app that raises its Keliver version has it, and no template lists it.
+   */
+  public const val OWN_PICTURES_1: String = "keliver.ownPictures@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -231,6 +239,7 @@ public object KeliverHostFeatures {
     HOST_STORAGE_1 to emptySet(),
     HOST_SQL_1 to emptySet(),
     BACK_GESTURE_1 to emptySet(),
+    OWN_PICTURES_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */

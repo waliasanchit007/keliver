@@ -22,7 +22,9 @@ import app.cash.zipline.loader.LoaderEventListener
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
 import app.cash.zipline.loader.ZiplineLoader
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.host.HostProtocol
 import kotlin.concurrent.Volatile
@@ -56,6 +58,8 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   }
 
   private val turns = GuestTurns()
+
+  private val guestFiles = GuestFiles()
 
   private val ziplineThread: CoroutineDispatcher = platformDispatchers.zipline
 
@@ -115,6 +119,9 @@ internal class RealTreehouseApp<A : AppService> private constructor(
 
   override val zipline: StateFlow<Zipline?>
     get() = codeHost.zipline
+
+  @RedwoodCodegenApi
+  override suspend fun bundledFile(sha256: String): String? = guestFiles.read(sha256)
 
   private var loggedContentAfterClose = false
 
@@ -244,8 +251,9 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       appScope = appScope,
       leakDetector = leakDetector,
       hostProtocol = hostProtocol,
-      hostFeatures = @OptIn(ExperimentalKeliverHostFeaturesApi::class) spec.hostFeatures,
+      hostFeatures = @OptIn(ExperimentalKeliverHostFeaturesApi::class) spec.hostFeatures + libraryFeatures,
       hostSignals = @OptIn(ExperimentalKeliverHostFeaturesApi::class) hostSignals,
+      guestFiles = guestFiles,
     )
   }
 
@@ -261,6 +269,15 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     stop()
     // Not yet: a load that is still finishing needs the Zipline thread to close what it made.
     codeHost.whenLoadsEnd(dispatchers::close)
+  }
+
+  private companion object {
+    /**
+     * What every host built on this library does without a line of its own, so an app that only raises its Keliver version has it
+     * too: `TreehouseContent` and the core renderers draw the guest's own pictures (docs/COMPOSE_GENERATOR_DESIGN.md §61).
+     */
+    @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+    val libraryFeatures: Set<String> = setOf(KeliverHostFeatures.OWN_PICTURES_1)
   }
 
   class Factory internal constructor(
