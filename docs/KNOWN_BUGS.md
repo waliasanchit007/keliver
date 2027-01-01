@@ -4017,9 +4017,9 @@ state of the whole screen. Each screen opened and closed added its own. In a tes
 0.9 to 1.6 MB of JavaScript heap per open and close.
 
 **The fix is in the guest** (`BackCallbacks`, `treehouseCompose.kt`): the service forgets the callback when the screen closes, or, for a handler
-that leaves a screen that stays, one task after that, behind the presses that already wait. So a bundle built with 0.5.1 is enough, on 0.5.0
+that leaves a screen that stays, a moment after that, behind the presses that already wait. So a bundle built with 0.5.1 is enough, on 0.5.0
 hosts too. What is left is the service's own few objects for each handler, because the host still does not close it. Tests:
-`GuestEventsTest.aClosedScreenIsNotKeptByItsBackCallback` and `aBackHandlerThatLeftIsReleasedBehindThePressesThatWait`.
+`GuestEventsTest.aClosedScreenIsNotKeptByItsBackCallback` and `aBackHandlerThatLeftIsReleasedBehindThePressesThatWait`, and two for a callback given twice and for a screen whose effects throw at the end.
 
 **How it came to light:** the event queue of U87 and U91 is reached from the same service, so it was kept as well, and the reference app's
 T4 check (at most 32 KB more from one close to the next) went from 14 to 69 KB. That check's page is small, which is why 14 KB had passed.

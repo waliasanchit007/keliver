@@ -30,6 +30,7 @@ import dev.keliver.ui.OnBackPressedDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -165,9 +166,12 @@ private class RedwoodZiplineTreehouseUi(
         scope.close()
       }
       coroutineScope.cancel()
-      composition.cancel()
-      backCallbacks.close()
-      treehouseUi.close()
+      try {
+        composition.cancel()
+      } finally {
+        backCallbacks.close()
+        treehouseUi.close()
+      }
     }
   }
 }
@@ -191,8 +195,12 @@ private class BackCallbacks(
       return object : Cancellable {
         override fun cancel() {
           registration.cancel()
-          // Behind the back presses that already wait for this thread: they were the callback's while it was there.
-          scope.launch { release(service) }
+          // Behind the back presses that already wait for this thread: they were the callback's while it was there. A timer of its own,
+          // because a launched task may join a batch of them that was asked for before the press came.
+          scope.launch {
+            delay(1)
+            release(service)
+          }
         }
       }
     }
@@ -219,10 +227,13 @@ private class BackCallbackService(
 
   override val isEnabled = MutableStateFlow(callback.isEnabled)
 
+  /** Reaches the callback through the field that [close] clears: this function stays as long as the service does. */
+  private val enabledChanged: () -> Unit = {
+    this.callback?.let { isEnabled.value = it.isEnabled }
+  }
+
   init {
-    callback.enabledChangedCallback = {
-      isEnabled.value = callback.isEnabled
-    }
+    callback.enabledChangedCallback = enabledChanged
   }
 
   override fun handleOnBackPressed() {
@@ -232,7 +243,8 @@ private class BackCallbackService(
   }
 
   override fun close() {
-    callback?.enabledChangedCallback = null
+    // The same callback may have been given again meanwhile (a handler whose dispatcher changed): then the slot is the new service's.
+    callback?.let { if (it.enabledChangedCallback === enabledChanged) it.enabledChangedCallback = null }
     callback = null
     beforeBack = null
   }

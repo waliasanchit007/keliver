@@ -13,11 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class, RedwoodCodegenApi::class)
+@file:OptIn(
+  ExperimentalKeliverHostFeaturesApi::class,
+  InternalCoroutinesApi::class,
+  KeliverGeneratedApi::class,
+  RedwoodCodegenApi::class,
+)
 
 package dev.keliver.nav.testing
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +34,7 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalOnBackPressedDispatcher
 import dev.keliver.compose.animation.core.animateFloatAsState
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
@@ -60,6 +67,8 @@ import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.TreehouseUi
 import dev.keliver.treehouse.ZiplineTreehouseUi
 import dev.keliver.treehouse.asZiplineTreehouseUi
+import dev.keliver.ui.OnBackPressedCallback
+import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import java.lang.ref.WeakReference
 import kotlin.coroutines.CoroutineContext
@@ -67,10 +76,14 @@ import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Delay
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
@@ -95,9 +108,13 @@ class GuestEventsTest {
   private val lifecycle = StandardAppLifecycle(KeliverComposeProtocolWidgetSystemFactory, Json, UInt.MAX_VALUE).also {
     // A guest has one thread. On the JVM the lifecycle's scope, internal to the guest's module, would take the default pool.
     val scope = StandardAppLifecycle::class.java.getDeclaredField("coroutineScope").apply { isAccessible = true }
-    val here = object : CoroutineDispatcher() {
+    val here = object : CoroutineDispatcher(), Delay {
       override fun dispatch(context: CoroutineContext, block: Runnable) {
         thread.addLast { block.run() }
+      }
+
+      override fun scheduleResumeAfterDelay(timeMillis: Long, continuation: CancellableContinuation<Unit>) {
+        thread.addLast { with(continuation) { resumeUndispatched(Unit) } }
       }
     }
     scope.set(it, (scope.get(it) as CoroutineScope).let { old -> CoroutineScope(old.coroutineContext + here) })
@@ -390,6 +407,39 @@ class GuestEventsTest {
     assertEquals(1, log.count { it == "back" })
     backs.single().handleOnBackPressed()
     assertEquals(1, log.count { it == "back" })
+  }
+
+  /** A handler whose dispatcher changes gives its callback a second time before the first service is released. */
+  @Test fun aBackCallbackGivenAgainStillTellsWhetherItIsEnabled() {
+    var dispatcher: OnBackPressedDispatcher? = null
+    show { dispatcher = LocalOnBackPressedDispatcher.current }
+    val callback = object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        log += "back"
+      }
+    }
+    dispatcher!!.addCallback(callback).cancel()
+    dispatcher!!.addCallback(callback)
+    run()
+    callback.isEnabled = false
+    assertEquals(listOf(true, false), backs.map { it.isEnabled.value })
+    callback.isEnabled = true
+    backs.last().handleOnBackPressed()
+    assertEquals(1, log.count { it == "back" })
+    assertEquals(true, backs.last().isEnabled.value)
+  }
+
+  /** The app's own error while its screen ends does not keep the screen. */
+  @Test fun aScreenWhoseEffectsThrowAtTheEndIsNotKeptByItsBackCallback() {
+    show {
+      BackHandler { log += "back" }
+      DisposableEffect(Unit) { onDispose { error("at the end") } }
+    }
+    assertFailsWith<IllegalStateException> { ui!!.close() }
+    ui = null
+    run()
+    backs.single().handleOnBackPressed()
+    assertEquals(0, log.count { it == "back" })
   }
 
   private inner class Screen : ZiplineTreehouseUi.Host {
