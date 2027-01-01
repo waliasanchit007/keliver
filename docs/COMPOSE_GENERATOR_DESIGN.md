@@ -2777,7 +2777,8 @@ a bar elsewhere, draws `fb`, where Compose would keep the last `progress`: U57).
 lambda, cached by the lambda instance (Compose's strong skipping keeps a lambda instance while its captures are the same):
 it is recomputed only when a snapshot state it read changed (guest state, an animated target, a discrete host field), so a
 recomposition that changes none of them costs one cache lookup. An animated input whose spec or label changed without its
-target also re-probes (the form carries them). The cache is bounded (the most recent 256 lambdas). **The per-site budget**
+target also re-probes (the form carries them). The cache is bounded (the most recent 256 lambdas), and since 0.5.1 a lambda's probe
+goes with the last place that sends it (§37.8). **The per-site budget**
 (the note's §9.3): a call site (the lambda's class: one per lambda literal, not the parameter text every
 `Modifier.offset { … }` shares) whose remembered probe runs AGAIN more than 30 times within one second (the guest's
 monotonic clock) reports once through `AnimationMismatches`, naming the parameter text and the count, and keeps probing:
@@ -3464,6 +3465,19 @@ place is probed in a frame. Places that follow such a field come before those th
   (a drag whose anchors come after the first layout). Their value at rest may not be what is on the screen.
 - The guest does not know what is on the screen, so the order is that of the composition.
 - **The limit** is §37.6's: one lambda is one piece.
+
+**Who keeps a probe** (`PerFrameCache`, `PerFrameTurn.keeps`). The cache is for the whole app and its key is the lambda, which refers to its
+screen; so 256 entries kept closed screens alive (KNOWN_BUGS U96). Now the cache counts the places that send each lambda, and an entry goes
+with the last one, in release and in debug builds. A debug host's places have a `PerFrameTurn` for this alone.
+
+- **Per lambda, not per composition.** A count of the living places of a whole composition would keep a page that closes inside an app whose
+  other pages stay (a bar with one animated layer is enough).
+- **Counted in the composition,** not once it is applied: the page that takes another's place is composed first, so a lambda that both send is
+  never without a place. A composition that fails gives its places back (`onAbandoned`).
+- **The bound of 256** stays, for screens that stay. It is also the only end of an entry made outside a composition, which no generated widget does.
+- **What it costs later:** a lambda that an app keeps itself and shows again after its last place has left is recognised again, mostly from the
+  remembered forms (§37.5).
+- A debug build now keeps the last two lambdas of a place, as a release build did.
 
 **What was judged and not built.** Recording the operations of a lambda once with a tracing number: Kotlin/JS compiles `Float` arithmetic to
 plain JavaScript operators, which cannot be replaced. Taking one card's form, shifted, for the next card: the numbers differ per card and

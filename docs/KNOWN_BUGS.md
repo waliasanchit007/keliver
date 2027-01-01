@@ -4032,8 +4032,9 @@ hosts too. What is left is the service's own few objects for each handler, becau
 **How it came to light:** the event queue of U87 and U91 is reached from the same service, so it was kept as well, and the reference app's
 T4 check (at most 32 KB more from one close to the next) went from 14 to 69 KB. That check's page is small, which is why 14 KB had passed.
 
-**Still open:** the remembered forms of per-frame lambdas (`PerFrameCache`, 256 for the whole app) also refer to the screens whose
-lambdas they are, until newer ones push them out.
+**The remembered forms of per-frame lambdas were the other holder, fixed for 0.5.1 as well** (design §37.8, "Who keeps a probe"): up to 256 for the
+whole app, each with the screen its lambda is from. Measured in a real app on an iPhone simulator: 0.75 MB for each open and close of a page with about 30
+of them, for the first seven or eight. Now one goes with the last place that sends it. Test: `PerFrameClosedScreenTest`.
 
 ### U95. A text drawn with a font was left out of the drawing — FIXED for 0.5.1 in `fix/drawn-text-fonts` (found 2026-12-31 on a phone)
 

@@ -698,8 +698,8 @@ internal object PerFrameCache {
     /** The build for the sampled check: [debug], or what the stub the modifier is passed to settled ([settlePerFrameRefusals]). */
     var sampleDebug: Boolean? = debug
 
-    /** Whether this entry waits in [PerFrameProbes.awaitingBuild] for [sampleDebug]. */
-    var queued = false
+    /** What waits in [PerFrameProbes.awaitingBuild] for this entry's [sampleDebug]. */
+    var waiter: ((Boolean?) -> Unit)? = null
   }
 
   /**
@@ -716,7 +716,7 @@ internal object PerFrameCache {
     // A graphicsLayer block's check is PerFrameLayerSampler's (it also holds the size the recording was made at).
     if (!e.sampled) return
     val held = remembered.form ?: return
-    if (e.sampleDebug == null && e.debug == null && !e.queued) awaitBuild(e)
+    if (e.sampleDebug == null && e.debug == null && e.waiter == null) awaitBuild(e)
     if (e.sampleDebug != true || PerFrameProbes.sampleEvery <= 0) return
     e.hits++
     if ((e.hits - 1) % PerFrameProbes.sampleEvery != 0) return
@@ -763,11 +763,34 @@ internal object PerFrameCache {
   // Insertion order is recency: a hit is removed and put back at the end; the first key is the least recently used.
   private val entries = LinkedHashMap<Any, Entry>()
 
+  /** How many places in the compositions send each lambda now ([PerFrameTurn.keeps]). */
+  private val holders = HashMap<Any, Int>()
+
+  /** A place sends [lambda] from now on. */
+  fun hold(lambda: Any) {
+    holders[lambda] = (holders[lambda] ?: 0) + 1
+  }
+
+  /**
+   * A place no longer sends [lambda]. The last one takes its entry along: the lambda refers to the screen it is from, and 256 entries
+   * are many closed screens (KNOWN_BUGS U96). The bound of [SIZE] is for the screens that stay.
+   */
+  fun release(lambda: Any) {
+    val left = (holders[lambda] ?: 1) - 1
+    if (left > 0) {
+      holders[lambda] = left
+      return
+    }
+    holders.remove(lambda)
+    entries.remove(lambda)?.waiter?.let { PerFrameProbes.awaitingBuild.remove(it) }
+  }
+
   /** Entries kept now (tests). */
   val size: Int get() = entries.size
 
   fun clear() {
     entries.clear()
+    holders.clear()
     FormMemo.clear()
     PerFrameProbes.awaitingBuild.clear()
   }
@@ -778,23 +801,25 @@ internal object PerFrameCache {
    * unsampled for good.
    */
   private fun awaitBuild(entry: Entry) {
-    entry.queued = true
-    PerFrameProbes.awaitingBuild += { build ->
-      entry.queued = false
+    val waiter = { build: Boolean? ->
+      entry.waiter = null
       if (build != null) entry.sampleDebug = build
     }
+    entry.waiter = waiter
+    PerFrameProbes.awaitingBuild += waiter
     if (PerFrameProbes.awaitingBuild.size > SIZE) PerFrameProbes.awaitingBuild.removeAt(0)(null)
   }
 
-  fun form(lambda: Any, site: String, debug: Boolean?, turn: PerFrameTurn? = null, probe: (ProbeRun) -> PerFrameForm): PerFrameForm =
-    remembered(lambda, site, debug, null, sampled = true, turn) { run -> ProbeOutcome(probe(run)) }.form!!
+  fun form(lambda: Any, site: String, debug: Boolean?, place: PerFrameTurn? = null, probe: (ProbeRun) -> PerFrameForm): PerFrameForm =
+    remembered(lambda, site, debug, null, sampled = true, place) { run -> ProbeOutcome(probe(run)) }.form!!
 
   /**
    * The remembered probe of [lambda] (a value lambda, or a `graphicsLayer {}` block: design §37.4). [variant] is what else the
    * probe may depend on without reading snapshot state (a layer block's size): an entry made for another variant is dropped and
    * probed again as a first probe, unless no run of the probe read it ([ProbeRun.sizeRead]). [sampled] says [sample] covers the entry (a layer block's check is [PerFrameLayerSampler]'s).
-   * [turn], in a release build: the place that sends the lambda. While it waits the result is the form at rest ([Probed.deferred]),
-   * kept by the turn and not here, where another place would find it.
+   * [place]: the place that sends the lambda; the entry goes when the last one does ([release]). In a release build it may wait: then
+   * the result is the form at rest ([Probed.deferred]), kept by the place and not here, where another one would find it. Null: a
+   * caller outside a composition, whose entry only [SIZE] ends.
    */
   fun remembered(
     lambda: Any,
@@ -802,9 +827,10 @@ internal object PerFrameCache {
     debug: Boolean?,
     variant: Any?,
     sampled: Boolean,
-    turn: PerFrameTurn? = null,
+    place: PerFrameTurn? = null,
     probe: (ProbeRun) -> ProbeOutcome,
   ): Probed {
+    val turn = place?.takeIf { it.takesTurns }
     // The build an earlier entry of this lambda was settled with: a re-probe of it (its input changed) keeps it.
     var carried: Boolean? = null
     var kept = Kept()
@@ -822,7 +848,7 @@ internal object PerFrameCache {
         entries[lambda] = e
         turn?.settle()
         turn?.pending = null
-        turn?.keeps(lambda)?.let { entries.remove(it) }
+        if (place?.isHere == true) place.keeps(lambda)
         // The place goes back to this lambda: what was left of its check goes on.
         if (turn != null) e.kept.recognition?.let { turn.sends(it) }
         sample(e, p)
@@ -858,24 +884,25 @@ internal object PerFrameCache {
     if (waiting != null && p.readsVariant && waiting.variant != variant) {
       // The run at rest did not read what has changed since, and the probe did.
       turn!!.pending = null
-      return remembered(lambda, site, debug, variant, sampled, turn, probe)
+      return remembered(lambda, site, debug, variant, sampled, place, probe)
     }
     if (p.deferred) {
       // The reference may have a new spec with the same target, which no state says: probed now, as a kept entry is.
       if (waiting != null && !p.inputRefs.all { (h, ref) -> h.ref == ref }) {
         turn!!.settle()
         turn.pending = null
-        return remembered(lambda, site, debug, variant, sampled, turn, probe)
+        return remembered(lambda, site, debug, variant, sampled, place, probe)
       }
       if (waiting == null) turn!!.pending = Waiting(lambda, variant, p.readsVariant, state, recognised)
       return p
     }
     turn?.pending = null
-    if (!p.unsettled) {
+    // A place that is gone keeps nothing: nobody would forget it.
+    if (!p.unsettled && place?.isHere != false) {
       val entry = Entry(site, debug, if (waiting != null) waiting.variant else variant, sampled, state, recognised, p.readsVariant, probe)
       carried?.let { entry.sampleDebug = it }
       entries[lambda] = entry
-      turn?.keeps(lambda)?.let { entries.remove(it) }
+      place?.keeps(lambda)
       if (debug == null && entry.sampleDebug == null) awaitBuild(entry)
       if (entries.size > SIZE) entries.remove(entries.keys.first())
     }

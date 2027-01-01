@@ -406,6 +406,28 @@ class PerFrameProbeTest {
     assertEquals(runs + 1, PerFrameProbeStats.runs, "the oldest entry was dropped")
   }
 
+  /** U96: a lambda's probe goes with the last place that sends it, and so does what waits to learn its build. */
+  @Test fun aProbeIsForgottenWithTheLastPlaceThatSendsIt() {
+    val a = anim(0f)
+    val both: () -> Float = { a.value * 2f }
+    val first = PerFrameTurn(null)
+    val second = PerFrameTurn(null)
+    perFrameFloat("p", both, null, first)
+    perFrameFloat("p", { a.value * 3f }, null, first)
+    perFrameFloat("p", both, null, second)
+    first.onForgotten()
+    assertEquals(1, PerFrameCache.size, "the other place still sends this one")
+    val runs = PerFrameProbeStats.runs
+    perFrameFloat("p", both, null, second)
+    assertEquals(runs, PerFrameProbeStats.runs)
+    // A composition that fails never brings its places in.
+    second.onAbandoned()
+    assertEquals(0, PerFrameCache.size)
+    assertEquals(0, PerFrameProbes.awaitingBuild.size)
+    perFrameFloat("p", both, null, second)
+    assertEquals(0, PerFrameCache.size, "nothing is kept for a place that is gone")
+  }
+
   private fun siteLambdaA(a: LoggedState<Float>, drag: androidx.compose.runtime.State<Float>): () -> Float = { drag.value + a.value }
 
   private fun siteLambdaB(a: LoggedState<Float>, drag: androidx.compose.runtime.State<Float>): () -> Float = { drag.value - a.value }

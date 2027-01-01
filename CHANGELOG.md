@@ -75,6 +75,8 @@ with a 0.5.0 host get it.
 - **Fixed: a closed screen stayed in memory if it had a `BackHandler`** (KNOWN_BUGS U96). Its `onBack` lambda, and everything that refers to,
   was kept for as long as the app ran, once for each time the screen was opened. Screens with `KeliverNavHost` or a `BackHandler` of their
   own were affected. In the bundle: publish again with 0.5.1, no store update is needed.
+- **Fixed: a closed screen with animated `graphicsLayer {}`, `offset {}` or `progress = { }` lambdas stayed in memory** until about 250 newer
+  such lambdas had been shown (KNOWN_BUGS U96). Also in the bundle.
 - **Fixed: in a debug build of an iPhone app, a deeply nested screen ended with "stack overflow".** Kotlin/Native does not optimize
   the engine's C code in a debug build, so one JavaScript call took about 25 KiB of stack and a guest could go only about 250 calls
   deep. A debug host now gives its guests a stack of 64 MiB, about 2,500 calls. Release builds had room for thousands of calls and

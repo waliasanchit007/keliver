@@ -61,12 +61,21 @@ import kotlinx.coroutines.sync.withLock
  *
  * Only a place's FIRST lambda waits. A later instance there is probed at once: the host would otherwise go back from a form to a
  * constant while an animation runs. It is probed against the form the place sends ([PlaceForm], design §37.8), which costs a few runs.
+ *
+ * The place is also what [PerFrameCache] keeps a probe for, in every build: when the last place that sends a lambda leaves the
+ * composition, its probe is forgotten, and with it the screen the lambda refers to.
  */
 @KeliverGeneratedApi
 public class PerFrameTurn internal constructor(
-  /** The place's own scope: gone with the place. */
-  private val scope: CoroutineScope,
+  /** The place's own scope: gone with the place. Null in a debug build, where nothing waits: each lambda is probed in full at once. */
+  private val scope: CoroutineScope?,
 ) : RememberObserver {
+  /** Whether this place may wait and reuse its form: not in a debug build. */
+  internal val takesTurns: Boolean get() = scope != null
+
+  /** The place left the composition, or never came into it: nothing is kept for it any more. */
+  private var gone = false
+
   /** This place's turn has come. Snapshot state: the remembered probe reads it, so the widget that sends the form runs again. */
   private var open by mutableStateOf(false)
 
@@ -104,7 +113,7 @@ public class PerFrameTurn internal constructor(
    * place there: nothing is remembered, recorded or sent anew (design §37.8). Called in the composition that has [lambda].
    */
   public fun keyFor(lambda: Any): Any {
-    val last = last ?: return lambda
+    val last = last.takeIf { takesTurns } ?: return lambda
     if (PlaceLambda.of(last) === lambda) return last
     beforeLast?.let { if (PlaceLambda.of(it) === lambda) return it }
     if (last is PlaceLambda && last.takes(lambda)) {
@@ -122,15 +131,35 @@ public class PerFrameTurn internal constructor(
   }
 
   /**
-   * [lambda] (a key) is kept for this place; the one to forget for it, or null. Two are kept, for a caller that goes between two (a pressed
-   * and a released one). A caller that makes a new one in each frame would otherwise push every other place's out.
+   * [lambda] (a key) is kept for this place. Two are kept, for a caller that goes between two (a pressed and a released one). A caller
+   * that makes a new one in each frame would otherwise push every other place's out. Counted here, in the composition, and not once
+   * it is applied: a page that takes another's place is composed first, and what both send must not go with the old one.
    */
-  internal fun keeps(lambda: Any): Any? {
-    if (lambda === last) return null
+  internal fun keeps(lambda: Any) {
+    if (lambda === last) return
     val old = beforeLast
     beforeLast = last
     last = lambda
-    return old.takeIf { it !== lambda }
+    if (old === lambda) return
+    PerFrameCache.hold(lambda)
+    old?.let { PerFrameCache.release(it) }
+  }
+
+  /** Whether [PerFrameCache] may keep a probe for this place. */
+  internal val isHere: Boolean get() = !gone
+
+  private fun leave() {
+    if (gone) return
+    gone = true
+    remembered = false
+    checking = null
+    pending = null
+    first = null
+    form = null
+    last?.let { PerFrameCache.release(it) }
+    beforeLast?.let { PerFrameCache.release(it) }
+    last = null
+    beforeLast = null
   }
 
   /** Whether a lambda that read [reads] at rest may send its value at rest now. */
@@ -161,18 +190,19 @@ public class PerFrameTurn internal constructor(
   }
 
   override fun onForgotten() {
-    remembered = false
-    checking = null
+    leave()
   }
 
-  override fun onAbandoned() {}
+  override fun onAbandoned() {
+    leave()
+  }
 
   /**
    * Starts to wait for a turn, once the composition that placed this is applied, so that places queue in the order they were
    * composed. A place with nothing to wait for (a constant block, most of them) starts no coroutine.
    */
   private fun queue() {
-    if (!remembered || queued || settled || first == null) return
+    if (!remembered || queued || settled || first == null || scope == null) return
     queued = true
     scope.launch { await() }
   }
@@ -208,7 +238,7 @@ public class PerFrameTurn internal constructor(
 
   /** Starts to finish the check of [checking], unless this place is at it already. */
   private fun look() {
-    if (!remembered || looking || checking == null) return
+    if (!remembered || looking || checking == null || scope == null) return
     looking = true
     scope.launch {
       try {
@@ -300,13 +330,13 @@ public class PerFrameTurn internal constructor(
 }
 
 /**
- * The [PerFrameTurn] of the place that calls this, or null where a lambda is probed at once: a [debug] host, and a screen
- * nobody sees yet.
+ * The [PerFrameTurn] of the place that calls this. On a [debug] host and on a screen nobody sees yet no lambda waits there; the
+ * place only says how long its probes are remembered.
  */
 @KeliverGeneratedApi
 @Composable
 public fun rememberPerFrameTurn(debug: Boolean): PerFrameTurn? {
-  if (debug) return null
+  if (debug) return remember { PerFrameTurn(null) }
   val presence = LocalKeliverScreenPresence.current
   // Asked once, when the place is first composed, and not observed: showing a screen must not run its widgets again.
   val scope = rememberCoroutineScope()
