@@ -5,15 +5,11 @@
 package dev.keliver.org.jetbrains.compose.resources
 
 
-@Deprecated("Keliver: Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a guest's Res holds its pictures only (Res.drawable), and no strings. Keep strings in the guest's Kotlin, or register them on the host.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun stringResource(resource: Any? = null, vararg formatArgs: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun painterResource(resource: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: Compose resources are packaged with the app, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily(\"Brand\", ...) in the host, FontFamily.named(\"Brand\") here.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a guest's Res holds its pictures only (Res.drawable), and no fonts. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily(\"Brand\", ...) in the host, FontFamily.named(\"Brand\") here.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Font(resource: Any? = null, weight: Any? = null, style: Any? = null): Nothing = throw UnsupportedOperationException()
 

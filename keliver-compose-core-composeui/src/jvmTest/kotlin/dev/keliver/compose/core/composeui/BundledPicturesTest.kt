@@ -260,13 +260,15 @@ class BundledPicturesTest {
   }
 
   @Test fun whatNoWidgetDrawsIsKeptWithinItsOwnLimit() = runComposeUiTest {
-    val files = (1..6).map { picture(1_000, 1_000, java.awt.Color(it, 0, 0)) }
+    val files = (1..6).map { picture(1_000, 1_000, java.awt.Color(40 * it, 0, 0)) }
     val bundle = bundle(*files.toTypedArray())
     var at by mutableStateOf(0)
     setContent { files.getOrNull(at)?.let { Drawn(it.sha, bundle) } }
     for (i in files.indices) {
       at = i
-      waitUntil(timeoutMillis = 10_000) { bundle.asked.get() == i + 1 && BundledPictures.pixelsTogether >= minOf(i + 1, 5) * 1_000_000L }
+      // Drawn, not only counted: a picture is counted from before it is decoded, and one that leaves before that is not kept.
+      waitUntil(timeoutMillis = 10_000) { pixel() == Color(red = 40 * (i + 1), green = 0, blue = 0) }
+      assertEquals(minOf(i + 1, 5) * 1_000_000L, BundledPictures.pixelsTogether)
     }
     at = -1
     waitForIdle()

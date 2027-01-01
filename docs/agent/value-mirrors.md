@@ -337,6 +337,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.graphics.painter.*`
 
+- `BundledPicturePainter` — class
 - `ColorPainter` — class. Make: `ColorPainter(color: Color)`
 - `HostPainter` — class
 - `Painter` — class

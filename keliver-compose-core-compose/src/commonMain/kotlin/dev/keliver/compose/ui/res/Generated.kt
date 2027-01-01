@@ -13,7 +13,7 @@ public fun stringResource(id: Any? = null, vararg formatArgs: Any?): Nothing = t
 @dev.keliver.compose.KeliverErrorStub
 public fun pluralStringResource(id: Any? = null, count: Any? = null, vararg formatArgs: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: painterResource(R.drawable...) reads Android resources, and a guest has none. Put the PNG, JPEG or WebP file in src/jsMain/composeResources/drawable and call painterResource(Res.drawable.name) of dev.keliver.org.jetbrains.compose.resources. Or use an icon of your own (ImageVector.Builder), AsyncImage, or an image the host registers.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun painterResource(id: Any? = null): Nothing = throw UnsupportedOperationException()
 
