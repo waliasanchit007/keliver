@@ -177,6 +177,7 @@ internal class PlatformCommandsProxy {
     }
   val reports = FocusReports("platform commands")
   val api = PlatformApi(this)
+  val systemBars = SystemBarRequests(::send)
 
   /** Waits for a widget to carry it (bounded); a command beyond the bound is said once, never thrown into a click handler. */
   fun send(member: Int, args: JsonObject, gate: CommandGate?) {
@@ -194,6 +195,7 @@ private fun commandName(member: Int): String = when (member) {
   PlatformRemoteMembers.ShowKeyboard -> "show"
   PlatformRemoteMembers.HideKeyboard -> "hide"
   PlatformRemoteMembers.PerformHapticFeedback -> "performHapticFeedback"
+  PlatformRemoteMembers.SetSystemBarIcons -> "SystemBarIcons"
   else -> "command $member"
 }
 

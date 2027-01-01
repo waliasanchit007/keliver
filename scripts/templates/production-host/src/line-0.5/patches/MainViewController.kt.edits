@@ -331,6 +331,33 @@ onLoaded, onSequence, bridgeBinds, fence, reportMismatch, guestPrints,
     KeliverTiming.mark("start") // Debug and Benchmark builds only (M0): the host starts its lookup
 @@@END
 
+The host's look (HostConfig.kt's HOST_LOOK) around everything a screen shows, and the status bar's icons (KeliverSystemBars.kt).
+
+@@@FIND
+  ): UIViewController = ComposeUIViewController {
+@@@WITH
+  ): UIViewController = keliverScreenController(look, { systemBarIcons }) {
+@@@END
+
+@@@FIND
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.ComposeUIViewController
+@@@WITH
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+@@@END
+
+@@@FIND
+    BasicText(title)
+    if (message != null) BasicText(message, modifier = Modifier.padding(top = 12.dp))
+    if (tryAgain != null) BasicText("Try again", modifier = Modifier.padding(top = 12.dp).clickable(role = Role.Button, onClick = tryAgain))
+@@@WITH
+    val text = TextStyle(color = LocalKeliverLook.current.colorScheme().onBackground)
+    BasicText(title, style = text)
+    if (message != null) BasicText(message, modifier = Modifier.padding(top = 12.dp), style = text)
+    if (tryAgain != null) BasicText("Try again", modifier = Modifier.padding(top = 12.dp).clickable(role = Role.Button, onClick = tryAgain), style = text)
+@@@END
+
 @@@FIND
       KeliverHostState.Loading ->
         if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", safeArea) else MessageScreen("Loading…", null, safeArea)
@@ -735,6 +762,14 @@ pass: the lookup's own failure is only logged otherwise.
     set(value) {
       contentCover.hide = value
     }
+
+  /**
+   * Whether Keliver sets the status bar's icons dark or light where a Keliver screen lies under it, as that screen needs
+   * (KeliverSystemBars.kt); your app's own come back when it goes. False: your app sets them, and Keliver leaves them alone. Main thread.
+   */
+  public var systemBarIcons: Boolean by mutableStateOf(true)
+
+  private val look: KeliverLook = KeliverLook.of(HOST_LOOK)
 
   /**
    * NF4 (cold start): the GETs your first Keliver screen makes as soon as it shows, in Swift:

@@ -23,6 +23,8 @@ package dev.keliver.compose.ui.platform
  * - [SetClipboardText]: `{"text": String}`, on the host's clipboard (plain text).
  * - [ShowKeyboard] and [HideKeyboard]: no arguments, on the host's `LocalSoftwareKeyboardController`.
  * - [PerformHapticFeedback]: `{"type": Int}`, one of [HapticCodes].
+ * - [SetSystemBarIcons]: `{"status": Boolean|null, "navigation": Boolean|null}`, whether each bar's icons are dark; null: the
+ *   host's own choice. Sent only to a host that declares `keliver.systemBars@1`, so it is in no lock.
  */
 @Suppress("ktlint:standard:property-naming")
 @dev.keliver.compose.wire.KeliverGeneratedApi
@@ -32,6 +34,7 @@ public object PlatformRemoteMembers {
   public const val ShowKeyboard: Int = 3
   public const val HideKeyboard: Int = 4
   public const val PerformHapticFeedback: Int = 5
+  public const val SetSystemBarIcons: Int = 6
 }
 
 /**

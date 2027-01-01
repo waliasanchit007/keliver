@@ -5,7 +5,7 @@
 # error in a template is found here and not by GitHub's Macs an hour later.
 #
 #   bash scripts/keliver-ios-template-compile.sh [--line 0.5|0.4]... [--variant debug|release]...
-#                                                [--work DIR] [--scaffolder FILE]
+#                                                [--test] [--work DIR] [--scaffolder FILE]
 #   bash scripts/keliver-ios-template-compile.sh --self-check   (breaks scratch copies; each error must be found)
 #
 # For each line and variant it scaffolds a fixture app's host with keliver-new-ios-host.sh and runs
@@ -16,15 +16,18 @@
 #   debug      src/timing and src/debuglink, as Xcode's Debug configuration compiles them, plus the
 #              simulator tests (src/iosTest); on 0.5 also --pickers and --overlays
 #   release    src/notiming and src/nodebuglink, as every build without Xcode's settings compiles them
+# With --test the 0.5 line's debug variant also links and RUNS its simulator tests (src/iosTest; it boots a
+# simulator if none runs). Do that before pushing a new or changed test there: compiling does not show that
+# it passes, and GitHub's check runs them only after most of an hour.
 # The embedded host (--embed) is scaffolded too and compared with the standalone one. Today they are the
 # same Kotlin and the same Gradle files but for one constant (who owns Coil's image loader, 0.5), so one
 # compile stands for both; if they ever differ in more, the embedded one is compiled as well.
 #
 # An error is printed with its place in the TEMPLATE (file:line), and in the scaffolded copy. Exit 0: all
-# compiled; 1: something did not; 2: wrong usage or nothing could be scaffolded.
+# compiled (--test: and the tests passed); 1: something did not; 2: wrong usage or nothing could be scaffolded.
 #
-# Not covered: Swift (iosApp, KeliverScreen.swift), linking, iosArm64, the host's JVM tests, running
-# anything, and a host with app components. keliver-new-ios-host-selftest.sh --build and CI do those.
+# Not covered: Swift (iosApp, KeliverScreen.swift), linking the app, iosArm64, the host's JVM tests, running
+# the app, and a host with app components. keliver-new-ios-host-selftest.sh --build and CI do those.
 #
 # Needs macOS with Xcode INSTALLED: Kotlin/Native reads the simulator SDK's sqlite3.h from it.
 # Uses the environment's JAVA_HOME (default: JDK 17), GRADLE_USER_HOME and KONAN_DATA_DIR. The work
@@ -35,7 +38,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 SCAFFOLD="$ROOT/scripts/keliver-new-ios-host.sh"
 die() { echo "keliver-ios-template-compile: $*" >&2; exit 2; }
 
-LINE_SET=""; VARIANTS=""; SELF_CHECK=""; WORK="$ROOT/build/ios-template-compile"
+LINE_SET=""; VARIANTS=""; SELF_CHECK=""; TEST=""; WORK="$ROOT/build/ios-template-compile"
 while [ $# -gt 0 ]; do
   case "$1" in
     --line)
@@ -52,12 +55,16 @@ while [ $# -gt 0 ]; do
       [ -f "${2:-}" ] || die "--scaffolder needs a keliver-new-ios-host.sh (got '${2:-}')"
       SCAFFOLD="$(cd "$(dirname "$2")" && pwd -P)/$(basename "$2")"; shift 2 ;;
     --self-check) SELF_CHECK=1; shift ;;
-    -h|--help) sed -n '2,36p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --test) TEST=1; shift ;;
+    -h|--help) sed -n '2,35p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
 done
 [ -n "$LINE_SET" ] || LINE_SET="0.5 0.4"
 [ -n "$VARIANTS" ] || VARIANTS="debug release"
+if [ -n "$TEST" ]; then
+  case "$LINE_SET/$VARIANTS" in *0.5*/*debug*) ;; *) die "--test runs the 0.5 line's debug tests: --line and --variant leave them out" ;; esac
+fi
 
 [ "$(uname -s)" = Darwin ] || die "Kotlin/Native compiles for iOS only on macOS."
 xcrun --sdk iphonesimulator --show-sdk-path >/dev/null 2>&1 \
@@ -212,10 +219,19 @@ for l in open(log, encoding='utf-8', errors='replace'):
     print('  %s %s: %s' % ('ERROR' if kind == 'e' else 'warning', at or '%s:%d' % (show(path), line), msg))
     if at and kind == 'e': print('        (scaffolded: %s:%d:%s)' % (show(path), line, col))
 if not errors:
-    # A failure that is not the compiler's: Gradle's own words.
+    # A failure that is not the compiler's: the failed tests, and Gradle's own words.
     text = open(log, encoding='utf-8', errors='replace').read()
+    for test, why in re.findall(r'(?m)^(\S+\[iosSimulatorArm64\]) FAILED\n\s*(.*)$', text): print('  TEST FAILED ' + test + ': ' + why)
     for block in re.findall(r'(?ms)^\* What went wrong:\n(.*?)\n\n', text)[:3]: print('  Gradle: ' + block.replace('\n', '\n          '))
 PY
+}
+
+# tests_ran <host dir>: how many simulator tests ran, from Gradle's results. None is a failure: a passing run of no test says nothing.
+tests_ran() {
+  local n
+  n="$(cat "$1"/build/test-results/iosSimulatorArm64Test/*.xml 2>/dev/null | grep -c '<testcase ' || true)"
+  echo "  $n simulator tests passed"
+  if [ "$n" = 0 ]; then echo "  FAILED: no simulator test ran"; failed=1; fi
 }
 
 # compile <label> <line> <variant> <host dir> <log>
@@ -224,6 +240,7 @@ compile() {
   local args=(--console=plain --parallel --build-cache -Dorg.gradle.jvmargs=-Xmx4096m compileKotlinIosSimulatorArm64)
   # A test source set compiles against main, whichever variant that is: once is enough.
   if [ "$variant" = debug ]; then args+=(compileTestKotlinIosSimulatorArm64); fi
+  if [ -n "$TEST" ] && [ "$line-$variant" = 0.5-debug ]; then args+=(iosSimulatorArm64Test --continue); label="$label, and its tests"; fi
   # The 0.4 line has a Gradle of its own, whose daemon nothing else on this Mac uses: do not keep it for hours.
   if [ "$line" = 0.5 ]; then args+=(--include-build "$ROOT"); else args+=(-Dorg.gradle.daemon.idletimeout=300000); fi
   t="$(date +%s)"
@@ -243,6 +260,7 @@ compile() {
     else
       echo "  compiled in $t s"
     fi
+    case "$label" in *", and its tests") tests_ran "$host" ;; esac
     summary="$summary"$'\n'"  ok      $label ($t s)"
   else
     echo "  FAILED after $t s; the whole log: $log"
@@ -254,7 +272,7 @@ compile() {
 for line in $LINE_SET; do
   for variant in $VARIANTS; do
     cell="$WORK/$line-$variant"; mkdir -p "$cell"
-    if [ "$line" = 0.5 ]; then version=0.5.0; libs="this checkout's libraries"; else version=0.4.1; libs="Keliver 0.4.1 from Maven Central"; fi
+    if [ "$line" = 0.5 ]; then version=0.5.1-SNAPSHOT; libs="this checkout's libraries"; else version=0.4.1; libs="Keliver 0.4.1 from Maven Central"; fi
     set --
     # The optional groups' files in one variant, the ones that stand for their absence in the other.
     if [ "$line" = 0.5 ] && [ "$variant" = debug ]; then set -- --pickers --overlays; fi
@@ -270,6 +288,6 @@ for line in $LINE_SET; do
 done
 
 echo
-echo "iOS templates, Kotlin/Native for iosSimulatorArm64 (compiled only: no Swift, no link, nothing run):$summary"
+echo "iOS templates, Kotlin/Native for iosSimulatorArm64 ($([ -n "$TEST" ] && echo "compiled, and the 0.5 line's tests run: no Swift, no app" || echo "compiled only: no Swift, no link, nothing run")):$summary"
 echo "  $(( $(date +%s) - T0 )) s; $(du -sm "$WORK" | cut -f1) MB in $WORK; free disk $FREE0 MB before, $(free_mb) MB after"
 if [ -n "$failed" ]; then exit 1; fi

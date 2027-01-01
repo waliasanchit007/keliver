@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverGeneratedApi::class, RedwoodCodegenApi::class)
+@file:OptIn(KeliverGeneratedApi::class, RedwoodCodegenApi::class, dev.keliver.compose.KeliverExperimentalApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -202,10 +202,15 @@ internal class ComposeUiExtraThemeScope :
     }
     val place = rememberHostPlace()
     place.theme = theme
+    // The guest's outermost theme says what is behind the system bars (GuestSystemBars.kt).
+    val reported = LocalGuestThemeReported.current
+    val bars = LocalGuestSystemBars.current
+    if (theme != null && bars != null && !reported) ReportGuestBackground(bars, theme.colorScheme.background)
     // One provider whatever is set, so a value that comes or goes moves nothing below it.
     val values = listOfNotNull(
       LocalHostTheme provides host,
       LocalHostPlace provides place,
+      LocalGuestThemeReported provides (reported || theme != null),
       content?.let { LocalContentColor provides it },
       style?.let { LocalTextStyle provides it },
       size?.let { LocalMinimumInteractiveComponentSize provides it },

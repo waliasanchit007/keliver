@@ -260,6 +260,12 @@ if [ -d "$LINE_SRC/../groups" ]; then
       || fail "these templates have no $g group files for the $KELIVER_LINE line."
     GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
   done
+  # What the host needs from libraries newer than 0.5.0: the guest's word on the system bars' icons (0.5.1). An app on 0.5.0 gets the
+  # files that stand for its absence, and its host then declares no keliver.systemBars@1.
+  p="no-"; if keliver_version_at_least "$KELIVER_VERSION" 0.5.1; then p=""; fi
+  [ -f "$LINE_SRC/../groups/${p}guest-bars.kt" ] && [ -f "$LINE_SRC/../groups/${p}guest-bars-level.kt" ] \
+    || fail "these templates have no guest-bars files for the $KELIVER_LINE line."
+  GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/${p}guest-bars.kt $LINE_SRC/../groups/${p}guest-bars-level.kt"
   # MS4-53 slice 2 (owner decision 7): the app's group set, which the editor offers (keliver.portal.json's
   # composeGroups): written when the file names none, refused when it names a group this host would not ship.
   keliver_compose_groups_check "$APP/keliver.portal.json" "$PICKERS" "$OVERLAYS" || fail "$KELIVER_COMPOSE_GROUPS_ERROR"
@@ -755,6 +761,13 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   APPLICATION_ATTRS=$'\n        android:dataExtractionRules="${keliverTransferRules}"\n        android:networkSecurityConfig="@xml/keliver_network_${usesCleartextTraffic}"'
   LINE_BUILD_CONFIG=$'\n    // What a move to another phone does not copy (src/main/res/xml); the guest\'s database with it, unless you chose otherwise.\n    manifestPlaceholders[\'keliverTransferRules\'] = backupGuestDatabase == \'true\' ? \'@xml/keliver_transfer_with_database\' : \'@xml/keliver_transfer\'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
   LINE_PROPERTIES=$'\n# The screen is edge to edge: the screens handle the window insets (statusBarsPadding,\n# imePadding, a Scaffold\'s padding; docs/DEVICE_HOST.md, "Edge to edge"). true pads the\n# whole screen to the safe area instead, for an app whose screens do not handle them.\n# Empty or false: edge to edge.\nkeliver.padRoot='
+  # The host's look while a bundle loads (keliver.look). The standalone host's window has it from the tap on the icon
+  # (src/line-0.5/android-res-host/values/keliver_look.xml): the activity's theme, over the application's fixed light one.
+  if $EMBED; then LOOK_SETTING="setting('keliver.look', '')"; else LOOK_SETTING="providers.gradleProperty('keliver.look').getOrElse('').trim()"; fi
+  ACTIVITY_ATTRS+=$'\n            android:theme="@style/Keliver.Look.${keliverLook}"'
+  LINE_LOOK_CONFIG=$'\n    // What the host draws of its own (KeliverConfig.look): the loading and unavailable screens.\n    def look = '"$LOOK_SETTING"$'\n    if (!(look in [\'\', \'system\', \'light\', \'dark\']) && !(look ==~ /#[0-9a-fA-F]{6}/)) {\n      throw new GradleException("keliver.look must be system, light, dark, a colour as #RRGGBB, or empty (got \'$look\').")\n    }\n    buildConfigField \'String\', \'KELIVER_LOOK\', "\\"${look}\\""'
+  $EMBED || LINE_LOOK_CONFIG+=$'\n    // The window before the first frame: light or dark, for a colour the one that is readable on it (as KeliverLook does).\n    def linear = { int at -> def c = Integer.parseInt(look.substring(at, at + 2), 16) / 255d; c <= 0.04045d ? c / 12.92d : Math.pow((c + 0.055d) / 1.055d, 2.4d) }\n    def lookIsDark = look == \'dark\' || (look.startsWith(\'#\') && 0.2126d * linear(1) + 0.7152d * linear(3) + 0.0722d * linear(5) <= 0.179d)\n    manifestPlaceholders[\'keliverLook\'] = look in [\'\', \'system\'] ? \'System\' : lookIsDark ? \'Dark\' : \'Light\''
+  LINE_LOOK_PROPERTY=$'\n# What a person sees while a bundle loads: system (the phone\'s light or dark setting; empty\n# is the same), light, dark, or a background colour as #RRGGBB. Write the one your first\n# screen has, if it does not follow the phone (docs/DEVICE_HOST.md, "The host\'s look").\nkeliver.look='
   HOST_SCREEN_IMPORT=$'\nimport androidx.compose.foundation.layout.safeDrawingPadding'
   HOST_SCREEN_PAD=".safeDrawingPadding()"
 fi
@@ -821,6 +834,7 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   if $EMBED; then APP_NAME_VALUE="setting('keliver.appName', '')"; else APP_NAME_VALUE="providers.gradleProperty('keliver.appName').getOrElse('').trim()"; fi
   LINE_APP_CONFIG=$'\n    // This app\'s name, as its bundles are signed for it (keliver.app): one signed for another app is refused.\n    def appName = '"$APP_NAME_VALUE"$'\n    if (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/)) {\n      throw new GradleException("keliver.appName must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }\n    buildConfigField \'String\', \'KELIVER_APP_NAME\', "\\"${appName}\\""'
   LINE_APP_PROPERTY=$'\n# This app\'s name, as its bundles are signed for it: "appName" in keliver.portal.json,\n# which must be the same. A bundle signed for another app is refused, so two apps\n# that share a signing key do not run each other\'s; one that names no app is not.\n# Empty: the name is not looked at.\nkeliver.appName='"$APP_NAME"
+  LINE_APP_CONFIG+="$LINE_LOOK_CONFIG"; LINE_APP_PROPERTY+="$LINE_LOOK_PROPERTY" # the look (above), in both modes
 fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
@@ -968,7 +982,7 @@ for set in timing notiming; do
 done
 # MS4-32 slice 2: the optional groups' files (the chosen form of each), under the names without "no-".
 for f in $GROUP_FILES; do
-  subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')"
+  subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/; s/^guest-bars-level\.kt$/GuestBarsLevel.kt/; s/^guest-bars\.kt$/GuestBarsGroup.kt/')"
 done
 # MS4-32 slice 3: an app with app components (key 100; the detection keliver-new-publish-target.sh uses, one
 # implementation) gets a host that renders them and declares their level: the app root's widget system and

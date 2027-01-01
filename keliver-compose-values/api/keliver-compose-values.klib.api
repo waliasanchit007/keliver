@@ -6279,6 +6279,8 @@ final object dev.keliver.compose.ui.platform/PlatformRemoteMembers { // dev.keli
         final fun <get-PerformHapticFeedback>(): kotlin/Int // dev.keliver.compose.ui.platform/PlatformRemoteMembers.PerformHapticFeedback.<get-PerformHapticFeedback>|<get-PerformHapticFeedback>(){}[0]
     final const val SetClipboardText // dev.keliver.compose.ui.platform/PlatformRemoteMembers.SetClipboardText|{}SetClipboardText[0]
         final fun <get-SetClipboardText>(): kotlin/Int // dev.keliver.compose.ui.platform/PlatformRemoteMembers.SetClipboardText.<get-SetClipboardText>|<get-SetClipboardText>(){}[0]
+    final const val SetSystemBarIcons // dev.keliver.compose.ui.platform/PlatformRemoteMembers.SetSystemBarIcons|{}SetSystemBarIcons[0]
+        final fun <get-SetSystemBarIcons>(): kotlin/Int // dev.keliver.compose.ui.platform/PlatformRemoteMembers.SetSystemBarIcons.<get-SetSystemBarIcons>|<get-SetSystemBarIcons>(){}[0]
     final const val ShowKeyboard // dev.keliver.compose.ui.platform/PlatformRemoteMembers.ShowKeyboard|{}ShowKeyboard[0]
         final fun <get-ShowKeyboard>(): kotlin/Int // dev.keliver.compose.ui.platform/PlatformRemoteMembers.ShowKeyboard.<get-ShowKeyboard>|<get-ShowKeyboard>(){}[0]
 }

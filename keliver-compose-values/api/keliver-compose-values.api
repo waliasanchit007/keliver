@@ -4448,6 +4448,7 @@ public final class dev/keliver/compose/ui/platform/PlatformRemoteMembers {
 	public static final field OpenUri I
 	public static final field PerformHapticFeedback I
 	public static final field SetClipboardText I
+	public static final field SetSystemBarIcons I
 	public static final field ShowKeyboard I
 }
 

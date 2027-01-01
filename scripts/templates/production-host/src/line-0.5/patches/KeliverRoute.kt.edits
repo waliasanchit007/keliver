@@ -1,0 +1,49 @@
+The 0.5 line's edits to KeliverRoute.kt, in the Android and the iOS host alike: a link that is a route also says which of its query keys the
+app does not allow, by name. A debug build's host logs it, as it logs why a link was no route.
+See scripts/keliver-line-edits.py; each FIND text occurs exactly once in KeliverRoute.kt, or the scaffolder refuses.
+
+@@@FIND
+     * Told why [from] gave null for a link: its scheme or host, never its path or query. A debug
+@@@WITH
+     * Told why [from] gave null for a link: its scheme or host, never its path or query; and which
+     * query keys of a link [from] left out: a few of their names, never a value. A debug
+@@@END
+
+@@@FIND
+      val text = "a link was dropped, so no route: $why"
+      onDropped?.invoke(text) ?: run { droppedEarly = text }
+      return null
+    }
+@@@WITH
+      say("a link was dropped, so no route: $why")
+      return null
+    }
+
+    private fun say(text: String) {
+      onDropped?.invoke(text) ?: run { droppedEarly = text }
+    }
+
+    /** Anybody can send a link, so of [keys] only a few that look like a key are named, and the rest are counted. */
+    private fun sayLeftOut(keys: Set<String>) {
+      if (keys.isEmpty()) return
+      val named = keys.filter { key -> key.length in 1..40 && key.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "_-." } }.take(5)
+      val more = (keys.size - named.size).takeIf { it > 0 }?.let { "$it more" }
+      say("query keys of a link were left out, because allowedQueryKeys does not have them: ${(named + listOfNotNull(more)).joinToString(", ")}")
+    }
+@@@END
+
+@@@FIND
+      rawQuery?.split('&')?.forEach { pair ->
+@@@WITH
+      val leftOut = linkedSetOf<String>()
+      rawQuery?.split('&')?.forEach { pair ->
+@@@END
+
+@@@FIND
+        if (key in allowedQueryKeys && key !in query) query[key] = value
+      }
+@@@WITH
+        if (key !in allowedQueryKeys) leftOut += key else if (key !in query) query[key] = value
+      }
+      sayLeftOut(leftOut)
+@@@END

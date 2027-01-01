@@ -92,6 +92,19 @@ with a 0.5.0 host get it.
   `benchmark` build type and iOS's `Benchmark` configuration take plain http when every configured server is the device's
   own loopback (`127.0.0.1` or `localhost`), and say so in the build. Release and every other build refuse `http://` as
   before. A host already scaffolded is not changed (docs/DEVICE_HOST.md, "Measuring against the portal").
+- **The system bars' icons suit the screen on show** (new host files, tools 0.3.20, with the libraries 0.5.1). Before, they followed the
+  phone's light or dark setting, so a light page on a dark phone had white icons on white. Now they follow the background of the
+  guest's `MaterialTheme`, without any code and for bundles you already published. A screen with a dark header in a light theme
+  calls `SystemBarIcons(darkStatusBarIcons = false)`; on a host of 0.5.0 the call does nothing and the log says so once. An embedded
+  host gives your app its own icons back when the Keliver screen goes, and leaves them alone with `systemBarIcons = false`
+  (docs/DEVICE_HOST.md, "The system bars' icons").
+- **The host's look while a bundle loads** (tools 0.3.20): `keliver.look` on Android and `HOST_LOOK` on iOS are `system` (the default),
+  `light`, `dark` or a colour. If your first screen is light on every phone, write `light`, and a dark phone no longer shows a dark
+  page first. The loading and unavailable screens have the look's colours too, where they were always light on Android
+  (docs/DEVICE_HOST.md, "The host's look").
+- **A link's query keys that your app does not allow are named in the log** (new host files, tools 0.3.20; debug builds, Android and iOS).
+  Before, `KeliverRoute.from` dropped them without a word. At most five names are logged, never a value. A new key needs a new app
+  release, so list the keys of coming screens before one.
 
 ## Keliver 0.5.0 - 2026-12-30
 

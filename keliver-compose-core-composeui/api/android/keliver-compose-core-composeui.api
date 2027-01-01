@@ -403,6 +403,17 @@ public abstract interface class dev/keliver/compose/core/composeui/GeneratedWidg
 	public abstract fun setModifierEventSink (Lkotlin/jvm/functions/Function1;)V
 }
 
+public final class dev/keliver/compose/core/composeui/GuestSystemBars {
+	public static final field $stable I
+	public final fun getBackground-QN2ZGVo ()Landroidx/compose/ui/graphics/Color;
+	public final fun getDarkNavigationBarIcons ()Ljava/lang/Boolean;
+	public final fun getDarkStatusBarIcons ()Ljava/lang/Boolean;
+}
+
+public final class dev/keliver/compose/core/composeui/GuestSystemBarsKt {
+	public static final fun GuestSystemBars (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+}
+
 public abstract interface class dev/keliver/compose/core/composeui/HostBackDispatcher : dev/keliver/ui/OnBackPressedDispatcher {
 	public abstract fun onBackPressed ()V
 }

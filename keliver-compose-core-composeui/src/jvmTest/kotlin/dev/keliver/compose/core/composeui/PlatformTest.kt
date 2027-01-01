@@ -180,7 +180,10 @@ class PlatformTest {
     host.close()
   }
 
-  /** The lock's text for tag 522 is written by hand: each number it names is the constant both sides compile against. */
+  /**
+   * The lock's text for tag 522 is written by hand: each number it names is the constant both sides compile against. `SetSystemBarIcons`
+   * is not in it: that command has a host feature of its own, and a changed lock would keep a bundle from every 0.5.0 host.
+   */
   @Test fun theLockedWireNumbersAreTheConstants() {
     val line = java.io.File("../keliver-compose-generator/core-extras.lock.json").readText().lines()
       .single { "modifier:522:property:commands" in it }

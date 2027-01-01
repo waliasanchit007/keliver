@@ -64,6 +64,8 @@ def hostTemplateFiles = [
   'line-0.5/groups/pickers-level.kt',
   'line-0.5/groups/overlays.kt',
   'line-0.5/groups/overlays-level.kt',
+  'line-0.5/groups/guest-bars.kt',
+  'line-0.5/groups/guest-bars-level.kt',
   'line-0.5/android/KeliverPlatformTheme.kt',
   'line-0.5/android/KeliverPlatformSignals.kt',
   'line-0.5/android/KeliverPlatformReveal.kt',

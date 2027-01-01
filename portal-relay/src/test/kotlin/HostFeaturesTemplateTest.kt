@@ -152,6 +152,23 @@ class HostFeaturesTemplateTest {
     assertFalse(KeliverHostFeatures.BACK_GESTURE_1 in declared.getValue("0.4"))
   }
 
+  /**
+   * `keliver.systemBars@1` needs libraries of 0.5.1: a host on 0.5.0, scaffolded from the same templates, must neither declare it nor name
+   * what its libraries do not have. The scaffolders pick the files by the app's version.
+   */
+  @Test
+  fun theSystemBarsAreDeclaredOnlyWithLibrariesThatHaveThem() {
+    assertTrue(KeliverHostFeatures.SYSTEM_BARS_1 in declared.getValue("0.5"))
+    assertFalse(KeliverHostFeatures.SYSTEM_BARS_1 in declared.getValue("0.4"))
+    val line = File(templates, "production-host/src/line-0.5")
+    assertFalse(KeliverHostFeatures.SYSTEM_BARS_1 in File(line, "groups/no-guest-bars-level.kt").readText())
+    val naming = line.walk().filter { it.isFile && "GuestSystemBars" in it.readText() }.map { it.name }.toList()
+    assertEquals(listOf("guest-bars.kt"), naming, "files that name the 0.5.1 API")
+    for (scaffolder in listOf("keliver-new-production-host.sh", "keliver-new-ios-host.sh")) {
+      assertTrue("keliver_version_at_least \"\$KELIVER_VERSION\" 0.5.1" in File("../scripts/$scaffolder").readText(), scaffolder)
+    }
+  }
+
   /** Names outside `keliver.` are an app's own; Keliver neither defines nor checks them. */
   @Test
   fun everyKeliverNameALineDeclaresIsOneKeliverDefines() {

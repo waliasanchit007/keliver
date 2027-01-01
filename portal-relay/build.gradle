@@ -200,7 +200,7 @@ def hostLineTestSource = tasks.register('hostLineTestSource', Copy) {
     }
   }
   // MS4-32 slice 2: the 0.5 line's levels without the optional groups (the default host), and with both (--pickers --overlays).
-  ['hostline_0_5': ['no-pickers-level.kt', 'no-overlays-level.kt'], 'hostline_0_5_groups': ['pickers-level.kt', 'overlays-level.kt']].each { pkg, files ->
+  ['hostline_0_5': ['no-pickers-level.kt', 'no-overlays-level.kt', 'guest-bars-level.kt'], 'hostline_0_5_groups': ['pickers-level.kt', 'overlays-level.kt', 'guest-bars-level.kt']].each { pkg, files ->
     files.each { f ->
       from(rootProject.file("scripts/templates/production-host/src/line-0.5/groups/$f")) {
         filter { text -> text.replace('@@PACKAGE@@', pkg) }
@@ -263,6 +263,8 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
      'main/kotlin/BundleDownloads.kt', 'line-0.5/ios/CertificateKey.kt',
      // wipeGuestData(): the calls of a guest from before the wipe, and the database that is deleted while the host runs.
      'line-0.5/kotlin/GuestWipe.kt', 'line-0.5/test/kotlin/GuestWipeTest.kt',
+     // A link's route, with the line's word on the query keys it leaves out.
+     'main/kotlin/KeliverRoute.kt', 'test/kotlin/KeliverRouteTest.kt', 'line-0.5/test/kotlin/KeliverRouteKeysTest.kt',
      // hideContent's rules, without the part on Android's windows (below).
      'line-0.5/android/KeliverHideContent.kt', 'line-0.5/test/kotlin/HideContentTest.kt',
     ].each { path ->

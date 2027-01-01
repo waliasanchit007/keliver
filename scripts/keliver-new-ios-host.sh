@@ -255,6 +255,12 @@ if [ -d "$LINE_SRC/../groups" ]; then
       || fail "these templates have no $g group files for the $KELIVER_LINE line."
     GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/$p$g.kt $LINE_SRC/../groups/$p$g-level.kt"
   done
+  # What the host needs from libraries newer than 0.5.0: the guest's word on the system bars' icons (0.5.1). An app on 0.5.0 gets the
+  # files that stand for its absence, and its host then declares no keliver.systemBars@1.
+  p="no-"; if keliver_version_at_least "$KELIVER_VERSION" 0.5.1; then p=""; fi
+  [ -f "$LINE_SRC/../groups/${p}guest-bars.kt" ] && [ -f "$LINE_SRC/../groups/${p}guest-bars-level.kt" ] \
+    || fail "these templates have no guest-bars files for the $KELIVER_LINE line."
+  GROUP_FILES="$GROUP_FILES $LINE_SRC/../groups/${p}guest-bars.kt $LINE_SRC/../groups/${p}guest-bars-level.kt"
   # MS4-53 slice 2 (owner decision 7): the app's group set, which the editor offers (keliver.portal.json's
   # composeGroups): written when the file names none, refused when it names a group this host would not ship.
   keliver_compose_groups_check "$APP/keliver.portal.json" "$PICKERS" "$OVERLAYS" || fail "$KELIVER_COMPOSE_GROUPS_ERROR"
@@ -412,7 +418,10 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
   LINE_HOST_CONFIG="$LINE_HOST_CONFIG"$'\n\n// false (the default): a release build that trusts the development key (keliver-development-key.pub, or\n// PORTAL_DEBUG_PUBLIC_KEY_HEX) fails. true only for a build you do not release.\ninternal const val RELEASE_TRUSTS_DEVELOPMENT_KEY: Boolean = '"$TRUSTS_DEV_KEY"
   # File protection (IosSqlHost.kt: FILE_PROTECTION).
   LINE_HOST_CONFIG+=$'\n\n// The data protection of the guest\'s database, the bundle cache and the saved frames. false: they can be read after\n// the first unlock since a restart, also while the phone is locked. true: only while it is unlocked, so nothing that\n// runs the guest or downloads bundles while it is locked can read or write them.\ninternal const val FILE_PROTECTION_COMPLETE: Boolean = false'
-  LINE_CONFIG_CHECKS=$'\n    def appName = configValue(\'APP_NAME\')\n    if (appName == null || (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/))) {\n      throw new GradleException("HostConfig.kt: APP_NAME must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }'
+  # The host's look while a bundle loads (KeliverLook in KeliverLine.kt), as keliver.look on Android.
+  LINE_HOST_CONFIG+=$'\n\n// What a person sees while a bundle loads: "system" (the phone\'s light or dark setting; empty is the same),\n// "light", "dark", or a background colour as "#RRGGBB". Write the one your first screen has, if it does not\n// follow the phone (docs/DEVICE_HOST.md, "The host\'s look").\ninternal const val HOST_LOOK: String = ""'
+  LINE_CONFIG_CHECKS=$'\n    def look = configValue(\'HOST_LOOK\')\n    if (look == null || !(look in [\'\', \'system\', \'light\', \'dark\'] || look ==~ /#[0-9a-fA-F]{6}/)) {\n      throw new GradleException("HostConfig.kt: HOST_LOOK must be system, light, dark, a colour as #RRGGBB, or empty (got \'$look\').")\n    }'
+  LINE_CONFIG_CHECKS+=$'\n    def appName = configValue(\'APP_NAME\')\n    if (appName == null || (appName && !(appName ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,63}/))) {\n      throw new GradleException("HostConfig.kt: APP_NAME must be letters, digits, \'.\', \'_\' and \'-\', at most 64, a letter or digit first, or empty (got \'$appName\').")\n    }'
 fi
 # The line's own settings of the framework (the 0.5 line: a smaller release build). The 0.4 line has none, and its output is unchanged.
 LINE_FRAMEWORK=""; [ ! -f "$LINE_SRC/../ios-framework" ] || LINE_FRAMEWORK="$(cat "$LINE_SRC/../ios-framework")"
@@ -581,6 +590,10 @@ if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
     subst "$f" "$STAGE/src/iosTest/kotlin/$PKG_PATH/$(basename "$f")"
   done
 fi
+# The test of the line's edit to KeliverRoute.kt, the Android host's. The 0.4 line has neither.
+if [ -f "$PH_SRC/line-$KELIVER_LINE/test/kotlin/KeliverRouteKeysTest.kt" ]; then
+  subst "$PH_SRC/line-$KELIVER_LINE/test/kotlin/KeliverRouteKeysTest.kt" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/KeliverRouteKeysTest.kt"
+fi
 # NF5 H0: the line's host features (pure Kotlin) and their test (checked above).
 subst "$LINE_SRC/HostFeatures.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/HostFeatures.kt"
 # The origins guests' images may come from (pure Kotlin, so its test runs on the JVM too). The 0.4 line has none.
@@ -595,8 +608,8 @@ subst "$HOST_FEATURES_TEST" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/HostFeaturesTes
 # The optional groups: the renderers in iosMain, the levels (pure Kotlin) in commonMain beside HostFeatures.kt.
 for f in $GROUP_FILES; do
   case "$f" in
-    *-level.kt) subst "$f" "$STAGE/src/commonMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/')" ;;
-    *) subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')" ;;
+    *-level.kt) subst "$f" "$STAGE/src/commonMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^guest-bars-level\.kt$/GuestBarsLevel.kt/')" ;;
+    *) subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/; s/^guest-bars\.kt$/GuestBarsGroup.kt/')" ;;
   esac
 done
 # MS4-32 slice 3: an app with app components (key 100; the detection keliver-new-publish-target.sh uses, one

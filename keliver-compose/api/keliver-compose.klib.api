@@ -149,6 +149,8 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
         final fun <get-SCHEMA_MISMATCH_REPORTS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1.<get-SCHEMA_MISMATCH_REPORTS_1>|<get-SCHEMA_MISMATCH_REPORTS_1>(){}[0]
     final const val SHARED_TRANSITION_1 // dev.keliver.compose/KeliverHostFeatures.SHARED_TRANSITION_1|{}SHARED_TRANSITION_1[0]
         final fun <get-SHARED_TRANSITION_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.SHARED_TRANSITION_1.<get-SHARED_TRANSITION_1>|<get-SHARED_TRANSITION_1>(){}[0]
+    final const val SYSTEM_BARS_1 // dev.keliver.compose/KeliverHostFeatures.SYSTEM_BARS_1|{}SYSTEM_BARS_1[0]
+        final fun <get-SYSTEM_BARS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.SYSTEM_BARS_1.<get-SYSTEM_BARS_1>|<get-SYSTEM_BARS_1>(){}[0]
     final const val TEXT_AUTO_SIZE_1 // dev.keliver.compose/KeliverHostFeatures.TEXT_AUTO_SIZE_1|{}TEXT_AUTO_SIZE_1[0]
         final fun <get-TEXT_AUTO_SIZE_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.TEXT_AUTO_SIZE_1.<get-TEXT_AUTO_SIZE_1>|<get-TEXT_AUTO_SIZE_1>(){}[0]
     final const val THEME_SNAPSHOT_1 // dev.keliver.compose/KeliverHostFeatures.THEME_SNAPSHOT_1|{}THEME_SNAPSHOT_1[0]

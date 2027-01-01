@@ -571,7 +571,7 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     // A window's slot saves with the content around the window (`GeneratedWindow`), so it keeps its state while the window is closed.
     if (window) {
       WindowSlot {
-        InItsOwnWindow { ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = true) } } }
+        InItsOwnWindow { ProvideRootObjects { KeepRootUriHandler { NoGuestBackground { RenderScoped(scope, window = true) } } } }
       }
     } else {
       ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope) } }

@@ -271,6 +271,7 @@ class HostPermanentNamesTest {
       "keliver.hostStorage@1",
       "keliver.hostSql@1",
       "keliver.backGesture@1",
+      "keliver.systemBars@1",
       "keliver.drawnText@1",
       "keliver.cachedFrame@1",
       "keliver.densityScope@1",

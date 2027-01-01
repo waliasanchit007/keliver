@@ -206,6 +206,13 @@ public object KeliverHostFeatures {
   public const val BACK_GESTURE_1: String = "keliver.backGesture@1"
 
   /**
+   * The system bars' icons: the host has the platform command `SetSystemBarIcons`, by which a screen says whether the icons of the
+   * status bar and of the navigation bar are dark or light (`SystemBarIcons` in `dev.keliver.compose.extras`). A 0.5.0 host does not
+   * have it: nothing is sent to it, and the bars stay as that host sets them.
+   */
+  public const val SYSTEM_BARS_1: String = "keliver.systemBars@1"
+
+  /**
    * A density for a part of the screen (docs/COMPOSE_GENERATOR_DESIGN.md §61): the host reads the `density` a theme scope's text style
    * carries, and provides it as `LocalDensity` to the content, windows included. A host without it lays that part out at its own density
    * and font scale, so a guest does not send it, reads the host's own there too, and says so once. New in 0.5.1.
@@ -252,6 +259,7 @@ public object KeliverHostFeatures {
     HOST_STORAGE_1 to emptySet(),
     HOST_SQL_1 to emptySet(),
     BACK_GESTURE_1 to emptySet(),
+    SYSTEM_BARS_1 to emptySet(),
     DENSITY_SCOPE_1 to emptySet(),
     TEXT_AUTO_SIZE_1 to emptySet(),
     DRAWN_TEXT_1 to setOf(RECORDED_DRAW_1),

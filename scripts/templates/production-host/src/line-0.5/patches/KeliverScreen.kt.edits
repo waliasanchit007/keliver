@@ -11,6 +11,38 @@ See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/ko
   ContentHidingEffect(host.contentHiding, screenActivity) // KeliverConfig.hideContent (KeliverHideContent.kt)
 @@@END
 
+The host's look (KeliverConfig.look) around everything the screen shows, and the system bars' icons (KeliverLine.kt's KeliverPage).
+
+@@@FIND
+  MaterialTheme {
+    Surface(modifier = modifier) {
+@@@WITH
+  KeliverPage(host.look, host.systemBarIcons, modifier) {
+    HostColors {
+@@@END
+
+@@@FIND
+/** [KeliverScreen]'s default while the host looks up and loads. */
+@@@WITH
+/** The host's own screens, and the app's [KeliverScreen] slots, in the colours of the host's look (Material 2, as these screens are). */
+@Composable
+private fun HostColors(content: @Composable () -> Unit) {
+  val scheme = LocalKeliverLook.current.colorScheme()
+  val colors = (if (LocalKeliverLook.current.isDark()) androidx.compose.material.darkColors() else androidx.compose.material.lightColors()).copy(
+    primary = scheme.primary,
+    background = scheme.background,
+    onBackground = scheme.onBackground,
+    surface = scheme.background,
+    onSurface = scheme.onBackground,
+  )
+  // KeliverPage has drawn the background already.
+  val text = LocalPageColors.current?.text ?: scheme.onBackground
+  MaterialTheme(colors = colors) { Surface(color = androidx.compose.ui.graphics.Color.Transparent, contentColor = text, content = content) }
+}
+
+/** [KeliverScreen]'s default while the host looks up and loads. */
+@@@END
+
 @@@FIND
         KeliverHostState.Loading -> loading()
 @@@WITH

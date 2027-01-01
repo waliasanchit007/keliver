@@ -18,6 +18,7 @@
   dev.keliver.compose.wire.KeliverGeneratedApi::class,
   dev.keliver.RedwoodCodegenApi::class,
   dev.keliver.widget.KeliverFrameWidgetApi::class,
+  dev.keliver.compose.KeliverExperimentalApi::class,
 )
 @file:Suppress("DEPRECATION")
 

@@ -16,9 +16,11 @@
 
 package @@PACKAGE@@
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -28,20 +30,29 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.currentCompositeKeyHashCode
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -505,21 +516,152 @@ private fun KeliverHostSignals(signals: HostSignals) {
 private const val DYNAMIC_COLOR: Boolean = false
 
 /**
- * The host's Material 3 theme (MS4-14b): Material 3's light or dark colour scheme by the system's setting
- * (`isSystemInDarkTheme()`: Android's night mode, iOS's appearance), or the platform's dynamic scheme when [DYNAMIC_COLOR]
- * is on. [themeSnapshot] (MS4-14) reads this theme, so a guest's theme reads and every rendered reference follow the
- * switch together. An app that wants its own colours edits this function (the scheme, a typography or shapes).
+ * What the host draws of its own: the loading and unavailable screens, and the page behind a guest until (and unless) the guest paints
+ * it. `system` (the default) follows the phone's light or dark setting; `light` and `dark` do not; a colour (`#RRGGBB`) is the page's
+ * background, with the scheme that is readable on it. It is the host's setting alone: a guest's `isSystemInDarkTheme()` stays the phone's.
+ */
+internal class KeliverLook private constructor(
+  /** Null: as the phone's setting. */
+  val dark: Boolean?,
+  /** Null: the scheme's own. */
+  val background: Color?,
+) {
+  companion object {
+    val System: KeliverLook = KeliverLook(null, null)
+    private val COLOUR = Regex("#[0-9a-fA-F]{6}")
+
+    /** [name] as the host's settings write it; empty is `system`. */
+    fun of(name: String): KeliverLook = when {
+      name.isEmpty() || name == "system" -> System
+      name == "light" -> KeliverLook(dark = false, background = null)
+      name == "dark" -> KeliverLook(dark = true, background = null)
+      COLOUR.matches(name) -> Color(0xFF000000 or name.drop(1).toLong(16)).let { KeliverLook(dark = it.luminance() <= LIGHT, background = it) }
+      else -> throw IllegalArgumentException("the host's look must be system, light, dark or a colour as #RRGGBB (got '$name')")
+    }
+  }
+}
+
+internal val LocalKeliverLook = staticCompositionLocalOf { KeliverLook.System }
+
+@Composable
+internal fun KeliverLook.isDark(): Boolean = dark ?: isSystemInDarkTheme()
+
+/** The colours of this look: Material 3's light or dark scheme, or the platform's dynamic one when [DYNAMIC_COLOR] is on. */
+@Composable
+internal fun KeliverLook.colorScheme(): ColorScheme {
+  val dark = isDark()
+  val scheme = (if (DYNAMIC_COLOR) platformDynamicColorScheme(dark) else null)
+    ?: if (dark) darkColorScheme() else lightColorScheme()
+  return if (background == null) scheme else scheme.copy(background = background, surface = background)
+}
+
+/**
+ * What the guest on show says about the system bars ([WithGuestBars], GuestBarsGroup.kt): whether their icons are to be dark, and its
+ * page's background. Null where it says nothing.
+ */
+internal class GuestBars(val darkStatusIcons: Boolean?, val darkNavigationIcons: Boolean?, val background: Color?)
+
+/** Which system bars a Keliver screen lies under: an embedded one below the app's own toolbar has no say in the status bar's icons. */
+internal data class BarsUnder(val status: Boolean, val navigation: Boolean)
+
+/**
+ * The bars [page] lies under, in a window of [width] by [height] whose status bar is [statusTop] high: those it has more than half of. Of
+ * [navigation] the left, right and bottom are how far the navigation bar reaches in from that side.
+ */
+internal fun barsUnder(page: Rect, width: Int, height: Int, statusTop: Int, navigation: Rect): BarsUnder {
+  val across = minOf(page.right, width.toFloat()) - maxOf(page.left, 0f) > width / 2f
+  val down = minOf(page.bottom, height.toFloat()) - maxOf(page.top, 0f) > height / 2f
+  return BarsUnder(
+    status = across && page.top < statusTop && page.bottom > 0f,
+    navigation = (across && navigation.bottom > 0f && page.bottom > height - navigation.bottom && page.top < height) ||
+      (down && navigation.right > 0f && page.right > width - navigation.right) ||
+      (down && navigation.left > 0f && page.left < navigation.left),
+  )
+}
+
+/**
+ * One Keliver screen, whatever it shows (loading, unavailable, a cached frame, a guest): its [look], and the system bars' icons. Those
+ * are what the guest on show asks for (`SystemBarIcons`), else dark on its own theme's light background and light on a dark one, else
+ * (no guest yet, or one without a theme) what suits [look]. [barIcons] false: the app sets the icons, and Keliver leaves them alone.
+ */
+@Composable
+internal fun KeliverPage(look: KeliverLook, barIcons: Boolean = true, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  WithGuestBars { guest ->
+    val whereItLies = platformBarsUnder()
+    var place by remember { mutableStateOf<Rect?>(null) }
+    val under by remember(whereItLies) { derivedStateOf { whereItLies(place) } }
+    val scheme = look.colorScheme()
+    val background = guest.background ?: scheme.background
+    val text = if (background == scheme.background) scheme.onBackground else readableOn(background)
+    PlatformSystemBars(
+      darkStatusIcons = (guest.darkStatusIcons ?: !look.isDark()).takeIf { barIcons && under.status },
+      darkNavigationIcons = (guest.darkNavigationIcons ?: !look.isDark()).takeIf { barIcons && under.navigation },
+      background = background,
+    )
+    Box(
+      modifier.background(background).onGloballyPositioned { place = Rect(it.positionInWindow(), it.size.toSize()) },
+      propagateMinConstraints = true,
+    ) {
+      CompositionLocalProvider(LocalKeliverLook provides look, LocalPageColors provides PageColors(background, text), content = content)
+    }
+  }
+}
+
+/** What a [KeliverPage] shows behind everything, and the colour of plain text on it. */
+internal data class PageColors(val background: Color, val text: Color)
+
+/** Null: not in a [KeliverPage]. */
+internal val LocalPageColors = compositionLocalOf<PageColors?> { null }
+
+/** Where black and white text have the same contrast on a background (WCAG): a background above it is a light one. */
+private const val LIGHT = 0.179f
+
+private fun readableOn(background: Color): Color =
+  (if (background.luminance() > LIGHT) lightColorScheme() else darkColorScheme()).onBackground
+
+/**
+ * Whose icons a window's system bar shows: the app's until a Keliver screen lies under the bar, then the newest such screen's, and the
+ * app's again once the last one left. What the app itself sets meanwhile stays only when it differs from what Keliver set: the same value
+ * cannot be told apart, and then the value from before comes back. So does one from before a change of the phone's light or dark setting
+ * that did not make the activity anew. An app that sets the icons itself while a Keliver screen is on show turns Keliver's off
+ * (`systemBarIcons = false`). One object for each bar; main thread only. [W] is the platform's window (a test has its own).
+ */
+internal class BarIconsLoan<W : Any>(private val isDark: (W) -> Boolean, private val setDark: (W, Boolean) -> Unit) {
+  private class Loan(val before: Boolean, var set: Boolean) {
+    val asked = LinkedHashMap<Any, Boolean>()
+  }
+
+  private val loans = LinkedHashMap<W, Loan>()
+
+  /** [screen] in [window] wants [dark] icons; null: it has no say now (it left, or does not lie under the bar). */
+  fun say(window: W, screen: Any, dark: Boolean?) {
+    val loan = loans[window] ?: if (dark == null) return else isDark(window).let { Loan(it, it) }.also { loans[window] = it }
+    if (dark == null) loan.asked.remove(screen) else loan.asked[screen] = dark
+    val wanted = loan.asked.values.lastOrNull()
+    if (wanted == null) {
+      loans.remove(window)
+      if (isDark(window) == loan.set) setDark(window, loan.before)
+    } else if (wanted != loan.set) {
+      loan.set = wanted
+      setDark(window, wanted)
+    }
+  }
+}
+
+/**
+ * The host's Material 3 theme (MS4-14b): the [KeliverLook]'s light or dark colour scheme (the phone's setting, unless the host's
+ * settings say otherwise). [themeSnapshot] (MS4-14) reads this theme, so a guest's theme reads and every rendered reference follow the
+ * switch together. An app that wants its own colours edits [colorScheme] above, and its own typography or shapes here.
  */
 @Composable
 internal fun KeliverTheme(content: @Composable () -> Unit) {
-  val dark = isSystemInDarkTheme()
-  val colorScheme = (if (DYNAMIC_COLOR) platformDynamicColorScheme(dark) else null)
-    ?: if (dark) darkColorScheme() else lightColorScheme()
-  PlatformSystemBars(dark, colorScheme.background)
-  MaterialTheme(colorScheme = colorScheme) {
-    // The page: the scheme's background and its content colour, so a screen's plain text and background follow the switch
-    // too (the Android shell's own Material 2 Surface behind it is always light). It fills what the content is given.
-    Surface(modifier = Modifier.fillMaxSize(), color = colorScheme.background, contentColor = colorScheme.onBackground, content = content)
+  // Content shown outside a KeliverPage (the development host's) is a page of its own.
+  val page = LocalPageColors.current
+  if (page == null) return KeliverPage(LocalKeliverLook.current) { KeliverTheme(content) }
+  MaterialTheme(colorScheme = LocalKeliverLook.current.colorScheme()) {
+    // The page: the background of the guest's own theme, or this scheme's when the guest has none, and text that is readable on it. It
+    // fills what the content is given, and is opaque: during an update swap the new app is beneath it.
+    Surface(modifier = Modifier.fillMaxSize(), color = page.background, contentColor = page.text, content = content)
   }
 }
 
