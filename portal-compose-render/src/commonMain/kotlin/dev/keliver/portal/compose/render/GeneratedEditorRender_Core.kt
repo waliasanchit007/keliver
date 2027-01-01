@@ -236,6 +236,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val softWrap = a.bool("softWrap") ?: (true)
       val maxLines = a.int("maxLines") ?: (Int.MAX_VALUE)
       val minLines = a.int("minLines") ?: (1)
+      a.notDrawn("autoSize")
       dev.keliver.compose.foundation.text.BasicText(
         text = text,
         modifier = modifier,
@@ -249,6 +250,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     "dev.keliver.compose.material3.Text#7" -> {
       val text = a.string("text") ?: return a.missing("text")
       val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: (Color.Unspecified)
+      a.notDrawn("autoSize")
       val fontSize = a.value("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec) ?: (TextUnit.Unspecified)
       val fontStyle = if (a.has("fontStyle")) a.value("fontStyle", dev.keliver.compose.ui.text.font.FontStyleCodec) else (null)
       val fontWeight = if (a.has("fontWeight")) a.value("fontWeight", dev.keliver.compose.ui.text.font.FontWeightCodec) else (null)

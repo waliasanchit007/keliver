@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -143,14 +144,20 @@ private object WindowEdge
 
 /**
  * [content] is laid out in a window of its own, so a scope from outside is not in its layout tree ([EnclosingScope.sameWindow]).
- * Generated code only, for a slot Compose opens in a popup although its widget is no window (a `TooltipBox`'s tooltip).
+ * Every window's slot goes through it, and so does a slot Compose opens in a popup although its widget is no window (a `TooltipBox`'s
+ * tooltip), which generated code wraps in it. A density the guest provided around it holds inside too (§61): Android's windows start again
+ * from the display's.
  */
 @RedwoodCodegenApi
 @Composable
 public fun InItsOwnWindow(content: @Composable () -> Unit) {
   val outside = LocalScopeChain.current
   val edge = remember(outside) { ScopeNode(WindowEdge, outside) }
-  CompositionLocalProvider(LocalScopeChain provides edge, content = content)
+  CompositionLocalProvider(
+    LocalScopeChain provides edge,
+    LocalDensity provides (LocalGuestDensity.current ?: LocalDensity.current),
+    content = content,
+  )
 }
 
 /**

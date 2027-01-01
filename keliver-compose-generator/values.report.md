@@ -5,11 +5,12 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - 226 mirrored types, 719 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
 - 325 readable constructor-backed properties; 186 property error stubs (computed by Compose on the host)
 
-## What a screen names (31)
+## What a screen names (32)
 
 The mirrored types without `@KeliverGeneratedApi`. Every other one has the marker, as its top-level producers have: a screen uses `dev.keliver.compose`'s own type of that name.
 
 - `androidx.compose.foundation.text.KeyboardOptions`: a parameter of the widget API
+- `androidx.compose.foundation.text.TextAutoSize`: a parameter of the widget API
 - `androidx.compose.foundation.text.input.TextObfuscationMode`: a parameter of the widget API
 - `androidx.compose.material3.ExposedDropdownMenuAnchorType`: a parameter of the widget API
 - `androidx.compose.material3.FabPosition`: a parameter of the widget API

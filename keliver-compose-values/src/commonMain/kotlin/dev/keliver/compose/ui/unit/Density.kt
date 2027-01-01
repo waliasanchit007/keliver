@@ -15,6 +15,8 @@
  */
 package dev.keliver.compose.ui.unit
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import kotlin.math.roundToInt
 
 /**
@@ -71,6 +73,22 @@ public interface Density {
 
   @Deprecated(SP_MESSAGE, level = DeprecationLevel.ERROR)
   public fun Dp.toSp(): Nothing = error(SP_MESSAGE)
+}
+
+/**
+ * Compose's `Density(density, fontScale)`: a value, equal to another with the same two numbers, so `remember(density) { … }` computes again
+ * when one changes. `CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.2f))) { … }` has the
+ * host measure that part of the screen with it (docs/COMPOSE_GENERATOR_DESIGN.md §61).
+ */
+@Stable
+public fun Density(density: Float, fontScale: Float = 1f): Density = DensityValue(density, fontScale)
+
+@Immutable
+private data class DensityValue(
+  override val density: Float,
+  override val fontScale: Float,
+) : Density {
+  override fun toString(): String = "Density(density=$density, fontScale=$fontScale)"
 }
 
 private const val SP_MESSAGE: String =

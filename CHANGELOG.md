@@ -22,6 +22,16 @@ with a 0.5.0 host get it.
   `onValueChange` with the newest value only. `onValueChangeFinished`, clicks and all other events still arrive, each once and in order.
 - **A text cleared on Send stays cleared when the next letters were typed before the app had drawn the clear** (KNOWN_BUGS U87;
   design §57.1).
+- **A part of a screen can have its own font scale.** `CompositionLocalProvider(LocalDensity provides Density(d.density,
+  d.fontScale.coerceAtMost(1.2f))) { … }` compiles and does what it does in Compose: the app measures everything in it with that
+  density, slots, list items, drawings, dialogs, menus and tooltips too. In 0.5.0 it was a compile error.
+- **Text that shrinks to fit.** `BasicText` and Material's `Text` take `autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize =
+  14.sp)`, for a `String` and an `AnnotatedString`. In 0.5.0 it was a compile error.
+  - Both need an app built with 0.5.1. On a 0.5.0 app the same bundle runs: text has the user's own font scale and its style's size, and the
+    log says so once for each. No `keliver.compose` level moves. An app says that it can do them with the features
+    `keliver.densityScope@1` and `keliver.textAutoSize@1`, which new host files (tools 0.3.20) declare on a 0.5.1 library.
+  - The editor's canvas draws a text with `autoSize` at its style's size, and says so.
+  - Converting `sp` in the screen's code (`12.sp.toPx()`) is still a compile error (docs/COMPOSE_GENERATOR_DESIGN.md §61).
 - **A host's list of allowed calls can name a path with an id in it** (new host files, tools 0.3.20; Android and iOS
   alike). `RequestPolicy.Rule("GET", "orders/{id}")` allows `GET orders/123`. `{id}` is one whole part of the path, and its
   value may hold ASCII letters, digits, `-`, `_`, `.` and `~` only; everything else is refused. It allows every call of that shape,

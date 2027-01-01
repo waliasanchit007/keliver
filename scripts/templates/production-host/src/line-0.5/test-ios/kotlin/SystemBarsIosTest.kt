@@ -6,8 +6,8 @@ import androidx.compose.runtime.derivedStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UINavigationController
@@ -18,30 +18,31 @@ import platform.UIKit.UITabBarController
 import platform.UIKit.UIViewController
 import platform.UIKit.addChildViewController
 
-/** Who answers UIKit's question for the status bar's style ([ScreenBars]), on UIKit's own containers. What the bar shows needs a phone. */
+/** Who answers UIKit's question for the status bar's style ([ScreenBars]), on UIKit's own containers. What the bar shows needs a phone.
+ * `==`, not `===`: an object that comes back from UIKit has a new Kotlin wrapper. */
 class SystemBarsIosTest {
   private val screen = UIViewController(nibName = null, bundle = null)
 
   @Test fun theScreenItselfIsAskedWhenItIsTheRootOrATabBarShowsIt() {
-    assertSame(screen, statusBarDecider(screen))
+    assertEquals<UIViewController?>(screen, statusBarDecider(screen))
     val tabs = UITabBarController(nibName = null, bundle = null)
     tabs.setViewControllers(listOf(UIViewController(nibName = null, bundle = null), screen), animated = false)
     tabs.selectedIndex = 1u
-    assertSame(screen, statusBarDecider(tabs))
+    assertEquals<UIViewController?>(screen, statusBarDecider(tabs))
     tabs.selectedIndex = 0u
-    assertFalse(statusBarDecider(tabs) === screen, "another tab answers for itself")
+    assertNotEquals<UIViewController?>(screen, statusBarDecider(tabs), "another tab answers for itself")
   }
 
   @Test fun aNavigationControllerPassesTheQuestionOnWhenItsOwnBarIsHidden() {
     val stack = UINavigationController(rootViewController = screen)
     stack.setNavigationBarHidden(true)
-    assertSame(screen, statusBarDecider(stack))
+    assertEquals<UIViewController?>(screen, statusBarDecider(stack))
   }
 
   @Test fun aContainerThatDoesNotPassTheQuestionOnAnswersItself() {
     val container = UIViewController(nibName = null, bundle = null)
     container.addChildViewController(screen)
-    assertSame(container, statusBarDecider(container))
+    assertEquals<UIViewController?>(container, statusBarDecider(container))
     assertNull(statusBarDecider(null))
   }
 

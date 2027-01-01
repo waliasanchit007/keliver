@@ -718,6 +718,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
+        autoSize = carriedAutoSize(p_style as dev.keliver.compose.ui.text.TextStyle?),
         onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenBasicText1.hooks().textLayoutListener(frameListening) else null,
       )
     }
@@ -806,6 +807,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
         maxLines = maxLines,
         minLines = minLines,
         style = style,
+        autoSize = carriedAutoSize(p_style as dev.keliver.compose.ui.text.TextStyle?),
         onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenText1.hooks().textLayoutListener(frameListening) else null,
       )
     }
@@ -898,6 +900,7 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
         minLines = minLines,
         inlineContent = rememberHostInlineContent(this@ComposeUiGenText2.inlineContent),
         style = style,
+        autoSize = carriedAutoSize(p_style as dev.keliver.compose.ui.text.TextStyle?),
         onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenText2.hooks().textLayoutListener(frameListening) else ({ _ -> }),
       )
     }
@@ -954,6 +957,7 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
         maxLines = maxLines,
         minLines = minLines,
         inlineContent = rememberHostInlineContent(this@ComposeUiGenBasicText2.inlineContent),
+        autoSize = carriedAutoSize(p_style as dev.keliver.compose.ui.text.TextStyle?),
         onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenBasicText2.hooks().textLayoutListener(frameListening) else null,
       )
     }

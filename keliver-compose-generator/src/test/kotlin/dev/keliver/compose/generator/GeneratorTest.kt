@@ -442,6 +442,31 @@ class GeneratorTest {
     assertEquals(emptyMap(), sentAs(later))
   }
 
+  /** Design §61: a parameter that travels in the widget's style is in the stub, and the lock and the tag a guest sends stay the released ones. */
+  @Test fun aCarriedParameterChangesNothingOnTheWire() {
+    val old = widgetDecl("Text", "text" to false, "style" to true)
+    val lock = LockBuilder(Lock("g")).apply { widget(old, wire = listOf("text", "style")) }.build()
+    val hidden = old.copy().apply { deprecation = "HIDDEN" }
+    val autoSize = ParamInfo("autoSize", TypeRef("androidx.compose.foundation.text.TextAutoSize", nullable = true), hasDefault = true, defaultText = "null")
+    val current = old.copy(params = old.params + autoSize)
+    val config = Config("g", "p", "S", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList())
+    fun planned() = plan(config, listOf(hidden, current), LockBuilder(lock)).filterIsInstance<Plan.Generated>()
+    TypeMap.carriedParams += "${current.spec}#autoSize"
+    try {
+      val plans = planned()
+      val visible = plans.single { !it.hidden }
+      val predecessor = plans.single { it.hidden }
+      assertEquals(ParamKind.CARRIED, visible.params.single { it.param.name == "autoSize" }.kind)
+      assertEquals(listOf("text", "style"), visible.wire.map { it.param.name })
+      assertEquals(predecessor, sentAs(plans)[visible], "a guest still sends the released tag")
+      // The renderer of that tag is the one that gets the style: it passes the parameter on too.
+      assertEquals(listOf("autoSize"), predecessor.carried.map { it.name })
+    } finally {
+      TypeMap.carriedParams.clear()
+    }
+    assertEquals(ParamKind.DROP, planned().single { !it.hidden }.params.single { it.param.name == "autoSize" }.kind)
+  }
+
   // Gate B-e: receiver specs, generic wire types, animated parameters, extra modifiers.
 
   @Test fun aScopedWidgetIsNamedAndKeyedForItsReceiver() {

@@ -107,7 +107,8 @@ public class PlatformTextStyle(
  *
  * Wire: `{"ref":"typography.titleMedium","set":{"fontWeight":700}}`; `set` holds the fields as the span and paragraph styles
  * write them (one top-level key per field; the shape of a value is frozen at 0.5.0, §38). `{"ref":"LocalTextStyle","up":1}` when the
- * reference was read further out than the widget it is sent to ([up], §51 "Places").
+ * reference was read further out than the widget it is sent to ([up], §51 "Places"). A key beside these three is something the widget
+ * takes with its style ([carried]).
  */
 @Immutable
 @Serializable(with = TextStyleCodec::class)
@@ -206,6 +207,23 @@ public class TextStyle private constructor(
   @KeliverGeneratedApi
   public var up: Int = 0
     private set
+
+  /**
+   * What the widget this style is sent to takes with it, by a key of [TextStyleCodec.CARRIED] (§61): a value its released properties have no
+   * room for, which a host built before it does not read. Not part of the text style: `copy`, `merge` and a conversion to Compose leave it.
+   * A guest sends one only to a host that declares the feature.
+   */
+  @KeliverGeneratedApi
+  public var carried: JsonObject? = null
+    private set
+
+  /** This style, as it is sent to one widget with [value] under [key]. */
+  @KeliverGeneratedApi
+  public fun carrying(key: String, value: JsonElement): TextStyle {
+    require(key in TextStyleCodec.CARRIED) { "a text style does not carry '$key'" }
+    val all = JsonObject(carried.orEmpty() + (key to value))
+    return of(spanStyle, paragraphStyle).also { it.carried = all }
+  }
 
   /** Whether this style means something else in another place ([TextStyle.at]). */
   internal val placed: Boolean get() = place != null || spanStyle.placed
@@ -437,6 +455,7 @@ public class TextStyle private constructor(
         other.reference == reference &&
         other.place === place &&
         other.up == up &&
+        other.carried == carried &&
         other.spanStyle == spanStyle &&
         other.paragraphStyle == paragraphStyle &&
         other.scopeStyle == scopeStyle &&
@@ -477,6 +496,9 @@ public class TextStyle private constructor(
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextStyle") {
   override fun harmless(): TextStyle = TextStyle.Default
+
+  /** The keys of [TextStyle.carried]: `autoSize` is a call record, `density` is `[density, fontScale]`. */
+  public val CARRIED: Set<String> = setOf("autoSize", "density")
 
   /** The keys of `set` this codec reads. */
   public val KEYS: Set<String> = setOf(
@@ -530,6 +552,7 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
       paragraph.textMotion?.let { put("textMotion", TextMotionCodec.toJson(it)) }
     }
     if (set.isNotEmpty()) put("set", set)
+    value.carried?.forEach { (key, carried) -> put(key, carried) }
   }
 
   override fun fromJson(json: JsonElement): TextStyle {
@@ -576,7 +599,8 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
     val problems = StyleWireCheck.textStyleProblems(s) +
       (if (lineHeightRejected) listOf("lineHeight is negative, which Compose throws on; left out") else emptyList()) +
       s.keys.filter { it !in KEYS }.map { "a field '${dev.keliver.compose.wire.wireName(it)}' this host does not know" }
-    val ref = o["ref"]?.jsonPrimitive?.content ?: return style.also { it.wireProblems = problems }
-    return TextStyle.reference(ref, o["up"]?.jsonPrimitive?.int ?: 0).merge(style).also { it.wireProblems = problems }
+    val ref = o["ref"]?.jsonPrimitive?.content
+    val read = if (ref == null) style else TextStyle.reference(ref, o["up"]?.jsonPrimitive?.int ?: 0).merge(style)
+    return CARRIED.fold(read) { it, key -> o[key]?.let { value -> it.carrying(key, value) } ?: it }.also { it.wireProblems = problems }
   }
 }

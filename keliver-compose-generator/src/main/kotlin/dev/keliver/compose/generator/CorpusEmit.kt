@@ -519,7 +519,8 @@ class CorpusEmitter(
         continue
       }
       // Design §46: a widget's `interactionSource` has no value a sample could write (InteractionSourceTest covers it).
-      val crossing = p.params.filter { it.kind != ParamKind.DROP && !(it.kind == ParamKind.CONST && p.decl.kind == DeclKind.WIDGET) }
+      // §61: a carried parameter is sent only to a host that declares its feature, which the corpus' hosts do not (TextSizeTest covers it).
+      val crossing = p.params.filter { it.kind != ParamKind.DROP && it.kind != ParamKind.CARRIED && !(it.kind == ParamKind.CONST && p.decl.kind == DeclKind.WIDGET) }
       val required = crossing.filter { !it.param.hasDefault }
       // Two overloads that differ in the type of their optional parameters only (`paddingFrom` in Dp and in TextUnit, §52): a call with
       // the required ones alone fits both, in Compose too, so the defaults sample gives the first optional one.

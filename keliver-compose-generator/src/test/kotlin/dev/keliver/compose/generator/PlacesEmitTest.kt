@@ -36,7 +36,31 @@ class PlacesEmitTest {
     assertTrue("val default_style = LocalTextStyle.current" in own, own)
   }
 
+  /**
+   * §61: nearly every `Text` carries nothing in its style, so the stub makes nothing for it: the base a carried value would need is the
+   * constant null. The editor's canvas, which cannot read the value, says so where a document has one.
+   */
+  @Test fun aCarriedParameterCostsATextWithoutItNothing() {
+    val style = ParamInfo("style", TypeRef("androidx.compose.ui.text.TextStyle"), hasDefault = true, defaultText = "LocalTextStyle.current")
+    val autoSize = ParamInfo("autoSize", TypeRef("androidx.compose.foundation.text.TextAutoSize", nullable = true), hasDefault = true, defaultText = "null")
+    TypeMap.carriedParams += "androidx.compose.material3.Probe(tint,content)#autoSize"
+    try {
+      val e = emitter("androidx.compose.material3", sharedRuntime = true, style, autoSize)
+      val guest = e.guest().values.joinToString("\n")
+      val sent = "if (style.isLocalTextStyle(here)) null else style.atThisPlace(here)"
+      assertTrue("style = dev.keliver.compose.internal.carryAutoSize($sent, autoSize, null, here)," in guest, guest)
+      assertTrue("a.notDrawn(\"autoSize\")" in e.editorRender("p").second)
+    } finally {
+      TypeMap.carriedParams.clear()
+    }
+  }
+
   private fun emit(pkg: String, sharedRuntime: Boolean, vararg more: ParamInfo): Pair<String, String> {
+    val e = emitter(pkg, sharedRuntime, *more)
+    return e.guest().values.joinToString("\n") to e.host().second
+  }
+
+  private fun emitter(pkg: String, sharedRuntime: Boolean, vararg more: ParamInfo): Emitter {
     val config = Config("g", "dev.example.schema", "S", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(), sharedRuntime = sharedRuntime)
     val content = ParamInfo("content", TypeRef("kotlin.Function0", false, listOf(unit), true, null), hasDefault = false, defaultText = null)
     val tint = ParamInfo("tint", TypeRef("androidx.compose.ui.graphics.Color"), hasDefault = false, defaultText = null)
@@ -46,8 +70,7 @@ class PlacesEmitTest {
     }
     val plans = plan(config, listOf(probe), LockBuilder(Lock("g")))
     assertTrue(plans.single() is Plan.Generated, "generated: " + (plans.single() as? Plan.ErrorStub)?.message)
-    val e = Emitter(config, plans)
-    return e.guest().values.joinToString("\n") to e.host().second
+    return Emitter(config, plans)
   }
 
   @Test fun aLibrarysSlotIsAPlaceOnBothSides() {

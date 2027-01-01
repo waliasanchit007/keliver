@@ -50,7 +50,6 @@ compose.foundation.shape.CornerSize values
 compose.foundation.shape.CutCornerShape values
 compose.foundation.shape.RoundedCornerShape values
 compose.foundation.text.KeyboardActions core-compose
-compose.foundation.text.TextAutoSize core-compose
 compose.material3.ButtonColors values
 compose.material3.CardColors values
 compose.material3.CheckboxColors values
