@@ -440,6 +440,10 @@ Gestures, focus, drawing, semantics, a lazy list's `items` and more, also with C
 - `Modifier.clearAndSetSemantics(properties: SemanticsPropertyReceiver.() -> Unit)`
 - `Modifier.semantics(mergeDescendants: Boolean = false, properties: SemanticsPropertyReceiver.() -> Unit)`
 
+### `import dev.keliver.org.jetbrains.compose.resources.*`
+
+- `painterResource(resource: DrawableResource)`
+
 ## State objects
 
 Make one with a call listed under it (a `remember…` function is composable; keep a constructor's result in `remember { … }`). A `suspend` member runs in a coroutine: `val scope = rememberCoroutineScope()` (`import androidx.compose.runtime.rememberCoroutineScope`), then `scope.launch { … }` (`import kotlinx.coroutines.launch`), or call it in a `LaunchedEffect`.
@@ -796,8 +800,8 @@ These names exist in the guest so that using one fails to compile with a message
 - `BitmapPainter`: an ImageBitmap does not cross to the host. Use AsyncImage with a URL, an icon of the icon group, or an app component.
 - `Constraints`: Constraints belong to custom layouts, which measure on the host. Use Modifier.size, widthIn, heightIn, sizeIn, fillMaxWidth or aspectRatio.
 - `Divider`: Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height.
-- `Font`: Compose resources are packaged with the app, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
 - `Font`: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
+- `Font`: a guest's Res holds its pictures only (Res.drawable), and no fonts. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
 - `FontFamily`: a guest has no font files to make a family of. Use the theme's typography, a generic family (FontFamily.Serif), or a family the host registers: HostResources.registerFontFamily("Brand", ...) in the host, FontFamily.named("Brand") here.
 - `GenericShape`: a GenericShape's block runs on the host for each size, which a guest cannot answer. Use RoundedCornerShape or CutCornerShape; for an outline of your own draw a Path of the size you are given: Modifier.drawBehind { drawPath(path, color) }, or clipPath(path) { … } in a draw block.
 - `HorizontalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. Use FirstBaseline or LastBaseline, or an app component.
@@ -827,14 +831,13 @@ These names exist in the guest so that using one fails to compile with a message
 - `dynamicLightColorScheme`: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).
 - `findRootCoordinates`, `positionOnScreen`: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.
 - `layout`, `layoutId`: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, paddingFromBaseline, size or offset, Row/Column/Box with weight and align, or an app component.
-- `painterResource`: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.
-- `painterResource`: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.
+- other overloads of `painterResource`: painterResource(R.drawable...) reads Android resources, and a guest has none. Put the PNG, JPEG or WebP file in src/jsMain/composeResources/drawable and call painterResource(Res.drawable.name) of dev.keliver.org.jetbrains.compose.resources. Or use an icon of your own (ImageVector.Builder), AsyncImage, or an image the host registers.
 - `pluralStringResource`: pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, combinedClickable for a long press or a double tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
 - `rememberAnimatedVectorPainter`: Animated vectors read Android resources, and a guest has none. Animate an icon of your own (ImageVector.Builder) with Modifier.graphicsLayer, or cross-fade two icons.
 - `rememberLauncherForActivityResult`: an activity result (a permission, a picked file) is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `rememberSwipeToDismissBoxState`: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag. Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, backgroundContent = { … }, onDismiss = { value -> … }) { … }.
-- `stringResource`: Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
+- `stringResource`: a guest's Res holds its pictures only (Res.drawable), and no strings. Keep strings in the guest's Kotlin, or register them on the host.
 - `stringResource`: stringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `foundation.draganddrop.*`, `ui.draganddrop.*`: drag and drop between apps runs on the host. Use an app component, or draggable for a drag inside the screen.
 - `ui.input.key.*`: a key handler answers the host at once whether it took the key, and a guest answers a message later. Use a text field's keyboardOptions with keyboardActions or onKeyboardAction for the keys of a form; Modifier.clickable takes Enter and Space on a focused element.

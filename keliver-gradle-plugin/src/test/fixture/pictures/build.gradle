@@ -1,0 +1,51 @@
+// A guest with pictures of its own (docs/COMPOSE_GENERATOR_DESIGN.md §61). PicturesFixtureTest copies this directory and writes the
+// pictures into its src/jsMain/composeResources. DrawableResource is a stand-in for keliver-compose-core-compose's.
+buildscript {
+  dependencies {
+    classpath "dev.keliver:keliver-gradle-plugin:$redwoodVersion"
+    classpath libs.kotlin.gradlePlugin
+    classpath libs.zipline.gradlePlugin
+  }
+
+  repositories {
+    maven {
+      url "file://${rootDir.absolutePath}/../../../../../build/localMaven"
+    }
+    mavenCentral()
+    google()
+  }
+}
+
+repositories {
+  maven {
+    url "file://${rootDir.absolutePath}/../../../../../build/localMaven"
+  }
+  mavenCentral()
+  google()
+}
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'app.cash.zipline'
+apply plugin: 'dev.keliver.compose-manifest'
+
+group = 'example.shop'
+
+kotlin {
+  js {
+    browser()
+    binaries.executable()
+  }
+
+  sourceSets {
+    jsMain {
+      dependencies {
+        implementation libs.zipline
+      }
+    }
+  }
+}
+
+zipline {
+  apiTracking = false
+  mainFunction = 'example.guest.main'
+}

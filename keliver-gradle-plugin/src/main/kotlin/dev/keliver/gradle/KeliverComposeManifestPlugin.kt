@@ -59,7 +59,8 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
  * (`name@min#shape`, sorted by name, `,`-joined) into the metadata (MS4-26); a guest that uses no bridge carries
  * none, and a hand-written `keliver.bridges` fails the compile as a hand-written `keliver.compose` does.
  *
- * It also applies [SavedEnumsCompilerPlugin], because every guest applies this plugin: a screen's saved enums come back.
+ * It also applies [SavedEnumsCompilerPlugin], because every guest applies this plugin: a screen's saved enums come back. And
+ * [KeliverPicturesPlugin], for the pictures in the guest's `composeResources/drawable`.
  */
 @Suppress("unused") // Invoked reflectively by Gradle.
 public class KeliverComposeManifestPlugin : Plugin<Project> {
@@ -75,6 +76,7 @@ public class KeliverComposeManifestPlugin : Plugin<Project> {
     // (The documented layout applies that plugin to the host-side module, not to the bundle module: there the
     // bundle module names the key itself, `keliverComposeManifest { requiredKeys.add("100") }`.)
     project.plugins.withId("dev.keliver.app-components") { extension.requiredKeys.add(ComposeManifest.APP_COMPONENTS_KEY) }
+    project.plugins.apply(KeliverPicturesPlugin::class.java)
     project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
       project.plugins.apply(SavedEnumsCompilerPlugin::class.java)
       val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)

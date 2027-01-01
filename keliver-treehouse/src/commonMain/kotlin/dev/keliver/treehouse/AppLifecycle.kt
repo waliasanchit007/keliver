@@ -44,6 +44,14 @@ public interface AppLifecycle : ZiplineService {
    */
   public fun hostSignal(code: Int) {}
 
+  /**
+   * The file of this guest's bundle whose sha256 is [sha256] (64 lower-case hex digits), in base64; null when the bundle has none
+   * (docs/COMPOSE_GENERATOR_DESIGN.md §61). **A host calls it only for a hash the guest sent**, and the guest sends one only to a
+   * host that declared `keliver.ownPictures@1`, so a guest built before it never receives the call. It says nothing about what the
+   * file is: the host checks the bytes against the hash, and then as what it wants to use them for. Added in 0.5.1.
+   */
+  public fun bundledFile(sha256: String): String? = null
+
   /** Platform features to the guest application. */
   public interface Host : ZiplineService {
     /**

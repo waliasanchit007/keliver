@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class, EngineApi::class)
+@file:OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class, EngineApi::class, RedwoodCodegenApi::class)
 
 package dev.keliver.treehouse
 
@@ -24,6 +24,7 @@ import app.cash.zipline.loader.LoaderEventListener
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineCache
 import app.cash.zipline.loader.ZiplineHttpClient
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.bridge.fixture.RoundTripDriver
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
@@ -175,11 +176,26 @@ class GuestLimitsAppTest {
     assertEndedOnce("the screen's code did not answer for 1 s")
   }
 
+  /** The bundle's side of this is in keliver-gradle-plugin's PicturesFixtureTest: a module that sets this global. */
+  @Test
+  fun theHostReadsAFileOfTheBundleFromTheRunningGuest() = runApp("hasFiles", runFirst = "globalThis.keliverFiles = { aa: 'dGhlIGZpbGU=', bb: 7 }") {
+    assertEquals("dGhlIGZpbGU=", app.bundledFile("aa"))
+    assertEquals(null, app.bundledFile("bb"), "no text")
+    assertEquals(null, app.bundledFile("cc"))
+  }
+
+  @Test
+  fun aBundleWithNoFilesHasNone() = runApp("hasFiles") { assertEquals(null, app.bundledFile("aa")) }
+
+  /** It does not answer for files. (A guest built before 0.5.1 does not know the question: GuestFilesTest.) */
+  @Test
+  fun aGuestWithALifecycleOfItsOwnHasNoFiles() = runApp("wellBehaved") { assertEquals(null, app.bundledFile("aa")) }
+
   /** What the app told its host, in order. */
   private class RunningApp(
     private val told: Channel<String>,
     private val onUi: suspend (() -> Unit) -> Unit,
-    private val app: TreehouseApp<*>,
+    val app: TreehouseApp<*>,
   ) {
     suspend fun next(): String = withTimeoutOrNull(15_000) { told.receive() } ?: error("nothing more was told")
 
@@ -230,6 +246,7 @@ class GuestLimitsAppTest {
     turnLimitMillis: Long? = null,
     loads: Boolean = true,
     loopsWhileItLoads: Boolean = false,
+    runFirst: String? = null,
     onPrint: ((String, String, Throwable?) -> Unit)? = null,
     block: suspend RunningApp.() -> Unit,
   ) = runBlocking<Unit> {
@@ -296,6 +313,7 @@ class GuestLimitsAppTest {
       override fun ziplineCreated(zipline: Zipline) {
         if (loopsWhileItLoads) zipline.quickJs.evaluate("globalThis.loopsWhileItLoads = true")
         if (onPrint != null) zipline.quickJs.evaluate("globalThis.printsWhileItLoads = true")
+        if (runFirst != null) zipline.quickJs.evaluate(runFirst)
       }
 
       override fun guestLog(level: String, message: String, throwable: Throwable?) {

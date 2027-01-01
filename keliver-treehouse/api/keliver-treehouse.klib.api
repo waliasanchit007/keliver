@@ -16,6 +16,7 @@ abstract interface dev.keliver.treehouse/AppLifecycle : app.cash.zipline/Zipline
 
     abstract fun sendFrame(kotlin/Long) // dev.keliver.treehouse/AppLifecycle.sendFrame|sendFrame(kotlin.Long){}[0]
     abstract fun start(dev.keliver.treehouse/AppLifecycle.Host) // dev.keliver.treehouse/AppLifecycle.start|start(dev.keliver.treehouse.AppLifecycle.Host){}[0]
+    open fun bundledFile(kotlin/String): kotlin/String? // dev.keliver.treehouse/AppLifecycle.bundledFile|bundledFile(kotlin.String){}[0]
     open fun hostSignal(kotlin/Int) // dev.keliver.treehouse/AppLifecycle.hostSignal|hostSignal(kotlin.Int){}[0]
 
     abstract interface Host : app.cash.zipline/ZiplineService { // dev.keliver.treehouse/AppLifecycle.Host|null[0]

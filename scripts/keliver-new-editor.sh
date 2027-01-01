@@ -167,6 +167,17 @@ val bridgeSources = bridgeModules.map { m ->
         }
 '
 fi
+# The names of the app's own pictures (Res.drawable, Keliver 0.5.1): written by the app's build, one directory per module whose sources
+# this editor compiles. A module without pictures has none, and Gradle leaves out a directory that is not there.
+PICTURE_SRC=""
+if [ "$KELIVER_LINE" = 0.5 ]; then
+  RES=build/generated/keliver/pictures/kotlin
+  while IFS= read -r p; do
+    [ -n "$p" ] && PICTURE_SRC="${PICTURE_SRC}"'      // Res.drawable, which the app'"'"'s own build writes: run ./gradlew keliverPictures there after you add a picture.
+      kotlin.srcDir("../'"$p"'")
+'
+  done <<< "$(for d in "${SRC_DIRS[@]:-}"; do case "$d" in src/*) echo "$RES" ;; */src/*) echo "${d%%/src/*}/$RES" ;; esac; done | sort -u)"
+fi
 [ -f "$APP/keliver.portal.json" ] || echo "note: no keliver.portal.json here — the relay will use defaults"
 [ -e "$APP/editor" ] && { echo "refusing to overwrite $APP/editor"; exit 1; }
 
@@ -227,7 +238,7 @@ ${BRIDGE_TOP}kotlin {
   sourceSets {
     val wasmJsMain by getting {
 $( for d in "${SRC_DIRS[@]:-}"; do [ -n "$d" ] && printf '      kotlin.srcDir("../%s")\n' "$d"; done )
-${BRIDGE_SRC}      dependencies {
+${PICTURE_SRC}${BRIDGE_SRC}      dependencies {
 $( [ -n "$APP_SRC_DEPS" ] && printf '%s' "$APP_SRC_DEPS" )
 $EDITOR_DEPS
 ${BRIDGE_DEPS}        // Apps compile flow{} declarations into the editor alongside their

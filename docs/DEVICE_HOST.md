@@ -3151,6 +3151,9 @@ for byte):
 interceptor's header and no cookie of your app's. An embedded host never replaces Coil's singleton, which stays your app's; a standalone host has the
 process to itself and makes its loader the singleton too.
 
+- **Pictures of the bundle itself** (`painterResource(Res.drawable.…)`, a host built with 0.5.1) do not go through this loader: they came with the
+  signed bundle, need no network and no origin, and nothing in your host's files turns them on. Each may have 4 MiB and 8 million pixels, and those on
+  screen 32 million pixels together (128 MB in memory); what is over that keeps its space, draws nothing and is logged once.
 - **Limits.** An image that brings more than 20 MiB (counted as it arrives), or whose header names more pixels than the platform's bound, is not loaded:
   the guest gets an ordinary image error (`onError`, the error painter) and the log says so once. The bound is 210 million pixels on Android, whose decoder
   reads the image at about the size asked for, and 50 million on iOS, where Coil unpacks the whole image first (4 bytes a pixel) and then scales it.

@@ -3231,3 +3231,19 @@ public final class dev/keliver/compose/ui/window/GeneratedKt {
 	public static final fun Popup (Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class dev/keliver/org/jetbrains/compose/resources/DrawableResource {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/org/jetbrains/compose/resources/DrawableResource$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/org/jetbrains/compose/resources/DrawableResource$Companion {
+	public final fun of (Ljava/lang/String;Ljava/lang/String;FF)Ldev/keliver/org/jetbrains/compose/resources/DrawableResource;
+}
+
+public final class dev/keliver/org/jetbrains/compose/resources/PainterResourceKt {
+	public static final fun painterResource (Ldev/keliver/org/jetbrains/compose/resources/DrawableResource;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/painter/Painter;
+}
+

@@ -206,6 +206,14 @@ public object KeliverHostFeatures {
   public const val BACK_GESTURE_1: String = "keliver.backGesture@1"
 
   /**
+   * The pictures a bundle carries (docs/COMPOSE_GENERATOR_DESIGN.md §61): the host draws the painter that names a file of the
+   * bundle by its sha256, and asks the guest for the bytes with `AppLifecycle.bundledFile`. A host without it would not know the
+   * painter, so a guest does not send it one: it sends an empty picture of the same size and says so once. **keliver-treehouse-host
+   * declares it itself** (0.5.1): an app that raises its Keliver version has it, and no template lists it.
+   */
+  public const val OWN_PICTURES_1: String = "keliver.ownPictures@1"
+
+  /**
    * A drawn text's whole style (0.5.1, KNOWN_BUGS U95): the host reads the font, the line height style and the name of the host's own
    * style that a guest writes beside a recorded text style. **For a message only:** a guest sends every host the same, and a host without it
    * draws the text all the same, in the default font. The message is said on a host that declares [ANIMATION_AUDIT_1] and not this one; the
@@ -239,6 +247,7 @@ public object KeliverHostFeatures {
     HOST_STORAGE_1 to emptySet(),
     HOST_SQL_1 to emptySet(),
     BACK_GESTURE_1 to emptySet(),
+    OWN_PICTURES_1 to emptySet(),
     DRAWN_TEXT_1 to setOf(RECORDED_DRAW_1),
   )
 

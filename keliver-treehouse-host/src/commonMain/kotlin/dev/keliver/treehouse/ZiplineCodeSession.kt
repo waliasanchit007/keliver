@@ -38,6 +38,7 @@ internal class ZiplineCodeSession<A : AppService>(
   override val hostProtocol: HostProtocol,
   private val hostFeatures: Set<String> = emptySet(),
   private val hostSignals: HostSignals? = null,
+  private val guestFiles: GuestFiles? = null,
 ) : CodeSession<A>(
   dispatchers = dispatchers,
   eventPublisher = eventPublisher,
@@ -75,9 +76,11 @@ internal class ZiplineCodeSession<A : AppService>(
     )
 
     appLifecycle.start(host)
+    guestFiles?.started(this, appLifecycle)
   }
 
   override fun ziplineStop() {
+    guestFiles?.stopped(this)
     // This calls the guest, which may not answer any more. Its engine is closed all the same.
     try {
       ziplineScope.close()

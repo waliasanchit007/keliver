@@ -29,6 +29,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -36,11 +37,13 @@ import kotlinx.serialization.json.put
 /**
  * The guest mirror of `androidx.compose.ui.graphics.painter.Painter`: only the painters a host can
  * rebuild (docs/COMPOSE_GENERATOR_DESIGN.md §6): an icon's vector painter
- * (`rememberVectorPainter(Icons.Filled.Search)`) and a [ColorPainter]. A guest-drawn painter is
- * per-frame code; `painterResource` names the host app's resources (§11, open question 6).
+ * (`rememberVectorPainter(Icons.Filled.Search)`), a [ColorPainter], a picture of the guest's bundle
+ * (`painterResource(Res.drawable.logo)`, §61) and one of the host's ([HostPainter]). A guest-drawn painter is
+ * per-frame code.
  *
  * Wire: `{"vec":"Filled.Search"}` (an app's own icon: its object, [ImageVectorCodec]), `{"color":<color>}` or `{"res":"<registered name>"}`
- * ([HostPainter]); `{"null":1}` for an explicit `null` ([ExplicitNull]).
+ * ([HostPainter]); `{"file":"<sha256>","w":<dp>,"h":<dp>}`, a picture of the bundle ([BundledPicturePainter]); `{"null":1}` for an
+ * explicit `null` ([ExplicitNull]).
  */
 @Immutable
 @Serializable(with = PainterCodec::class)
@@ -88,8 +91,8 @@ public class VectorPainter internal constructor(public val image: ImageVector) :
 }
 
 /**
- * A painter the host app registered under [name] (MS4-13; a Keliver extra, not Compose API: a guest
- * has no `R.drawable`, so `painterResource` stays an error stub). The host looks the name up in
+ * A painter the host app registered under [name] (MS4-13; a Keliver extra, not Compose API), for a
+ * picture that belongs to the app and not to the bundle. The host looks the name up in
  * `HostResources`; a name it does not know draws nothing and is reported once.
  */
 @Immutable
@@ -101,6 +104,38 @@ public class HostPainter internal constructor(public val name: String) : Painter
 
 /** The painter the host registered under [name]; wire `{"res":name}`. */
 public fun hostPainter(name: String): Painter = HostPainter(name)
+
+/**
+ * A picture that the guest's own bundle carries (docs/COMPOSE_GENERATOR_DESIGN.md §61): `painterResource(Res.drawable.logo)`. It names
+ * the file by its [sha256] and says how large it is drawn, in dp, so the space is right before the host has the bytes. Sent only to a
+ * host with the feature `keliver.ownPictures@1`: an older one does not know the form.
+ */
+@Immutable
+public class BundledPicturePainter internal constructor(
+  public val sha256: String,
+  public val widthDp: Float,
+  public val heightDp: Float,
+) : Painter() {
+  init {
+    require(sha256.length == 64 && sha256.all { it in '0'..'9' || it in 'a'..'f' }) { "a bundled picture is named by 64 lower-case hex digits" }
+    require(widthDp in MIN_SIZE_DP..MAX_SIZE_DP && heightDp in MIN_SIZE_DP..MAX_SIZE_DP) { "a bundled picture is 0.1 to 4096 dp wide and high" }
+  }
+
+  override fun equals(other: Any?): Boolean =
+    other is BundledPicturePainter && other.sha256 == sha256 && other.widthDp == widthDp && other.heightDp == heightDp
+
+  override fun hashCode(): Int = (sha256.hashCode() * 31 + widthDp.hashCode()) * 31 + heightDp.hashCode()
+  override fun toString(): String = "BundledPicturePainter(${sha256.take(8)}, $widthDp x $heightDp dp)"
+
+  public companion object {
+    /** An own icon's limits (`ImageVectorCodec`): a host without the feature is sent an empty icon of the same size. Never lowered. */
+    internal const val MIN_SIZE_DP = ImageVectorCodec.MIN_SIZE_DP
+    internal const val MAX_SIZE_DP = ImageVectorCodec.MAX_SIZE_DP
+
+    @KeliverGeneratedApi
+    public fun of(sha256: String, widthDp: Float, heightDp: Float): BundledPicturePainter = BundledPicturePainter(sha256, widthDp, heightDp)
+  }
+}
 
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
@@ -116,6 +151,11 @@ public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
     is HostPainter -> buildJsonObject { put("res", value.name) }
     is VectorPainter -> buildJsonObject { put("vec", ImageVectorCodec.toJson(value.image)) }
     is ColorPainter -> buildJsonObject { put("color", ColorCodec.toJson(value.color)) }
+    is BundledPicturePainter -> buildJsonObject {
+      put("file", value.sha256)
+      put("w", value.widthDp)
+      put("h", value.heightDp)
+    }
     NoPainter -> buildJsonObject { put("null", 1) }
     else -> error("unsupported painter $value")
   }
@@ -125,6 +165,9 @@ public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
     if ("null" in o) return NoPainter
     o["res"]?.let { return HostPainter(it.jsonPrimitive.content) }
     o["vec"]?.let { return VectorPainter(ImageVectorCodec.fromJson(it)) }
+    o["file"]?.let {
+      return BundledPicturePainter(it.jsonPrimitive.content, o.getValue("w").jsonPrimitive.float, o.getValue("h").jsonPrimitive.float)
+    }
     return ColorPainter(ColorCodec.fromJson(o.getValue("color")))
   }
 }

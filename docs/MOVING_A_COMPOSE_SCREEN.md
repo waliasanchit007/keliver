@@ -137,11 +137,33 @@ finger (Android's predictive back) is not there yet; [what a person sees](DEVICE
 outside it, or your own vector, put its `ImageVector` file (from Android Studio, Figma or an SVG
 converter) in the app and change `androidx.compose.` to `dev.keliver.compose.` in its imports, except
 `androidx.compose.ui.geometry.*` and `androidx.compose.runtime.*`. The visual editor's canvas does not
-draw it; the device and the compiled preview do. A photo or another bitmap is an image: load it with
-`AsyncImage`.
+draw it; the device and the compiled preview do.
 
-A bundle carries no `res/` folder, so your brand's font and any image that must be there without a
-network belong to the host. Register them by name, once, before the first screen. On Android that is
+**A picture of the screen's own** (PNG, JPEG or WebP; Keliver 0.5.1) goes where Compose Multiplatform has it, in
+the guest's `src/jsMain/composeResources/drawable/`, and travels with the bundle:
+
+```kotlin
+import com.example.shop.generated.resources.Res   // <group>.<module>.generated.resources
+import com.example.shop.generated.resources.gold_bar
+import dev.keliver.org.jetbrains.compose.resources.painterResource
+
+Image(painterResource(Res.drawable.gold_bar), contentDescription = null)
+```
+
+- From an Android module, copy `res/drawable-xxhdpi/gold_bar.png` to `composeResources/drawable-xxhdpi/` and write `Res.` for
+  `R.`. A file in `drawable/` itself is 1 dp per pixel. Of several densities the densest is sent to every phone.
+- `keliverPictures { packageOfResClass.set("com.example.app") }` in the guest's `build.gradle.kts` sets another package for `Res`.
+- **The host must be built with 0.5.1.** On a 0.5.0 host the picture's space is empty, at the right size, and the log says so once.
+- The app's first opening downloads all pictures before the first screen shows; later ones have them, and an update brings only
+  those that changed. Keep them small: the build warns above 1 MB together. A large photo, or one of many, is for `AsyncImage`.
+- No vectors (see above), no GIF, no dark or language directories: give such a picture its own name and choose it in the screen.
+  The build refuses what a phone would not draw, and says what to do.
+- The visual editor does not draw these pictures: its canvas shows the `Image` as code, the compiled preview an empty space. An editor made
+  by tools older than 0.3.20 does not know `Res`: add `kotlin.srcDir("../build/generated/keliver/pictures/kotlin")` to the source
+  set in `editor/build.gradle.kts` (`../<module>/build/…` for a guest in a module), and run `./gradlew keliverPictures` in the app.
+
+Your brand's font, and a picture that belongs to the app rather than to a screen, come from the host: a bundle carries no
+`res/` folder. Register them by name, once, before the first screen. On Android that is
 `onCreate` of the host's `Application` (`HostApp.kt`, or your own class if the host is a module of your
 app), before `keliver.start()`, with the files in that module's `res/`.
 

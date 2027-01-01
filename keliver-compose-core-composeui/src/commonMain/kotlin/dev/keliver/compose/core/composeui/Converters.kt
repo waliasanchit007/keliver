@@ -90,6 +90,7 @@ import dev.keliver.compose.ui.graphics.FilterQuality as K_FilterQuality
 import dev.keliver.compose.ui.graphics.Shape as K_Shape
 import dev.keliver.compose.ui.graphics.ShapeReference as K_ShapeReference
 import dev.keliver.compose.ui.graphics.TooltipCaretShape as K_TooltipCaretShape
+import dev.keliver.compose.ui.graphics.painter.BundledPicturePainter as K_BundledPicturePainter
 import dev.keliver.compose.ui.graphics.painter.ColorPainter as K_ColorPainter
 import dev.keliver.compose.ui.graphics.painter.HostPainter as K_HostPainter
 import dev.keliver.compose.ui.graphics.painter.Painter as K_Painter
@@ -708,6 +709,7 @@ public fun K_Painter.toCompose(): Painter = when (this) {
   is K_VectorPainter -> rememberVectorPainter(image.toCompose())
   is K_ColorPainter -> ColorPainter(color.toCompose())
   is K_HostPainter -> HostResources.painter(name)
+  is K_BundledPicturePainter -> bundledPicture(this)
   else -> ColorPainter(Color.Unspecified)
 }
 

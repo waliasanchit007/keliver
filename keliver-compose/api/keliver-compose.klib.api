@@ -139,6 +139,8 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
         final fun <get-NAV_RETAINED_CONTAINER_2>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.NAV_RETAINED_CONTAINER_2.<get-NAV_RETAINED_CONTAINER_2>|<get-NAV_RETAINED_CONTAINER_2>(){}[0]
     final const val NAV_REVEAL_1 // dev.keliver.compose/KeliverHostFeatures.NAV_REVEAL_1|{}NAV_REVEAL_1[0]
         final fun <get-NAV_REVEAL_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.NAV_REVEAL_1.<get-NAV_REVEAL_1>|<get-NAV_REVEAL_1>(){}[0]
+    final const val OWN_PICTURES_1 // dev.keliver.compose/KeliverHostFeatures.OWN_PICTURES_1|{}OWN_PICTURES_1[0]
+        final fun <get-OWN_PICTURES_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.OWN_PICTURES_1.<get-OWN_PICTURES_1>|<get-OWN_PICTURES_1>(){}[0]
     final const val PRESS_1 // dev.keliver.compose/KeliverHostFeatures.PRESS_1|{}PRESS_1[0]
         final fun <get-PRESS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.PRESS_1.<get-PRESS_1>|<get-PRESS_1>(){}[0]
     final const val RECORDED_DRAW_1 // dev.keliver.compose/KeliverHostFeatures.RECORDED_DRAW_1|{}RECORDED_DRAW_1[0]

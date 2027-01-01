@@ -73,8 +73,10 @@ import dev.keliver.ui.dp as redwoodDp
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.SavedStateRegistry
 import dev.keliver.widget.WidgetSystem
+import dev.keliver.widget.compose.BundledFiles
 import dev.keliver.widget.compose.ComposeWidgetChildren
 import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.LocalBundledFiles
 import dev.keliver.widget.compose.LocalContentShown
 import dev.keliver.widget.compose.LocalFrameListening
 import dev.keliver.widget.compose.ProvideHostInput
@@ -322,6 +324,7 @@ private fun <A : AppService> GatedTreehouseContent(
   // NF5 B3b: the one observer of every pointer in this content, and the answer "a touch is down or a fling runs" it gives the
   // guest (through `treehouseApp.hostSignals`, which sends only while the guest asked) and the retained container.
   val signals = treehouseApp.hostSignals
+  val bundledFiles = remember(treehouseApp) { BundledFiles { treehouseApp.bundledFile(it) } }
   // One source per content: several contents of one app are "active" while ANY of them is, and a content that leaves while
   // active tells `false` (ProvideHostInput) before it goes.
   val source = remember { Any() }
@@ -346,7 +349,12 @@ private fun <A : AppService> GatedTreehouseContent(
       // The host's widgets put nothing of their own into the platform's saved state. It never came back (each widget is composed under
       // its own identity, `ComposeWidgetChildren`), so it only grew with every rotation and held what a person typed, whoever came next.
       // What a screen keeps, its guest saves.
-      CompositionLocalProvider(LocalFrameListening provides listening, LocalSaveableStateRegistry provides null) {
+      CompositionLocalProvider(
+        LocalFrameListening provides listening,
+        LocalSaveableStateRegistry provides null,
+        // The guest's own pictures (§61): a renderer is sent a hash and asks this app's guest for the bytes.
+        LocalBundledFiles provides bundledFiles,
+      ) {
         // The gate above holds the guest's handlers back; this one the platform's own in the host's widgets (Material's drawer).
         CoveredBack(covered = !backEnabled || !LocalContentShown.current) { treehouseView.value(Modifier) }
       }

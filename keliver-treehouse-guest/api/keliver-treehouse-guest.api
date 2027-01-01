@@ -1,5 +1,6 @@
 public final class dev/keliver/treehouse/StandardAppLifecycle : dev/keliver/treehouse/AppLifecycle {
 	public synthetic fun <init> (Ldev/keliver/protocol/guest/ProtocolWidgetSystemFactory;Lkotlinx/serialization/json/Json;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun bundledFile (Ljava/lang/String;)Ljava/lang/String;
 	public final fun getFrameClock ()Landroidx/compose/runtime/MonotonicFrameClock;
 	public fun getGuestProtocolVersion-NUkljko ()Ljava/lang/String;
 	public fun hostSignal (I)V

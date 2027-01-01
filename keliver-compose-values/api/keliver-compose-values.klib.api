@@ -2266,6 +2266,23 @@ final class dev.keliver.compose.ui.graphics.drawscope/Stroke : dev.keliver.compo
     }
 }
 
+final class dev.keliver.compose.ui.graphics.painter/BundledPicturePainter : dev.keliver.compose.ui.graphics.painter/Painter { // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter|null[0]
+    final val heightDp // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.heightDp|{}heightDp[0]
+        final fun <get-heightDp>(): kotlin/Float // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.heightDp.<get-heightDp>|<get-heightDp>(){}[0]
+    final val sha256 // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.sha256|{}sha256[0]
+        final fun <get-sha256>(): kotlin/String // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.sha256.<get-sha256>|<get-sha256>(){}[0]
+    final val widthDp // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.widthDp|{}widthDp[0]
+        final fun <get-widthDp>(): kotlin/Float // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.widthDp.<get-widthDp>|<get-widthDp>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.Companion|null[0]
+        final fun of(kotlin/String, kotlin/Float, kotlin/Float): dev.keliver.compose.ui.graphics.painter/BundledPicturePainter // dev.keliver.compose.ui.graphics.painter/BundledPicturePainter.Companion.of|of(kotlin.String;kotlin.Float;kotlin.Float){}[0]
+    }
+}
+
 final class dev.keliver.compose.ui.graphics.painter/ColorPainter : dev.keliver.compose.ui.graphics.painter/Painter { // dev.keliver.compose.ui.graphics.painter/ColorPainter|null[0]
     constructor <init>(dev.keliver.compose.ui.graphics/Color) // dev.keliver.compose.ui.graphics.painter/ColorPainter.<init>|<init>(dev.keliver.compose.ui.graphics.Color){}[0]
 
@@ -6890,6 +6907,7 @@ final val dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graph
 final val dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop[0]
 final val dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_Fill$stableprop // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_Fill$stableprop|#static{}dev_keliver_compose_ui_graphics_drawscope_Fill$stableprop[0]
 final val dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_Stroke$stableprop // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_Stroke$stableprop|#static{}dev_keliver_compose_ui_graphics_drawscope_Stroke$stableprop[0]
+final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_BundledPicturePainter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_BundledPicturePainter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_BundledPicturePainter$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_Painter$stableprop[0]
@@ -7565,6 +7583,7 @@ final fun dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graph
 final fun dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop_getter|dev_keliver_compose_ui_graphics_drawscope_DrawStyleCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_Fill$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_Fill$stableprop_getter|dev_keliver_compose_ui_graphics_drawscope_Fill$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_Stroke$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.drawscope/dev_keliver_compose_ui_graphics_drawscope_Stroke$stableprop_getter|dev_keliver_compose_ui_graphics_drawscope_Stroke$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_BundledPicturePainter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_BundledPicturePainter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_BundledPicturePainter$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter(){}[0]

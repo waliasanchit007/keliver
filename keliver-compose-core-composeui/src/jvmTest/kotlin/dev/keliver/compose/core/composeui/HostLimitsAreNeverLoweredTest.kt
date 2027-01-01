@@ -67,6 +67,13 @@ class HostLimitsAreNeverLoweredTest {
     neverLower("MAX_DEFAULT_REQUESTS (keyboard default actions run in one frame)", MAX_DEFAULT_REQUESTS, 8)
   }
 
+  /** The pictures of a bundle (design §61): the numbers of 0.5.1, the first release that draws them. */
+  @Test fun aPictureThatAReleasedHostDraws() {
+    neverLower("BundledPictures.MAX_FILE_BYTES", BundledPictures.MAX_FILE_BYTES, 4_194_304)
+    neverLower("BundledPictures.MAX_PIXELS", BundledPictures.MAX_PIXELS, 8_000_000)
+    neverLower("BundledPictures.MAX_PIXELS_TOGETHER", BundledPictures.MAX_PIXELS_TOGETHER, 32_000_000)
+  }
+
   /**
    * Each member's drawing layers (`@DrawingLayers`) as 0.5.0 declares them, by the root's wire tag (group tag × 1,000,000 + the
    * member's): a count is never raised, so a member 0.5.0 calls plain stays plain (the rule's margin of two covers a layer

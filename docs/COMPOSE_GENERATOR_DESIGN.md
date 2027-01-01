@@ -229,7 +229,7 @@ read well in a protocol trace:
 | `Arrangement` | `"start"`, `"sb"` (space between) …, `{"sp":8,"a":-1}` for `spacedBy` | a custom `Arrangement` is an error stub |
 | `PaddingValues` | `[s,t,e,b]`, `{"abs":[l,t,r,b]}` | |
 | `ImageVector` | `"Filled.Search"` (an icon from an included icon group), or an object with the paths of an app's own icon (§54) | |
-| `Painter` | `{"vec":…}`, `{"color":…}` | `painterResource` is an error stub |
+| `Painter` | `{"vec":…}`, `{"color":…}`, `{"file":…}` (a picture of the bundle, §61) | `painterResource(R.drawable.…)` is an error stub |
 | `*Defaults.*()` factories (`ButtonDefaults.buttonColors(containerColor = …)`) | `{"call":"ButtonDefaults.buttonColors","args":{…}}` | one hand-written call-record codec; the factories themselves are generated like widgets, and the host calls the real factory |
 | Coil `model: Any?` | a URL string, or an `ImageRequest` call record (`data`, `crossfade`) | another runtime type is reported, not sent |
 
@@ -324,7 +324,7 @@ one naming its category. First entries:
 | `Layout {}`, `SubcomposeLayout`, `Modifier.layout {}` | `Row`/`Column`/`Box` with `weight`/`align`, `FlowRow`, or an app component (section 14) |
 | `Modifier.pointerInput`, `detectTapGestures`, `detectDragGestures` | `clickable`, `combinedClickable`, `draggable`, `anchoredDraggable` |
 | `LocalContext`, `LocalView`, `LocalActivity`-style Android locals | a generated bridge (`BRIDGE_CODEGEN_DESIGN.md`) |
-| `stringResource`, `painterResource`, `vectorResource`, `Font(R.font…)` | strings in the guest; `AsyncImage`; an icon group; host-registered images and fonts (open question 6) |
+| `stringResource`, `painterResource(R.drawable.…)`, `vectorResource`, `Font(R.font…)` | strings in the guest; `painterResource(Res.drawable.…)` (§61); `AsyncImage`; an icon group; host-registered images and fonts (open question 6) |
 | `onTextLayout`, `ColorProducer` overloads, a custom `Shape`/`Arrangement` | the declarative alternative, by name |
 | Android-only APIs (`AndroidView`, `BackHandler` from activity) | `dev.keliver.compose.BackHandler` (exists today), an app component |
 
@@ -5941,3 +5941,58 @@ The other cases that were thought through:
 `RoundedCornerShape` and `CutCornerShape` take every corner form of Compose's in dp and percent (`CornerBasedShape.kt`, guest only: they cross as the same four corners).
 
 `ScreenNeedsNoOptInTest.aValueTheGuestDoesNotHaveSaysWhatToWrite` compiles one line for each, as a screen writes it, and fails when a line's errors do not name the replacement. None of these values is built: each can be added after the freeze at a new level.
+
+## 61. Pictures that travel with the page (`feat/own-pictures`)
+
+**What an app author must write that Compose does not have: nothing.** `Image(painterResource(Res.drawable.gold_bar), null)`, with `gold_bar.png` in the module's `composeResources/drawable/`, as in any Compose Multiplatform module. A typical page has 5 to 25 raster pictures of 1 to 90 KB, 200 to 600 KB together.
+
+### 61.1 Three ways to carry them
+
+- **(a) In the main code:** base64 in the app's own module, registered with the host once.
+- **(b) Files beside the modules:** named with their sha256 in the signed manifest's metadata; the host fetches, checks, stores and deletes them.
+- **(c) Each picture a Zipline module of its own:** a small script whose only content is the base64 of one file. The signed manifest already lists every module with its sha256, and everything that handles a bundle handles modules.
+
+| | (a) in the main code | (b) files beside | (c) a module each |
+|---|---|---|---|
+| First download, 600 KB of pictures | ~610 KB (gzip) | 600 KB | ~610 KB (gzip) |
+| Update, no picture changed | all of them again | nothing | nothing |
+| First opening ever | waits for them | does not wait | waits for them |
+| Every later opening, slow phone | +14 ms | 0 | +14 ms |
+| Offline, rollback, deleting old ones | as the code | to build, in both hosts | as the code: works on released hosts |
+| Publish, re-sign, static index, device proxy | nothing to change | each must learn files | nothing to change |
+| App that updates only the library | nothing to do | nothing to do, if the fetch is in the library | nothing to do |
+| The portal editor's live preview | nothing in any of the three: it has no bundle (§61.2) | | |
+| What a host must never change | the painter, one question | that, and the metadata's form, the address, the store, its limits | the painter, one question |
+
+Measured with the engine on a Mac (QuickJS 2026, random bytes, which no compression helps; a slow phone is taken as 15 times slower; **not measured on a phone**):
+
+| pictures | raw | as compiled modules | gzip | run all | sha256 of all | guest memory | ask for one |
+|---|---|---|---|---|---|---|---|
+| 10 x 20 KB | 200,000 | 267,960 | 204,241 | 0.31 ms | 0.78 ms | 268 KB | 0.22 ms |
+| 12 x 50 KB | 600,000 | 801,556 | 608,680 | 0.91 ms | 2.24 ms | 802 KB | 0.32 ms |
+| 25 x 24 KB | 600,000 | 803,230 | 611,493 | 0.90 ms | 2.19 ms | 802 KB | 0.14 ms |
+
+"Run all" is without the empty engine's 0.10 ms. So 600 KB of pictures cost a slow phone about 14 ms of running at each opening (and about 33 ms of hashing, off the main thread), and a picture that is asked for 2 to 6 ms of the guest's thread. Base64 is a third larger than the file before compression and 1 to 2 % after it; a string of one character per byte was smaller uncompressed but 2 to 4 times slower to hand over. **A server or CDN that does not compress modules sends the third.**
+
+**Chosen: (c).** (a) sends every picture again with every change of the code. (b) is cheaper at run time and does not hold up the very first opening, but it is a second delivery system in both hosts, and all of it would freeze in this release. (c) freezes the least, and **(b) stays possible**: what the guest sends is a hash and a size, so a later host can get that file from anywhere.
+
+### 61.2 How it works
+
+1. The build (`dev.keliver.compose-manifest`, which every guest applies) writes `Res.drawable` and one module per picture, `globalThis.keliverFiles["<sha256>"] = "<base64>"`. A module's name and content follow from the picture alone, so an unchanged picture is the same module, which a phone has already. Of a name's density directories only the densest file is sent, because a bundle is the same on every phone. What a host would not draw alike on both platforms fails the build with the way out: a vector, another format, an animation, a photo stored turned (EXIF), another qualifier than the density, a file or a picture over the limits.
+2. `painterResource` gives a painter that is sent as `{"file":"<sha256>","w":<dp>,"h":<dp>}`. The size comes from the build, so the picture has its space before its bytes are there.
+3. The host asks the running guest for the file, once, when a widget shows it: `AppLifecycle.bundledFile(sha256)`. It checks the hash, reads the size in the header, decodes off the main thread and draws. Every widget with the same file shares one bitmap. It waits for the guest when a code load is under way.
+4. Nothing of it is a generated API: **no `keliver.compose` level moves**. The host's library declares `keliver.ownPictures@1` itself, so an app gets it by updating the library; no host file changes.
+
+**On a 0.5.0 host** the feature is not declared, so the guest sends an empty icon of the picture's size, which that host draws as nothing, and says so once. The bundle is taken, and the layout is the same.
+
+**A picture that cannot be drawn** (not in the bundle, other bytes, too big, damaged) keeps its space, draws nothing and is reported once. Nothing throws.
+
+**In the portal editor** there is no bundle to ask. The canvas shows the `Image` as code it does not draw, with the reason, as it does for an app's own icon, and writes it back as it was. A component drawn by its compiled code has an empty space of the right size. An editor made by tools 0.3.20 compiles the app's generated `Res`; an older one needs one line (docs/MOVING_A_COMPOSE_SCREEN.md, "Icons and images"). To show the picture itself the relay would have to serve the files: that needs nothing of a host and can follow in any tools release.
+
+### 61.3 What a hostile guest can do
+
+The host decides what to ask for; a guest only answers. Checked in this order, before anything is decoded: the text's length (4 MiB of file), the sha256, the format (PNG, JPEG or WebP, by its first bytes: **no SVG, no GIF, no XML**), the pixels the header names (8,000,000), and the pixels of all pictures on screen together (32,000,000, which is 128 MB). After decoding, the bitmap must have the size the header named. Two are decoded at a time. Pictures that no widget draws are kept up to 4,000,000 pixels. The three limits can be raised later and never lowered.
+
+### 61.4 What freezes with the host
+
+The name `keliver.ownPictures@1`, the painter's JSON, the function `bundledFile(sha256)`, and the three limits. The function says nothing about what a file is, so **a font or an animation later is a new feature and a new value that names a hash**, and uses the same function.

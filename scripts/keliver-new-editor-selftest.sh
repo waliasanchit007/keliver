@@ -95,6 +95,13 @@ done
 A="$(app nosrc 0.5.0)"; editor "$A" "$ED" > "$RUN/nosrc.log" 2>&1; rc=$?
 [ "$rc" = 0 ] && grep -q 'keliver-compose-core-compose:0.5.0' "$A/editor/build.gradle.kts" && ! grep -q 'kotlin.srcDir(' "$A/editor/build.gradle.kts" \
   && ok "0.5.0 without source dirs still names the groups" || bad "0.5.0 without source dirs (rc=$rc)"
+# The app's own pictures (Res.drawable): one generated directory per module the sources come from, next to them.
+A="$(app pictures 0.5.0)"; mkdir -p "$A/guest/src/jsMain/kotlin/logic" "$A/guest/src/jsMain/kotlin/screens"
+editor "$A" "$ED" guest/src/jsMain/kotlin/logic src/jsMain/kotlin/logic > "$RUN/pictures.log" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ "$(grep 'generated/keliver/pictures' "$A/editor/build.gradle.kts" | tr -d ' ' | tr '\n' ';')" = \
+  'kotlin.srcDir("../build/generated/keliver/pictures/kotlin");kotlin.srcDir("../guest/build/generated/keliver/pictures/kotlin");' ] \
+  && ok "0.5.0 compiles the Res.drawable of each module it takes sources from" || bad "the editor's picture names (rc=$rc)"
+A="$RUN/nosrc"
 # The app's bridge modules: the editor's build reads bridgeModules of keliver.portal.json itself, as both hosts' do.
 grep -q '^val bridgeModules = file("../keliver.portal.json").takeIf { it.isFile }$' "$A/editor/build.gradle.kts" \
   && grep -q '^      kotlin.srcDirs(bridgeSources)$' "$A/editor/build.gradle.kts" \

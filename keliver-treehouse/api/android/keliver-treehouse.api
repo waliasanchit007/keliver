@@ -1,5 +1,6 @@
 public abstract interface class dev/keliver/treehouse/AppLifecycle : app/cash/zipline/ZiplineService {
 	public static final field Companion Ldev/keliver/treehouse/AppLifecycle$Companion;
+	public fun bundledFile (Ljava/lang/String;)Ljava/lang/String;
 	public abstract fun getGuestProtocolVersion-NUkljko ()Ljava/lang/String;
 	public fun hostSignal (I)V
 	public abstract fun sendFrame (J)V

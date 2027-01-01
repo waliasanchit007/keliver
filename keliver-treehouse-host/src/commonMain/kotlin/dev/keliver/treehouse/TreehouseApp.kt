@@ -18,6 +18,7 @@ package dev.keliver.treehouse
 import app.cash.zipline.Zipline
 import app.cash.zipline.loader.DefaultFreshnessCheckerNotFresh
 import app.cash.zipline.loader.FreshnessChecker
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import kotlin.native.ObjCName
 import kotlin.reflect.KClass
@@ -147,6 +148,14 @@ public abstract class TreehouseApp<A : AppService> : AutoCloseable {
    */
   @ExperimentalKeliverHostFeaturesApi
   public val hostSignals: HostSignals = HostSignals()
+
+  /**
+   * The file of the running code's bundle whose sha256 is [sha256], in base64, or null when the bundle has none
+   * (docs/COMPOSE_GENERATOR_DESIGN.md §61). Waits for code that is still loading. The answer is the guest's: check it against the
+   * hash. `TreehouseContent` hands it to the widgets that draw the guest's own pictures; a host does not call it.
+   */
+  @RedwoodCodegenApi
+  public open suspend fun bundledFile(sha256: String): String? = null
 
   /**
    * Returns the current zipline attached to this host, or null if Zipline hasn't loaded yet. The

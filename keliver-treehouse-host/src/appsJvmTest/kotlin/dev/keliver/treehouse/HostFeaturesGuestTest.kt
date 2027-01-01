@@ -36,13 +36,13 @@ class HostFeaturesGuestTest {
     val tester = TreehouseTester(this)
     tester.declareFeatures(setOf("other@2", "keliver.nav.retainedContainer@1"))
 
-    assertThat(tester.guestsReport()).isEqualTo("features: keliver.nav.retainedContainer@1,other@2")
+    assertThat(tester.guestsReport()).isEqualTo("features: keliver.nav.retainedContainer@1,keliver.ownPictures@1,other@2")
   }
 
-  @Test fun aSpecThatDeclaresNoneGivesTheGuestNone() = runTest {
+  @Test fun aSpecThatDeclaresNoneGivesTheGuestWhatTheLibraryItselfDoes() = runTest {
     val tester = TreehouseTester(this)
 
-    assertThat(tester.guestsReport()).isEqualTo("features: ")
+    assertThat(tester.guestsReport()).isEqualTo("features: keliver.ownPictures@1")
   }
 
   /** Opens the tester's screen, switches it to the guest's report, and returns what it shows. */
