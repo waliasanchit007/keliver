@@ -1007,6 +1007,11 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && ! grep -rq 'keliver.look\|KELIVER_LOOK\|Keliver.Look' "$H/build.gradle" "$H/gradle.properties" "$H/src" \
     && ok "look: an app on $v has keliver.look, from the window before the first frame on; the 0.4 host has none" \
     || bad "look: keliver.look, its theme or its use, in the host of an app on $v"
+  # A link's query keys that the app does not allow are named in a debug build's log (src/line-0.5/patches/KeliverRoute.kt.edits).
+  [ -n "$PHL" ] && grep -qx '      sayLeftOut(leftOut)' "${KF%/*}/KeliverRoute.kt" && ! grep -rq 'sayLeftOut' "$H/src" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/test/kotlin/KeliverRouteKeysTest.kt" | cmp -s - "$APPF/host-android/src/test/kotlin/com/example/demo/host/KeliverRouteKeysTest.kt" \
+    && ok "route keys: an app on $v names the query keys it leaves out, with the test; the 0.4 host is as it was" \
+    || bad "route keys: KeliverRoute.kt or its test, in the host of an app on $v"
   # MS4-04: the line declares schema-mismatch reports, and its own test file (not the shared
   # HostFeaturesTest.kt, which the 0.4.1 manifests hold) checks what the feature does.
   TF="$APPF/host-android/src/test/kotlin/com/example/demo/host/SchemaMismatchReportsTest.kt"

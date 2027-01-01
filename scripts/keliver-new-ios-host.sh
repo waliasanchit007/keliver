@@ -580,6 +580,10 @@ if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
     subst "$f" "$STAGE/src/iosTest/kotlin/$PKG_PATH/$(basename "$f")"
   done
 fi
+# The test of the line's edit to KeliverRoute.kt, the Android host's. The 0.4 line has neither.
+if [ -f "$PH_SRC/line-$KELIVER_LINE/test/kotlin/KeliverRouteKeysTest.kt" ]; then
+  subst "$PH_SRC/line-$KELIVER_LINE/test/kotlin/KeliverRouteKeysTest.kt" "$STAGE/src/jvmTest/kotlin/$PKG_PATH/KeliverRouteKeysTest.kt"
+fi
 # NF5 H0: the line's host features (pure Kotlin) and their test (checked above).
 subst "$LINE_SRC/HostFeatures.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/HostFeatures.kt"
 # The origins guests' images may come from (pure Kotlin, so its test runs on the JVM too). The 0.4 line has none.

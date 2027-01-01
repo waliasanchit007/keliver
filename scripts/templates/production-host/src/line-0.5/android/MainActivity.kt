@@ -61,7 +61,10 @@ class MainActivity : ComponentActivity() {
   }
 
   private companion object {
-    /** The deep-link query keys a screen may see; every other parameter is dropped. */
+    /**
+     * The deep-link query keys a screen may see; every other parameter is dropped (a debug build logs its name). A new key needs a new
+     * app release, so list the keys of coming screens before one.
+     */
     val ROUTE_QUERY_KEYS: Set<String> = emptySet()
 
     /** The schemes of the deep links the manifest declares (`myshop`, `https`); any other link is no route. */

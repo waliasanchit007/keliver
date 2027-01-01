@@ -1096,6 +1096,11 @@ sub05 no-guest-bars.kt | cmp -s - "$ID/GuestBarsGroup.kt" && sub05 no-guest-bars
   && ! grep -rq 'HOST_LOOK\|KeliverLook' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
   && ok "look and system bars: an app on 0.5.0 gets HOST_LOOK and the status bar's icons, without the 0.5.1 API; the 0.4 host has neither" \
   || bad "look and system bars: the iOS host of an app on 0.5.0"
+# A link's query keys that the app does not allow are named in a debug build's log (src/line-0.5/patches/KeliverRoute.kt.edits).
+grep -qx '      sayLeftOut(leftOut)' "$CD/KeliverRoute.kt" && ! grep -rq 'sayLeftOut' "$APP/host-ios/src" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/test/kotlin/KeliverRouteKeysTest.kt" | cmp -s - "$APPF/host-ios/src/jvmTest/kotlin/com/example/demo/host/KeliverRouteKeysTest.kt" \
+  && ok "route keys: the 0.5 iOS host names the query keys it leaves out, with the test; the 0.4 host is as it was" \
+  || bad "route keys: KeliverRoute.kt or its test in the 0.5 iOS host"
 [ "$(grep -c 'MessageScreen(platformLoadingLabel(), null' "$MV")" = 2 ] && ! grep -q 'MessageScreen("Loading…"' "$MV" \
   && [ "$(grep -c "implementation 'dev.keliver:keliver-widget-composeui:0.5.0'" "$HF")" = 2 ] \
   && ok "accessibility: an app on 0.5.0 gets the translated label on its iOS loading screen" \

@@ -49,6 +49,9 @@
   `light`, `dark` or a colour. If your first screen is light on every phone, write `light`, and a dark phone no longer shows a dark
   page first. The loading and unavailable screens have the look's colours too, where they were always light on Android
   (docs/DEVICE_HOST.md, "The host's look").
+- **A link's query keys that your app does not allow are named in the log** (new host files, tools 0.3.20; debug builds, Android and iOS).
+  Before, `KeliverRoute.from` dropped them without a word. At most five names are logged, never a value. A new key needs a new app
+  release, so list the keys of coming screens before one.
 
 ## Keliver 0.5.0 - 2026-12-30
 

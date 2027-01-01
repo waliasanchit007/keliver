@@ -16,6 +16,7 @@ StoredCopyFailureTest.kt        portal-relay:test   the same
 BundleHttpTest.kt               portal-relay:test   needs BundleHttpRules.kt and the Android host's KeliverBundleHttp.kt
 GatedHostSqlDriverTest.kt       portal-relay:test   needs GatedHostSqlDriver.kt
 GuestWipeTest.kt                portal-relay:test   needs GuestWipe.kt
+KeliverRouteKeysTest.kt         portal-relay:test   needs the hosts' KeliverRoute.kt with the line's edits
 HideContentTest.kt              portal-relay:test   needs the Android host's KeliverHideContent.kt
 StoredCopyListenerTest.kt       -                   needs the host's own listener (KeliverHost.kt)
 GuestLogTest.kt                 -                   the same

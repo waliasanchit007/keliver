@@ -263,6 +263,8 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
      'main/kotlin/BundleDownloads.kt', 'line-0.5/ios/CertificateKey.kt',
      // wipeGuestData(): the calls of a guest from before the wipe, and the database that is deleted while the host runs.
      'line-0.5/kotlin/GuestWipe.kt', 'line-0.5/test/kotlin/GuestWipeTest.kt',
+     // A link's route, with the line's word on the query keys it leaves out.
+     'main/kotlin/KeliverRoute.kt', 'test/kotlin/KeliverRouteTest.kt', 'line-0.5/test/kotlin/KeliverRouteKeysTest.kt',
      // hideContent's rules, without the part on Android's windows (below).
      'line-0.5/android/KeliverHideContent.kt', 'line-0.5/test/kotlin/HideContentTest.kt',
     ].each { path ->

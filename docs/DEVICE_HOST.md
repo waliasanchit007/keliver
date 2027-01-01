@@ -2953,7 +2953,9 @@ for byte):
 - **Routes and close** (K1): `KeliverScreen(host, route = KeliverRoute.from(intent.dataString, allowedQueryKeys, allowedSchemes, allowedHosts))`
   shows the guest's screen for that route. `KeliverRoute` keeps a deep
   link's path and only the query keys you allow, so a link's other
-  parameters never reach the guest. **Only your own links are routes**: another
+  parameters never reach the guest. A new key needs a new app release, so list the
+  keys of coming screens before one (from tools 0.3.20 a debug build of a 0.5 host logs
+  the names of the keys it left out). **Only your own links are routes**: another
   app can start an exported activity with any URI, and the guest cannot tell, so a
   link gives null unless its scheme is in `allowedSchemes` and, for `http` and
   `https`, its host is in `allowedHosts` (exact names; none by default; `example.com:443`
@@ -3282,7 +3284,7 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   or `Keliver.shared.viewController(safeArea:onUnavailable:route:onClose:)`
   shows the guest's screen for that route: one of your own links' path (its
   scheme, and a web link's host, in the lists you give, as on Android) and only the
-  query keys you allow, as the same text the Android host sends
+  query keys you allow (a new key needs a new app release, as on Android), as the same text the Android host sends
   (`orders/42?tab=items`; one shared `KeliverRoute`) to the guest's
   `launchRoute`. A guest scaffolded before it shows its default screen
   (logged). A new route needs a new screen (in SwiftUI, a new `.id`). The
