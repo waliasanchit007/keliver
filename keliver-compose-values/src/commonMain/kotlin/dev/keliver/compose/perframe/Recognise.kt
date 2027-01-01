@@ -90,6 +90,21 @@ internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit:
 
   /** The checks between the ladder's points, for a form without corners (made once, as the ladder is). */
   val gapPoints: List<Float> by lazy(LazyThreadSafetyMode.NONE) { gapPoints(ladderPoints) }
+
+  /** What [componentsOf] asks, in its order. */
+  val passPoints: List<Float> by lazy(LazyThreadSafetyMode.NONE) {
+    val xs = ArrayList<Float>()
+    xs += middle
+    xs += ladderPoints
+    // The recognition's repeat of its first input.
+    xs += middle
+    xs += gapPoints
+    xs += usualValidation(this)
+    xs
+  }
+
+  /** [passPoints] in ascending order. */
+  val sortedPoints: SortedPoints by lazy(LazyThreadSafetyMode.NONE) { SortedPoints(passPoints, this) }
 }
 
 /** Two points in every gap of [xs], which are in order. */
@@ -155,7 +170,7 @@ private fun ulps(form: PerFrameComponent, x: Float, y: Float): Double {
   return abs(host.toDouble() - y.toDouble()) / ulpOf(maxOf(largestTerm(form, x), abs(y.toDouble())))
 }
 
-private fun within(form: PerFrameComponent, x: Float, y: Float): Boolean = ulps(form, x, y) <= TOLERANCE_ULPS
+internal fun within(form: PerFrameComponent, x: Float, y: Float): Boolean = ulps(form, x, y) <= TOLERANCE_ULPS
 
 /**
  * Whether [q] continues [run]'s line. A constant run continues only with the same float (a clamp's bound is exact).
@@ -495,23 +510,21 @@ internal fun recognitionPoints(r: ProbeRange, cuts: List<Float> = emptyList()): 
 /**
  * Of [size] components that come together ([at], a layer block's setters at an input), those with one value at every point
  * [recogniseFloat] would ask them at: it answers `Constant` for exactly these, so it need not be run for them (design §37.7). Null
- * where it has to be run for all: a refused input is its to report. [at] may give null (then so is the answer).
+ * where it has to be run for all: a refused input is its to report.
  */
-internal fun componentsOf(size: Int, r: ProbeRange, at: (Float) -> FloatArray?): OnePass? {
+internal fun componentsOf(size: Int, r: ProbeRange, at: (Float) -> FloatArray): OnePass? {
   val fixed = BooleanArray(size) { true }
-  val xs = ArrayList<Float>()
-  xs += r.middle
-  xs += r.ladderPoints
-  // The recognition's repeat of its first input.
-  xs += r.middle
-  xs += r.gapPoints
-  xs += usualValidation(r)
+  val xs = r.passPoints
   val rows = ArrayList<FloatArray>(xs.size)
   try {
     for (i in xs.indices) {
-      val values = if (i == r.ladderPoints.size + 1) rows[0] else at(xs[i]) ?: return null
+      val values = at(xs[i])
       rows += values
       val first = rows[0]
+      // The repeat of the first input: what differs there is the recognition's to refuse.
+      if (i == r.ladderPoints.size + 1) {
+        for (k in fixed.indices) if (values[k].toRawBits() != first[k].toRawBits()) return null
+      }
       // 0 and -0 are two values to the recognition, and equal to `==`: it decides a zero with a sign.
       for (k in fixed.indices) {
         val v = values[k]
@@ -525,7 +538,7 @@ internal fun componentsOf(size: Int, r: ProbeRange, at: (Float) -> FloatArray?):
 }
 
 /** What one run of a block at each of the recognition's points gave: the [constants], and the values for the components that are none. */
-internal class OnePass(private val xs: List<Float>, private val rows: List<FloatArray>, val constants: Array<PerFrameComponent.Constant?>) {
+internal class OnePass(private val xs: List<Float>, val rows: List<FloatArray>, val constants: Array<PerFrameComponent.Constant?>) {
   private var next = 0
 
   /** Another component is recognised: it asks from the first point again. */

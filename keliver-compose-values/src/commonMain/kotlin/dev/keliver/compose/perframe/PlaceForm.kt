@@ -111,10 +111,14 @@ internal class PlaceForm(
       add(FloatArray(ranges.size) { ranges[it].usualEnd })
       add(FloatArray(ranges.size) { ranges[it].lo })
       add(FloatArray(ranges.size) { ranges[it].hi })
+      val corners = ArrayList<Pair<Int, Float>>()
       for (c in components) {
         cutsOf(c, 0) { input, cut ->
           val r = ranges[input]
           val near = maxOf(abs(cut), r.usualEnd - r.usualStart) / 1024f
+          // Setters that bend at the same place, a rounding away, share its points: each has all setters' values.
+          if (corners.any { it.first == input && abs(it.second - cut) <= near / 16 }) return@cutsOf
+          corners += input to cut
           for (x in listOf(cut, cut - near, cut + near)) {
             val p = key[0].copyOf()
             p[input] = fr(x).coerceIn(r.lo, r.hi)

@@ -364,6 +364,7 @@ public class RemoteObject(
   @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
   public fun probedFloat(member: Int): Float? {
     val probe = PerFrameProbes.current ?: return null
+    probe.remoteValue(this, member)?.let { return it }
     val field = perFrameFields[member] ?: return null
     return (probe.readRemote(this, member, field) { peek(member) } as JsonPrimitive).floatOrNull
   }

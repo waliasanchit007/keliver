@@ -248,6 +248,14 @@ internal class ProbeRun {
    * at a probe, the probe value for the chosen input, an abort for any other.
    */
   fun readRemote(obj: RemoteObject, member: Int, field: PerFrameField, rest: () -> JsonElement?): JsonElement {
+    remoteValue(obj, member)?.let { v ->
+      // A lambda often reads its input twice.
+      if (v != lastValue || lastElement == null) {
+        lastValue = v
+        lastElement = JsonPrimitive(v)
+      }
+      return lastElement!!
+    }
     val key = RemoteRead(obj, member, field)
     if (discovering) {
       val v = discovered.getOrPut(key) {
@@ -256,21 +264,36 @@ internal class ProbeRun {
       } as Float
       return JsonPrimitive(v)
     }
-    if (key == chosen) {
-      readChosen = true
-      return JsonPrimitive(x)
-    }
-    if (key == chosen2) {
-      readChosen2 = true
-      return JsonPrimitive(y)
-    }
-    if (key == chosen3) {
-      readChosen3 = true
-      return JsonPrimitive(z)
-    }
     second = key
     throw ProbeAbort
   }
+
+  private var lastValue = 0f
+  private var lastElement: JsonPrimitive? = null
+
+  /**
+   * The probe value of [member] of [obj] when that is what the lambda is run at, without an object made for the question: a lambda of a
+   * drag or a pager asks it a few hundred times. Null at discovery and for another host value.
+   */
+  fun remoteValue(obj: RemoteObject, member: Int): Float? {
+    if (discovering) return null
+    if (isRead(chosen, obj, member)) {
+      readChosen = true
+      return x
+    }
+    if (isRead(chosen2, obj, member)) {
+      readChosen2 = true
+      return y
+    }
+    if (isRead(chosen3, obj, member)) {
+      readChosen3 = true
+      return z
+    }
+    return null
+  }
+
+  private fun isRead(chosen: Any?, obj: RemoteObject, member: Int): Boolean =
+    chosen is RemoteRead && chosen.obj === obj && chosen.member == member
 }
 
 /** What a stub's message calls the lambda's parameter: `LinearProgressIndicator(progress = { … })`. */
@@ -350,9 +373,24 @@ internal fun targetOf(v: Any?): Float = when (v) {
 }
 
 /** The usual range and domain an input is probed over (an animated value's, or a remote per-frame field's). */
-internal fun rangeOf(h: Any, target: Float): ProbeRange = when (h) {
-  is RemoteRead -> remoteRange(h.field, target)
-  else -> usualRange(h as ReadHandle<*>, target)
+internal fun rangeOf(h: Any, target: Float): ProbeRange = KeptRanges.of(
+  when (h) {
+    is RemoteRead -> remoteRange(h.field, target)
+    else -> usualRange(h as ReadHandle<*>, target)
+  },
+)
+
+/** The last few ranges lambdas were probed over: most of a page's are over the same one, and a range makes its points once. */
+private object KeptRanges {
+  private val kept = arrayOfNulls<ProbeRange>(16)
+  private var next = 0
+
+  fun of(r: ProbeRange): ProbeRange {
+    for (k in kept) if (k != null && k.sameAs(r)) return k
+    kept[next] = r
+    next = (next + 1) % kept.size
+    return r
+  }
 }
 
 /** [h] as the form's animated input (null when it is a remote field); records the reference so a changed spec re-probes. */

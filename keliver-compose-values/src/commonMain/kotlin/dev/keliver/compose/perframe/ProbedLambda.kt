@@ -166,19 +166,22 @@ internal class ProbedLambda<R>(
   }
 
   private fun recogniseOne(range: ProbeRange): List<PerFrameComponent> {
+    // A layer block gives its own array; another lambda's result becomes one.
+    val all: (Float) -> FloatArray = { x -> result(x, 0f, 0f, true).let { r -> (r as? FloatArray) ?: FloatArray(size) { components(r, it) } } }
     // Most of a layer block's eight setters follow nothing: one pass over the points finds those (design §37.7).
-    val pass = if (size > 1 && !rounded) {
+    val pass = if (!rounded) {
       run.keptInOrder = true
       try {
-        componentsOf(size, range) { x -> result(x, 0f, 0f, true) as? FloatArray }
+        componentsOf(size, range, all)
       } finally {
         run.keptInOrder = false
       }
     } else {
       null
     }
+    val finder = pass?.let { PieceFinder(range.sortedPoints, it.rows, all) }
     return List(size) { k ->
-      pass?.constants?.get(k) ?: run {
+      pass?.constants?.get(k) ?: ProbePhases.phase("pieces") { finder?.find(k) } ?: run {
         pass?.start()
         val f: (Float) -> Float = { x -> pass?.at(x)?.get(k) ?: components(result(fr(x), 0f, 0f, true), k) }
         (if (rounded) recogniseRounded(f, range) else recogniseFloat(f, range, closer = true)).component
