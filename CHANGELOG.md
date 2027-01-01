@@ -39,6 +39,16 @@
   widgets run again when the first widget of a screen left, or when a screen first asks for it afterwards, while the screen uses focus,
   the keyboard, the clipboard or another platform command. This is in the bundle, so it saves some depth on debug hosts of 0.5.0 too;
   a screen that is too deep for them still needs the new host.
+- **The system bars' icons suit the screen on show** (new host files, tools 0.3.20, with the libraries 0.5.1). Before, they followed the
+  phone's light or dark setting, so a light page on a dark phone had white icons on white. Now they follow the background of the
+  guest's `MaterialTheme`, without any code and for bundles you already published. A screen with a dark header in a light theme
+  calls `SystemBarIcons(darkStatusBarIcons = false)`; on a host of 0.5.0 the call does nothing and the log says so once. An embedded
+  host gives your app its own icons back when the Keliver screen goes, and leaves them alone with `systemBarIcons = false`
+  (docs/DEVICE_HOST.md, "The system bars' icons").
+- **The host's look while a bundle loads** (tools 0.3.20): `keliver.look` on Android and `HOST_LOOK` on iOS are `system` (the default),
+  `light`, `dark` or a colour. If your first screen is light on every phone, write `light`, and a dark phone no longer shows a dark
+  page first. The loading and unavailable screens have the look's colours too, where they were always light on Android
+  (docs/DEVICE_HOST.md, "The host's look").
 
 ## Keliver 0.5.0 - 2026-12-30
 
