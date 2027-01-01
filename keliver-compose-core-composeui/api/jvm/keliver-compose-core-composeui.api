@@ -405,7 +405,6 @@ public abstract interface class dev/keliver/compose/core/composeui/GeneratedWidg
 
 public final class dev/keliver/compose/core/composeui/GuestSystemBars {
 	public static final field $stable I
-	public static final field LIGHT F
 	public final fun getBackground-QN2ZGVo ()Landroidx/compose/ui/graphics/Color;
 	public final fun getDarkNavigationBarIcons ()Ljava/lang/Boolean;
 	public final fun getDarkStatusBarIcons ()Ljava/lang/Boolean;
