@@ -1088,6 +1088,14 @@ sub05() { sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/groups/$1
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-ios/src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
   && ok "MS4-32: an app on 0.5.0 gets the generated root in its iOS host (core, coil, values, icons-core; no pickers, no overlays, no keliver-material)" \
   || bad "MS4-32: the generated iOS host of an app on 0.5.0: $(grep -hE 'keliver-compose|commonMain' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+# The host's look and the status bar's icons; what the guest says of them needs libraries of 0.5.1, so this app gets the "no-" files.
+sub05 no-guest-bars.kt | cmp -s - "$ID/GuestBarsGroup.kt" && sub05 no-guest-bars-level.kt | cmp -s - "$CD/GuestBarsLevel.kt" \
+  && grep -qx 'internal const val HOST_LOOK: String = ""' "$ID/HostConfig.kt" && grep -q "def look = configValue('HOST_LOOK')" "$HF" \
+  && sub05 ../ios/KeliverSystemBars.kt | cmp -s - "$ID/KeliverSystemBars.kt" && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/SystemBarsIosTest.kt" ] \
+  && grep -q '^  ): UIViewController = keliverScreenController(look, { systemBarIcons }) {$' "$MV" \
+  && ! grep -rq 'HOST_LOOK\|KeliverLook' "$APP/host-ios/build.gradle" "$APP/host-ios/src" \
+  && ok "look and system bars: an app on 0.5.0 gets HOST_LOOK and the status bar's icons, without the 0.5.1 API; the 0.4 host has neither" \
+  || bad "look and system bars: the iOS host of an app on 0.5.0"
 [ "$(grep -c 'MessageScreen(platformLoadingLabel(), null' "$MV")" = 2 ] && ! grep -q 'MessageScreen("Loading…"' "$MV" \
   && [ "$(grep -c "implementation 'dev.keliver:keliver-widget-composeui:0.5.0'" "$HF")" = 2 ] \
   && ok "accessibility: an app on 0.5.0 gets the translated label on its iOS loading screen" \

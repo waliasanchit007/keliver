@@ -254,7 +254,7 @@ compile() {
 for line in $LINE_SET; do
   for variant in $VARIANTS; do
     cell="$WORK/$line-$variant"; mkdir -p "$cell"
-    if [ "$line" = 0.5 ]; then version=0.5.0; libs="this checkout's libraries"; else version=0.4.1; libs="Keliver 0.4.1 from Maven Central"; fi
+    if [ "$line" = 0.5 ]; then version=0.5.1-SNAPSHOT; libs="this checkout's libraries"; else version=0.4.1; libs="Keliver 0.4.1 from Maven Central"; fi
     set --
     # The optional groups' files in one variant, the ones that stand for their absence in the other.
     if [ "$line" = 0.5 ] && [ "$variant" = debug ]; then set -- --pickers --overlays; fi

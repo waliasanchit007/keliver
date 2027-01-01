@@ -66,7 +66,10 @@ the CHANGELOG's "What you write that Compose does not have".
 - **The system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template is. Keep a screen clear with
   `Modifier.safeDrawingPadding()` on its root, or in a `Scaffold` with
   `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()`. New screens from the scaffolders
-  already do.
+  already do. From 0.5.1 their icons are dark or light by your theme's background, without code; a screen with a dark header in a
+  light theme calls `SystemBarIcons(darkStatusBarIcons = false)` ([`DEVICE_HOST.md`](DEVICE_HOST.md), "The system bars' icons").
+- **While a bundle loads** the host follows the phone's light or dark setting. If your app is always light, set `keliver.look=light`
+  (iOS `HOST_LOOK`), from tools 0.3.20 ("The host's look").
 - **A second screen.** Add `dev.keliver:keliver-nav` and use `KeliverNavHost` with `rememberKeliverNavController`;
   `androidx.navigation`'s `NavHost` does not run in a guest. It pops on the system's back by itself. A `BackHandler`
   inside a screen wins over it. On iOS, back is a swipe from the leading edge that acts when the finger lifts, and no

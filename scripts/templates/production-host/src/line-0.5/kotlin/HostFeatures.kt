@@ -39,6 +39,7 @@ internal object HostFeatures {
 
   /** The declaration with the cached first frame [on] or off: the same set the one switch gives, for the tests to read both ways. */
   fun implementedWith(on: Boolean): Set<String> = baseFeatures() +
+    guestBarsFeatures() + // the guest's system bar icons, from Keliver 0.5.1 (groups/guest-bars-level.kt)
     (if (on) setOf("keliver.cachedFrame@1") else emptySet()) +
     generatedLevels()
 

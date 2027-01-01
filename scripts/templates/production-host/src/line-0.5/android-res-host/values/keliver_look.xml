@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone shows from the tap on the app's icon until the host draws, in the host's look (gradle.properties, keliver.look): the
+     backgrounds of Material 3's light and dark schemes, which the host's loading screen has too. -->
+<resources>
+    <style name="Keliver.Look.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/keliver_look_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Keliver.Look.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/keliver_look_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <!-- The phone's setting; values-night has the dark one. -->
+    <style name="Keliver.Look.System" parent="@style/Keliver.Look.Light" />
+    <color name="keliver_look_light">#FFFEF7FF</color>
+    <color name="keliver_look_dark">#FF141218</color>
+</resources>

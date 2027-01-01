@@ -2177,6 +2177,76 @@ iPhone 13 (2026-12-27, release build), with a line of text at the top and a `Tex
 On Android the second screen's field is covered. For the same on iOS, set `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }`
 in `MainViewController.kt`.
 
+### The system bars' icons
+
+The 0.5 line's hosts from tools 0.3.20. The clock, the battery and the navigation buttons are dark on a light page and light on a dark one,
+**without any code in the screen**:
+
+1. What the screen on show asks for with `SystemBarIcons` (below).
+2. Else what is readable on the background of the guest's outermost `MaterialTheme`, not what the phone's setting says: a light page on a phone in
+   dark mode gets dark icons. This works for a bundle that is already published.
+3. Else, while a bundle loads and for a guest without a theme, what is readable on [the host's look](#the-hosts-look).
+
+1 and 2 need the libraries 0.5.1 in the host. A host scaffolded for an app on 0.5.0 has 3 only.
+
+A screen whose top is not its theme's background says so itself, as a native screen does with `isAppearanceLightStatusBars`:
+
+```kotlin
+import dev.keliver.compose.extras.SystemBarIcons
+
+@OptIn(KeliverExperimentalApi::class)
+@Composable
+fun Cover() {
+  SystemBarIcons(darkStatusBarIcons = false) // a dark header in a light theme
+  // …
+}
+```
+
+- It holds while the screen is on show, and stops when the screen goes or another covers it. Null, the default of each bar, leaves that
+  bar to the rules above.
+- During a screen change from a screen that asks to one that does not, the first one's icons stay until it is no longer seen.
+- Colours that are written into a screen, without a `MaterialTheme`, are not seen: such a screen needs the call.
+- On a host of 0.5.0 the call does nothing, and the guest's log says so once. It never makes a host skip a bundle.
+- iOS has no icons in a navigation bar of the system, so `darkNavigationBarIcons` does nothing there.
+
+**In an app that embeds Keliver.** Only a Keliver screen that lies under a bar has a say in its icons: one below your own toolbar has none. When
+the screen goes, the icons are as your app had them; what your app sets itself meanwhile stays. To set them yourself, turn it off:
+
+```kotlin
+KeliverConfig.fromBuild(context, systemBarIcons = false)
+```
+
+```swift
+Keliver.shared.systemBarIcons = false
+```
+
+On iOS, UIKit asks the front view controller (`preferredStatusBarStyle`), and a tab bar or navigation controller passes that on to the
+Keliver screen. SwiftUI, and a container of yours that does not implement `childForStatusBarStyle`, do not pass it on. For them the host opens a
+clear window that takes no touches over yours, only while the screen needs other icons than the phone's setting gives. It opens none in an
+app whose root view controller limits which ways the phone may turn, because that window would lift the limit: there, pass the question
+on yourself. An app with `UIViewControllerBasedStatusBarAppearance` set to `NO` in its `Info.plist` keeps its own icons.
+
+The rules have unit tests (`KeliverPageTest.kt`, `SystemBarsIosTest.kt`). What the bars show has not yet been looked at on a phone.
+
+### The host's look
+
+What a person sees before the first screen, and behind it: the host's background, its loading and unavailable screens, and on Android the
+window from the tap on the icon. The host cannot know the guest's theme before it has loaded, so the default follows the phone. **If your
+first screen does not follow the phone's light or dark setting, say which one it is**, and nothing flashes:
+
+- Android: `keliver.look=` in `host-android/gradle.properties`, or `KeliverConfig.fromBuild(context, look = "light")`. In an embedded
+  module the window is your app's: its theme is yours to set. The window of the standalone host follows the property, not the argument.
+- iOS: `const val HOST_LOOK: String = ""` in `HostConfig.kt`. The launch screen before it is your app's storyboard or `Info.plist`.
+
+| Value | The host draws |
+|---|---|
+| empty or `system` | light or dark, by the phone's setting |
+| `light`, `dark` | that one, always |
+| `#RRGGBB` | that background, with text and icons that are readable on it. On Android the window before the first frame is the plain light or dark one |
+
+Another value fails the build. A guest's `isSystemInDarkTheme()` stays the phone's. When a guest's theme is known, its background is
+behind the screen too. Loading and unavailable screens of your own (`KeliverScreen`'s slots) get the look's colours from `MaterialTheme`.
+
 ### Hardening the connection to the bundle server
 
 The 0.5 line's hosts, standalone and embedded. A bundle is safe on any connection: its manifest is held to your signing key, and each
@@ -3347,7 +3417,7 @@ server fed by `keliver-publish`:
   `true` in the host's `KeliverLine.kt`. To use your own colours, edit
   `KeliverTheme` in the same file. A 0.4-line host has Material 1 (no snapshot).
   A screen can also bring its own theme (`MaterialTheme(colorScheme = …) { }`);
-  the page behind it and the system bars keep the host's. Its font files are the
+  the system bars' icons follow it ("The system bars' icons"). Its font files are the
   host's: register one with `HostResources.registerFontFamily("Brand", family)`,
   and the screen names it `FontFamily.named("Brand")`.
 - **Dependency versions.** Compose, OkHttp, Coil and the rest resolve together

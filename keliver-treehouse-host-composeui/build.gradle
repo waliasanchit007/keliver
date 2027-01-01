@@ -40,7 +40,7 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/jvm/KeliverPlatformLinks.kt'))
   // The default host's groups (pickers and overlays not shipped, MS4-32 D4) and their levels.
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
-    include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
+    include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt', 'guest-bars.kt', 'guest-bars-level.kt'
   }
   // The guests' image origins, which KeliverLine.kt's image loader reads (its test, GuestImageOriginsTest.kt, runs here).
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/GuestImageOrigins.kt'))

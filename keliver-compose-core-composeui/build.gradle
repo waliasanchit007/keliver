@@ -37,7 +37,7 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   // The guests' image origins, which KeliverLine.kt's image loader reads (their tests run in keliver-treehouse-host-composeui).
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/GuestImageOrigins.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
-    include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
+    include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt', 'guest-bars.kt', 'guest-bars-level.kt'
   }
   filter { line -> line.replace('@@PACKAGE@@', 'hosttemplate').replace('@@OWNS_COIL_SINGLETON@@', 'true') }
   into layout.buildDirectory.dir('generated/hostTemplateLine/kotlin')

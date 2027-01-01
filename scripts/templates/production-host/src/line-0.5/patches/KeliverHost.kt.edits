@@ -604,6 +604,16 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
    * long as it shows one. Off by default. To change it later, or for some screens only: [KeliverHost.hideContent].
    */
   val hideContent: Boolean = false,
+  /**
+   * What the host draws of its own, and so what a person sees while a bundle loads: `system` (the phone's light or dark setting; empty is
+   * the same), `light`, `dark`, or a background colour as `#RRGGBB`. Say which one your first screen is, if it does not follow the phone.
+   */
+  val look: String = "",
+  /**
+   * Whether Keliver sets the system bars' icons dark or light where a Keliver screen lies under them, as that screen needs; your app's own
+   * come back when it goes. False: your app sets them, and Keliver leaves them alone.
+   */
+  val systemBarIcons: Boolean = true,
 @@@END
 
 @@@FIND
@@ -612,6 +622,8 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
       minSequence: Long = buildValue(context, BuildConfig.KELIVER_MIN_SEQUENCE, BuildConfig.KELIVER_RELEASE_MIN_SEQUENCE),
       bundleHttp: KeliverBundleHttp? = null,
       hideContent: Boolean = false,
+      look: String = BuildConfig.KELIVER_LOOK,
+      systemBarIcons: Boolean = true,
 @@@END
 
 @@@FIND
@@ -620,6 +632,8 @@ not pass: the lookup's own failure is only logged otherwise. Guests' HostHttp ke
       minSequence = minSequence,
       bundleHttp = bundleHttp,
       hideContent = hideContent,
+      look = look,
+      systemBarIcons = systemBarIcons,
 @@@END
 
 @@@FIND
@@ -698,6 +712,10 @@ detail = listOfNotNull("the lookup failed and nothing is cached", lookupStopped)
 
   /** Why [KeliverConfig.bundleHttp] stopped the last lookup, for the reports; null: it did not. */
   @Volatile private var lookupStopped: String? = null
+
+  /** [KeliverConfig.look] and [KeliverConfig.systemBarIcons], for KeliverScreen.kt. */
+  internal val look: KeliverLook = KeliverLook.of(config.look)
+  internal val systemBarIcons: Boolean = config.systemBarIcons
 
   /** The windows that show this host's screens (KeliverHideContent.kt). Main thread. */
   internal val contentHiding = windowContentHiding(config.hideContent)

@@ -200,7 +200,7 @@ def hostLineTestSource = tasks.register('hostLineTestSource', Copy) {
     }
   }
   // MS4-32 slice 2: the 0.5 line's levels without the optional groups (the default host), and with both (--pickers --overlays).
-  ['hostline_0_5': ['no-pickers-level.kt', 'no-overlays-level.kt'], 'hostline_0_5_groups': ['pickers-level.kt', 'overlays-level.kt']].each { pkg, files ->
+  ['hostline_0_5': ['no-pickers-level.kt', 'no-overlays-level.kt', 'guest-bars-level.kt'], 'hostline_0_5_groups': ['pickers-level.kt', 'overlays-level.kt', 'guest-bars-level.kt']].each { pkg, files ->
     files.each { f ->
       from(rootProject.file("scripts/templates/production-host/src/line-0.5/groups/$f")) {
         filter { text -> text.replace('@@PACKAGE@@', pkg) }
