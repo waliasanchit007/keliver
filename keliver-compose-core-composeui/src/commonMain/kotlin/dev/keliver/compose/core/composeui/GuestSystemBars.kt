@@ -86,7 +86,11 @@ public class GuestSystemBars internal constructor() {
   internal fun ask(channel: String, darkStatus: Boolean?, darkNavigation: Boolean?) {
     val now = Asked(channel, darkStatus, darkNavigation)
     val at = asked.indexOfFirst { it.channel == channel }
-    if (at >= 0) asked[at] = now else if (!now.saysNothing) asked += now
+    if (at >= 0) {
+      asked[at] = now
+    } else if (!now.saysNothing) {
+      asked += now
+    }
   }
 
   /**

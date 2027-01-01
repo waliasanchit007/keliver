@@ -190,7 +190,8 @@ class ReleasedCommandsTest {
 
   /** `SetSystemBarIcons`, from 0.5.1: `true` is dark icons, `null` says nothing about that bar. */
   @OptIn(dev.keliver.compose.KeliverExperimentalApi::class)
-  @Test fun systemBarIconsCommand() {
+  @Test
+  fun systemBarIconsCommand() {
     val bars = GuestSystemBars()
     bars.carried("c")
     val platform = HostPlatform(NoKeyboard, NoLinks, NoClipboard, NoHaptics, bars, "c")
