@@ -4003,7 +4003,7 @@ imports. Annotated text in the value: a debug host throws, a release host report
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
 
-### U94. A page with many `graphicsLayer {}` lambdas held the bundle up for seconds on a cheap phone — FIXED for 0.5.1 in the bundle (design §37.8; not measured on a phone with the fix)
+### U94. A page with many `graphicsLayer {}` lambdas held the bundle up for seconds on a cheap phone — FIXED for 0.5.1 in the bundle (design §37.8; on a phone with the fix only one heavy page was tried, see #695)
 
 **Was:** Keliver runs such a lambda at a few hundred inputs to find the form that the host evaluates each frame. Measured on a Galaxy A12 (a release-like build, before this fix): a strip of nine cards on one drag took 9.2 s, a carousel of three cards 4.0 s,
 and a small bar 1.0 to 1.2 s each time an animation got a new target. While the bar was on the page, every guest frame cost about 150 ms more. The reason that fits, seen in the harness: a caller that makes its lambdas anew each time it runs had them worked out again in each frame.
@@ -4033,8 +4033,8 @@ hosts too. What is left is the service's own few objects for each handler, becau
 T4 check (at most 32 KB more from one close to the next) went from 14 to 69 KB. That check's page is small, which is why 14 KB had passed.
 
 **The remembered forms of per-frame lambdas were the other holder, fixed for 0.5.1 as well** (design §37.8, "Who keeps a probe"): up to 256 for the
-whole app, each with the screen its lambda is from. Measured in a real app on an iPhone simulator: 0.75 MB for each open and close of a page with about 30
-of them, for the first seven or eight. Now one goes with the last place that sends it. Test: `PerFrameClosedScreenTest`.
+whole app, each with the screen its lambda is from, so every close of a page with such lambdas left that page behind until newer ones pushed it
+out. Now one goes with the last place that sends it. Test: `PerFrameClosedScreenTest`.
 
 ### U95. A text drawn with a font was left out of the drawing — FIXED for 0.5.1 in `fix/drawn-text-fonts` (found 2026-12-31 on a phone)
 
