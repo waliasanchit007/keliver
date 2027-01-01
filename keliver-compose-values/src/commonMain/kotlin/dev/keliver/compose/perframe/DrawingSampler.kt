@@ -672,10 +672,8 @@ internal class DrawingSampler(
         i = found.last().last + 1
       }
       if (found.size > MAX_PIECES) throw Unfollowable("one of its numbers changes too irregularly with the value (more than $MAX_PIECES pieces)")
-      // Two values are a line whatever is between them.
       val more = ArrayList<Double>()
-      for (s in found) {
-        if (spread(xs, s.first, s.last, 8) >= 3) continue
+      fun look(s: Stretch) {
         for (k in max(1, s.first)..min(xs.lastIndex, s.last + 1)) {
           if (axis.narrow(xs[k - 1], xs[k])) continue
           // Beside where it stands now: another number there alone has its two sides at once.
@@ -689,22 +687,49 @@ internal class DrawingSampler(
           more += beside?.takeIf { it !in l.xs } ?: axis.middle(xs[k - 1], xs[k])
         }
       }
-      if (more.isNotEmpty()) {
-        val before = l.xs.size
-        for (x in more) l.at(x)
-        if (l.xs.size == before) throw Unfollowable("one of its numbers changes too irregularly with the value")
-        continue
-      }
       val before = l.xs.size
-      val result = ArrayList<Piece>()
-      for (k in found.indices) {
-        val s = found[k]
-        val cut = if (k == 0) from else meet(l, xs, found[k - 1], s, tolerance, value) ?: break
-        result += Piece(cut, s.numbers)
+      fun thin(s: Stretch) = spread(xs, s.first, s.last, 8) < 3
+      // Several short ones next to each other are a curve that needs a closer look, and not lines that meet.
+      for ((k, s) in found.withIndex()) {
+        if (s.first == s.last || (thin(s) && (k > 0 && thin(found[k - 1]) || k < found.lastIndex && thin(found[k + 1])))) look(s)
       }
-      if (result.size == found.size) return result
+      if (more.isEmpty()) {
+        val result = ArrayList<Piece>()
+        for (k in found.indices) {
+          val cut = if (k == 0) from else meet(l, xs, found[k - 1], found[k], tolerance, value) ?: break
+          result += Piece(cut, found[k].numbers)
+        }
+        if (result.size == found.size) {
+          // Two values are a line whatever is between them. A run that said where two functions meet may be the third.
+          var right = true
+          for ((k, s) in found.withIndex()) {
+            if (!thin(s)) continue
+            val x = unknown(l, result, k, to, tolerance, value) ?: continue
+            right = false
+            if (!x.isNaN()) more += x
+          }
+          if (right) return result
+        }
+      }
+      for (x in more) l.at(x)
       if (l.xs.size == before) throw Unfollowable("one of its numbers changes too irregularly with the value")
     }
+  }
+
+  /**
+   * Null if enough runs, with those made since the fit, say that piece [n] of [pieces] is right from where it begins to where it ends.
+   * Else where to look next, or NaN: one of them says already that it is not.
+   */
+  private fun unknown(l: Line, pieces: List<Piece>, n: Int, to: Double, tolerance: Double, value: (FlatRecording) -> Double): Double? {
+    val axis = axes[l.axis]
+    val from = pieces[n].from
+    val below = pieces.getOrNull(n + 1)?.from
+    val inside = l.xs.indices.filter { l.xs[it] >= from && if (below == null) l.xs[it] <= to else l.xs[it] < below }
+    if (inside.any { abs(Curve.value(pieces[n].numbers, l.xs[it]) - value(l.all[it])) > 2 * tolerance }) return Double.NaN
+    val xs = DoubleArray(inside.size) { l.xs[inside[it]] }
+    if (xs.isNotEmpty() && spread(xs, 0, xs.lastIndex, 8) >= 3) return null
+    val ends = (listOf(from) + xs.toList() + listOf(below ?: to)).zipWithNext().maxBy { (a, b) -> b - a }
+    return if (axis.narrow(ends.first, ends.second)) null else axis.middle(ends.first, ends.second)
   }
 
   /**
@@ -767,13 +792,10 @@ internal class DrawingSampler(
     var waves = 2
     while (end - i >= CURVED && end > j) {
       spend(end - i)
-      if (spread(xs, i, end, 12) <= CURVED) {
-        end--
-        continue
-      }
+      val apart = spread(xs, i, end, 12) > CURVED
       val third = (end - i) / 3
-      cubic(xs, ys, i, i + third, end - third, end).let { if (right(it, end)) return Stretch(i, end, it) }
-      if (waves-- > 0) {
+      if (apart) cubic(xs, ys, i, i + third, end - third, end).let { if (right(it, end)) return Stretch(i, end, it) }
+      if (apart && waves-- > 0) {
         val y = DoubleArray(5) { value5(l, xs, ys, xs[i], xs[end], it) ?: Double.NaN }
         sine(y, xs[i], xs[end], axes[l.axis])?.let { if (right(it, end)) return Stretch(i, end, it) }
       }

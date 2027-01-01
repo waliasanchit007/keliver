@@ -81,7 +81,7 @@ public object DrawingBudget {
 }
 
 /** The most trial runs one new recording may cost, over all its restarts. */
-internal const val MAX_RUNS = 96
+internal const val MAX_RUNS = 112
 
 /** Of them, for the first look, which has room beyond the targets ([SeenRange.roomy]): a number may be hard to follow only there. */
 private const val ROOM_RUNS = 56

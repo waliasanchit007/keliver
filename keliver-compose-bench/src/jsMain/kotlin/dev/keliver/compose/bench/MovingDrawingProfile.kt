@@ -99,7 +99,8 @@ internal object MovingDrawingProfile {
   }
 
   private fun record(block: DrawScope.(Reads) -> Unit, follow: Boolean): String {
-    val run = Run(block, Reads(p(target), q(1f - target / 2), tint(if (target > 0.5f) Color(0xFF1E88E5) else Color(0xFFE53935))))
+    // `q` stands still: a drawing follows one value at a time.
+    val run = Run(block, Reads(p(target), q(0.5f), tint(if (target > 0.5f) Color(0xFF1E88E5) else Color(0xFFE53935))))
     return (if (follow) drawing.record(block, run) { later = true } else drawing.still(debug = false) { run.still() }).toString()
   }
 

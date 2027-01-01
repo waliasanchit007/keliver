@@ -20,16 +20,32 @@ while it moves. This is the per-frame lambdas' method (design §37), applied to 
 | `Animatable` (guest-clocked), a pager's or a list's state | as in 0.5.0: ordinary state, recorded again when it changes |
 | `animateOffsetAsState`, `animateSizeAsState` | not in the guest: a compile error. Use two `animateFloatAsState` |
 
-**Arithmetic.** Any function of one value, because it is sampled, not parsed: `+ − × ÷`, `lerp`, `coerceIn`, `min`, `max`, `sin`,
-`cos`, `sqrt`, an easing. A number may follow **two** values when it is `A(x) + B(x) · g(y)` for either order (sums, products,
-`centre + radius * cos(angle)`, `lerp(a, b, p) * q`). `size` is a constant of the recording, as today. A colour works channel by
-channel: the value itself, `copy(alpha = …)`, `lerp(colour, colour, p)`.
+**One value on its way at a time.** A drawing may read up to 16 such values, and follows the one that moves; the others count as
+numbers where they stand. When two of them are on their way at once it shows their targets at once, says so, and follows again when
+they have arrived. Give each value that moves at the same time **a `Canvas` of its own**, one over the other in a `Box`, or animate
+one value and compute the rest from it. The reason is that sampling cannot be made safe there: what two values decide together
+(`if (p > 0.8f && q < 0.2f)`) may hold between any number of trial runs, and no run says that such a condition exists. For one value the
+runs are a sixteenth of its range apart, and the limit below is a true one. The form on the wire can say how a number follows two
+values, so a later guest may do more on the same host.
+
+**Arithmetic.** Any function of the value, because it is sampled, not parsed: `+ − × ÷`, `lerp`, `coerceIn`, `min`, `max`, `sin`,
+`cos`, `sqrt`, an easing. `size` is a constant of the recording, as today. A colour works channel by channel: the value itself,
+`copy(alpha = …)`, `lerp(colour, colour, p)`.
+
+**A colour counts as one value.** Its four channels are sampled apart, and the drawing is then compared with the block at 17 or more
+places on the colour's own way from where it was to its target (Compose mixes in Oklab, a straight line there). So
+`if (c.red > 0.5f && c.blue > 0.5f)` is drawn right or refused aloud. A colour that goes to a **third** colour before it has arrived,
+or through keyframes, leaves that line: it is refused aloud, and followed again after it has arrived. Turned round it goes back the way it came.
+
+**`derivedStateOf`.** A derived value of an animated one is followed as the value itself: each trial run has a snapshot of its own, in
+which the derived value is computed again, and which is then thrown away. Nothing else in the app sees it. A gesture's field behind a
+`derivedStateOf` is refused aloud: compute from the field in the drawing itself.
 
 **Control flow.** `if (sweep > 0f) drawArc(…)`, a colour that switches at 0.9: the block is cut where its commands change, and each
 part has its own commands. At most 8 parts.
 
-**Refused:** a loop whose count follows the value, text made from the value, a number that follows three values, a block that throws
-in the animation's range, more than 96 trial runs for one recording (restarts included), a form that with the drawing is more than a
+**Refused:** a loop whose count follows the value, text made from the value, several values on their way at once, a block that throws
+in the animation's range, more than 112 trial runs for one recording (restarts included), a form that with the drawing is more than a
 host reads (100,000 arrays and objects, 10,000 commands), state read in the block that changes on every frame. The drawing then stays at the target, as in
 0.5.0, and **says so once, in every build**, naming the place, the value, the reason and what to do. It never throws: 0.5.0 screens
 with such drawings run today. After three refusals in a row it is not tried again; a cause that passes (`Color.Unspecified` before a
@@ -51,7 +67,8 @@ CURVE   = {"x":[cuts…]?,"p":[PIECE…]}
 PIECE   = [c] | [c,slope] | {"q":[c0,c1,c2,c3,x0,x1]} a cubic | {"s":[c,a,b,w,x0]} c + a·sin(w(x−x0)) + b·cos(w(x−x0))
 ```
 
-A curve is within 1/2000 of a pixel at the checked values. For a colour input `i` is `[input,channel]` (0 alpha, 1 red,
+At the checked values a curve is within 1/2000 of how far its number moves, and never more than 1/50 of a pixel off. Between them a
+jump of a few hundredths of a pixel may be taken for a part of the curve. For a colour input `i` is `[input,channel]` (0 alpha, 1 red,
 2 green, 3 blue). At rest the host draws the still drawing itself, to the last digit. Beyond the range sampled a curve goes on
 straight.
 
@@ -65,11 +82,16 @@ sampled to ±4096 pixels, a progress over its domain.
 
 - **The narrowest band of a condition that is surely seen is 1/16 of the range sampled**: `if (p > 0.85f && p < 0.98f)` for a value
   in 0..1 is seen, one 0.05 wide may not be (then it is not drawn while it moves). For a gesture's offset it is 40 pixels near 0 and
-  grows outwards: 160 at 360, 1000 at 2000. More than one animated value in one block: the same width, but a band that also needs
-  another value in a band of its own may be missed.
-- A condition that holds only where a value stands at its target (`if (p == 1f)`) is seen however narrow it is: that value is always
-  looked at too. When it needs two values at their targets at once, it is drawn when both have arrived.
-- A value first read at the moment its target changes jumps that once: the guest has seen one target only.
+  grows outwards: 160 at 360, 1000 at 2000. What a number does inside so narrow a band counts too: a dip, or a jump and back.
+- A condition that holds only where the value stands at its target (`if (p == 1f)`), or only where it sets off, is seen however narrow
+  it is: both are always looked at. What is so at another single value (`if (p == 0.5f)`) is not.
+- **When a value has arrived** is the guest's reckoning: one and a half times the animation's duration and 200 ms after the target
+  changed (a spring's is worked out from its stiffness). On a phone told to animate slowly (Developer options) it may still be on its
+  way when another value starts: the drawing then shows its target at once.
+- A value first read while it is on its way, or read again after the drawing could not follow, is at its target at once: the host
+  starts it at the first target it is told. That is said once, in every build. Read a value every time the drawing is recorded, also
+  where nothing is drawn from it.
+- An endless animation or a gesture stands still in a page's first frames, until it is known how the drawing follows it.
 - On Kotlin/JS a condition such as `p >= 0.9f` may change one `Float` later.
 - What the block captured, or state it reads, changed: the last fit is used again only if it holds at rest, at every one of the 17
   values and on both sides of each cut. A change that shows at none of these is as unseen as a narrow band.
@@ -90,15 +112,16 @@ sampled to ±4096 pixels, a progress over its domain.
   own feature (`keliver.recordedDraw@3`). Naming a new form raises no level. The guest sends the form the host declares, so a host
   with `@2` keeps getting this one.
 - **`size` is not an input.** A new size records again, as for a still drawing: the old drawing shows until the host's report has
-  come back. As an input it would need products of three values (`size.width * p`, with a second animation), which this form
-  refuses, and two more sampled values in most drawings, on every open. If it is wanted, it comes as the new form above.
+  come back. As an input it would be a second value that moves with the first (`size.width * p`), which a drawing does not follow, and
+  two more sampled values in most drawings, on every open. If it is wanted, it comes as the new form above.
 - **The host template** declares `@2` only when the Keliver libraries it is built with have it, so new tools do not make an app on
   the 0.5.0 libraries promise it.
 
 ## The message
 
 Without `@2`, a debug build reports each moving value read in a recorded drawing once, with the place and what to do. It is guest
-code, so it also works on a 0.5.0 host.
+code, so it also works on a 0.5.0 host. With `@2` every build says once why a drawing does not follow, and when a value is at its
+target at once because the host was told of it on its way. A debug build also says once when a drawing jumped because it was not known in time how it follows.
 
 ## Cost
 
@@ -110,7 +133,8 @@ code, so it also works on a 0.5.0 host.
   frames late, and more of them set off later still. The budget is counted in work, not in time, so a drawing arrives after the same
   number of guest frames on every run.
 - **Never more than ten guest frames late.** If it is not known by then, the drawing is sent at its target, as on 0.5.0, and what is
-  found after that is for the next target. Alone on a page all drawings of the table below are found in time. Ten charts of 12 bars
+  found after that is for the next target. It then stays at its target, also when that changes once more, until the host's animation
+  is over: it does not go back on its way. A debug build reports such a jump once. Alone on a page all drawings of the table below are found in time. Ten charts of 12 bars
   that change together all jump the first time, and some of them the next times. A gesture or an infinite animation follows as
   soon as it is known.
 - **The next targets inside the range seen so far:** the form is checked at a few points and used again.

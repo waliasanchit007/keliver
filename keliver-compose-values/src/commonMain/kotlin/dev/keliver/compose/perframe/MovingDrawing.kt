@@ -371,7 +371,8 @@ public class MovingDrawing(private val place: String) {
   private fun send(still: JsonArray, stands: List<Stand>, parts: List<JsonElement>?): JsonArray {
     val all = JsonArray(still + RecordedDrawForm.command(RecordedDrawForm.json(stands.map { it.input() }, parts)))
     for (s in stands) {
-      if (s.read !in told && s.arrives && !s.arrived) {
+      // One that could not follow has said that it jumps, and may be about to say so again.
+      if (s.read !in told && s.arrives && !s.arrived && (parts != null || !plainBefore)) {
         AnimationMismatches.report(
           if (plainBefore) {
             "`$place` follows ${named(s.read)} again only from its next target on: here it is at its target at once, where Compose moves."

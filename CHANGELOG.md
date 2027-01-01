@@ -20,12 +20,16 @@ with a 0.5.0 host get it.
   `coerceIn` and `if` (docs/MOVING_DRAWINGS.md).
   - It needs a host built with 0.5.1. On a 0.5.0 host the same bundle runs and the drawing jumps to its target, as before. No
     `keliver.compose` level moves: the host says that it can do this with the feature `keliver.recordedDraw@2`.
+  - **A drawing follows one value at a time.** If it reads two that are on their way at once (a progress and a colour), it shows their
+    targets at once, as in 0.5.0, says so in the log, and follows again when they have arrived. Give each such value a `Canvas` of its
+    own, one over the other, or compute both from one animated value. A colour that goes to a third colour before it has arrived
+    jumps too, and says so.
   - A drawing that cannot follow (a text or a number of commands made from the value, among others) stays at the target and now says
     so once in the log, with the reason and what to do. On a host without the feature, a debug build says it for every such drawing.
   - The block runs some twenty times for a value's first new target and a few times for the next ones. It must only draw: a block that
     writes state does not follow. This work is spread over frames, a small share of each for all drawings of the page together, so a
     page's first frame does not wait for it; a drawing sets off a few frames after its target changed. If that takes more than ten
-    frames (many charts that change at once), it jumps to that target and follows the next one. Nothing runs while every animation
+    frames (many charts that change at once), it jumps to that target and may follow the next one; a debug build says so once. Nothing runs while every animation
     read has arrived. A gesture's field and an infinite animation never count as arrived: a drawing that reads one, a swipe row for
     example, is sampled after the page has opened.
   - The narrowest band of a condition that is surely seen is 1/16 of the range sampled: `if (p > 0.85f && p < 0.98f)` for a value in

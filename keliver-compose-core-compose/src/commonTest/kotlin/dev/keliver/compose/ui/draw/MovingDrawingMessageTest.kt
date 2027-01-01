@@ -54,6 +54,9 @@ import dev.keliver.compose.ui.graphics.drawscope.DrawScope
 import dev.keliver.compose.ui.graphics.drawscope.Fill
 import dev.keliver.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.compose.ui.graphics.drawscope.translate
+import dev.keliver.compose.ui.text.TextStyle
+import dev.keliver.compose.ui.text.drawText
+import dev.keliver.compose.ui.text.intl.LocaleList
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.RecordedDrawForm
@@ -193,6 +196,24 @@ class MovingDrawingMessageTest {
     // Halfway: what the block draws there.
     val half = RecordedDrawForm.compile(form, commands).at(floatArrayOf(135f, 0f, 0f, 0f)).toString()
     assertTrue("\"sweepAngle\":135" in half, half)
+  }
+
+  /** What a release build leaves out of a text it leaves out of the trial runs too: the rest of the drawing still moves. */
+  @Test fun aTextWithAStyleAHostCannotHaveStillMovesInARelease() = runTest {
+    val target = mutableStateOf(0f)
+    guest(release + KeliverHostFeatures.RECORDED_DRAW_2, change = { target.value = 1f }) {
+      val x by animateFloatAsState(target.value, label = "x")
+      Modifier.drawBehind {
+        drawText("Jul", topLeft = Offset(10f * x, 0f), style = TextStyle(localeList = LocaleList("tr")))
+        drawRect(Color.Red, size = Size(40f * x, 4f))
+      }
+    }
+    val (commands, form) = split(sent)
+    assertTrue("Jul" in commands.toString() && "\"tr\"" !in commands.toString(), "$commands")
+    assertTrue(form != null && "parts" in form, sent)
+    val half = RecordedDrawForm.compile(form, commands).at(floatArrayOf(0.5f, 0f, 0f, 0f)).toString()
+    assertTrue("Jul" in half && "\"tr\"" !in half, half)
+    assertEquals(1, reports.size, "what is left out is said once, not for each run: $reports")
   }
 
   @Test fun aValueWithOneTargetSoFarIsNamedAndNothingMoves() = runTest {

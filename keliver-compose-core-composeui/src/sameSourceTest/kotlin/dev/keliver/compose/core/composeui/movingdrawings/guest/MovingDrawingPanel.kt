@@ -47,7 +47,7 @@ import kotlin.math.sin
 /**
  * docs/MOVING_DRAWINGS.md: drawings that read an animated value, as Compose code is written. The native copy differs in its imports only
  * (`MovingDrawingGateTest`): a progress ring with a condition and a colour that switches, a gauge's needle, bars that grow one after
- * another, a colour on its way, two animations in one number, and a cover drawn over content.
+ * another, a colour on its way, three drawings over each other with a value each, and a cover drawn over content.
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
@@ -83,16 +83,19 @@ fun MovingDrawingPanel(moved: Boolean) {
       }
       Box(
         Modifier.size(80.dp).drawBehind {
-          drawRoundRect(tint, topLeft = Offset(5f, 5f), size = Size(70f, 30f), cornerRadius = CornerRadius(4f + 10f * p))
+          drawRoundRect(tint, topLeft = Offset(5f, 5f), size = Size(70f, 30f), cornerRadius = CornerRadius(12f))
           drawRect(tint.copy(alpha = 0.5f), topLeft = Offset(5f, 40f), size = Size(70f, 30f))
         },
       ) {}
     }
     Row {
-      Canvas(Modifier.size(80.dp, 70.dp)) {
-        drawCircle(Color(0xFF7D5260), radius = 28f * sprung, center = Offset(40f, 35f), style = Stroke(thick.value * p + 1f))
-        // Held inside the canvas: `coerceIn` throws at the size zero.
-        drawRect(Color(0xFF00639B), topLeft = Offset((size.width * p - 8f).coerceIn(2f, size.width - 18f), 2f), size = Size(16f, 6f))
+      Box(Modifier.size(80.dp, 70.dp)) {
+        Canvas(Modifier.size(80.dp, 70.dp)) { drawCircle(Color(0xFF7D5260), radius = 28f * sprung, center = Offset(40f, 35f), style = Stroke(6f * sprung + 1f)) }
+        Canvas(Modifier.size(80.dp, 70.dp)) { drawLine(Color(0xFF386A20), Offset(30f, 35f), Offset(50f, 35f), strokeWidth = thick.value) }
+        Canvas(Modifier.size(80.dp, 70.dp)) {
+          // Held inside the canvas: `coerceIn` throws at the size zero.
+          drawRect(Color(0xFF00639B), topLeft = Offset((size.width * p - 8f).coerceIn(2f, size.width - 18f), 2f), size = Size(16f, 6f))
+        }
       }
       Box(
         Modifier.size(80.dp, 70.dp).drawWithContent {

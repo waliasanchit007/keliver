@@ -460,7 +460,11 @@ internal class RandomDrawing(private val seed: Int) {
     return if (joint.any { only(setOf(it)) }) JOINT else if (asked.indices.any { only(setOf(it)) }) "one condition" else OTHER
   }
 
-  private fun close(expected: JsonArray, actual: JsonArray, by: Double = 0.03): Boolean {
+  /**
+   * [by]: a number is fitted to 0.01 and may be off by twice that at a run, so a jump of up to 0.04 between two runs can look like a part
+   * of a steep curve. Anything larger is a fault.
+   */
+  private fun close(expected: JsonArray, actual: JsonArray, by: Double = 0.04): Boolean {
     val leaves = ArrayList<Leaf>()
     val a = FlatRecording().also { it.json(expected, leaves) }
     val b = FlatRecording().also { it.json(actual) }
