@@ -206,6 +206,19 @@ public object KeliverHostFeatures {
   public const val BACK_GESTURE_1: String = "keliver.backGesture@1"
 
   /**
+   * A density for a part of the screen (docs/COMPOSE_GENERATOR_DESIGN.md §61): the host reads the `density` a theme scope's text style
+   * carries, and provides it as `LocalDensity` to the content, windows included. A host without it lays that part out at its own density
+   * and font scale, so a guest does not send it, reads the host's own there too, and says so once. New in 0.5.1.
+   */
+  public const val DENSITY_SCOPE_1: String = "keliver.densityScope@1"
+
+  /**
+   * Text that shrinks to fit (§61): the host reads the `autoSize` a `Text`'s or `BasicText`'s style carries and passes it to Compose's
+   * own function. A host without it draws the text at its style's size, so a guest does not send it, and says so once. New in 0.5.1.
+   */
+  public const val TEXT_AUTO_SIZE_1: String = "keliver.textAutoSize@1"
+
+  /**
    * A drawn text's whole style (0.5.1, KNOWN_BUGS U95): the host reads the font, the line height style and the name of the host's own
    * style that a guest writes beside a recorded text style. **For a message only:** a guest sends every host the same, and a host without it
    * draws the text all the same, in the default font. The message is said on a host that declares [ANIMATION_AUDIT_1] and not this one; the
@@ -239,6 +252,8 @@ public object KeliverHostFeatures {
     HOST_STORAGE_1 to emptySet(),
     HOST_SQL_1 to emptySet(),
     BACK_GESTURE_1 to emptySet(),
+    DENSITY_SCOPE_1 to emptySet(),
+    TEXT_AUTO_SIZE_1 to emptySet(),
     DRAWN_TEXT_1 to setOf(RECORDED_DRAW_1),
   )
 

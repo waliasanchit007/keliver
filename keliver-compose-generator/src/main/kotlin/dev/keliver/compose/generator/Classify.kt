@@ -427,6 +427,9 @@ object TypeMap {
    */
   val hostConstants: MutableMap<String, String> = sortedMapOf()
 
+  /** `<declaration spec>#<parameter>` that travels inside the widget's text style ([ParamKind.CARRIED], design §61). Reset by every run. */
+  val carriedParams: MutableSet<String> = sortedSetOf()
+
   /**
    * Design §46: the group renders `ExtraInteraction`, so a guest `interactionSource` is accepted: on a click or focus modifier (its
    * [hostConstants] entry) and on every widget that takes a `modifier` and defaults the parameter. Reset by every run.
@@ -519,9 +522,13 @@ object TypeMap {
  * MODIFIER: the modifier chain. SLOT: a composable lambda (children). EVENT: a guest lambda the host
  * calls. VALUE: a mirrored value. LAZY: a lazy list's `LazyListScope.() -> Unit` content, windowed
  * (design §16). DROP: left out of the stub (kept in an ERROR overload). BLOCK: makes the whole
- * declaration an ERROR stub.
+ * declaration an ERROR stub. CONST: in the stub, not on the wire. CARRIED: in the stub, and no property of its own on the wire: it travels
+ * inside the widget's `style` (design §61), so the widget keeps its released entry and its group its level.
  */
-enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK, CONST }
+enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK, CONST, CARRIED }
+
+/** The parameter whose value a [ParamKind.CARRIED] one travels in. */
+const val CARRIER = "style"
 
 /**
  * What a SLOT parameter's lambda takes (MS4-09), beyond the children it carries:
@@ -708,6 +715,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // Design §46b: in the guest's signature, never on the wire; the host passes the config's constant.
     "${decl.spec}#${p.name}" in TypeMap.hostConstants -> ParamKind.CONST
     TypeMap.isWidgetInteractionSource(decl, p) -> ParamKind.CONST
+    "${decl.spec}#${p.name}" in TypeMap.carriedParams -> ParamKind.CARRIED
     // §46: a sheet's `contentWindowInsets` lambda: the guest sends what it describes (a widget's parameter with a default only).
     decl.kind == DeclKind.WIDGET && p.hasDefault && TypeMap.isInsetsLambda(t) && p.defaultText == TypeMap.WINDOW_INSETS_LAMBDA_DEFAULT -> ParamKind.VALUE
     // MS4-18: a slot whose default the guest cannot write (`DatePicker`'s `title`, whose default lambda calls a composable the

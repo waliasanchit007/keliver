@@ -44,7 +44,7 @@
       "propertiesOf": ["Typography", "ColorScheme", "Shapes"],
       "mirrorNotes": {
         "Alignment": "A class of your own works (the two biases are what the host gets); `BiasAlignment` is the usual way.",
-        "Density": "Not one to implement: the host's is `LocalDensity.current` (`dev.keliver.compose.ui.platform`), and the conversions are called inside `with(LocalDensity.current) { … }`.",
+        "Density": "Not one to implement: the host's is `LocalDensity.current` (`dev.keliver.compose.ui.platform`), and the conversions are called inside `with(LocalDensity.current) { … }`. `Density(density, fontScale)` makes one for a part of the screen: `CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.2f))) { … }` limits how large the user's text setting makes it (a host built with 0.5.1; on an older one that part keeps the user's setting).",
         "Easing": "A spec runs on the host, which cannot run an `Easing` of yours (it uses `FastOutSlowInEasing` and the log says so): use `CubicBezierEasing` or a named easing (`LinearEasing`, `FastOutSlowInEasing`).",
         "ImageVector": "That is an icon the host already has, by name (what `Icons.Filled.…` is); draw your own with `ImageVector.Builder`.",
         "LinkInteractionListener": "Yours to implement, or a lambda.",

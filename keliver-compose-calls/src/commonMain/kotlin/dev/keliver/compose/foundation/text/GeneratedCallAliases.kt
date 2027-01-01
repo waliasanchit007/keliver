@@ -24,3 +24,6 @@ public fun KeyboardOptions(
   imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
   showKeyboardOnFocus: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.foundation.text.KeyboardOptions = dev.keliver.calls.compose.foundation.text.KeyboardOptions(capitalization = capitalization, autoCorrectEnabled = autoCorrectEnabled, keyboardType = keyboardType, imeAction = imeAction, showKeyboardOnFocus = showKeyboardOnFocus)
+
+/** Compose's `androidx.compose.foundation.text.TextAutoSize` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
+public typealias TextAutoSize = dev.keliver.calls.compose.foundation.text.TextAutoSize

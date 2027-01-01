@@ -395,10 +395,11 @@ internal fun formsOf(api: GuestApi, pkg: String, name: String): String? {
     if (top.pkg != pkg || fn.name != name || fn.receiverTypeReference != null) continue
     form(name, fn.valueParameters)?.let(forms::add)
   }
-  if (forms.isNotEmpty()) return "Make: " + forms.distinct().joinToString("; ")
-  if (node == null || !node.isInterface() || node.isSealed()) return null
+  val make = if (forms.isEmpty()) null else "Make: " + forms.distinct().joinToString("; ")
+  if (node == null || !node.isInterface() || node.isSealed()) return make
+  // An interface with a function that makes one (`Density`) has both.
   val members = node.declarations.mapNotNull { memberLine(it) }.distinct()
-  return if (members.isEmpty()) null else "Members: " + members.joinToString("; ") { "`$it`" }
+  return listOfNotNull(make, if (members.isEmpty()) null else "Members: " + members.joinToString("; ") { "`$it`" }).joinToString(". ").ifEmpty { null }
 }
 
 /** The constants of a type that has no public constructor, so that they are how a screen gets one (`FocusDirection.Next`). */

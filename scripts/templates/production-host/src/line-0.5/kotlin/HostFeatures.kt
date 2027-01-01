@@ -99,6 +99,10 @@ internal object HostFeatures {
     // The back gesture's progress, for a guest that asks for it (none does yet): TreehouseContent forwards it on both platforms.
     "keliver.backGesture@1",
   ) + sinceTheLibraryHasIt(
+    // 0.5.1: a density a guest provides for part of its page (LocalDensity): the host's library measures and draws that part with it.
+    "keliver.densityScope@1",
+    // 0.5.1: text that picks its own size (Text's and BasicText's autoSize): the host's library hands it to Compose.
+    "keliver.textAutoSize@1",
     // 0.5.1: a drawn text's font, line height style and host style are read (requires recordedDraw@1). A guest asks only to warn in a debug build.
     "keliver.drawnText@1",
   )

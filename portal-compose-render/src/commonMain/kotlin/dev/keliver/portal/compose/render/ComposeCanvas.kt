@@ -543,6 +543,13 @@ internal class CanvasArgs(
     return true
   }
 
+  /** An argument the canvas cannot read (text that picks its own size): reported when the node has one, and the node is drawn without it. */
+  public fun notDrawn(name: String) {
+    val given = values[name] ?: return
+    if (given is PropValue.Lit && given.tag == "c" && given.s == "null") return
+    env.problem("$owner: the canvas draws this without its `$name`; a device draws it with it")
+  }
+
   private fun fire(name: String, payload: Any?) {
     val a = values[name] as? PropValue.Action ?: return
     val arg = a.arg

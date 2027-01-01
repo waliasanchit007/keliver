@@ -5381,7 +5381,7 @@ Built before the freeze because a host must know a call to replay it: what is on
 4. **Same-source proof (`WindowInsetsTest`, core-composeui):** `windowinsets/guest/InsetsPanel.kt` differs from `windowinsets/native/InsetsPanel.kt` in its imports only, and holds the modifiers, `only`/`union`/`add`/`exclude`, fixed insets in pixels and dp, `consumeWindowInsets` above a `windowInsetsPadding`, the four spacers and a Scaffold with and without contentWindowInsets. A Scaffold does **not** consume the insets it turns into padding (Compose's own sample: "consume insets as scaffold doesn't do it by default"), so the Scaffold panel holds both a content that does not consume and the standard `padding(inner).consumeWindowInsets(inner).imePadding()`, at each keyboard height; `InsetsValues.kt` compares the `*Defaults` insets and `asPaddingValues()` (as a `LazyColumn`'s `contentPadding`). The harness injects the insets as a platform does (`LocalPlatformWindowInsets`: a 24 px status bar, a 30 px navigation bar, a 10 and a 12 px display cutout on the sides, a keyboard), and the pixels are **0 differing against Compose** at three keyboard heights (0, 40 and 80 px); the native picture changes between heights (so the injection is real); **the wire does not grow while the keyboard moves** (no message in either direction). A sheet's `contentWindowInsets` is compared the same way in a popup scene.
 5. **`UiConfiguration.fontScale`** (`Double`, default 1.0, after `theme`), a new field a host built before it does not send (the guest reads 1.0, the default size) and a guest built before it never reads. 0.4.1's constructor and `copy` stay as hidden overloads (the same shape as `theme`'s: `UiConfiguration041CompatTest` calls them as 0.4.1's bytecode did). `RedwoodContent` and `TreehouseContent` send `LocalDensity.current.fontScale`, Android's `RedwoodLayout` sends `Configuration.fontScale`, the iOS `RedwoodUIView` sends 1.0 (U78). `LocalDensity.current` in a guest is the host's density and font scale as snapshot state (`hostDensity`, `hostFontScale`), so a guest composes again when either changes; `Density.fontScale` is real (it was an error member); a per-frame lambda is probed again when it changes. **The `sp` conversions stay compile errors** (Android 14 scales text non-linearly).
 
-**Compile errors with their reason (never a silent difference):** `getLeft/getTop/getRight/getBottom`, `asPaddingValues(density)` (the host's measurement), `LocalDensity provides …`, the `sp` conversions, and the stubs that remain (`onConsumedWindowInsetsChanged`, `recalculateWindowInsets`, `fitInside`, `fitOutside`).
+**Compile errors with their reason (never a silent difference):** `getLeft/getTop/getRight/getBottom`, `asPaddingValues(density)` (the host's measurement), the `sp` conversions (`LocalDensity provides …` was one until 0.5.1, §61), and the stubs that remain (`onConsumedWindowInsetsChanged`, `recalculateWindowInsets`, `fitInside`, `fitOutside`).
 
 **What an app author must write that Compose does not have: nothing.** Every line is Compose's, with its imports changed. (The default `contentWindowInsets` of a Scaffold the screen leaves out is the host's own, as in Compose.)
 
@@ -5941,3 +5941,43 @@ The other cases that were thought through:
 `RoundedCornerShape` and `CutCornerShape` take every corner form of Compose's in dp and percent (`CornerBasedShape.kt`, guest only: they cross as the same four corners).
 
 `ScreenNeedsNoOptInTest.aValueTheGuestDoesNotHaveSaysWhatToWrite` compiles one line for each, as a screen writes it, and fails when a line's errors do not name the replacement. None of these values is built: each can be added after the freeze at a new level.
+
+## 61. A density for a part of the screen, and text that picks its own size (`feat/font-scale`, 0.5.1)
+
+Two everyday pieces of Compose that did not compile in 0.5.0:
+
+```kotlin
+val d = LocalDensity.current
+CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.2f))) { BottomBar() }
+
+BasicText(label, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp), maxLines = 1)
+```
+
+**What an app author must write that Compose does not have: nothing.** Both are Compose's lines with their imports changed.
+
+**Why they were refused.** `LocalDensity` was read-only on purpose: the guest's own runtime alone would change what the code reads and not what the host measures. `autoSize` was left out of the first generated `Text` (§11); `TextAutoSize` itself has been a call record since MS4-42 (call 205), so a 0.5.0 host can already make the value.
+
+**No level moves.** A new property on a scope or a text would be the normal way, and a raised level: every 0.5.0 host would then skip every bundle built with 0.5.1, used or not. So both values travel in a place that is already there, the JSON of a text style, as a key beside `ref`, `set` and `up` (`TextStyle.carried`, `TextStyleCodec.CARRIED`). A 0.5.0 host's decoder does not look at such a key. The lock files do not change.
+
+| | `LocalDensity provides …` | `autoSize` |
+|---|---|---|
+| Sent in | the theme scope's `textStyle` (§51): `{"density":[2.0,1.2]}` | the `style` of the same `Text` or `BasicText`: `{"ref":"LocalTextStyle","autoSize":{"c":205,…}}` |
+| Host feature | `keliver.densityScope@1` | `keliver.textAutoSize@1` |
+| The host | provides `LocalDensity` around the scope's content | passes it to Compose's own `autoSize` |
+| A host without the feature | is sent nothing. `LocalDensity.current` inside the scope stays the host's own, so the code and the layout agree | is sent nothing. The text has its style's size |
+| Says so | once, in the guest's log | once, in the guest's log |
+
+1. **The density.** `Density(density, fontScale)` makes a value, equal by its two numbers, so `remember(density) { … }` works. `provides` makes a `HostProvidedValue`, as `LocalContentColor provides …` does, and can stand beside the others in one `CompositionLocalProvider`. The host measures everything below with it: slots, a lazy list's items, drawings, and the content of dialogs, sheets, menus and tooltips. On Android Compose gives a window the display's own density again; a guest's window keeps the one its code reads (`InItsOwnWindow`, which every window's slot and a tooltip go through), or the two would disagree (`WindowDensityAndroidTest`).
+2. **What is accepted:** two finite numbers above zero, the density within 0.5 to 5 and the font scale within 0.1 to 5 (wider when the density around is outside). Another number is limited, and no number leaves the density around it; each is reported once. Guest and host ask one function (`limitedDensity`): the guest before it provides and sends the value, the host for what arrives, so the code reads what the screen is drawn with.
+3. **A carried parameter** (`carriedParams` in a group's config): a parameter whose value goes inside the widget's `style`. The stub has it with its real type, the lock does not know it, the renderer reads it from the style. The signature that libraries were compiled against stays as a hidden overload, so a component library built with 0.5.0 links with 0.5.1.
+4. **`autoSize`** is on both `Text` and both `BasicText` (`String` and `AnnotatedString`), which is what this Compose version has. `TextAutoSize.StepBased(min, max, step)` and `TextAutoSizeDefaults` are there. A size Compose refuses (a negative or unspecified one) is reported on the host and the text is drawn at its style's size. So is a size in `em`: Compose throws at layout when the text's own size is not in `sp`, and the host does not know that size in time. In the one case where Compose would take it (the style's size in `sp`), Keliver does not.
+
+**What stays different.**
+- The `sp` conversions in the code (`12.sp.toPx()`) are still compile errors, in a scope too: Android scales large text less than small text, and the guest does not have that table.
+- A per-frame lambda (`Modifier.offset { }`) converts `dp` with the host's density, not with a changed `density` of a scope. A capped font scale does not matter to it.
+- A `TextAutoSize` of the app's own measures text, which only the host can do. It does not compile.
+- The editor's canvas has no reader for call records, so it draws such a text at its style's size and lists it under what it did not draw. A device draws it as above.
+
+**Cached frames.** A frame is drawn again only where its key is the same. The key of both hosts has the user's text size and the screen's density in it (Android: the font scale and the dpi; iOS: the content size category and the scale), so a provided density, which is made from them, needs no part of its own.
+
+**Proof.** `TextSizeTest`: `textsize/guest/TextSizePanels.kt` differs from `textsize/native` in its imports only, and the pixels equal Compose's at font scale 1.8 and after a change to 1. It also runs a host that declares neither feature.

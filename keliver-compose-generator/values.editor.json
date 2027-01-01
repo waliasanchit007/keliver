@@ -2769,6 +2769,7 @@
     "androidx.compose.foundation.text.TextAutoSize": {
       "kind": "call-record",
       "guest": "dev.keliver.calls.compose.foundation.text.TextAutoSize",
+      "import": "dev.keliver.compose.foundation.text.TextAutoSize",
       "interface": true,
       "producers": [
         {

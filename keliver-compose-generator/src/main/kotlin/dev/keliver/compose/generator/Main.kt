@@ -78,6 +78,7 @@ fun loadConfig(file: File): Config {
     objectSupertypes = strings("objectSupertypes"),
     dropParams = strings("dropParams"),
     hostConstants = o["hostConstants"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    carriedParams = strings("carriedParams"),
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
     sameDefaults = o["sameDefaults"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
@@ -167,6 +168,13 @@ fun loadConfig(file: File): Config {
         val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
         require(param in names) { "dropParams: '$param' is not a parameter of $spec" }
       }
+    }
+    for (e in c.carriedParams) {
+      val spec = e.substringBeforeLast('#')
+      require(spec in c.declarations) { "carriedParams: not in declarations: $e" }
+      val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
+      require(e.substringAfterLast('#') in names) { "carriedParams: '${e.substringAfterLast('#')}' is not a parameter of $spec" }
+      require(CARRIER in names) { "carriedParams: $spec has no '$CARRIER' to carry it" }
     }
     val reconcileUnknown = c.reconcileStringValue.filter { it !in c.declarations }
     require(reconcileUnknown.isEmpty()) { "reconcileStringValue: not in declarations: $reconcileUnknown" }
@@ -399,6 +407,8 @@ fun generate(
   TypeMap.droppedParams += config.dropParams
   TypeMap.hostConstants.clear()
   TypeMap.hostConstants += config.hostConstants
+  TypeMap.carriedParams.clear()
+  TypeMap.carriedParams += config.carriedParams
   TypeMap.reportsInteraction = "Interaction" in config.extraModifiers || config.interactionSources
   TypeMap.reconciled.clear()
   TypeMap.reconciled += config.reconcileStringValue.associateWith { TypeMap.reconciledParam(it)!! }

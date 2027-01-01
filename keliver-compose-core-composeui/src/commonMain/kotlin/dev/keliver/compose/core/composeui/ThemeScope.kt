@@ -37,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -51,8 +53,13 @@ import dev.keliver.compose.ui.graphics.Color as K_Color
 import dev.keliver.compose.ui.graphics.ShapeReference as K_ShapeReference
 import dev.keliver.compose.ui.text.TextStyle as K_TextStyle
 import dev.keliver.compose.ui.unit.Dp as K_Dp
+import dev.keliver.compose.ui.unit.limitedDensity
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.widget.compose.ProvideRootObjects
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
 
 /*
  * The host half of a guest's theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51): what the guest put around a part of its screen,
@@ -93,6 +100,25 @@ internal fun hostTypography(): Typography = LocalHostTheme.current?.typography ?
 @Composable
 @ReadOnlyComposable
 internal fun hostShapes(): Shapes = LocalHostTheme.current?.shapes ?: MaterialTheme.shapes
+
+/**
+ * The density a guest provided around this part (§61), or null: what a window's content is measured with ([InItsOwnWindow]). Android's
+ * windows start again from the display's own, which is not what the guest reads there.
+ */
+internal val LocalGuestDensity = staticCompositionLocalOf<Density?> { null }
+
+/**
+ * `[density, fontScale]` as a guest sent it, within what a layout can hold ([limitedDensity]: a guest of this version sends nothing that it
+ * changes); null, and reported, when it is no density.
+ */
+@Composable
+private fun carriedDensity(json: JsonElement): Density? {
+  val own = LocalDensity.current
+  return remember(json, own) {
+    val numbers = (json as? JsonArray)?.map { (it as? JsonPrimitive)?.floatOrNull ?: Float.NaN }?.takeIf { it.size == 2 }
+    limitedDensity(numbers?.get(0) ?: Float.NaN, numbers?.get(1) ?: Float.NaN, own.density, own.fontScale)?.let { Density(it.density, it.fontScale) }
+  }
+}
 
 /**
  * A widget that only provides something to its children: [ScopedChildren] renders those as its own (their parent's scope, so `weight`
@@ -165,6 +191,7 @@ internal class ComposeUiExtraThemeScope :
     val content = contentColor?.toCompose()?.takeIf { it != Color.Unspecified }
     val style = textStyle?.toCompose()?.let { if (textStyleMerges) LocalTextStyle.current.merge(it) else it }
     val size = minimumInteractiveComponentSize?.toCompose()?.asTapTarget()
+    val density = textStyle?.carried?.get("density")?.let { carriedDensity(it) }
     val theme = if (materialTheme) {
       val scheme = colorScheme?.toCompose() ?: MaterialTheme.colorScheme
       val type = typography?.toCompose() ?: MaterialTheme.typography
@@ -182,6 +209,8 @@ internal class ComposeUiExtraThemeScope :
       content?.let { LocalContentColor provides it },
       style?.let { LocalTextStyle provides it },
       size?.let { LocalMinimumInteractiveComponentSize provides it },
+      density?.let { LocalDensity provides it },
+      density?.let { LocalGuestDensity provides it },
     )
     CompositionLocalProvider(*values.toTypedArray()) {
       if (theme != null) {
