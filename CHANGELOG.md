@@ -26,8 +26,8 @@ apps with a 0.5.0 host get it.
 - **A page with many animated or dragged `graphicsLayer {}` cards no longer holds the bundle up** (KNOWN_BUGS U94;
   docs/COMPOSE_GENERATOR_DESIGN.md §37.8). Keliver runs such a lambda a fraction as often to find its form, no longer works one out again
   that only was made anew, and lets lambdas that follow a drag wait for a frame of their own. Measured on a Mac with the phone's JavaScript
-  engine: nine cards on one drag took 497 ms of bundle work in one frame, and now take 47 ms over ten frames. What the app receives is the
-  same. Not measured on a phone yet.
+  engine, together with the change above: nine cards on one drag took 665 ms of bundle work in one frame, and now take 44 ms over ten
+  frames. What the app receives is the same. Not measured on a phone yet.
 - **Fixed: a `graphicsLayer {}` block that reads `size` only while it moves was drawn for the size zero.** Also in the bundle.
 - **A slow handler no longer leaves a slider behind the finger** (KNOWN_BUGS U91). When the app is behind, `Slider` and `RangeSlider` call
   `onValueChange` with the newest value only. `onValueChangeFinished`, clicks and all other events still arrive, each once and in order.

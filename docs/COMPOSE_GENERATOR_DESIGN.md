@@ -3469,22 +3469,26 @@ and the number of runs), `PerFramePlaceFormTest` (a lambda made anew in each fra
 are there).
 
 **Measured** (2027-01-01, QuickJS on a Mac, a release bundle, a new engine for each run, medians; `keliver-compose-bench`, ms and calls of
-the lambdas). "Page alone" is the same page with layers that follow nothing. Not measured on a phone.
+the lambdas). "`main`" is a7833ee9f, before §37.6 to §37.8; "With §37.7" is the code this section started from. "Page alone" is the same
+page with layers that follow nothing. Not measured on a phone.
 
-| Case | Before | After | Page alone |
-|---|---|---|---|
-| strip: nine cards on one drag, until all forms are there | 497 / 5946 | 47 / 2788 | 10.5 |
-| strip: the longest frame | 497 | 11.2, the first one (9 calls); each later one about 4 | 10.5 |
-| carousel: three cards, in all | 118 / 1687 | 24 / 897 | 5.9 |
-| carousel: the longest frame | – | 8.4 | 5.9 |
-| bar: each change of a target | 15.5–16.4 / 2350 | 12.6–13.4 / 80 | 11.0 |
-| fade: the opening, in all | 7.5 / 472 | 6.5 / 245 | 2.8 |
-| fade: each change of the target | 1.8–2.0 / 235 | 1.5 / 8 | 1.65–1.9 |
-| a frame in which nothing changed | 0.14 / 0 | 0.13 / 0 | |
-| a frame that only makes the bar's lambdas anew | 12.2 / 2115 | 2.7 / 90 | |
+| Case | `main` | With §37.7 | With §37.8 | Page alone |
+|---|---|---|---|---|
+| strip: nine cards on one drag, until all forms are there | 665 / 20033 | 497 / 5946 | 44 / 2788 | 10.5 |
+| strip: the longest frame | 665 | 497 | 11–14, the first one (9 calls); each later one 3 to 4 | 10.5 |
+| carousel: three cards, in all | 167 / 6715 | 118 / 1687 | 25 / 897 | 5.9 |
+| carousel: the longest frame | 167 | – | 8.5–10 | 5.9 |
+| bar: each change of a target | 66–131 / 2350–4700 | 15.5–16.4 / 2350 | 13 / 80 | 11.0 |
+| fade: the opening, in all | 13.5 / 1840 | 7.5 / 472 | 6.6 / 245 | 2.8 |
+| fade: each change of the target | 6.7–12.4 / 235–470 | 1.8–2.0 / 235 | 1.6 / 8 | 1.65–1.9 |
+| a frame in which nothing changed | 0.13 / 0 | 0.14 / 0 | 0.13 / 0 | |
+| a frame that only makes the bar's lambdas anew | 55 / 2115 | 12.2 / 2115 | 2.7 / 90 | |
 
-**The floor.** A form is checked at about 241 inputs, and no check went away. So the strip needs 9 × 241 runs, about 10 ms here, besides the
-page itself (10.5 ms) and one short frame for each card.
+The two numbers of a longest frame are two bundles of nearly the same code: about 2 ms come once for each engine, and not always in the same
+frame (a garbage collection, most likely).
+
+**The floor.** A form is checked at about 241 inputs, and that number did not go down. So the strip needs 9 × 241 runs, about 10 ms here,
+besides the page itself (10.5 ms) and one short frame for each card.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
