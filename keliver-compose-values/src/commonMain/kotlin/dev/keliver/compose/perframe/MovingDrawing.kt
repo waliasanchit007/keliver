@@ -128,7 +128,8 @@ public class MovingDrawing(private val place: String) {
   private var generation = 0
 
   /** The drawing [key] does not follow its values where they [stood]; or it [waits] for its size to find out. */
-  private class Failure(val key: Any?, val stamps: Stamps, val stood: List<Double>, val waits: Boolean)
+  /** [cause]: null, it waits for a size. */
+  private class Failure(val key: Any?, val stamps: Stamps, val stood: List<Double>, val cause: String?)
 
   /**
    * A number that changes when an animation the last recording named has another spec, or an infinite one another end, which no state read
@@ -341,7 +342,10 @@ public class MovingDrawing(private val place: String) {
   /** What is known about this very drawing at these values, or null. */
   private fun answer(key: Any?, still: JsonArray, stands: List<Stand>, mover: Stand, inputs: Map<Any, Any?>, run: DrawingRun): JsonArray? {
     failure?.takeIf { it.key == key && it.stamps.fresh() && it.stood == numbersOf(stands) }?.let {
-      if (!it.waits) return plain(run)
+      it.cause?.let { cause ->
+        say(cause, inputs.keys)
+        return plain(run)
+      }
       run.needsSize()
       return still
     }
@@ -395,7 +399,7 @@ public class MovingDrawing(private val place: String) {
     done.result!!.fold({ fit = it }) { e ->
       fit = null
       if (e !is Unfollowable && e !is NeedsSize) throw e
-      failure = Failure(done.key, done.stamps, done.stood, waits = e is NeedsSize)
+      failure = Failure(done.key, done.stamps, done.stood, if (e is Unfollowable) e.message else null)
       if (e is Unfollowable) throw e
     }
   }

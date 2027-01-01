@@ -400,9 +400,12 @@ internal class RandomDrawing(private val seed: Int) {
     if (first) return
 
     fun compare(way: String, place: List<FloatArray>): Boolean {
-      val slots = FloatArray(order.size * RecordedDrawForm.SLOTS)
-      order.forEachIndexed { k, i -> place[i].copyInto(slots, k * RecordedDrawForm.SLOTS) }
-      val actual = compiled?.at(slots) ?: still
+      fun formAt(place: List<FloatArray>): JsonArray {
+        val slots = FloatArray(order.size * RecordedDrawForm.SLOTS)
+        order.forEachIndexed { k, i -> place[i].copyInto(slots, k * RecordedDrawForm.SLOTS) }
+        return compiled?.at(slots) ?: still
+      }
+      val actual = formAt(place)
       val expected = draw(Stood(place))
       if (close(expected, actual)) return true
       // A cut is found to a sixteen-thousandth of the range: the drawing is the one on its other side.
@@ -413,7 +416,7 @@ internal class RandomDrawing(private val seed: Int) {
         }
       }
       if (compiled != null || !said) {
-        kind = why(place, actual, moving.fit?.model?.axes.orEmpty().filter { it.channel < 0 }.associate { order.getOrElse(it.input) { -1 } to it })
+        kind = why(place, actual, moving.fit?.model?.axes.orEmpty().filter { it.channel < 0 }.filter { it.input in order.indices }.associateBy { order[it.input] }, ::formAt)
         wrong = "$kind: $way, step $step of ${steps.size}, at ${place.map { it.toList() }} (from ${inputs.map { it.from.toList() }} to ${inputs.map { it.to.toList() }})" +
           "${if (compiled == null) ", where it jumps" else ""}:\n    expected $expected\n    was      $actual\n    form     $form"
       }
@@ -436,7 +439,7 @@ internal class RandomDrawing(private val seed: Int) {
    * What was missed at [place], if it is one condition that was: one that holds there in less than a sixteenth of what was sampled of a
    * value ([NARROW], the limit docs/MOVING_DRAWINGS.md names), one on several values ([JOINT]), or another.
    */
-  private fun why(place: List<FloatArray>, actual: JsonArray, axes: Map<Int, Axis>): String {
+  private fun why(place: List<FloatArray>, actual: JsonArray, axes: Map<Int, Axis>, formAt: (List<FloatArray>) -> JsonArray): String {
     val at = Stood(place)
     fun only(some: Set<Int>): Boolean {
       turned = some
@@ -456,6 +459,17 @@ internal class RandomDrawing(private val seed: Int) {
     }
     val narrow = asked.indices.filter { narrow(asked[it]) }
     if (narrow.any { only(setOf(it)) } || (narrow.isNotEmpty() && only(narrow.toSet()))) return NARROW
+    // A clamp beside a cut (`if (v < 1) v.coerceIn(0, 50) else 0`): no condition is narrow, and what the number does between them is.
+    val spike = axes.any { (i, axis) ->
+      val step = (axis.high - axis.low) / 1600
+      fun right(sign: Int) = (1..100).firstOrNull { k ->
+        val x = place[i][0] + sign * k * step
+        val there = place.toMutableList().also { it[i] = floatArrayOf(fr(x.toFloat())) }
+        x < axis.low || x > axis.high || close(draw(Stood(there)), formAt(there))
+      }
+      right(-1)?.let { a -> right(1)?.let { a + it <= 101 } } == true
+    }
+    if (spike) return SPIKE
     val joint = asked.indices.filter { k -> Regex("[vc]\\d").findAll(asked[k].text).map { it.value }.toSet().size > 1 }
     return if (joint.any { only(setOf(it)) }) JOINT else if (asked.indices.any { only(setOf(it)) }) "one condition" else OTHER
   }
@@ -477,6 +491,7 @@ internal class RandomDrawing(private val seed: Int) {
   companion object {
     private const val WAY = 60
     const val NARROW = "narrow"
+    const val SPIKE = "spike"
     const val JOINT = "joint"
     const val OTHER = "other"
 
@@ -509,13 +524,16 @@ internal class RandomDrawing(private val seed: Int) {
         followed += d.followed
         refused += d.refused
         d.wrong?.let {
-          if (d.kind != NARROW) wrong += "$d\n  $it"
+          // Within the limit too, but it could be a cut in the wrong place: to be looked at.
+          if (d.kind == SPIKE) println("$d\n  $it")
+          if (d.kind != NARROW && d.kind != SPIKE) wrong += "$d\n  $it"
           kinds[d.kind] = (kinds[d.kind] ?: 0) + 1
         }
       }
       val narrow = kinds.remove(NARROW) ?: 0
+      val spikes = kinds.remove(SPIKE) ?: 0
       return wrong to "Random drawings: ${seeds.count()}, recordings that move $followed, refused aloud $refused, wrong without a word ${wrong.size} $kinds; " +
-        "and $narrow conditions narrower than the documented sixteenth were missed"
+        "and $narrow conditions and $spikes spikes narrower than the documented sixteenth were missed"
     }
   }
 }

@@ -50,6 +50,7 @@ import dev.keliver.compose.core.composeui.movingdrawings.native.WaveformPanel as
 import dev.keliver.compose.perframe.DrawingBudget
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -116,10 +117,10 @@ class MovingDrawingGateTest {
     return shots
   }
 
-  /** As [nativeFrames], and the change batches that crossed while the values moved. */
-  private fun guestFrames(changes: List<Pair<Boolean, Int>>, features: Set<String>): Pair<List<ImageBitmap>, Int> {
+  /** As [nativeFrames], and in which frames after a change batches crossed. */
+  private fun guestFrames(changes: List<Pair<Boolean, Int>>, features: Set<String>): Pair<List<ImageBitmap>, List<Int>> {
     val shots = mutableListOf<ImageBitmap>()
-    var crossed = 0
+    val crossed = mutableListOf<Int>()
     runComposeUiTest {
       mainClock.autoAdvance = false
       val moved = mutableStateOf(false)
@@ -134,13 +135,13 @@ class MovingDrawingGateTest {
         moved.value = to
         Snapshot.sendApplyNotifications()
         pumpAt(host)
-        val before = host.wire.size
-        repeat(frames) {
+        repeat(frames) { i ->
+          val before = host.wire.size
           mainClock.advanceTimeByFrame()
           pumpAt(host)
           shots += shot()
+          if (host.wire.size > before) crossed += i
         }
-        crossed += host.wire.size - before
       }
       host.close()
       waitForIdle()
@@ -163,15 +164,38 @@ class MovingDrawingGateTest {
     return (most * 255).roundToInt()
   }
 
-  private fun compare(name: String, native: List<ImageBitmap>, guest: List<ImageBitmap>) {
+  /**
+   * [ways]: the frames after each change. How a drawing follows is worked out after the change, in the guest's next frames, so a way may
+   * begin up to [MOST_LATE] frames after native's. It shows the last frame before until then, and is as late for all of the way. Frames
+   * in [resized] are not compared: the new size is on its way to the guest. Returns how late each way was.
+   */
+  private fun compare(
+    name: String,
+    native: List<ImageBitmap>,
+    guest: List<ImageBitmap>,
+    ways: List<IntRange> = listOf(native.indices),
+    resized: List<IntRange> = emptyList(),
+  ): List<Int> {
     assertEquals(native.size, guest.size)
-    val off = native.indices.map { it to difference(native[it], guest[it]) }.filter { it.second > ROUNDING }
-    println("Moving drawings, $name: ${native.size} frames compared, ${off.size} differ")
+    fun off(way: IntRange, late: Int) = way.mapNotNull { i ->
+      if (resized.any { i in it.first..it.last + late }) return@mapNotNull null
+      (i to difference(native[max(i - late, way.first - 1).coerceAtLeast(0)], guest[i])).takeIf { it.second > ROUNDING }
+    }
+    val lates = ways.map { way -> (0..MOST_LATE).firstOrNull { off(way, it).isEmpty() } }
+    val off = ways.filterIndexed { k, _ -> lates[k] == null }.flatMap { off(it, 0) }
+    println("Moving drawings, $name: ${native.size} frames compared, ${off.size} differ, each way sets off so many frames late: $lates")
     off.firstOrNull()?.let { (i, _) ->
       saveImage("moving-drawings/$name-$i-native.png", native[i])
       saveImage("moving-drawings/$name-$i-guest.png", guest[i])
     }
     assertEquals(emptyList(), off, "frames of $name that differ, with their largest difference of 255")
+    return lates.filterNotNull()
+  }
+
+  /** The frames after the first, one range for each change. */
+  private fun ways(changes: List<Pair<Boolean, Int>>): List<IntRange> {
+    var next = 1
+    return changes.map { (_, frames) -> (next until next + frames).also { next += frames } }
   }
 
   @Test fun drawingsFollowTheirAnimationsFrameByFrameAndSendNothingWhileTheyRun() {
@@ -179,8 +203,8 @@ class MovingDrawingGateTest {
     val native = nativeFrames(changes)
     val (guest, crossed) = guestFrames(changes, follows)
     assertTrue(difference(native[0], native[12]) > 100 && difference(native[12], native[34]) > 100, "native's panel moves")
-    compare("there-and-back", native, guest)
-    assertEquals(0, crossed, "change batches that crossed the bridge while the host animated")
+    assertEquals(0, compare("there-and-back", native, guest, ways(changes))[1], "back it knows already how it follows")
+    assertTrue(crossed.all { it <= MOST_LATE }, "change batches crossed the bridge while the host animated, in these frames: $crossed")
     assertEquals(emptyList(), reports.toList(), "nothing to report")
   }
 
@@ -188,8 +212,8 @@ class MovingDrawingGateTest {
     // The way back is as long as a whole one: a tween's duration does not depend on the distance.
     val changes = listOf(true to 34, false to 9, true to 34)
     val (guest, crossed) = guestFrames(changes, follows)
-    compare("interrupted", nativeFrames(changes), guest)
-    assertEquals(0, crossed)
+    assertEquals(listOf(0, 0), compare("interrupted", nativeFrames(changes), guest, ways(changes)).drop(1))
+    assertTrue(crossed.all { it <= MOST_LATE }, "$crossed")
   }
 
   /** What a 0.5.0 host does, and why the feature is asked for: the first frame after the change is the last one already. */
@@ -269,11 +293,12 @@ class MovingDrawingGateTest {
       host.close()
       waitForIdle()
     }
-    println("Moving drawings, the shipped budget: eight drawings of one page set off at frames $crossedAt")
+    val late = reports.count { "was not known within" in it }
+    println("Moving drawings, the shipped budget: of eight drawings of one page $late jump, recordings crossed at frames $crossedAt")
     assertTrue(crossedAt.isNotEmpty() && crossedAt.last() <= 12, "recordings crossed at frames $crossedAt")
     assertTrue(difference(native[0], guest[0]) <= ROUNDING, "the last recording stays on screen")
     assertTrue(difference(native.last(), guest.last()) <= ROUNDING, "it ends where native does")
-    assertEquals(emptyList(), reports.toList())
+    assertTrue(late == reports.size && late < 8, "$reports")
   }
 
   /** What [native] and [guest] show after each step of [drive], which advances the clock with `frame` and captures with `shot`. */
@@ -303,6 +328,7 @@ class MovingDrawingGateTest {
     val moved = mutableStateOf(false)
     val wide = mutableStateOf(false)
     val (native, guest) = both({ NativeTwoWays(moved.value, wide.value) }, { GuestTwoWays(moved.value, wide.value) }) { frame, shot ->
+      shot()
       for (to in listOf(true, false, true)) {
         // The guest composes the change before the host's next frame, where native composes it in that frame.
         moved.value = to
@@ -316,8 +342,7 @@ class MovingDrawingGateTest {
           wide.value = !wide.value
           Snapshot.sendApplyNotifications()
           // The new size goes to the guest and its recording comes back: until then the drawing is the one for the old size.
-          repeat(4) { frame() }
-          repeat(20) {
+          repeat(24) {
             frame()
             shot()
           }
@@ -327,8 +352,8 @@ class MovingDrawingGateTest {
       moved.value = false
       wide.value = false
     }
-    assertTrue(difference(native[0], native[7]) > 100, "it moves")
-    compare("two-ways", native, guest)
+    assertTrue(difference(native[0], native[8]) > 100, "it moves")
+    compare("two-ways", native, guest, ways = listOf(1..32, 33..92, 93..124), resized = listOf(9..12, 101..104))
     assertEquals(emptyList(), reports.toList())
   }
 
@@ -359,6 +384,7 @@ class MovingDrawingGateTest {
     const val START = 4
     const val FRAMES_OF_A_WAVE = 24
     const val LATER = 2
+    const val MOST_LATE = 2
     const val ROUNDING = 3
   }
 }

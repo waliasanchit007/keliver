@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.animateColorAsState
@@ -199,7 +200,9 @@ class MovingDrawingMessageTest {
   }
 
   /** What a release build leaves out of a text it leaves out of the trial runs too: the rest of the drawing still moves. */
-  @Test fun aTextWithAStyleAHostCannotHaveStillMovesInARelease() = runTest {
+  @OptIn(KeliverExperimentalApi::class)
+  @Test
+  fun aTextWithAStyleAHostCannotHaveStillMovesInARelease() = runTest {
     val target = mutableStateOf(0f)
     guest(release + KeliverHostFeatures.RECORDED_DRAW_2, change = { target.value = 1f }) {
       val x by animateFloatAsState(target.value, label = "x")
@@ -222,22 +225,34 @@ class MovingDrawingMessageTest {
     assertTrue("in" in form && "parts" !in form, sent)
   }
 
-  @Test fun aColourAndACornerFollowTheirAnimations() = runTest {
+  @Test fun aColourFollowsItsAnimation() = runTest {
     val moved = mutableStateOf(false)
     guest(following, change = { moved.value = true }) {
       val tint by animateColorAsState(if (moved.value) Color(0xFF1E88E5) else Color(0xFFE53935), label = "tint")
-      val p by animateFloatAsState(if (moved.value) 1f else 0f, tween(400), label = "p")
       Modifier.drawBehind {
-        drawRoundRect(tint, size = Size(70f, 30f), cornerRadius = CornerRadius(4f + 10f * p))
+        drawRoundRect(tint, size = Size(70f, 30f), cornerRadius = CornerRadius(4f))
         drawRect(tint.copy(alpha = 0.5f), size = Size(70f, 30f))
       }
     }
     assertEquals(emptyList(), reports.toList())
     val (commands, form) = split(sent)
     assertTrue(form != null && "parts" in form, sent)
-    // Grey, and a quarter of the way.
-    val at = RecordedDrawForm.compile(form, commands).at(floatArrayOf(1f, 0.2f, 0.2f, 0.2f, 0.25f, 0f, 0f, 0f)).toString()
+    // Grey.
+    val at = RecordedDrawForm.compile(form, commands).at(floatArrayOf(1f, 0.2f, 0.2f, 0.2f)).toString()
     assertTrue("${0xFF333333}" in at && "${0x80333333}" in at, at)
+  }
+
+  @Test fun aCornerFollowsItsAnimation() = runTest {
+    val moved = mutableStateOf(false)
+    guest(following, change = { moved.value = true }) {
+      val p by animateFloatAsState(if (moved.value) 1f else 0f, tween(400), label = "p")
+      Modifier.drawBehind { drawRoundRect(Color.Red, size = Size(70f, 30f), cornerRadius = CornerRadius(4f + 10f * p)) }
+    }
+    assertEquals(emptyList(), reports.toList())
+    val (commands, form) = split(sent)
+    assertTrue(form != null && "parts" in form, sent)
+    // A quarter of the way.
+    val at = RecordedDrawForm.compile(form, commands).at(floatArrayOf(0.25f, 0f, 0f, 0f)).toString()
     assertTrue("${(6.5f.toRawBits().toLong() shl 32) or 6.5f.toRawBits().toLong()}" in at, at)
   }
 

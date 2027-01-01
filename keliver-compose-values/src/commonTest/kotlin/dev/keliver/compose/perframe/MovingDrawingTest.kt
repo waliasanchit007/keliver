@@ -418,12 +418,13 @@ class MovingDrawingTest {
     time += 16_000_000
     DrawingBudget.begin(time)
     val last = page.associateWith { it.record() }
-    val atOnce = last.filter { (_, all) -> "\"to\":0.0" in all.last().toString() }
+    val atOnce = last.filter { (_, all) -> all.last().toString().let { "\"to\":0}" in it || "\"to\":0.0}" in it } }
     atOnce.values.forEach { right(it, 1f, 0f, ::chart) }
     val second = atOnce.keys.associateWith { 0 to true } + play(1f, 0f)
     println("Moving drawings: ten charts of 12 bars, the next target: ${atOnce.size} move at once, ${second.values.count { it.second }} in all, the others jump")
     // To check and to send one takes more than a frame's budget, so not all ten are known in ten frames.
-    assertTrue(second.size == page.size && second.values.all { it.first <= 10 }, "${second.values}")
+    assertEquals(emptyList(), (page - second.keys).map { last[it].toString() }, "these show nothing new")
+    assertTrue(second.values.all { it.first <= 10 }, "${second.values}")
     assertTrue(second.values.count { it.second } >= 3, "the next time some of them move: ${second.values}")
     assertEquals(emptyList(), reports)
   }

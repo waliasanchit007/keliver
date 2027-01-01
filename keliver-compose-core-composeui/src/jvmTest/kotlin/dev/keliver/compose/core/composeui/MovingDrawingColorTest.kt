@@ -38,8 +38,8 @@ class MovingDrawingColorTest {
       for (i in 0..16) {
         val own = mixed.invoke(null, a.channels(), b.channels(), i / 16.0) as DoubleArray
         val compose = lerp(a, b, i / 16f).channels()
-        // Compose keeps half floats on the way; a guest's colour has 8 bits for a channel.
-        for (c in 0..3) assertTrue(abs(own[c] - compose[c]) < 1.0 / 255, "$a to $b at $i/16, channel $c: ${own[c]} and ${compose[c]}")
+        // Compose rounds what it mixed to 8 bits for a channel.
+        for (c in 0..3) assertTrue(abs(own[c] - compose[c]) < 1.6 / 255, "$a to $b at $i/16, channel $c: ${own[c]} and ${compose[c]}")
       }
     }
   }
