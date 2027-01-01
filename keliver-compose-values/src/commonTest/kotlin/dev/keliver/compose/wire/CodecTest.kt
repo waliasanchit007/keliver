@@ -139,6 +139,9 @@ class CodecTest {
     // MS4-13: a painter and a font family the host registered by name.
     roundTrip(Painter.serializer(), dev.keliver.compose.ui.graphics.painter.hostPainter("logo"), "{\"res\":\"logo\"}")
     roundTrip(dev.keliver.compose.ui.text.font.FontFamily.serializer(), dev.keliver.compose.ui.text.font.FontFamily.named("Brand"), "\"Brand\"")
+    // §61: a picture of the guest's bundle.
+    val sha = "0123456789abcdef".repeat(4)
+    roundTrip(Painter.serializer(), dev.keliver.compose.ui.graphics.painter.BundledPicturePainter.of(sha, 20f, 10.5f), "{\"file\":\"$sha\",\"w\":20,\"h\":10.5}")
     roundTrip(ColorFilter.serializer(), ColorFilter.tint(Color.White), "{\"tint\":4294967295,\"bm\":5}")
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(3, 0, null), "{\"i\":3,\"o\":0}")
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(0, 0, ScrollCommand(2, 42, 8, true)), "{\"i\":0,\"o\":0,\"c\":[2,42,8,true]}")
