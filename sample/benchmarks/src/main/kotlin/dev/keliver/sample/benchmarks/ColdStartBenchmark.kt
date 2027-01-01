@@ -33,7 +33,7 @@ import org.junit.runner.RunWith
  * between device classes — published baselines should always
  * include the device + Android version they were captured on.
  *
- * **Target SLA (from `docs/PERFORMANCE.md`).** P50 ≤ 800 ms on a
+ * **Target SLA (from `docs/PERFORMANCE.md` as of tag v0.5.0).** P50 ≤ 800 ms on a
  * Pixel 6 with a fresh Zipline cache, P95 ≤ 1500 ms. Numbers
  * outside that range should fail the build in CI once Phase 3
  * lands (per-release-tag regression gating).

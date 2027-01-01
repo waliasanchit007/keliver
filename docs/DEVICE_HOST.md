@@ -1657,6 +1657,10 @@ For measuring startup, a host records these moments:
 | `first-frame` | one frame after the host applied a screen's first change list |
 | `content` | one frame after the guest said its data is shown |
 
+- **Compare speeds in a benchmark build (below), never in a debug one.** On iOS this matters most:
+  a debug framework leaves the JavaScript engine's C code unoptimized, and the guest then
+  took 6 to 8 times as long in our measurement (iPhone simulator, 2026-12-31). A debug
+  build still shows the order of the steps and which one is the longest.
 - **Clocks:** monotonic, in nanoseconds: Android `SystemClock.elapsedRealtimeNanos()`,
   iOS `CACurrentMediaTime()`. `first-frame` and the guest's marks are taken one frame
   later (Android: two `Choreographer` callbacks; iOS: two `CADisplayLink` ticks), so

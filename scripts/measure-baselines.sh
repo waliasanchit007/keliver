@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Re-runs every "measured" baseline in docs/PERFORMANCE.md against
+# Re-runs every "measured" baseline of docs/PERFORMANCE.md as it was at v0.5.0 against
 # the current sample/ build. Output is plain key=value lines so it
 # can be diffed across releases or piped into a CI artifact.
 #
