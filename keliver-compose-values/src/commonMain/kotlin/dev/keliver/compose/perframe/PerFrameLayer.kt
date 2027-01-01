@@ -127,8 +127,6 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
   // One block run gives every setter at once; the probe asks per component, so the runs are kept by input.
   val memo = PointMemo<FloatArray>()
   probeRun.forget = memo::clear
-  // The array of the runs that are asked for once: their values are read before the next run (design §37.7).
-  val once = FloatArray(rest.size)
   val lambda: () -> FloatArray = {
     // The input triple (the second and third are 0 for a block of fewer host values).
     val kept = !probeRun.discovering && !probeRun.askedOnce && !probeRun.keptInOrder
@@ -140,8 +138,8 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
       probeRun.readChosen3 = true
       hit
     } else {
-      val values = if (probeRun.askedOnce) once else FloatArray(rest.size)
-      for (k in rest.indices) values[k] = rest[k]
+      // `copyOf` is one call of the engine; a loop over the eight is as dear as the block.
+      val values = rest.copyOf()
       ProbePhases.count("#blockRuns")
       run(values)
       if (kept) memo[probeRun.x, probeRun.y, probeRun.z] = values

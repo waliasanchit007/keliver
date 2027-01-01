@@ -70,12 +70,16 @@ internal class ProbedLambda<R>(
     @Suppress("UNCHECKED_CAST")
     if (!fresh) results?.next(x, y, z)?.let { return it as R }
     PerFrameProbes.calls++
+    val run = run
+    val inputs = reads.size
     run.x = x
-    run.y = y
-    run.z = z
     run.readChosen = false
-    run.readChosen2 = false
-    run.readChosen3 = false
+    if (inputs > 1) {
+      run.y = y
+      run.z = z
+      run.readChosen2 = false
+      run.readChosen3 = false
+    }
     run.second = null
     val result = try {
       ProbePhases.lambda { lambda() }
@@ -88,7 +92,7 @@ internal class ProbedLambda<R>(
       null
     }
     run.second?.let { throw another(it, x) }
-    if (!run.readChosen || (reads.size > 1 && !run.readChosen2) || (reads.size > 2 && !run.readChosen3)) throw missing(x, y, z)
+    if (!run.readChosen || (inputs > 1 && !run.readChosen2) || (inputs > 2 && !run.readChosen3)) throw missing(x, y, z)
     if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
     if (!fresh) results?.store(result as Any)
     @Suppress("UNCHECKED_CAST")
@@ -179,7 +183,16 @@ internal class ProbedLambda<R>(
     } else {
       null
     }
-    val finder = pass?.let { PieceFinder(range.sortedPoints, it.rows, all) }
+    // The finder keeps what it asks, too: a layer block's own memo hashes three numbers for each run.
+    val kept: (Float) -> FloatArray = { x ->
+      run.keptInOrder = true
+      try {
+        all(x)
+      } finally {
+        run.keptInOrder = false
+      }
+    }
+    val finder = pass?.let { PieceFinder(range.sortedPoints, it.rows, kept) }
     return List(size) { k ->
       pass?.constants?.get(k) ?: ProbePhases.phase("pieces") { finder?.find(k) } ?: run {
         pass?.start()

@@ -46,7 +46,7 @@ internal class SortedPoints(asked: List<Float>, r: ProbeRange) {
  * Finds the form of component after component of one lambda. [ask] runs it at an input that is not one of the pass's points and gives
  * every component's value there.
  */
-internal class PieceFinder(private val points: SortedPoints, pass: List<FloatArray>, private val ask: (Float) -> FloatArray) {
+internal class PieceFinder(private val points: SortedPoints, pass: Array<FloatArray>, private val ask: (Float) -> FloatArray) {
   /** The points, the block's values there, and the component's: the pass's, and those that [closer] added. */
   private var xs = points.xs
   private var n = xs.size

@@ -106,6 +106,9 @@ internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit:
     xs
   }
 
+  /** [passPoints] as an array: a list's element costs a call and a check of its bounds on Kotlin/JS. */
+  val passXs: FloatArray by lazy(LazyThreadSafetyMode.NONE) { passPoints.toFloatArray() }
+
   /** [passPoints] in ascending order. */
   val sortedPoints: SortedPoints by lazy(LazyThreadSafetyMode.NONE) { SortedPoints(passPoints, this) }
 }
@@ -516,32 +519,42 @@ internal fun recognitionPoints(r: ProbeRange, cuts: List<Float> = emptyList()): 
  * where it has to be run for all: a refused input is its to report.
  */
 internal fun componentsOf(size: Int, r: ProbeRange, at: (Float) -> FloatArray): OnePass? {
-  val fixed = BooleanArray(size) { true }
-  val xs = r.passPoints
-  val rows = ArrayList<FloatArray>(xs.size)
+  val xs = r.passXs
+  val repeat = r.ladderPoints.size + 1
+  val constants = arrayOfNulls<PerFrameComponent.Constant>(size)
+  // The components with one value so far are the first [same] of these: the loop below runs at each of a few hundred points.
+  val candidates = IntArray(size) { it }
+  var same = size
   try {
+    val first = at(xs[0])
+    val rows = Array(xs.size) { first }
     for (i in xs.indices) {
-      val values = at(xs[i])
-      rows += values
-      val first = rows[0]
+      val values = if (i == 0) first else at(xs[i])
+      rows[i] = values
       // The repeat of the first input: what differs there is the recognition's to refuse.
-      if (i == r.ladderPoints.size + 1) {
-        for (k in fixed.indices) if (values[k].toRawBits() != first[k].toRawBits()) return null
+      if (i == repeat) {
+        for (k in 0 until size) if (values[k].toRawBits() != first[k].toRawBits()) return null
       }
-      // 0 and -0 are two values to the recognition, and equal to `==`: it decides a zero with a sign.
-      for (k in fixed.indices) {
+      var j = 0
+      while (j < same) {
+        val k = candidates[j]
         val v = values[k]
-        if (fixed[k] && (v != first[k] || (v == 0f && 1f / v < 0f) || !v.isFinite())) fixed[k] = false
+        // 0 and -0 are two values to the recognition, and equal to `==`: it decides a zero with a sign.
+        if (v == first[k] && (v != 0f || 1f / v > 0f)) j++ else candidates[j] = candidates[--same]
       }
     }
+    for (j in 0 until same) {
+      val k = candidates[j]
+      if (first[k].isFinite()) constants[k] = PerFrameComponent.Constant(fr(first[k]))
+    }
+    return OnePass(xs, rows, constants)
   } catch (e: NotBindable) {
     return null
   }
-  return OnePass(xs, rows, Array(size) { k -> if (fixed[k]) PerFrameComponent.Constant(fr(rows[0][k])) else null })
 }
 
 /** What one run of a block at each of the recognition's points gave: the [constants], and the values for the components that are none. */
-internal class OnePass(private val xs: List<Float>, val rows: List<FloatArray>, val constants: Array<PerFrameComponent.Constant?>) {
+internal class OnePass(private val xs: FloatArray, val rows: Array<FloatArray>, val constants: Array<PerFrameComponent.Constant?>) {
   private var next = 0
 
   /** Another component is recognised: it asks from the first point again. */
