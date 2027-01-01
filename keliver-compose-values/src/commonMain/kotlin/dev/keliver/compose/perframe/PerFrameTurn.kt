@@ -29,6 +29,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.animation.core.ReadHandle
+import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -41,15 +42,19 @@ import kotlinx.coroutines.sync.withLock
  * lambda, in a release build. A probe runs the lambda a few hundred times, so the first frame does not wait for it. It sends
  * the lambda's value at rest, and the probe runs in a later frame.
  *
- * - **What the first frame sends.** One run of the lambda gives its value at rest and the animations it reads. The form names those
- *   animations as inputs, and its outputs are constants. The host starts the animations at their targets, as it does for the
+ * - **What the first frame sends.** One run of the lambda gives its value at rest and the host values it reads. The form names those
+ *   as inputs, and its outputs are constants. The host starts the animations at their targets, as it does for the
  *   complete form, so both draw the same picture; and it keeps their state when the form changes, so nothing jumps.
- * - **What does not wait.** A lambda that follows a field the host moves on its own (a scroll, a drag), or a loop that never
+ * - **A field the host moves on its own** (a drag's offset): the same, while the host has not been given the object yet
+ *   ([RemoteObject.shown]), because it will make it with the value the guest knows. A finger that comes before the form finds the
+ *   place at rest; when the form comes, the host draws it at once where the finger is.
+ * - **What does not wait.** A field of an object the host has already, or whose value the guest does not know, and a loop that never
  *   rests: the value at rest is not what Compose draws there. A lambda that is refused in its first run. A screen nobody sees
  *   yet (prepared): its probes are what the preparation is for. A debug build, which must refuse at the composition.
- * - **When waiting ends early.** The animation gets a new target or spec, or the lambda reads another animation: the probe runs at
+ * - **When waiting ends early.** The animation gets a new target or spec, or the lambda reads another host value: the probe runs at
  *   once, in the composition that sends the new target, so the host has the complete form for the whole movement.
- * - **Turns.** One place per frame, in the order they were composed; a frame in which the user touched something is left to that,
+ * - **Turns.** One place per frame, in the order they were composed. Those that follow a field the host moves come first, and a finger
+ *   does not hold them up: they are what it moves. For the others, a frame in which the user touched something is left to that,
  *   [PATIENCE] frames at most. A place that leaves the composition leaves the queue, and its lambda is never probed.
  *
  * Only a place's FIRST lambda waits. A later instance there is probed at once: the host would otherwise go back from a form to a
@@ -70,8 +75,11 @@ public class PerFrameTurn internal constructor(
   /** The remembered probe that gave the value at rest ([PerFrameCache]). */
   internal var pending: Any? = null
 
-  /** The animations the waiting form names, each with the reference and the target it was sent with. */
+  /** The host values the waiting form names, each with the value it was sent with and, for an animation, its reference. */
   private var first: List<Triple<Any, Any?, Any?>>? = null
+
+  /** One of them is a field the host moves on its own: the lambda is for a finger, so its turn comes before an animation's. */
+  private var remote = false
 
   private var remembered = false
   private var queued = false
@@ -126,13 +134,20 @@ public class PerFrameTurn internal constructor(
   /** Whether a lambda that read [reads] at rest may send its value at rest now. */
   internal fun defers(reads: Map<Any, Any?>): Boolean {
     if (settled || open || PerFrameProbes.strictOverride == true || reads.isEmpty()) return false
-    val inputs = reads.map { (handle, target) ->
-      if (handle !is ReadHandle<*> || handle.ref.infiniteTo != null || !targetOf(target).isFinite()) return false
-      Triple<Any, Any?, Any?>(handle, handle.ref, target)
-    }
     val sent = first
+    val inputs = reads.map { (handle, target) ->
+      if (!targetOf(target).isFinite()) return false
+      when (handle) {
+        is ReadHandle<*> -> if (handle.ref.infiniteTo != null) return false
+        // What a shown object is at now only the host knows; a place that waits already has sent what the object began with.
+        is RemoteRead -> if (!handle.isKnown || (sent == null && handle.obj.shown)) return false
+        else -> return false
+      }
+      Triple(handle, (handle as? ReadHandle<*>)?.ref, target)
+    }
     if (sent != null && sent != inputs) return false
     first = inputs
+    remote = reads.keys.any { it is RemoteRead }
     queue()
     return true
   }
@@ -172,13 +187,17 @@ public class PerFrameTurn internal constructor(
   /** Waits for this place's turn, in the composition's own frames. */
   private suspend fun await() {
     if (settled) return
-    Lane.of(checkNotNull(currentCoroutineContext()[MonotonicFrameClock])) {
+    val clock = checkNotNull(currentCoroutineContext()[MonotonicFrameClock])
+    Lane.of(clock, remote) { lane ->
       var patience = PATIENCE
       var touched = touches
       while (!settled && !open) {
-        withFrameNanos {
+        clock.withFrameNanos { frame ->
           // Written in the frame's callback, so the composition of this same frame probes.
-          if (touches == touched || patience-- <= 0) open = true
+          if (lane.isFree(frame, remote) && (remote || touches == touched || patience-- <= 0)) {
+            open = true
+            lane.taken = frame
+          }
           touched = touches
         }
       }
@@ -229,20 +248,32 @@ public class PerFrameTurn internal constructor(
     }
   }
 
-  /** The places of one composition's frames that wait: a coroutine mutex is fair, so they take turns in the order they came. */
+  /**
+   * The places of one composition's frames that wait: a coroutine mutex is fair, so they take turns in the order they came. Those that
+   * follow a field the host moves on its own have a queue of their own, which the others wait for.
+   */
   private class Lane {
-    val mutex = Mutex()
-    var waiting = 0
+    private val remotes = Mutex()
+    private val animated = Mutex()
+    private var waiting = 0
+    private var waitingRemotes = 0
+
+    /** The last frame that was given to a place: one place has it, whichever queue it is from. */
+    var taken = Long.MIN_VALUE
+
+    fun isFree(frame: Long, remote: Boolean): Boolean = frame != taken && (remote || waitingRemotes == 0)
 
     companion object {
       private val lanes = HashMap<MonotonicFrameClock, Lane>()
 
-      suspend fun of(clock: MonotonicFrameClock, turn: suspend MonotonicFrameClock.() -> Unit) {
+      suspend fun of(clock: MonotonicFrameClock, remote: Boolean, turn: suspend (Lane) -> Unit) {
         val lane = lanes.getOrPut(clock) { Lane() }
         lane.waiting++
+        if (remote) lane.waitingRemotes++
         try {
-          lane.mutex.withLock { clock.turn() }
+          (if (remote) lane.remotes else lane.animated).withLock { turn(lane) }
         } finally {
+          if (remote) lane.waitingRemotes--
           if (--lane.waiting == 0) lanes.remove(clock)
         }
       }
