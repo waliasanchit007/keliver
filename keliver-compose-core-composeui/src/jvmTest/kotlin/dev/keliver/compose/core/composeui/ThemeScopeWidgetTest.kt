@@ -32,6 +32,7 @@ import dev.keliver.compose.ui.text.TextStyle as GuestTextStyle
 import dev.keliver.compose.ui.unit.Dp as GuestDp
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireMismatches
 import dev.keliver.widget.Widget
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -83,6 +84,9 @@ class ThemeScopeWidgetTest {
     fun densityOf(json: String): Pair<Float, Float> {
       reported.clear()
       GeneratedMismatches.reset()
+      // The limits are the shared function's, whose reports a host's widget factory connects to its own.
+      connectWireMismatches()
+      WireMismatches.reset()
       val style = GuestTextStyle.Default.carrying("density", Json.parseToJsonElement(json))
       return inScope({
         textStyle(style)

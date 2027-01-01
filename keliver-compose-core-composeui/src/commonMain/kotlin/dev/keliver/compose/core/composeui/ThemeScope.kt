@@ -53,6 +53,7 @@ import dev.keliver.compose.ui.graphics.Color as K_Color
 import dev.keliver.compose.ui.graphics.ShapeReference as K_ShapeReference
 import dev.keliver.compose.ui.text.TextStyle as K_TextStyle
 import dev.keliver.compose.ui.unit.Dp as K_Dp
+import dev.keliver.compose.ui.unit.limitedDensity
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.widget.compose.ProvideRootObjects
 import kotlinx.serialization.json.JsonArray
@@ -101,34 +102,21 @@ internal fun hostTypography(): Typography = LocalHostTheme.current?.typography ?
 internal fun hostShapes(): Shapes = LocalHostTheme.current?.shapes ?: MaterialTheme.shapes
 
 /**
- * The density a guest provided around this part (§61), or null: what a window's content is measured with ([WindowSlot]). Android's windows
- * start again from the display's own, which is not what the guest reads there.
+ * The density a guest provided around this part (§61), or null: what a window's content is measured with ([InItsOwnWindow]). Android's
+ * windows start again from the display's own, which is not what the guest reads there.
  */
 internal val LocalGuestDensity = staticCompositionLocalOf<Density?> { null }
 
-/** The densities the renderers' limits are made for (`limitedSize`), and the font scales text is measured with. */
-private val DENSITIES = 0.5f..5f
-private val FONT_SCALES = 0.1f..5f
-
-/** `[density, fontScale]` as a guest sent it, within what a layout can hold; null, and reported, when it is no density. */
+/**
+ * `[density, fontScale]` as a guest sent it, within what a layout can hold ([limitedDensity]: a guest of this version sends nothing that it
+ * changes); null, and reported, when it is no density.
+ */
 @Composable
 private fun carriedDensity(json: JsonElement): Density? {
   val own = LocalDensity.current
   return remember(json, own) {
-    val numbers = (json as? JsonArray)?.map { (it as? JsonPrimitive)?.floatOrNull ?: Float.NaN }.orEmpty()
-    if (numbers.size != 2 || numbers.any { !it.isFinite() || it <= 0f }) {
-      reportMismatchOnce("a density that is not two positive numbers; this part keeps the density around it")
-      return@remember null
-    }
-    val density = numbers[0].coerceIn(minOf(DENSITIES.start, own.density), maxOf(DENSITIES.endInclusive, own.density))
-    val fontScale = numbers[1].coerceIn(minOf(FONT_SCALES.start, own.fontScale), maxOf(FONT_SCALES.endInclusive, own.fontScale))
-    if (density != numbers[0] || fontScale != numbers[1]) {
-      reportMismatchOnce(
-        "a density outside ${DENSITIES.start} to ${DENSITIES.endInclusive}, or a font scale outside ${FONT_SCALES.start} to " +
-          "${FONT_SCALES.endInclusive}, is limited to that",
-      )
-    }
-    Density(density, fontScale)
+    val numbers = (json as? JsonArray)?.map { (it as? JsonPrimitive)?.floatOrNull ?: Float.NaN }?.takeIf { it.size == 2 }
+    limitedDensity(numbers?.get(0) ?: Float.NaN, numbers?.get(1) ?: Float.NaN, own.density, own.fontScale)?.let { Density(it.density, it.fontScale) }
   }
 }
 

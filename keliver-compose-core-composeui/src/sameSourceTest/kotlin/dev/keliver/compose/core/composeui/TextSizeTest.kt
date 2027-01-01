@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -52,7 +52,9 @@ import dev.keliver.compose.core.composeui.textsize.native.DialogPanel as NativeD
 import dev.keliver.compose.core.composeui.textsize.native.DrawingPanel as NativeDrawingPanel
 import dev.keliver.compose.core.composeui.textsize.native.MenuPanel as NativeMenuPanel
 import dev.keliver.compose.core.composeui.textsize.native.SlotsPanel as NativeSlotsPanel
+import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
+import dev.keliver.compose.foundation.layout.size as guestSize
 import dev.keliver.compose.foundation.text.BasicText as GuestBasicText
 import dev.keliver.compose.foundation.text.TextAutoSize as GuestTextAutoSize
 import dev.keliver.compose.material3.Text as GuestText
@@ -64,7 +66,10 @@ import dev.keliver.compose.ui.unit.TextUnit as GuestTextUnit
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.compose.ui.unit.em as guestEm
 import dev.keliver.compose.ui.unit.sp as guestSp
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireMismatches
 import dev.keliver.ui.UiConfiguration
+import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -198,6 +203,67 @@ class TextSizeTest {
     assertEquals(heightOf("around"), heightOf("auto"))
     val wire = host.wire.joinToString()
     assertTrue("\"density\"" !in wire && "\"autoSize\"" !in wire, wire)
+  }
+
+  /**
+   * A density no layout can hold: what the code reads is what the host draws with, whether that is the nearest one it can hold or, for a
+   * value that is no density, the one around. A box of 10 dp says what the host used.
+   */
+  @Test fun theCodeReadsTheDensityTheHostDrawsWith() {
+    val around = 3.5f to 1f
+    val cases = listOf(
+      (2f to 1.2f) to (2f to 1.2f),
+      (7f to 1f) to (5f to 1f),
+      (0.01f to 99f) to (0.5f to 5f),
+      (3.5f to 0f) to around,
+      (-1f to 1f) to around,
+      (Float.NaN to 1f) to around,
+      (3.5f to Float.POSITIVE_INFINITY) to around,
+    )
+    val seen = cases.map { (asked, _) ->
+      var read: Pair<Float, Float>? = null
+      var drawn = 0
+      val failure = runCatching {
+        runSkikoComposeUiTest(size = Size(600f, 600f), density = Density(3.5f)) {
+          val host = guestOnHost(density = 3.5) {
+            CompositionLocalProvider(LocalHostFeatures provides ALL) {
+              CompositionLocalProvider(GuestLocalDensity provides GuestDensity(asked.first, asked.second)) {
+                read = GuestLocalDensity.current.let { it.density to it.fontScale }
+                GuestBox(GuestModifier.guestSize(10.guestDp).guestTestTag("t")) {}
+              }
+            }
+          }.also { hosts += it }
+          setContent { host.root.Render(null) }
+          settle(host)
+          drawn = heightOf("t")
+        }
+      }.exceptionOrNull()
+      Triple(read, drawn, failure?.toString())
+    }
+    assertEquals(cases.map { (_, used) -> Triple(used, (10 * used.first).roundToInt(), null) }, seen)
+  }
+
+  /** What a host cannot do is said once in the guest's log, not once for each row that asks for it. */
+  @Test fun whatIsNotSentIsSaidOnce() {
+    val said = mutableListOf<String>()
+    val before = WireMismatches.sink
+    WireMismatches.reset()
+    try {
+      val host = guestOnHost {
+        WireMismatches.sink = { said += it }
+        GuestColumn {
+          repeat(20) {
+            CompositionLocalProvider(GuestLocalDensity provides GuestDensity(1f, 1f)) { GuestText("Ab", autoSize = GuestTextAutoSize.StepBased()) }
+          }
+        }
+      }.also { hosts += it }
+      host.pump()
+    } finally {
+      WireMismatches.sink = before
+      WireMismatches.reset()
+    }
+    assertEquals(1, said.count { KeliverHostFeatures.DENSITY_SCOPE_1 in it }, said.toString())
+    assertEquals(1, said.count { KeliverHostFeatures.TEXT_AUTO_SIZE_1 in it }, said.toString())
   }
 
   /** Sizes Compose refuses when the value is made or when it is laid out: the text is drawn all the same, and the screen goes on. */

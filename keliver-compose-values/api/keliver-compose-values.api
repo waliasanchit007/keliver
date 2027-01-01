@@ -5731,6 +5731,10 @@ public final class dev/keliver/compose/ui/unit/LayoutDirection : java/lang/Enum 
 	public static fun values ()[Ldev/keliver/compose/ui/unit/LayoutDirection;
 }
 
+public final class dev/keliver/compose/ui/unit/LimitedDensityKt {
+	public static final fun limitedDensity (FFFF)Ldev/keliver/compose/ui/unit/Density;
+}
+
 public final class dev/keliver/compose/ui/unit/TextUnit {
 	public static final field Companion Ldev/keliver/compose/ui/unit/TextUnit$Companion;
 	public static final synthetic fun box-impl (J)Ldev/keliver/compose/ui/unit/TextUnit;

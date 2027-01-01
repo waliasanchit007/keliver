@@ -24,9 +24,12 @@ import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.compose.ExtraThemeScope
 import dev.keliver.compose.material3.GuestThemeScope
 import dev.keliver.compose.material3.HostProvidedValue
+import dev.keliver.compose.ui.platform.LocalDensity
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.unit.Density
+import dev.keliver.compose.ui.unit.limitedDensity
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireMismatches
 import dev.keliver.compose.wire.atThisPlace
 import kotlin.jvm.JvmName
 import kotlinx.serialization.json.JsonArray
@@ -60,7 +63,7 @@ private fun ProvideAll(values: List<Any>, content: @Composable () -> Unit) {
   val contentColor = host.lastOrNull { it.contentColor != null }?.contentColor
   val textStyle = host.lastOrNull { it.textStyle != null }?.textStyle
   val size = host.lastOrNull { it.minimumInteractiveComponentSize != null }?.minimumInteractiveComponentSize
-  val density = host.lastOrNull { it.density != null }?.density?.takeIf { hostProvidesDensities() }
+  val density = host.lastOrNull { it.density != null }?.density?.let { provided(it) }
   val here = currentComposer
   // The density travels with the scope's text style (§61). With no style of the guest's it is an empty one, merged: the one around stays.
   val style = textStyle?.atThisPlace(here)
@@ -90,18 +93,22 @@ private fun ProvideAll(values: List<Any>, content: @Composable () -> Unit) {
 
 private fun Density.toWire(): JsonElement = JsonArray(listOf(JsonPrimitive(density), JsonPrimitive(fontScale)))
 
-/** A host without the feature lays everything out at its own density: the guest must not read another one then. */
+/**
+ * What the host will draw with for [asked], which is also what the code below reads; null: the density around. A host without the feature
+ * lays everything out at its own, and one with it limits a density no layout can hold ([limitedDensity]).
+ */
 @OptIn(ExperimentalKeliverHostFeaturesApi::class)
 @Composable
-private fun hostProvidesDensities(): Boolean {
-  val declared = KeliverHostFeatures.DENSITY_SCOPE_1 in LocalHostFeatures.current
-  if (!declared) {
-    remember {
-      println(
-        "keliver: `LocalDensity provides …` needs the host feature ${KeliverHostFeatures.DENSITY_SCOPE_1}, which this host has not declared; " +
-          "it is not sent, so this part keeps the host's density and font scale.",
-      )
-    }
+private fun provided(asked: Density): Density? {
+  if (KeliverHostFeatures.DENSITY_SCOPE_1 !in LocalHostFeatures.current) {
+    WireMismatches.report(NO_DENSITY_SCOPE)
+    return null
   }
-  return declared
+  val around = LocalDensity.current
+  return limitedDensity(asked.density, asked.fontScale, around.density, around.fontScale)
 }
+
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+private const val NO_DENSITY_SCOPE =
+  "`LocalDensity provides …` needs the host feature ${KeliverHostFeatures.DENSITY_SCOPE_1}, which this host has not declared; " +
+    "it is not sent, so this part keeps the host's density and font scale"
