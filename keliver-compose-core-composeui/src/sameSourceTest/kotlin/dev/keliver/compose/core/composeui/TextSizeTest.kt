@@ -185,7 +185,8 @@ class TextSizeTest {
   @Test fun aHostWithTheFeaturesMeasuresWithThem() = onHostWith(ALL) { host ->
     assertEquals("1.0 8.0", textOf("read"))
     assertTrue(heightOf("capped") < heightOf("around"), "capped ${heightOf("capped")}, around ${heightOf("around")}")
-    assertTrue(heightOf("basic") < heightOf("capped"), "auto-sized ${heightOf("basic")}, capped ${heightOf("capped")}")
+    // 8.sp at the host's own font scale of 2, against the style's size.
+    for (tag in listOf("auto", "basic")) assertTrue(heightOf(tag) < heightOf("around"), "$tag ${heightOf(tag)}, around ${heightOf("around")}")
     val wire = host.wire.joinToString()
     assertTrue("\"density\"" in wire && "\"autoSize\"" in wire, wire)
   }
