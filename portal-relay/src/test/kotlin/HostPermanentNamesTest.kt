@@ -280,6 +280,18 @@ class HostPermanentNamesTest {
     holds("the 0.5 host", "", names = declared + "keliver.compose.<group>@N")
   }
 
+  /** The features a host has because Keliver's library is in it, ALL of them: no host file names them, and an app's own declaration cannot drop them. */
+  @Test
+  fun theFeaturesTheLibraryDeclares() {
+    val app = "keliver-treehouse-host/src/commonMain/kotlin/dev/keliver/treehouse/RealTreehouseApp.kt"
+    holds(app, library(app), "val libraryFeatures: Set<String> = setOf(KeliverHostFeatures.OWN_PICTURES_1)", names = listOf("keliver.ownPictures@1"))
+    holds(
+      "KeliverHostFeatures.kt",
+      library("keliver-compose/src/commonMain/kotlin/dev/keliver/compose/KeliverHostFeatures.kt"),
+      """OWN_PICTURES_1: String = "keliver.ownPictures@1"""",
+    )
+  }
+
   /** What Keliver's libraries write: losing one costs a start without a frame, or a screen's typed text, not the app's data. */
   @Test
   fun theSavedFramesAndTheSavedState() {
