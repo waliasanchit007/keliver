@@ -96,12 +96,10 @@ public class GuestSystemBars internal constructor() {
   internal fun hidden(background: Background) {
     backgrounds -= background
   }
-
-  private companion object {
-    /** Where black and white text have the same contrast on a background (WCAG): dark icons above it, light ones below. */
-    const val LIGHT = 0.179f
-  }
 }
+
+/** Where black and white text have the same contrast on a background (WCAG): dark icons above it, light ones below. */
+private const val LIGHT = 0.179f
 
 /** Where the guest's widgets report to; null: the host does not ask. */
 internal val LocalGuestSystemBars = staticCompositionLocalOf<GuestSystemBars?> { null }
