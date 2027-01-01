@@ -34,8 +34,9 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.TaskProvider
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
-import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.targets.js.ir.JsIrBinary
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 
 /**
@@ -70,22 +71,42 @@ internal class KeliverPicturesPlugin : Plugin<Project> {
     kotlin.sourceSets.getByName(sets.first()).kotlin.srcDir(pictures.flatMap { it.sources })
 
     project.plugins.withId("app.cash.zipline") {
-      val target = kotlin.targets.withType(KotlinJsIrTarget::class.java).single { it.platformType == KotlinPlatformType.js }
-      project.tasks.withType(ZiplineCompileTask::class.java).configureEach { compile ->
-        // The linked modules and the pictures, in one directory: Zipline compiles a directory.
-        val linked = compile.inputDir.get()
-        val linkedBy = compile.taskDependencies
-        val input = project.layout.buildDirectory.dir("keliver/pictures/${compile.name}")
-        val together = project.tasks.register(compile.name + "Input", Sync::class.java) { sync ->
-          sync.dependsOn(linkedBy)
-          sync.from(linked)
-          sync.from(pictures.flatMap { it.modules })
-          sync.into(input)
+      val compiles = project.tasks.withType(ZiplineCompileTask::class.java)
+      for (target in kotlin.targets.withType(KotlinJsIrTarget::class.java)) {
+        for (binary in target.binaries.withType(JsIrBinary::class.java)) {
+          // The name Zipline gives it: a task of the fork's plugin and of the original's alike.
+          val name = binary.linkTaskName + "Zipline"
+          if (name in compiles.names) addModules(project, compiles.named(name), target, binary, pictures)
         }
-        compile.dependsOn(together)
-        compile.inputDir.set(input)
-        // Zipline takes the last module for the main one when it is not told, and the pictures may come after it.
-        if (!compile.mainModuleId.isPresent) compile.mainModuleId.set(target.outputModuleName.map { "./$it.js" })
+      }
+    }
+  }
+
+  /** Zipline compiles a directory, so the linked modules and the pictures are put in one. */
+  private fun addModules(
+    project: Project,
+    compiled: TaskProvider<ZiplineCompileTask>,
+    target: KotlinJsIrTarget,
+    binary: JsIrBinary,
+    pictures: TaskProvider<KeliverPicturesTask>,
+  ) {
+    val input = project.layout.buildDirectory.dir("keliver/pictures/${binary.linkTaskName}")
+    val together = project.tasks.register(compiled.name + "Input", Sync::class.java) { sync ->
+      sync.from(binary.linkTask.flatMap { it.destinationDirectory })
+      sync.from(pictures.flatMap { it.modules })
+      sync.into(input)
+    }
+    val linked = target.outputModuleName.map { "./$it.js" }
+    compiled.configure { compile ->
+      compile.dependsOn(together)
+      compile.inputDir.set(input)
+      // Zipline takes the last module for the main one when it is not told, and that may be a picture.
+      if (!compile.mainModuleId.isPresent) compile.mainModuleId.set(linked)
+      compile.doFirst { _ ->
+        val main = compile.mainModuleId.get()
+        if (!compile.inputDir.get().file(main).asFile.isFile) {
+          throw GradleException("keliver: the guest's main module $main is not among the linked modules. Name it in zipline { mainModuleId.set(\"./<module>.js\") }.")
+        }
       }
     }
   }

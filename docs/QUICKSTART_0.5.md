@@ -66,7 +66,11 @@ menus, sheets; `Dialog` and `Popup` need no flag) or `dev.keliver:keliver-compos
 host flag ships the extended Material icons: put the icon's `ImageVector` file in the app
 ([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
 
-**Your brand's font and images** belong to the hosts: a bundle carries no `res/` folder. Each host
+**A screen's own pictures** (PNG, JPEG, WebP) travel with the bundle, from Keliver 0.5.1 on: put `gold_bar.png` in
+`src/jsMain/composeResources/drawable/` and write `Image(painterResource(Res.drawable.gold_bar), null)`
+([how](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images)).
+
+**Your brand's font and the app's images** belong to the hosts: a bundle carries no `res/` folder. Each host
 registers them by name, once, before the first screen, and a screen names them. On Android, do it in
 `onCreate` of `HostApp` (or of your own `Application`), before `keliver.start()`; iOS has no `R.`, so
 [its lines differ](MOVING_A_COMPOSE_SCREEN.md#4-icons-and-images):

@@ -42,6 +42,7 @@ dependencies {
 
   testImplementation libs.junit
   testImplementation libs.zipline // The engine that runs a fixture's compiled guest.
+  testImplementation libs.zipline.loader
   testImplementation libs.assertk
   testImplementation gradleTestKit()
 

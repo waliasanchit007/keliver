@@ -144,7 +144,7 @@ class ErrorStubsTest {
       Snippet("val c = LocalView", listOf("$ui.platform.LocalView"), "LocalView is an Android View, $android"),
       Snippet("val c = LocalActivity", listOf("dev.keliver.activity.compose.LocalActivity"), "LocalActivity is Android's, $android"),
       Snippet("stringResource(id = 1)", listOf("$ui.res.stringResource"), "stringResource reads Android resources, $resources"),
-      Snippet("painterResource(id = 1)", listOf("$ui.res.painterResource"), "painterResource reads Android resources, $resources"),
+      Snippet("painterResource(id = 1)", listOf("$ui.res.painterResource"), "painterResource(R.drawable...) reads Android resources, $resources Put the PNG, JPEG or WebP file in src/jsMain/composeResources/drawable"),
       Snippet("vectorResource(id = 1)", listOf("$ui.res.vectorResource"), "vectorResource reads Android resources, $resources"),
       Snippet("AndroidView(factory = 1)", listOf("$ui.viewinterop.AndroidView"), "AndroidView embeds a native View, and a guest has no Android. Use an app component"),
       Snippet("FlexBox(config = null, content = 1)", listOf("dev.keliver.compose.foundation.layout.FlexBox"), "not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x"),

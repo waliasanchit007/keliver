@@ -13,6 +13,12 @@ An entry marked "tools 0.3.20" is about the host's own files or the tools. An en
 built with 0.5.1 needs a new build of your app for that part. Everything else is in the bundle only: build your bundle with 0.5.1 and apps
 with a 0.5.0 host get it.
 
+- **Pictures travel with the bundle: `Image(painterResource(Res.drawable.gold_bar), null)`**, as in Compose Multiplatform. Put the PNG,
+  JPEG or WebP file in the guest's `src/jsMain/composeResources/drawable/` (or `drawable-xxhdpi/` and the other densities)
+  (docs/MOVING_A_COMPOSE_SCREEN.md, "Icons and images"; design §61). Needs a host built with 0.5.1; no file of the host changes. A 0.5.0
+  host takes the same bundle, leaves the picture's space empty at its size and logs it once. Each picture is a signed module of the
+  bundle, so an update brings only the pictures that changed, and they are there offline and after a rollback. No vectors, and the
+  portal editor does not draw them yet. The editor that tools 0.3.20 writes compiles the app's `Res`.
 - **A screen with animated `graphicsLayer {}`, `offset {}` or `progress = { }` lambdas shows its first frame sooner.** In a release build
   the first frame draws each lambda's value at rest; Keliver works out how the host can follow it in the frames after, one lambda per
   frame (docs/COMPOSE_GENERATOR_DESIGN.md §37.6). Measured on a Mac, in the

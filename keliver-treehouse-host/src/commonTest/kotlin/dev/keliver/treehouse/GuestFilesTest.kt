@@ -98,7 +98,7 @@ class GuestFilesTest {
     guestFiles.started(session, guest { error("the guest's own failure") })
     val answer = async { guestFiles.read("aa") }
     advanceUntilIdle()
-    assertEquals(listOf("the guest's own failure"), session.failures)
+    assertEquals(listOf<String?>("the guest's own failure"), session.failures.toList())
     assertTrue(session.ended, "as after any failure in the guest")
     assertTrue(answer.isActive, "the next code load can still answer")
     answer.cancel()

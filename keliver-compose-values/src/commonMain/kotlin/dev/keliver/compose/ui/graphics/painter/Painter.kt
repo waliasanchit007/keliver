@@ -37,8 +37,9 @@ import kotlinx.serialization.json.put
 /**
  * The guest mirror of `androidx.compose.ui.graphics.painter.Painter`: only the painters a host can
  * rebuild (docs/COMPOSE_GENERATOR_DESIGN.md §6): an icon's vector painter
- * (`rememberVectorPainter(Icons.Filled.Search)`) and a [ColorPainter]. A guest-drawn painter is
- * per-frame code; `painterResource` names the host app's resources (§11, open question 6).
+ * (`rememberVectorPainter(Icons.Filled.Search)`), a [ColorPainter], a picture of the guest's bundle
+ * (`painterResource(Res.drawable.logo)`, §61) and one of the host's ([HostPainter]). A guest-drawn painter is
+ * per-frame code.
  *
  * Wire: `{"vec":"Filled.Search"}` (an app's own icon: its object, [ImageVectorCodec]), `{"color":<color>}` or `{"res":"<registered name>"}`
  * ([HostPainter]); `{"file":"<sha256>","w":<dp>,"h":<dp>}`, a picture of the bundle ([BundledPicturePainter]); `{"null":1}` for an
@@ -90,8 +91,8 @@ public class VectorPainter internal constructor(public val image: ImageVector) :
 }
 
 /**
- * A painter the host app registered under [name] (MS4-13; a Keliver extra, not Compose API: a guest
- * has no `R.drawable`, so `painterResource` stays an error stub). The host looks the name up in
+ * A painter the host app registered under [name] (MS4-13; a Keliver extra, not Compose API), for a
+ * picture that belongs to the app and not to the bundle. The host looks the name up in
  * `HostResources`; a name it does not know draws nothing and is reported once.
  */
 @Immutable

@@ -16,13 +16,23 @@
 package dev.keliver.bridge.fixture.guest
 
 import app.cash.zipline.Zipline
+import dev.keliver.Modifier
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.bridge.fixture.RoundTripDriver
+import dev.keliver.protocol.ModifierTag
 import dev.keliver.protocol.RedwoodVersion
+import dev.keliver.protocol.guest.GuestProtocolAdapter
+import dev.keliver.protocol.guest.ProtocolMismatchHandler
+import dev.keliver.protocol.guest.ProtocolWidgetSystemFactory
 import dev.keliver.treehouse.AppLifecycle
 import dev.keliver.treehouse.AppService
+import dev.keliver.treehouse.StandardAppLifecycle
+import dev.keliver.widget.WidgetSystem
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.json.Json
 
 private external fun setTimeout(block: () -> Unit, millis: Int): Int
 
@@ -119,6 +129,19 @@ internal fun bindLimitsApps(zipline: Zipline) {
   app("keepsLargeAnswers") {
     if (it == 1) GlobalScope.launch { while (true) kept.push(host.run("objects")) }
   }
+  zipline.bind<AppService>("limits.hasFiles", FilesApp)
+}
+
+/** The library's own lifecycle, which answers for the files of the bundle. It draws nothing. */
+private object FilesApp : AppService {
+  override val appLifecycle: AppLifecycle = StandardAppLifecycle(NoWidgets, Json, widgetVersion = 0U)
+}
+
+@OptIn(RedwoodCodegenApi::class)
+private object NoWidgets : ProtocolWidgetSystemFactory {
+  override fun create(guestAdapter: GuestProtocolAdapter, mismatchHandler: ProtocolMismatchHandler): WidgetSystem<Unit> = error("not used")
+
+  override fun <T : Modifier.Element> modifierTagAndSerializationStrategy(element: T): Pair<ModifierTag, SerializationStrategy<T>?> = error("not used")
 }
 
 private class FramesApp(private val onFrame: (Int) -> Unit) : AppService {

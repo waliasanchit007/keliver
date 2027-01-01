@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import dev.keliver.compose.ui.graphics.painter.BundledPicturePainter as K_BundledPicturePainter
+import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.BundledFiles
 import dev.keliver.widget.compose.LocalBundledFiles
 import dev.keliver.widget.compose.LocalFrameReplay
@@ -47,6 +48,7 @@ import okio.ByteString.Companion.toByteString
  * A picture of the guest's own bundle (docs/COMPOSE_GENERATOR_DESIGN.md §61). It has its size at once and draws nothing until the
  * bytes came, matched their hash and were decoded, off the main thread. What cannot be drawn keeps its space and is reported once.
  */
+@OptIn(KeliverFrameWidgetApi::class) // LocalFrameReplay: a saved first frame has no guest to ask.
 @Composable
 internal fun bundledPicture(picture: K_BundledPicturePainter): Painter {
   val files = LocalBundledFiles.current
