@@ -89,7 +89,6 @@ import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorFilter
 import dev.keliver.compose.ui.graphics.PathEffect
 import dev.keliver.compose.ui.graphics.PathFillType
-import dev.keliver.compose.ui.graphics.Shadow
 import dev.keliver.compose.ui.graphics.ShapeReference
 import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.graphics.StrokeCap
@@ -107,6 +106,7 @@ import dev.keliver.compose.ui.graphics.drawscope.withTransform
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.drawText
 import dev.keliver.compose.ui.text.font.FontWeight
+import dev.keliver.compose.ui.text.intl.LocaleList
 import dev.keliver.compose.ui.text.style.TextDecoration
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.sp
@@ -351,8 +351,8 @@ class RecordedScopeTest {
     assertTrue("theme shape" in theme.message.orEmpty(), theme.message)
     val overflow = assertFailsWith<IllegalArgumentException> { record { drawText("x", overflow = TextOverflow.Visible) } }
     assertTrue("TextOverflow" in overflow.message.orEmpty(), overflow.message)
-    val shadow = assertFailsWith<IllegalArgumentException> { record { drawText("x", style = TextStyle(shadow = Shadow(Color.Red))) } }
-    assertTrue("shadow" in shadow.message.orEmpty(), shadow.message)
+    val locale = assertFailsWith<IllegalArgumentException> { record { drawText("x", style = TextStyle(localeList = LocaleList("tr"))) } }
+    assertTrue("localeList" in locale.message.orEmpty(), locale.message)
   }
 
   @Test fun nestedBlocks() {
@@ -825,13 +825,13 @@ class RecordedScopeTest {
       release.drawRect(Color.Blue, size = Size(10f, 10f))
       assertEquals(2, release.recorded.size, "only the failed commands are left out")
       assertEquals(1, reports.size, "the same failure is reported once")
-      assertTrue("IllegalArgumentException" in reports.single() && "TextOverflow" !in reports.single(), reports.single())
+      assertTrue("`DrawScope.drawText`" in reports.single() && "TextOverflow" in reports.single(), reports.single())
 
       // A failure inside a nested block leaves out its command; the block's other commands and the block stay.
       val nested = scope(debug = false)
       nested.translate(left = 1f) {
         drawRect(Color.Red, size = Size(5f, 5f))
-        drawText("z", style = TextStyle(shadow = Shadow(Color.Red)))
+        drawText("z", overflow = TextOverflow.Visible)
         drawRect(Color.Green, size = Size(5f, 5f))
       }
       val inner = nested.recorded.single().jsonObject.getValue("b").jsonObject.getValue("block").jsonArray

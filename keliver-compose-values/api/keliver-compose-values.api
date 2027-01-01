@@ -3016,7 +3016,6 @@ public final class dev/keliver/compose/perframe/PerFrameTurn : androidx/compose/
 }
 
 public final class dev/keliver/compose/perframe/PerFrameTurnKt {
-	public static final fun perFrameTouched ()V
 	public static final fun rememberPerFrameTurn (ZLandroidx/compose/runtime/Composer;I)Ldev/keliver/compose/perframe/PerFrameTurn;
 }
 
@@ -6540,6 +6539,7 @@ public final class dev/keliver/compose/wire/TransformedTextWire$Companion {
 }
 
 public final class dev/keliver/compose/wire/ValueEventsKt {
+	public static final fun eventIsAReport ()V
 	public static final fun newestIsEnough ()Z
 	public static final fun textIsAhead ()Z
 }

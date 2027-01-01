@@ -42,9 +42,15 @@ public interface EventDelivery {
    */
   public fun textIsAhead(): Boolean
 
+  /** The event says what the host measured, placed, loaded or finished, and not what the user did: it is not one of the [touches]. */
+  public fun isAReport()
+
   /** @suppress For generated code usage only. */
   @RedwoodCodegenApi
   public companion object {
     public var current: EventDelivery? = null
+
+    /** How many events of the user the runtime has delivered: work that can wait leaves a frame to them (§37.6). */
+    public var touches: Int = 0
   }
 }

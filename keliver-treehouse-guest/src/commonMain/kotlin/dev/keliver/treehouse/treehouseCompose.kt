@@ -30,8 +30,10 @@ import dev.keliver.ui.OnBackPressedDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 
 /**
@@ -59,8 +61,7 @@ private class RedwoodZiplineTreehouseUi(
   StandardAppLifecycle.FrameListener {
 
   override fun beforeFrame() {
-    // A slider's value that waits is drawn by this frame, as it would be had it been handled when it came.
-    events.drain()
+    events.beforeFrame()
   }
 
   override fun onFrame(timeNanos: Long) {
@@ -85,6 +86,8 @@ private class RedwoodZiplineTreehouseUi(
   )
 
   private val events = EventQueue(coroutineScope, appLifecycle.frameClock, guestAdapter)
+
+  private val backCallbacks = BackCallbacks(coroutineScope, beforeBack = events::flush)
 
   private lateinit var composition: RedwoodComposition
 
@@ -122,7 +125,7 @@ private class RedwoodZiplineTreehouseUi(
       scope = coroutineScope + appLifecycle.frameClock,
       guestAdapter = guestAdapter,
       widgetVersion = appLifecycle.widgetVersion,
-      onBackPressedDispatcher = host.asOnBackPressedDispatcher(beforeBack = events::drain),
+      onBackPressedDispatcher = backCallbacks.dispatcher(host),
       saveableStateRegistry = saveableStateRegistry,
       uiConfigurations = host.uiConfigurations,
     )
@@ -143,7 +146,13 @@ private class RedwoodZiplineTreehouseUi(
   }
 
   override fun snapshotState(): StateSnapshot {
-    events.drain()
+    try {
+      events.flush()
+    } catch (e: Throwable) {
+      // A host takes a save that fails for a guest that cannot save. This is the app's own handler, so the host is told as well.
+      appLifecycle.tellUncaught(e)
+      throw e
+    }
     val encoded = SavedValues.encode(saveableStateRegistry.performSave())
     return StateSnapshot(encoded.text, encoded.notSaved)
   }
@@ -157,35 +166,86 @@ private class RedwoodZiplineTreehouseUi(
         scope.close()
       }
       coroutineScope.cancel()
-      composition.cancel()
-      treehouseUi.close()
+      try {
+        composition.cancel()
+      } finally {
+        backCallbacks.close()
+        treehouseUi.close()
+      }
     }
   }
 }
 
-private fun ZiplineTreehouseUi.Host.asOnBackPressedDispatcher(beforeBack: () -> Unit) = object : OnBackPressedDispatcher {
-  override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
-    return this@asOnBackPressedDispatcher.addOnBackPressedCallback(
-      onBackPressedCallback.asService(beforeBack),
-    )
+/**
+ * The back callbacks that this screen has given its host. A host up to 0.5.0 never closes the service it gets for one, so the guest's end
+ * of it stays for as long as the app's code runs. What the service refers to must not stay with it: the app's `onBack` lambda, and through
+ * it the whole screen.
+ */
+private class BackCallbacks(
+  private val scope: CoroutineScope,
+  private val beforeBack: () -> Unit,
+) {
+  private val given = mutableSetOf<OnBackPressedCallbackService>()
+
+  fun dispatcher(host: ZiplineTreehouseUi.Host) = object : OnBackPressedDispatcher {
+    override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
+      val service = BackCallbackService(onBackPressedCallback, beforeBack)
+      given += service
+      val registration = host.addOnBackPressedCallback(service)
+      return object : Cancellable {
+        override fun cancel() {
+          registration.cancel()
+          // Behind the back presses that already wait for this thread: they were the callback's while it was there. A timer of its own,
+          // because a launched task may join a batch of them that was asked for before the press came.
+          scope.launch {
+            delay(1)
+            release(service)
+          }
+        }
+      }
+    }
+  }
+
+  /** The screen ends: its host sends no more. */
+  fun close() {
+    given.toList().forEach(::release)
+  }
+
+  private fun release(service: OnBackPressedCallbackService) {
+    given -= service
+    service.close()
   }
 }
 
-private fun OnBackPressedCallback.asService(beforeBack: () -> Unit) = object : OnBackPressedCallbackService {
-  override val isEnabled = MutableStateFlow(this@asService.isEnabled)
+/** Refers to nothing of the screen once it is closed. */
+private class BackCallbackService(
+  callback: OnBackPressedCallback,
+  beforeBack: () -> Unit,
+) : OnBackPressedCallbackService {
+  private var callback: OnBackPressedCallback? = callback
+  private var beforeBack: (() -> Unit)? = beforeBack
+
+  override val isEnabled = MutableStateFlow(callback.isEnabled)
+
+  /** Reaches the callback through the field that [close] clears: this function stays as long as the service does. */
+  private val enabledChanged: () -> Unit = {
+    this.callback?.let { isEnabled.value = it.isEnabled }
+  }
 
   init {
-    enabledChangedCallback = {
-      isEnabled.value = this@asService.isEnabled
-    }
+    callback.enabledChangedCallback = enabledChanged
   }
 
   override fun handleOnBackPressed() {
-    beforeBack()
-    this@asService.handleOnBackPressed()
+    val callback = callback ?: return
+    beforeBack?.invoke()
+    callback.handleOnBackPressed()
   }
 
   override fun close() {
-    enabledChangedCallback = null
+    // The same callback may have been given again meanwhile (a handler whose dispatcher changed): then the slot is the new service's.
+    callback?.let { if (it.enabledChangedCallback === enabledChanged) it.enabledChangedCallback = null }
+    callback = null
+    beforeBack = null
   }
 }

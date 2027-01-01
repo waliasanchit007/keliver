@@ -382,7 +382,7 @@ class RecordedScopeEmitter(
       appendLine("${indent}val blk_${p.name} = this.stack.endBlock()")
     }
     if (plan.blocks.isNotEmpty()) appendLine("${indent}this.stack.size = cur")
-    appendLine("${indent}recordConverted($tag, { kotlinx.serialization.json.buildJsonObject {")
+    appendLine("${indent}recordConverted($tag, \"${simpleOf(owner.type)}.$name\", {kotlinx.serialization.json.buildJsonObject {")
     for (p in plan.carried) {
       val t = p.valueType
       if (p.declaresDefaultValue) {
@@ -564,7 +564,7 @@ class RecordedScopeEmitter(
     val msg = "Keliver: `${simpleOf(s.type)}.${p.name}` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.${hint(s, p.name)}"
     val iface = "  ${deprecated(msg).replace("@Deprecated", "@get:Deprecated")}\n  public var ${p.name}: $gt\n"
     val encoded = if (t.isNullable) "value?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull" else enc(t, "value")
-    val impl = "  override var ${p.name}: $gt\n    get() = error(\"not readable\")\n    set(value) {\n      recordConverted($tag, { kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) } }, null)\n    }\n"
+    val impl = "  override var ${p.name}: $gt\n    get() = error(\"not readable\")\n    set(value) {\n      recordConverted($tag, \"${simpleOf(s.type)}.${p.name}\", {kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) } }, null)\n    }\n"
     val host = "      $tag -> ${p.name} = decoding { ${dec(t, "a.getValue(\"${p.name}\")")} } // $key"
     return Command(key, iface, impl, "", host, "")
   }
@@ -658,7 +658,7 @@ class RecordedScopeEmitter(
         exts.appendLine("public var $recv.${p.name}: $gt")
         exts.appendLine("  ${deprecated(msg)} get() = kotlin.error(\"not readable\")")
         exts.appendLine("  set(value) {")
-        exts.appendLine("    recordConverted($tag, { kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) } }, null)")
+        exts.appendLine("    recordConverted($tag, \"$name.${p.name}\", {kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) } }, null)")
         exts.appendLine("  }")
         exts.appendLine()
         hostImports += "$pkg.${p.name}"

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.calls.runtime.InternalCallApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
 
 package dev.keliver.compose.internal
 
@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.Modifier
+import dev.keliver.calls.runtime.reportTextsReadInPart
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -45,7 +46,6 @@ import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.foundation.interaction.readMask
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.perframe.PerFrameTurn
-import dev.keliver.compose.perframe.perFrameTouched
 import dev.keliver.compose.perframe.rememberPerFrameTurn
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
@@ -53,6 +53,7 @@ import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.Place
 import dev.keliver.compose.wire.RecordingPlace
+import dev.keliver.compose.wire.eventIsAReport
 import dev.keliver.compose.wire.placeIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -255,8 +256,16 @@ public class RecordedBlock(
 /** The block, made once per call site and kept up to date by the caller's recomposition. */
 @androidx.compose.runtime.Composable
 public fun rememberRecordedBlock(recordAtZero: Boolean, record: (widthPx: Float, heightPx: Float) -> BlockRecording): RecordedBlock {
-  val block = remember { RecordedBlock(record, recordAtZero) }
-  block.update(record)
+  val features = LocalHostFeatures.current
+  // A host of Keliver 0.5.0 that declares the audit (a debug build that chose to; no scaffolded host does): what it draws otherwise in a
+  // text is said. The recording is the same with and without.
+  val told = if (KeliverHostFeatures.ANIMATION_AUDIT_1 in features && KeliverHostFeatures.DRAWN_TEXT_1 !in features) {
+    remember(record) { { w: Float, h: Float -> reportTextsReadInPart { record(w, h) } } }
+  } else {
+    record
+  }
+  val block = remember { RecordedBlock(told, recordAtZero) }
+  block.update(told)
   return block
 }
 
@@ -884,6 +893,9 @@ private fun DropCommandsOnce(remote: RemoteObject) {
   }
 }
 
+/** The [ModifierWordsEventElement]s that tell what the host's layout did, whoever caused it. `onFirstVisible` comes once: left as it is. */
+private val LAYOUT_REPORTS = setOf("Modifier.onSizeChanged", "Modifier.onGloballyPositioned", "Modifier.onPlaced", "Modifier.onVisibilityChanged")
+
 /**
  * The split itself. [features]: the host features the stub's host declares, or null to send every
  * element as if declared. [append]: an element for the end of the chain (the composition's FocusManager).
@@ -911,6 +923,8 @@ private fun split(
   // The generation each slot of THIS table has (the sink compares a handle's against it).
   val tableGens = ArrayList<Int>()
   val payload = ArrayList<Int>(2)
+  // The slots whose event is the host's own report and not a touch: a size, a position, a visibility, a command that has run.
+  val reports = ArrayList<Int>(0)
   var interactionIndex = 0
   var out: Modifier = Modifier
 
@@ -946,6 +960,7 @@ private fun split(
   }
 
   fun remote(e: ModifierRemoteElement): Modifier.Element {
+    if (e.onReport == null) reports += lambdas.size
     val handle = slot(
       // The object itself (identity): a new FocusRequester / AnchoredDraggableState at this index is a new element, so
       // an acknowledgement or report the old one was owed is dropped, not given to the new one.
@@ -1053,10 +1068,12 @@ private fun split(
         // Words 0 and 1, never the last two: a later host may append words, and this reader is in released bundles.
         val recorded = words { w -> if (w.size >= 2) e.block.onSize(w[0], w[1]) }
         val json = if (place == null) e.block.json else e.block.jsonIn(place)
+        reports += lambdas.size
         elementSlot(recorded) { handle -> e.factory(json, handle) }
       }
       is ModifierWordsEventElement -> {
         val scoped = e.scopedLambda
+        if (e.what in LAYOUT_REPORTS) reports += lambdas.size
         val handle = slot("words:" + e.what, if (scoped != null) words { w -> scoped(w, scope ?: outsideCompositionScope) } else words(e.lambda))
         e.factory(handle)
       }
@@ -1077,13 +1094,14 @@ private fun split(
   gens.finish(lambdas.size)
   return SplitModifier(out) { handle ->
     if (handle < 0) {
+      eventIsAReport() // the handle that follows says whether the user did it
       payload += -1 - handle
     } else {
       // U64 (6): the handle is the slot's index and the generation of the element the HOST knew; another generation means the
       // element was replaced or removed after the host sent this (its payload words included), so the event is dropped, not delivered.
       val index = handle and ChainGenerations.INDEX_MASK
       if (index < lambdas.size && tableGens[index] == handle ushr ChainGenerations.GENERATION_SHIFT) {
-        perFrameTouched() // the per-frame probes that wait leave this frame to it
+        if (index in reports) eventIsAReport()
         lambdas[index].invoke()
       } else {
         payload.clear()

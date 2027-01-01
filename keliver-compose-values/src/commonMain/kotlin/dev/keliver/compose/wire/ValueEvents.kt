@@ -33,3 +33,9 @@ public fun newestIsEnough(): Boolean = EventDelivery.current?.newestIsEnough() =
  */
 @KeliverGeneratedApi
 public fun textIsAhead(): Boolean = EventDelivery.current?.textIsAhead() == true
+
+/** The event being delivered is a report of the host's own (a size, a position, an image's state), not a touch (§37.6). */
+@KeliverGeneratedApi
+public fun eventIsAReport() {
+  EventDelivery.current?.isAReport()
+}

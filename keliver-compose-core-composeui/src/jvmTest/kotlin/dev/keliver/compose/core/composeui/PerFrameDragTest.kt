@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverGeneratedApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(RedwoodCodegenApi::class, KeliverGeneratedApi::class, ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -22,6 +22,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.EventDelivery
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -32,7 +34,6 @@ import dev.keliver.compose.foundation.gestures.Orientation
 import dev.keliver.compose.foundation.gestures.anchoredDraggable
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.perframe.PerFrameProbeStats
-import dev.keliver.compose.perframe.perFrameTouched
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.graphicsLayer
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -141,10 +142,10 @@ class PerFrameDragTest {
     show { Strip() }
     calls()
     repeat(CARDS) {
-      perFrameTouched()
+      EventDelivery.touches++
       assertTrue(frame() >= 50, "card $it has frame $it")
     }
-    perFrameTouched()
+    EventDelivery.touches++
     assertEquals(0, frame())
   }
 

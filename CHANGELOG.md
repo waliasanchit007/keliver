@@ -9,8 +9,9 @@
 
 ## Unreleased (0.5.1)
 
-Except where an entry names host files or a release build, everything here so far is in the bundle only. Build your bundle with 0.5.1 and
-apps with a 0.5.0 host get it.
+An entry marked "tools 0.3.20" is about the host's own files or the tools. An entry that speaks of a new host, a debug host or a host
+built with 0.5.1 needs a new build of your app for that part. Everything else is in the bundle only: build your bundle with 0.5.1 and apps
+with a 0.5.0 host get it.
 
 - **A screen with animated `graphicsLayer {}`, `offset {}` or `progress = { }` lambdas shows its first frame sooner.** In a release build
   the first frame draws each lambda's value at rest; Keliver works out how the host can follow it in the frames after, one lambda per
@@ -55,6 +56,25 @@ apps with a 0.5.0 host get it.
   threw, and a release build drew it at rest. Keliver now looks closer before it refuses. A lambda whose value bends exactly at
   zero, such as `abs(offset / 312f) * 6f`, could be refused as a "jump" for differences under 1e-38; that is gone too. Also in the
   bundle.
+- **Fixed: a text drawn with a font was missing.** `drawText(measurer, "Jul", style = …)` in a `Canvas` was left out in a release
+  build when the style set `fontFamily`, `lineHeightStyle`, `fontFeatureSettings`, `textIndent` or one of ten more fields, or came from
+  `MaterialTheme.typography`. An app with its own font sets one in every style, so all its chart labels were gone.
+  - Publish again with 0.5.1 and the text is drawn, on 0.5.0 hosts too. No `keliver.compose` level moves.
+  - Some of it needs a host built with 0.5.1. A 0.5.0 host draws a font it has registered (`FontFamily.named("Brand")`) as the default
+    font, so **the characters of an icon font are empty boxes or other signs there**. It draws a `LineHeightStyle` of your own as
+    Compose's default one, a theme style without the theme's font and line height style (the text can sit a little higher or lower), and
+    `LocalTextStyle.current` without its font. It has that style's size, weight, line height and letter spacing only where the screen sets
+    them, or inside a widget that gives its text a style (a `Button`) or a `ProvideTextStyle`; elsewhere they are Compose's defaults.
+  - A host built with 0.5.1 takes all that the screen does not set from its own style at the drawing's place, sizes included, as a `Text`
+    does. So the text is right under two themes at once, and after the theme changes.
+  - A 0.5.0 host can say each of these differences once, if it declares `keliver.animationAudit@1` (a debug build may; the hosts the tools
+    write do not). A host that declares the new `keliver.drawnText@1` is told nothing; the production host the tools write declares it with
+    0.5.1. What is sent does not depend on either.
+  - `localeList` still does not cross: the text is drawn without it and that is reported once. On a host that declares
+    `keliver.animationAudit@1` it throws. The message names the call, the field and what to do, and never has the app's text in it.
+- **Fixed: a closed screen stayed in memory if it had a `BackHandler`** (KNOWN_BUGS U96). Its `onBack` lambda, and everything that refers to,
+  was kept for as long as the app ran, once for each time the screen was opened. Screens with `KeliverNavHost` or a `BackHandler` of their
+  own were affected. In the bundle: publish again with 0.5.1, no store update is needed.
 - **Fixed: in a debug build of an iPhone app, a deeply nested screen ended with "stack overflow".** Kotlin/Native does not optimize
   the engine's C code in a debug build, so one JavaScript call took about 25 KiB of stack and a guest could go only about 250 calls
   deep. A debug host now gives its guests a stack of 64 MiB, about 2,500 calls. Release builds had room for thousands of calls and
@@ -63,6 +83,17 @@ apps with a 0.5.0 host get it.
   widgets run again when the first widget of a screen left, or when a screen first asks for it afterwards, while the screen uses focus,
   the keyboard, the clipboard or another platform command. This is in the bundle, so it saves some depth on debug hosts of 0.5.0 too;
   a screen that is too deep for them still needs the new host.
+- **Fixed (tools 0.3.20): the portal refused to publish after the starter's `home.kt` was renamed or deleted** ("nothing to
+  publish: no canonical screen at …/home.kt"). Publishing compiles the whole app, so it now goes on. The check for contract
+  members still marked `TODO(portal)` then reads every `.kt` file under the screens directory; while the active screen's file
+  exists it reads that file, as before. An app with no screen at all is still refused (docs/PORTAL_USAGE.md, "Ship it").
+- **Fixed (tools 0.3.20): `keliver-new-device-target.sh` refused an app set up for `jsNodeTest`.** A `js { }` block holding
+  `browser()` and `nodejs()`, in either order and with comments, is now accepted and keeps its lines. A block with anything
+  else in it (a configured `browser { }`, another statement), or a file with two `js` blocks, is still refused and left unchanged.
+- **Changed (tools 0.3.20): a new 0.5 host's measuring build can talk to the portal on your computer.** Android's
+  `benchmark` build type and iOS's `Benchmark` configuration take plain http when every configured server is the device's
+  own loopback (`127.0.0.1` or `localhost`), and say so in the build. Release and every other build refuse `http://` as
+  before. A host already scaffolded is not changed (docs/DEVICE_HOST.md, "Measuring against the portal").
 
 ## Keliver 0.5.0 - 2026-12-30
 

@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.EventDelivery
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.animation.core.ReadHandle
@@ -284,22 +286,17 @@ public class PerFrameTurn internal constructor(
     /** How many frames a place leaves to a finger that keeps moving, before it probes all the same. */
     const val PATIENCE: Int = 30
 
-    /** The events a finger has caused since the guest started ([perFrameTouched]). */
-    var touches: Int = 0
-
     /** How many runs of lambdas one frame spends on checks that are not finished, for all places together. */
     private const val CHECKS_PER_FRAME: Int = 60
 
     /** The frame [checksLeft] is for. */
     private var checksFrame = Long.MIN_VALUE
     private var checksLeft = 0
-  }
-}
 
-/** The widget stubs' event sink says that the user touched something: the probes that wait leave this frame to it. */
-@KeliverGeneratedApi
-public fun perFrameTouched() {
-  PerFrameTurn.touches++
+    /** The user's events since the guest started, a widget's and a modifier's alike; what the host reports of itself is not counted. */
+    @OptIn(RedwoodCodegenApi::class)
+    private val touches: Int get() = EventDelivery.touches
+  }
 }
 
 /**

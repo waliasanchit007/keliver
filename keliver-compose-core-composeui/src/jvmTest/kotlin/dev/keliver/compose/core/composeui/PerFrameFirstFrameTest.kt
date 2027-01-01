@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverGeneratedApi::class, ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverBackApi::class)
+@file:OptIn(RedwoodCodegenApi::class, KeliverGeneratedApi::class, ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverBackApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -22,6 +22,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.EventDelivery
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -34,7 +36,6 @@ import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.offset
 import dev.keliver.compose.material3.LinearProgressIndicator
 import dev.keliver.compose.perframe.PerFrameProbeStats
-import dev.keliver.compose.perframe.perFrameTouched
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.graphicsLayer
 import dev.keliver.compose.ui.unit.IntOffset
@@ -185,7 +186,7 @@ class PerFrameFirstFrameTest {
     show { Moving() }
     calls()
     repeat(5) {
-      perFrameTouched()
+      EventDelivery.touches++
       assertEquals(0, frame(), "frame $it belongs to the finger")
     }
     assertTrue(frame() > PROBE)
@@ -196,7 +197,7 @@ class PerFrameFirstFrameTest {
     calls()
     var waited = 0
     while (waited < 100) {
-      perFrameTouched()
+      EventDelivery.touches++
       if (frame() > 0) break
       waited++
     }

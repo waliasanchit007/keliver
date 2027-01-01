@@ -152,7 +152,8 @@ from then on:
   redirects, no guest `Host` header). Both live in
   `host-android/gradle.properties`. An `http://` server turns on cleartext
   **app-wide, in debug builds only** — fine for an emulator reaching
-  `http://10.0.2.2:8077`; a **release** build with an `http://` server fails;
+  `http://10.0.2.2:8077`; a **release** build with an `http://` server fails
+  (the one other exception is the measuring build with loopback servers, "Measuring against the portal", below);
 - `--application-id` defaults to `<your package>.host`;
 - **the key check** — the scaffolder refuses a file whose real path ends in
   `.priv`. With `--public-key-file` it also refuses a key that is not this app's
@@ -1680,7 +1681,7 @@ For measuring startup, a host records these moments:
   `memory`, the names of the hosts' own lines. It calls the
   `KeliverTrace` service, which only a build with the marks binds; anywhere else it does nothing.
 - **Which builds have them:** debug builds, and a **benchmark** build that is never
-  shipped: release settings (not debuggable, `https://` only), minified with R8 as a
+  shipped: release settings (not debuggable, `https://` only, but see "Measuring against the portal" below), minified with R8 as a
   store build should be (the standalone template's `release` leaves minifying to you),
   plus `profileable`, signed with the debug key so it installs. Android:
   `./gradlew -p host-android assembleBenchmark` (the `benchmark` build type; an embedded
@@ -1693,6 +1694,26 @@ For measuring startup, a host records these moments:
   `KELIVER_TIMING` is `YES`, which Debug and Benchmark set; Release, and a build outside
   Xcode, compile `src/notiming/`. An embedded iOS host needs that setting in your own
   project (its `EMBED.md`).
+
+**Measuring against the portal** (hosts for Keliver 0.5 scaffolded by tools 0.3.20 or later). The benchmark build takes
+plain `http://` when **every** configured server (bundle server, API base, report URL) is the device's own loopback:
+`127.0.0.1` or `localhost`, any port. The host name must be exactly one of those two: `127.0.0.1.example.com` and
+`user@` forms are refused. No other build type or configuration changes: a release build refuses `http://` as before.
+The build prints a warning that says so. Never ship such a build.
+- **Android.** `adb reverse tcp:8077 tcp:8077` makes the device's `localhost:8077` your computer's, then
+  `./gradlew -p host-android assembleBenchmark -Pkeliver.bundleServer=http://localhost:8077`. The build type must be
+  named `benchmark`; one of your own made with `initWith benchmark` is still refused. The APK's network file
+  (`src/benchmark/res/xml/keliver_network_true.xml`) allows cleartext to those two names and nothing else, except on
+  Android 6 (API 23), which does not read it and there allows any `http://`. An **embedded** host sets no network rule:
+  allow cleartext to those two names in your app's benchmark network security config.
+- **iOS.** The `Benchmark` configuration, by that exact name, built by Xcode or `xcodebuild`. A device's loopback is
+  itself, so this reaches the portal on your Mac from a simulator. `Info.plist` may hold the exceptions the scaffolder
+  writes for `127.0.0.1` and `localhost` (`NSExceptionAllowsInsecureHTTPLoads`); any other exception is still refused.
+  If you scaffolded with `https://` and changed `HostConfig.kt` later, add that exception yourself if iOS blocks the
+  request, and remove it before a release build.
+- **The store's key and lowest sequence** are checked as before: a host that trusts the development key needs
+  `keliver.releaseTrustsDevelopmentKey=true` (Android) or `RELEASE_TRUSTS_DEVELOPMENT_KEY` (iOS).
+- A `RequestPolicy` built with `allowCleartext` only in debug builds still refuses an `http://` API base here.
 
 **The guest frame profile** (both hosts, in the same builds as the marks; M4 of
 `ADOPTION_PLAN_2026-10.md`; from tools 0.3.17). Where the time of each
@@ -2481,7 +2502,8 @@ install id to your bundle server; count it in the data your app declares.
 **Android: the network.** The standalone 0.5 host has a network security configuration (`res/xml/keliver_network_false.xml`, and
 `keliver_network_true.xml` for a debug build whose server is `http://`) that trusts only the certificate authorities that come with Android,
 so not one that a person or a device policy installed, in a debug build either. Plain http stays where it was allowed before: a debug build
-whose configured server is `http://`. Android 6 (API 23) does not read the file: there an installed authority is trusted. An app that
+whose configured server is `http://` (and a benchmark build whose servers are all loopback, to those two names only:
+"Measuring against the portal"). Android 6 (API 23) does not read the file: there an installed authority is trusted. An app that
 must not allow that raises `minSdk` to 24, or pins the server's key (`bundleHttp`'s `publicKeyPins`, above). An embedded host leaves the
 configuration to your app: give it the same.
 
@@ -2728,6 +2750,9 @@ Build-time checks (`host-ios/build.gradle`):
     property list, `INFOPLIST_PREPROCESS` on, text loose in a dictionary (an
     `#include`), or a build setting (`$`) in a top-level key or in a key of these
     settings.
+
+  The one exception to the `http://` rules is the `Benchmark` configuration
+  with loopback servers ("Measuring against the portal").
 
 URLs follow one grammar in the scaffolder, the build and the host: plain
 ASCII, a host name or `[IPv6]` with no `user@`, an optional port and path,
