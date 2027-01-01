@@ -19,6 +19,7 @@
   ExperimentalKeliverNavApi::class,
   KeliverExperimentalApi::class,
   KeliverFrameWidgetApi::class,
+  KeliverNavTestingApi::class,
 )
 
 package dev.keliver.compose.core.composeui
@@ -50,9 +51,18 @@ import dev.keliver.compose.material3.lightColorScheme
 import dev.keliver.compose.ui.graphics.Color as GuestColor
 import dev.keliver.compose.ui.window.Dialog
 import dev.keliver.nav.ExperimentalKeliverNavApi
+import dev.keliver.nav.KeliverNavController
+import dev.keliver.nav.KeliverNavEntryRetention
+import dev.keliver.nav.KeliverNavHost
+import dev.keliver.nav.KeliverNavKind
+import dev.keliver.nav.KeliverNavKinds
+import dev.keliver.nav.KeliverNavPrepare
 import dev.keliver.nav.KeliverNavRetainedStack
 import dev.keliver.nav.KeliverNavRetention
+import dev.keliver.nav.KeliverNavTestingApi
+import dev.keliver.nav.LocalKeliverNavEntryLoopContext
 import dev.keliver.nav.core.CoreKeliverNavFrame
+import dev.keliver.nav.rememberKeliverNavController
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.LocalContentShown
 import java.io.ByteArrayOutputStream
@@ -253,6 +263,115 @@ class SystemBarsTest {
     mainClock.advanceTimeBy(1_000)
     waitForIdle()
     saysBars(null, null)
+    host.close()
+  }
+
+  /** A heavy page takes longer than the wait for a channel that only moves. The guest does not say it again. */
+  @Test fun aScreenThatIsBackAfterALongWhileHasItsIcons() = runComposeUiTest {
+    val host = start {
+      SystemBarIcons(darkStatusBarIcons = false)
+      Text("x")
+    }
+    guestThere = false
+    sync(host)
+    mainClock.advanceTimeBy(1_000)
+    waitForIdle()
+    saysBars(null, null)
+    guestThere = true
+    sync(host)
+    saysBars(false, null)
+    host.close()
+  }
+
+  @Test fun onlyAFewRequestsOfScreensThatAreNotThereAreKept() {
+    val bars = GuestSystemBars()
+    for (n in 1..50) {
+      val channel = "c$n"
+      bars.carried(channel)
+      bars.ask(channel, darkStatus = true, darkNavigation = null)
+      bars.left(channel)
+      bars.setAside(bars.leftBehind)
+    }
+    assertEquals(null, bars.darkStatusBarIcons)
+    assertEquals((43..50).map { "c$it" }, bars.kept)
+    bars.carried("c50")
+    assertEquals(true, bars.darkStatusBarIcons)
+    // One that says nothing any more is not worth keeping.
+    bars.ask("c50", darkStatus = null, darkNavigation = null)
+    bars.left("c50")
+    bars.setAside(bars.leftBehind)
+    assertEquals((43..49).map { "c$it" }, bars.kept)
+  }
+
+  /** A colour that lets something through does not say what is behind the bars: its own luminance would be a guess. */
+  @Test fun aThemeWithASeeThroughBackgroundSaysNothing() = runComposeUiTest {
+    val host = start {
+      MaterialTheme(lightColorScheme(background = if (on) GuestColor.Transparent else GuestColor(0x80000000))) { Text("x") }
+    }
+    saysBars(null, null)
+    assertEquals(null, bars.background)
+    on = false
+    sync(host)
+    saysBars(null, null)
+    assertEquals(null, bars.background)
+    host.close()
+  }
+
+  /**
+   * A screen that was prepared (`KeliverNavKind`) is a composition of its own, so it has a channel of its own. The app's call around it and
+   * the screen's answer together, bar by bar, and the app's call stays the outer one when it changes.
+   */
+  @Test fun aPreparedScreenAndTheCallAroundItAnswerBarByBar() = runComposeUiTest {
+    val host = KindGuestHost()
+    val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }) {
+      SystemBarIcons(darkStatusBarIcons = false)
+      Text("detail")
+    }
+    kind.noteRevealMark()
+    lateinit var nav: KeliverNavController<RevealRoute>
+    host.setContent {
+      nav = rememberKeliverNavController(RevealRoute.List)
+      CompositionLocalProvider(
+        LocalHostFeatures provides setOf(
+          KeliverHostFeatures.SYSTEM_BARS_1,
+          KeliverHostFeatures.NAV_RETAINED_CONTAINER_1,
+          KeliverHostFeatures.NAV_RETAINED_CONTAINER_2,
+        ),
+        LocalKeliverNavEntryLoopContext provides host::entryContext,
+      ) {
+        SystemBarIcons(darkStatusBarIcons = true, darkNavigationBarIcons = on)
+        KeliverNavHost(nav, KeliverNavRetention(CoreKeliverNavFrame, 2), { KeliverNavEntryRetention.Retain }, KeliverNavKinds(kind)) {
+          if (it is RevealRoute.Detail) kind.Destination(it) else Text("list")
+        }
+        KeliverNavPrepare(nav, kind)
+      }
+    }
+    setContent {
+      GuestSystemBars { said ->
+        bars = said
+        Box(Modifier.size(300.dp)) { host.root.Render(null) }
+      }
+    }
+    fun settle() = repeat(8) {
+      host.pump()
+      waitForIdle()
+      host.entryClocks.toList().forEach {
+        host.pump(it)
+        waitForIdle()
+      }
+    }
+    settle()
+    saysBars(true, true, "the list")
+    nav.navigate(RevealRoute.Detail(1))
+    settle()
+    assertEquals(2, bars.kept.size, "two compositions, two channels")
+    saysBars(false, true, "the prepared screen, and the app's call for the other bar")
+    on = false
+    settle()
+    saysBars(false, false, "the app's call changed: it is still the outer one")
+    nav.pop()
+    settle()
+    saysBars(true, false, "back")
     host.close()
   }
 

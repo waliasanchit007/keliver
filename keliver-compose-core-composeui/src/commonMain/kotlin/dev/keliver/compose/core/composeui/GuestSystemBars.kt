@@ -45,13 +45,19 @@ import kotlinx.coroutines.delay
 @KeliverExperimentalApi
 @Stable
 public class GuestSystemBars internal constructor() {
-  private class Asked(val channel: String, val darkStatus: Boolean?, val darkNavigation: Boolean?)
+  /** [aside]: no widget carries the channel, for longer than a move takes. It does not count, until one carries it again. */
+  private class Asked(val channel: String, val darkStatus: Boolean?, val darkNavigation: Boolean?, val aside: Boolean = false) {
+    val saysNothing: Boolean get() = darkStatus == null && darkNavigation == null
+  }
 
   internal class Background(color: Color) {
     var color: Color by mutableStateOf(color)
   }
 
-  /** What each guest composition asked last, the newest last. */
+  /**
+   * What each guest composition asked last, in the order in which they first asked: the app's own call comes before that of a screen with a
+   * composition of its own, whichever of them changes.
+   */
   private val asked = mutableStateListOf<Asked>()
 
   /** How many widgets carry each channel now. A channel moves to another widget, so for a moment it may have none. */
@@ -59,29 +65,48 @@ public class GuestSystemBars internal constructor() {
   private val backgrounds = mutableStateListOf<Background>()
 
   /** Whether the status bar's icons are to be dark; null: the guest says nothing, so the host's own choice stands. */
-  public val darkStatusBarIcons: Boolean? get() = asked.lastOrNull()?.darkStatus ?: lightBackground
+  public val darkStatusBarIcons: Boolean? get() = newest { it.darkStatus } ?: lightBackground
 
   /** The same for the navigation bar's icons. */
-  public val darkNavigationBarIcons: Boolean? get() = asked.lastOrNull()?.darkNavigation ?: lightBackground
+  public val darkNavigationBarIcons: Boolean? get() = newest { it.darkNavigation } ?: lightBackground
 
   /** The background colour of the guest's own `MaterialTheme`, the outermost one on show; null: it has none and draws in the host's. */
   public val background: Color? get() = backgrounds.lastOrNull()?.color
 
   private val lightBackground: Boolean? get() = background?.let { it.luminance() > LIGHT }
 
-  internal val leftBehind: List<String> get() = asked.map { it.channel }.filter { it !in carriers }
+  /** Bar by bar: a screen that asks for one bar only leaves the other to the call around it. */
+  private fun newest(icons: (Asked) -> Boolean?): Boolean? = asked.asReversed().firstNotNullOfOrNull { if (it.aside) null else icons(it) }
+
+  internal val leftBehind: List<String> get() = asked.filter { !it.aside && it.channel !in carriers }.map { it.channel }
+
+  /** The channels whose request is remembered, whether it counts now or not. */
+  internal val kept: List<String> get() = asked.map { it.channel }
 
   internal fun ask(channel: String, darkStatus: Boolean?, darkNavigation: Boolean?) {
-    forget(channel)
-    if (darkStatus != null || darkNavigation != null) asked += Asked(channel, darkStatus, darkNavigation)
+    val now = Asked(channel, darkStatus, darkNavigation)
+    val at = asked.indexOfFirst { it.channel == channel }
+    if (at >= 0) asked[at] = now else if (!now.saysNothing) asked += now
   }
 
-  internal fun forget(channel: String) {
-    asked.removeAll { it.channel == channel }
+  /**
+   * Nobody carries [channels] any more: their guest is gone, or its page is drawn again later (a slow one, or one that comes back). A guest
+   * says a thing once, so the request is remembered for that, but only [MOST_ASIDE] of them, and no longer than the host's screen.
+   */
+  internal fun setAside(channels: List<String>) {
+    for (channel in channels) {
+      val at = asked.indexOfFirst { it.channel == channel }
+      if (at < 0 || channel in carriers) continue
+      val one = asked[at]
+      if (one.saysNothing) asked.removeAt(at) else asked[at] = Asked(channel, one.darkStatus, one.darkNavigation, aside = true)
+    }
+    repeat(asked.count { it.aside } - MOST_ASIDE) { asked.removeAt(asked.indexOfFirst { it.aside }) }
   }
 
   internal fun carried(channel: String) {
     carriers[channel] = (carriers[channel] ?: 0) + 1
+    val at = asked.indexOfFirst { it.channel == channel }
+    if (at >= 0 && asked[at].aside) asked[at] = Asked(channel, asked[at].darkStatus, asked[at].darkNavigation)
   }
 
   internal fun left(channel: String) {
@@ -113,16 +138,17 @@ internal val LocalGuestThemeReported = staticCompositionLocalOf { false }
 public fun GuestSystemBars(content: @Composable (GuestSystemBars) -> Unit) {
   val bars = remember { GuestSystemBars() }
   val leftBehind = bars.leftBehind
-  // A channel nobody carries any more belongs to a guest that is gone (its code was replaced); one that only moves is back at once.
+  // A channel nobody carries any more has no say (its guest's code was replaced, say); one that only moves is back at once.
   LaunchedEffect(leftBehind) {
     if (leftBehind.isEmpty()) return@LaunchedEffect
     delay(MOVE_MILLIS.milliseconds)
-    leftBehind.forEach(bars::forget)
+    bars.setAside(leftBehind)
   }
   CompositionLocalProvider(LocalGuestSystemBars provides bars, LocalGuestThemeReported provides false) { content(bars) }
 }
 
 private const val MOVE_MILLIS = 500
+private const val MOST_ASIDE = 8
 
 /** This widget carries [channel]. */
 @Composable
@@ -133,10 +159,13 @@ internal fun CarrySystemBars(bars: GuestSystemBars, channel: String) {
   }
 }
 
-/** The page's background, while it is on show: not in a hidden entry of a retained stack, nor beneath a cached frame or another app. */
+/**
+ * The page's background, while it is on show: not in a hidden entry of a retained stack, nor beneath a cached frame or another app. A
+ * see-through one says nothing: what is seen behind the bars is then not this colour.
+ */
 @Composable
 internal fun ReportGuestBackground(bars: GuestSystemBars, color: Color) {
-  if (!LocalContentShown.current || LocalRetainedHidden.current || !color.isSpecified) return
+  if (!LocalContentShown.current || LocalRetainedHidden.current || !color.isSpecified || color.alpha < 1f) return
   val background = remember(bars) { GuestSystemBars.Background(color) }
   SideEffect { background.color = color }
   DisposableEffect(bars, background) {
