@@ -3339,14 +3339,14 @@ is replaced by another over the same inputs, so nothing jumps when the complete 
 
 | Case | What happens |
 |---|---|
-| the lambda reads a field the host moves on its own (a scroll position, a drag, a swipe) | probed in the composition: a restored list is already scrolled |
+| the lambda reads a field the host moves on its own (a scroll position, a drag, a swipe) of an object the host has already, or whose value the guest does not know | probed in the composition: a restored list is already scrolled. An object the host has not been given yet waits since §37.8 |
 | the lambda reads an infinite animation | probed in the composition: it never rests |
 | the lambda reads no host value | nothing to probe: a constant, as before |
 | the first run refuses the lambda (two values for one point, a write) | refused and reported at once |
 | a screen nobody sees yet (NF5's preparation) | probed in the composition: filling the memo is what the preparation is for |
 | a debug build | probed in the composition, so its exception still names the widget being composed |
 | the animation gets a new target or spec, or the lambda reads another animation, before the probe | probed at once, in the composition that sends the new target: the host has the complete form for the whole movement |
-| another lambda instance at the same place | probed at once: only a place's first one waits |
+| another lambda instance at the same place | probed at once, since §37.8 against the form the place sends: a few runs. Only a place's first one waits |
 
 So the frozen value that §37.5 feared cannot be seen: an animation can only start with a new target, and that composition does not wait. A
 screen whose effect starts an animation as it opens gains the first frame only: the probes of what moves run in the next one.
@@ -3406,6 +3406,85 @@ inputs to check a remembered form, and at more to find a new one. The work aroun
 **Tests:** `LayerProbeRecordingTest` (how many recordings a probe makes, in a release and in a debug host), `PerFrameProbeCostTest` (the points
 are made once; the constants of one pass are the ones the recognition finds; how many calls a block with constant setters takes). The
 frame-by-frame comparisons with native Compose are §37.6's, unchanged.
+
+### 37.8 Fewer runs, no work twice, and no frame that waits (built for 0.5.1)
+
+§37.7 makes each run of a lambda cheap. This makes the runs few, and the work between them. It is in the guest only: the forms, the wire and
+what a 0.5.0 host does with it are the same.
+
+**What was worked out again although nothing had changed.** A caller that builds a list, or a modifier in a plain function, makes a new lambda
+each time it runs, and Compose cannot keep the old one. Every guest frame of a page with such a caller probed its lambdas again. Now the
+place (`PerFrameTurn`) keeps the form it sends (`PlaceForm`) and the next lambda there is asked at the points that tell another number:
+three of a key's points, the ends of the usual range and of the domain, each corner and a point close to it on each side, all compared bit for
+bit. Two more points rotate. A lambda that passes takes the old one's place (`PlaceLambda`): nothing is recorded, compared as text
+or sent. The rest of the check's points are asked in the frames after it, 60 runs a frame for the whole page. A point that differs starts the full
+recognition.
+
+- **What that leaves.** A lambda that has the old one's values at every telling point and another value between two of them is drawn with
+  the old form until the check comes to it: 4 to 35 frames once the lambda rests, about 120 while it changes in every frame. Before,
+  it was found in its own frame. No point is left out.
+- A new target of an animation is the same lambda over the same range, so it costs its run at rest and the telling points. A range that
+  grows (a target outside the usual range) is recognised in full.
+- A debug host recognises every lambda in full, at its composition.
+
+**A block that never reads `size` is not probed again at another size.** A `graphicsLayer {}` block is recorded at the size zero first, and was
+probed again when the host reported the real one. Now a run that reads `size` says so (`perFrameSizeRead`), at rest or at any probe value.
+That also mends a wrong form: a block that came to `size` only while it moved (`if (p > 0f) translationX = p * size.width`, with p = 0 at rest)
+kept the form of the size zero, because only the run at rest was asked.
+
+**The straight pieces are read from one pass** (`PieceFinder`). `recogniseFloat` fits some points, halves its way to each corner over the bits
+of a `Float` (25 to 30 runs each), asks the points between and begins again where they disagree. One setter of a card took 130 runs and
+more. Now one pass asks all the points, for all setters together, and the rest is arithmetic: a piece's end is found by halving over the
+points, and a corner is where two lines meet. A component that this does not explain goes to `recogniseFloat`, which gives its
+form or its refusal as before. What the checks are, and why nothing is lost:
+
+| Before | Now | Why it shows the same |
+|---|---|---|
+| the tolerance of rule (4) at the ladder, in the gaps and over the usual range | the same points, the same tolerance | |
+| halving to two neighbouring floats at a corner, and no jump there larger than the tolerance | one run on each side of the corner, where the two lines are the tolerance apart | the lambda is on the left line at one and on the right line at the other, so it changes over between them, where the lines differ by no more than the tolerance |
+| two points in the gap on each side of a corner | the same | |
+| a clamp's bound is exact | the cut is moved into the flat side until the lambda has the bound there | |
+| the closest coefficients, by every point | by 24 points, those of the usual range first | a preference among forms that all pass; the check uses every point |
+| a second setter with the same values: recognised again | takes the first one's form, when all values asked are equal, those at the corners too | |
+
+**No frame waits** (`PerFrameTurn`). §37.6 left lambdas that follow a drag in the first frame. They now wait for a turn as well, while the
+host has not been given the object yet: it will make it with the value that the guest knows, so the value at rest is what it draws. One
+place is probed in a frame. Places that follow such a field come before those that follow an animation, and a finger does not hold them up.
+
+- **When the finger comes before the form:** a card that has none yet stands where it was. Each frame one more card gets its form, and the host
+  draws it at once where the finger is. For nine cards that is nine frames.
+- **What does not wait:** an object the host has already (a card that joins a strip while it is dragged), and a value the guest does not know
+  (a drag whose anchors come after the first layout). Their value at rest may not be what is on the screen.
+- The guest does not know what is on the screen, so the order is that of the composition.
+- **The limit** is §37.6's: one lambda is one piece.
+
+**What was judged and not built.** Recording the operations of a lambda once with a tracing number: Kotlin/JS compiles `Float` arithmetic to
+plain JavaScript operators, which cannot be replaced. Taking one card's form, shifted, for the next card: the numbers differ per card and
+another place may run other code, so it would need the same check, and the check is what costs. Probing a drag only between its anchors: a
+spring goes past them. A first form sent before all its points are checked: it could be wrong on the screen.
+
+**Tests:** `PerFramePiecesTest` (the nine cards at four densities against the lambda itself over the whole range, lambdas that have no form,
+and the number of runs), `PerFramePlaceFormTest` (a lambda made anew in each frame: its runs, and each way it can differ),
+`PerFrameLayerSizeTest`, and `PerFrameDragTest` (one card a frame, a limit on the runs of each frame, a drag that starts before the forms
+are there).
+
+**Measured** (2027-01-01, QuickJS on a Mac, a release bundle, a new engine for each run, medians; `keliver-compose-bench`, ms and calls of
+the lambdas). "Page alone" is the same page with layers that follow nothing. Not measured on a phone.
+
+| Case | Before | After | Page alone |
+|---|---|---|---|
+| strip: nine cards on one drag, until all forms are there | 497 / 5946 | 47 / 2788 | 10.5 |
+| strip: the longest frame | 497 | 11.2, the first one (9 calls); each later one about 4 | 10.5 |
+| carousel: three cards, in all | 118 / 1687 | 24 / 897 | 5.9 |
+| carousel: the longest frame | – | 8.4 | 5.9 |
+| bar: each change of a target | 15.5–16.4 / 2350 | 12.6–13.4 / 80 | 11.0 |
+| fade: the opening, in all | 7.5 / 472 | 6.5 / 245 | 2.8 |
+| fade: each change of the target | 1.8–2.0 / 235 | 1.5 / 8 | 1.65–1.9 |
+| a frame in which nothing changed | 0.14 / 0 | 0.13 / 0 | |
+| a frame that only makes the bar's lambdas anew | 12.2 / 2115 | 2.7 / 90 | |
+
+**The floor.** A form is checked at about 241 inputs, and no check went away. So the strip needs 9 × 241 runs, about 10 ms here, besides the
+page itself (10.5 ms) and one short frame for each card.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 
