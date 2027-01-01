@@ -150,6 +150,16 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["cards"] != null) {
+    // The first opening of a screen with nine tilting cards (design §37.6): `cards=plain+same+own`, a new engine per iteration.
+    try {
+      tiltCardsRuns(bundle, manifest, dispatcher, a["cards"]!!.split('+'), iterations, File(out, "$label.jsonl"))
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   val readlog = a["readlog"]
   if (readlog != null) {
     // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §28).
@@ -373,6 +383,63 @@ private fun drawingRuns(
   } finally {
     zipline.close()
   }
+}
+
+/**
+ * The first opening of a screen in a launch (TiltCards.kt): per iteration a NEW engine, the time until the first batch is sent,
+ * then each later frame until the guest asks for none. On the JVM's clock, one `evaluate` call each.
+ */
+private fun tiltCardsRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  kinds: List<String>,
+  iterations: Int,
+  outFile: File,
+) {
+  val modules = manifest.modules.map { (id, module) ->
+    id to ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes())).quickjsBytecode.toByteArray()
+  }
+  val firsts = kinds.associateWith { ArrayList<Double>() }
+  val frames = kinds.associateWith { ArrayList<List<Double>>() }
+  // One run of each kind per round, so that a slow moment of this machine falls on all of them.
+  repeat(iterations) {
+    for (kind in kinds) {
+      val zipline = Zipline.create(dispatcher)
+      try {
+        for ((id, bytecode) in modules) zipline.loadJsModule(bytecode, id)
+        val quickJs = zipline.quickJs
+        if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+          quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+        }
+        fun timed(c: String): Pair<Double, Int> {
+          val t = System.nanoTime()
+          val bytes = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+          return (System.nanoTime() - t) / 1e6 to bytes.toInt()
+        }
+        firsts.getValue(kind) += timed("cards:$kind").first
+        val later = ArrayList<Double>()
+        while (later.size < 100) {
+          val (ms, bytes) = timed("cardsFrame")
+          if (bytes < 0) break
+          later += ms
+        }
+        check(later.size < 100) { "$kind: the guest still asks for frames" }
+        frames.getValue(kind) += later
+      } finally {
+        zipline.close()
+      }
+    }
+  }
+  val lines = kinds.map { kind ->
+    val f = firsts.getValue(kind)
+    val later = frames.getValue(kind)
+    val perFrame = List(later.maxOf { it.size }) { i -> median(later.mapNotNull { it.getOrNull(i) }) }
+    """{"cards":"$kind","iterations":$iterations,"firstFrameMedianMs":${median(f)},"firstFrameMinMs":${f.min()},"firstFrameMaxMs":${f.max()},""" +
+      """"laterFramesMedianMs":[${perFrame.joinToString { "%.1f".format(it) }}]}"""
+  }
+  lines.forEach { println("CARDS $it") }
+  outFile.writeText(lines.joinToString("\n", postfix = "\n"))
 }
 
 private fun readLogRuns(

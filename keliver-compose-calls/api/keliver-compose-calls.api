@@ -2248,6 +2248,7 @@ public final class dev/keliver/calls/compose/ui/graphics/drawscope/RecordingCont
 	public fun getSize-NH-jbRc ()J
 	public fun getStack ()Ldev/keliver/calls/runtime/CommandStack;
 	public fun recordCommand (ILkotlinx/serialization/json/JsonObject;Lkotlinx/serialization/json/JsonObject;)V
+	public fun recordConverted (ILjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlinx/serialization/json/JsonObject;)V
 	public fun recordConverted (ILkotlin/jvm/functions/Function0;Lkotlinx/serialization/json/JsonObject;)V
 	public fun roundToPx-Gh-9aM4 (F)I
 	public fun roundToPx-P9ZER6I (J)I
@@ -3412,11 +3413,13 @@ public abstract interface class dev/keliver/calls/runtime/ScopeRecording {
 	public fun getRecorded ()Lkotlinx/serialization/json/JsonArray;
 	public abstract fun getStack ()Ldev/keliver/calls/runtime/CommandStack;
 	public fun recordCommand (ILkotlinx/serialization/json/JsonObject;Lkotlinx/serialization/json/JsonObject;)V
+	public fun recordConverted (ILjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlinx/serialization/json/JsonObject;)V
 	public fun recordConverted (ILkotlin/jvm/functions/Function0;Lkotlinx/serialization/json/JsonObject;)V
 }
 
 public final class dev/keliver/calls/runtime/ScopeValueWireKt {
 	public static final fun leaveOutFailedCommands (Ldev/keliver/calls/runtime/CommandStack;Z)Ldev/keliver/calls/runtime/CommandStack;
+	public static final fun reportTextsReadInPart (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/compose/foundation/text/GeneratedCallAliasesKt {

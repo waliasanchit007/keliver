@@ -124,6 +124,9 @@ internal class KindGuestHost(backDispatcher: OnBackPressedDispatcher? = null) {
     leakDetector = LeakDetector.none(),
   )
 
+  /** An event as the host would send it, straight to the guest's widget. */
+  fun toGuest(event: Event) = guestAdapter.sendEvent(event)
+
   fun setContent(content: @Composable () -> Unit) {
     composition.setContent(content)
   }
@@ -135,6 +138,11 @@ internal class KindGuestHost(backDispatcher: OnBackPressedDispatcher? = null) {
     pumps++
     clock.sendFrame(frameNanos)
     Snapshot.sendApplyNotifications()
+    return emit()
+  }
+
+  /** The batch the guest has now, with no frame: after [setContent] it is a screen's first one, as `RedwoodZiplineTreehouseUi.start` sends it. */
+  fun emit(): Boolean {
     val changes = guestAdapter.takeChanges()
     if (changes.isEmpty()) return false
     batches += changes

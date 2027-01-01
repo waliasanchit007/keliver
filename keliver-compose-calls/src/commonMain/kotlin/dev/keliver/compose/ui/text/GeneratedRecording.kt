@@ -6,7 +6,7 @@ package dev.keliver.compose.ui.text
 /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:AnnotatedString,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,placeholders:List<AnnotatedString.Range<Placeholder>>,size:Size,blendMode:BlendMode)`, recorded (lock tag 846) and replayed on the host's real scope. Compose has no overload without its TextMeasurer: this one is Keliver's own (opt-in), the host supplies the measurer. */
 @dev.keliver.compose.KeliverExperimentalApi
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(text: dev.keliver.compose.ui.text.AnnotatedString, topLeft: androidx.compose.ui.geometry.Offset? = null, style: dev.keliver.compose.ui.text.TextStyle? = null, overflow: dev.keliver.compose.ui.text.style.TextOverflow? = null, softWrap: kotlin.Boolean? = null, maxLines: kotlin.Int? = null, size: androidx.compose.ui.geometry.Size? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null) {
-  recordConverted(846, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(846, "DrawScope.drawText", {kotlinx.serialization.json.buildJsonObject {
     put("text", dev.keliver.calls.compose.ui.text.annotatedStringWire(text))
     if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
     if (style != null) put("style", dev.keliver.calls.runtime.textStyleWire(style))
@@ -21,7 +21,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(te
 /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:String,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,size:Size,blendMode:BlendMode)`, recorded (lock tag 847) and replayed on the host's real scope. Compose has no overload without its TextMeasurer: this one is Keliver's own (opt-in), the host supplies the measurer. */
 @dev.keliver.compose.KeliverExperimentalApi
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(text: kotlin.String, topLeft: androidx.compose.ui.geometry.Offset? = null, style: dev.keliver.compose.ui.text.TextStyle? = null, overflow: dev.keliver.compose.ui.text.style.TextOverflow? = null, softWrap: kotlin.Boolean? = null, maxLines: kotlin.Int? = null, size: androidx.compose.ui.geometry.Size? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null) {
-  recordConverted(847, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(847, "DrawScope.drawText", {kotlinx.serialization.json.buildJsonObject {
     put("text", kotlinx.serialization.json.JsonPrimitive(text))
     if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
     if (style != null) put("style", dev.keliver.calls.runtime.textStyleWire(style))

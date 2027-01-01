@@ -272,6 +272,7 @@ class HostPermanentNamesTest {
       "keliver.hostStorage@1",
       "keliver.hostSql@1",
       "keliver.backGesture@1",
+      "keliver.drawnText@1",
       "keliver.cachedFrame@1",
     )
     val (levels, features) = hostline_0_5.HostFeatures.implementedWith(true).partition { Regex("""keliver\.compose\.[a-z0-9]+@\d+""").matches(it) }

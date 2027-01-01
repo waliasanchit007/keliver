@@ -79,7 +79,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 
 /** A coroutine dispatcher whose tasks run only when [drain] is called. */
-private class ManualDispatcher : CoroutineDispatcher() {
+internal class ManualDispatcher : CoroutineDispatcher() {
   private val queue = ArrayDeque<Runnable>()
   val isEmpty: Boolean get() = queue.isEmpty()
   override fun dispatch(context: CoroutineContext, block: Runnable) {
@@ -796,6 +796,7 @@ internal class Nf3(val prepared: Int = -1, val press: Boolean = false, val viewp
 
 /** The QuickJS harness's per-step entry: `init:<args>`, `first`, `open:<row>`, `back`, `close`. */
 private var current: ProfileRun? = null
+private var cards: TiltCardsRun? = null
 
 private fun command(c: String): String {
   val name = c.substringBefore(':')
@@ -855,6 +856,9 @@ private fun command(c: String): String {
     "perframe" -> if (arg == "names") PerFrameProbeProfile.names() else PerFrameProbeProfile.run(arg)
     // docs/MOVING_DRAWINGS.md: `drawing:<case>,still|fresh|first|next`; `drawing:names` lists the cases.
     "drawing" -> if (arg == "names") MovingDrawingProfile.names() else MovingDrawingProfile.run(arg)
+    // The first opening of a screen with nine tilting cards (TiltCards.kt): `cards:<kind>`, then `cardsFrame` until -1.
+    "cards" -> TiltCardsRun(arg).also { cards = it }.first().toString()
+    "cardsFrame" -> cards!!.frame().toString()
     "first" -> current!!.first().toJson()
     "loading" -> current!!.loading().toJson()
     // MS4-20b: `rowsFirst:200,animated` or `rowsFirst:200,plain`, then `rowsFlip` per iteration.

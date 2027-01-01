@@ -991,7 +991,17 @@ class CallRecordEmitter(
         Kind.PACKAGE_FN, Kind.PACKAGE_PROP -> "${c.pkg}.${c.name}"
         Kind.MEMBER -> "(on as ${c.typeFq}).${c.name}"
       }
-      val body = if (c.isProperty) target else hostCall(target, c)
+      val call = if (c.isProperty) target else hostCall(target, c)
+      // What a guest writes beside a text style's arguments, which Keliver 0.5.0 does not read (ReplayTextResources.kt).
+      val body = when {
+        target == "androidx.compose.ui.text.font.FontFamily.Default" -> "namedFontFamily(a, $call)"
+        target == "androidx.compose.ui.text.style.LineHeightStyle.Default" -> "sentLineHeightStyle(a, $call)"
+        c.kind == Kind.CTOR && c.returns == "androidx.compose.ui.text.TextStyle" -> {
+          host.appendLine("  private fun textStyle$tag(a: JsonObject): ${c.returns} = $call")
+          "overHostStyle(a, ::textStyle$tag)"
+        }
+        else -> call
+      }
       host.appendLine("  private fun c$tag(a: JsonObject, on: Any?): Any = $body")
     }
     host.appendLine("}")

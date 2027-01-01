@@ -30,4 +30,12 @@ class RecordedDrawFeatureTest {
     val name = "keliver.recordedDraw@2"
     assertEquals(name in KeliverHostFeatures.all, name in HostFeatures.implemented, "${HostFeatures.implemented}")
   }
+
+  /** `keliver.drawnText@1` (a drawn text's font) is the library's work: declared from 0.5.1 on, never on 0.5.0. */
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  @Test
+  fun aDrawnTextsFontIsDeclaredWhereTheLibraryReadsIt() {
+    val name = "keliver.drawnText@1"
+    assertEquals(name in KeliverHostFeatures.all, name in HostFeatures.implemented, "${HostFeatures.implemented}")
+  }
 }

@@ -63,6 +63,25 @@ kotlin {
   }
 }
 
+// DrawnTextOn050Test replays this checkout's guest in the released 0.5.0 host's own classes: the published jar alone, loaded by the test.
+configurations {
+  released050 {
+    canBeConsumed = false
+    canBeResolved = true
+    transitive = false
+  }
+}
+
+dependencies {
+  released050 'dev.keliver:keliver-compose-calls-composeui-jvm:0.5.0'
+}
+
+tasks.matching { it.name == 'jvmTest' }.configureEach {
+  def released = configurations.released050
+  inputs.files(released).withPropertyName('released050').withNormalizer(ClasspathNormalizer)
+  doFirst { systemProperty('keliver.released050', released.singleFile.absolutePath) }
+}
+
 // GeneratedReplay.kt is compared byte for byte by checkComposeApiValues: no spotless.
 afterEvaluate {
   spotless {

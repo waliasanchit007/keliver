@@ -16,7 +16,10 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,9 +31,12 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import dev.keliver.calls.composeui.ReplayContentColor
+import dev.keliver.calls.composeui.ReplayTextResources
+import dev.keliver.calls.composeui.ReplayTextStyles
 import dev.keliver.calls.composeui.ScopeReplayMismatches
 import dev.keliver.calls.composeui.replayContentDrawScope
 import dev.keliver.calls.composeui.replayDrawScope
@@ -42,6 +48,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
 import dev.keliver.compose.wire.WireDepth
+import dev.keliver.compose.wire.wireName
 import dev.keliver.widget.EventReportMerge
 import kotlinx.serialization.json.JsonArray
 
@@ -91,11 +98,47 @@ private fun Modifier.reportSize(handle: Int, owner: GeneratedWidget?): Modifier 
 
 /**
  * A command a replay does not know (a newer guest's) is skipped, and reported once through the same
- * channel as the other mismatches the host's converters report (M1).
+ * channel as the other mismatches the host's converters report (M1). A drawn text's font families are given to the replay here too.
  */
 @Composable
 internal fun ReportUnknownCommandsToTheHost() {
-  remember { ScopeReplayMismatches.sink = { reportMismatchOnce(it) } }
+  remember {
+    ScopeReplayMismatches.sink = { reportMismatchOnce(it) }
+    ReplayTextResources.fontFamily = HostResources::fontFamily
+  }
+}
+
+/**
+ * The host's text styles for the texts of one drawing, as its modifier's place in the composition has them. They are states read in the
+ * draw phase, and only by a drawing that names a style: it is drawn again when the theme or the `LocalTextStyle` changes.
+ */
+private class DrawnTextStyles(typography: State<Typography>, local: State<TextStyle>, place: State<HostPlace?>) : ReplayTextStyles {
+  private val typography by typography
+  private val local by local
+  private val place by place
+
+  override fun textStyle(reference: String, up: Int): TextStyle? {
+    if (reference == "LocalTextStyle") {
+      if (up == 0) return local
+      return place?.out(up)?.locals?.get(LocalTextStyle) ?: local.also { reportMismatchOnce("a LocalTextStyle.current $PLACE_UNKNOWN") }
+    }
+    val styles = if (reference.startsWith(BASELINE_PREFIX)) BaselineTypography else typography
+    val style = styles.styleNamed(reference.removePrefix(BASELINE_PREFIX).removePrefix("typography."))
+    if (style == null) reportMismatchOnce("text style ${wireName(reference)} is not known to this host (a newer guest's); drawn with the size and weight the guest sent")
+    return style
+  }
+
+  private companion object {
+    const val BASELINE_PREFIX = "baselineTypography."
+  }
+}
+
+@Composable
+private fun rememberDrawnTextStyles(): ReplayTextStyles {
+  val typography = rememberUpdatedState(hostTypography())
+  val local = rememberUpdatedState(LocalTextStyle.current)
+  val place = rememberUpdatedState(LocalHostPlace.current)
+  return remember { DrawnTextStyles(typography, local, place) }
 }
 
 @Composable
@@ -105,8 +148,11 @@ internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: Generat
   val measurer: TextMeasurer = rememberTextMeasurer()
   val content by rememberUpdatedState(LocalContentColor.current)
   val place = LocalHostPlace.current
+  val styles = rememberDrawnTextStyles()
   // The commands are read in the draw phase: a new recording, or a frame of an animation it follows, redraws and does not recompose.
-  return reportSize(draw.onSize, owner).drawBehind { commands?.invoke()?.let { c -> ReplayContentColor.provide(content, place) { replayDrawScope(c, measurer) } } }
+  return reportSize(draw.onSize, owner).drawBehind {
+    commands?.invoke()?.let { c -> ReplayContentColor.provide(content, place) { ReplayTextResources.provide(styles) { replayDrawScope(c, measurer) } } }
+  }
 }
 
 @Composable
@@ -116,9 +162,14 @@ internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owne
   val measurer: TextMeasurer = rememberTextMeasurer()
   val content by rememberUpdatedState(LocalContentColor.current)
   val place = LocalHostPlace.current
+  val styles = rememberDrawnTextStyles()
   return reportSize(draw.onSize, owner).drawWithContent {
     val recorded = commands?.invoke()
-    if (recorded == null) drawContent() else ReplayContentColor.provide(content, place) { replayContentDrawScope(recorded, measurer) }
+    if (recorded == null) {
+      drawContent()
+    } else {
+      ReplayContentColor.provide(content, place) { ReplayTextResources.provide(styles) { replayContentDrawScope(recorded, measurer) } }
+    }
   }
 }
 

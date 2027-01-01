@@ -59,7 +59,12 @@ internal class HostPlace(private val parent: HostPlace?, private val root: RootO
   fun out(up: Int): HostPlace? {
     if (up < 0) return null
     var place: HostPlace? = this
-    repeat(up) { place = place?.parent }
+    // [up] is a bundle's number, and a drawing asks for each frame: it never costs more than the places there are.
+    var left = up
+    while (left > 0 && place != null) {
+      place = place.parent
+      left--
+    }
     return place
   }
 

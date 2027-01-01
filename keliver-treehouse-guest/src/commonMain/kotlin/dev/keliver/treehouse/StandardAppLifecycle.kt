@@ -153,6 +153,11 @@ public class StandardAppLifecycle(
 
   internal val coroutineScope = CoroutineScope(coroutineExceptionHandler)
 
+  /** Tells the host of an error of the app's own that a call from the host would otherwise hide; it ends the session, as any other does. */
+  internal fun tellUncaught(exception: Throwable) {
+    host.handleUncaughtException(exception)
+  }
+
   /** How [start] finds the host's [KeliverTrace]; tests replace it. */
   internal var keliverTraceLookup: () -> KeliverTrace? = ::takeKeliverTrace
 
@@ -173,6 +178,9 @@ public class StandardAppLifecycle(
   }
 
   override fun sendFrame(timeNanos: Long) {
+    for (index in frameListeners.indices) {
+      frameListeners[index].beforeFrame()
+    }
     // Each Recomposer recomposes, and applies to the guest's widgets, in its frame callback, so
     // the frame's composition is done when this returns.
     broadcastFrameClock.sendFrame(timeNanos)
@@ -192,6 +200,9 @@ public class StandardAppLifecycle(
   }
 
   internal fun interface FrameListener {
+    /** A frame is about to be composed. */
+    fun beforeFrame() {}
+
     fun onFrame(timeNanos: Long)
   }
 }
