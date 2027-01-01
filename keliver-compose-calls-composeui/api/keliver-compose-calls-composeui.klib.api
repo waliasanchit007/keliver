@@ -10,6 +10,10 @@ abstract interface dev.keliver.calls.composeui/OuterContentColor { // dev.kelive
     abstract fun contentColor(kotlin/Int): androidx.compose.ui.graphics/Color? // dev.keliver.calls.composeui/OuterContentColor.contentColor|contentColor(kotlin.Int){}[0]
 }
 
+abstract interface dev.keliver.calls.composeui/ReplayTextStyles { // dev.keliver.calls.composeui/ReplayTextStyles|null[0]
+    abstract fun textStyle(kotlin/String, kotlin/Int): androidx.compose.ui.text/TextStyle? // dev.keliver.calls.composeui/ReplayTextStyles.textStyle|textStyle(kotlin.String;kotlin.Int){}[0]
+}
+
 final object dev.keliver.calls.composeui.api/ComposeApi { // dev.keliver.calls.composeui.api/ComposeApi|null[0]
     final const val KEY // dev.keliver.calls.composeui.api/ComposeApi.KEY|{}KEY[0]
         final fun <get-KEY>(): kotlin/String // dev.keliver.calls.composeui.api/ComposeApi.KEY.<get-KEY>|<get-KEY>(){}[0]
@@ -35,6 +39,17 @@ final object dev.keliver.calls.composeui/ReplayContentColor { // dev.keliver.cal
     final inline fun <#A1: kotlin/Any?> provide(androidx.compose.ui.graphics/Color, dev.keliver.calls.composeui/OuterContentColor?, kotlin/Function0<#A1>): #A1 // dev.keliver.calls.composeui/ReplayContentColor.provide|provide(androidx.compose.ui.graphics.Color;dev.keliver.calls.composeui.OuterContentColor?;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
 }
 
+final object dev.keliver.calls.composeui/ReplayTextResources { // dev.keliver.calls.composeui/ReplayTextResources|null[0]
+    final var fontFamily // dev.keliver.calls.composeui/ReplayTextResources.fontFamily|{}fontFamily[0]
+        final fun <get-fontFamily>(): kotlin/Function1<kotlin/String, androidx.compose.ui.text.font/FontFamily?> // dev.keliver.calls.composeui/ReplayTextResources.fontFamily.<get-fontFamily>|<get-fontFamily>(){}[0]
+        final fun <set-fontFamily>(kotlin/Function1<kotlin/String, androidx.compose.ui.text.font/FontFamily?>) // dev.keliver.calls.composeui/ReplayTextResources.fontFamily.<set-fontFamily>|<set-fontFamily>(kotlin.Function1<kotlin.String,androidx.compose.ui.text.font.FontFamily?>){}[0]
+    final var styles // dev.keliver.calls.composeui/ReplayTextResources.styles|{}styles[0]
+        final fun <get-styles>(): dev.keliver.calls.composeui/ReplayTextStyles? // dev.keliver.calls.composeui/ReplayTextResources.styles.<get-styles>|<get-styles>(){}[0]
+        final fun <set-styles>(dev.keliver.calls.composeui/ReplayTextStyles?) // dev.keliver.calls.composeui/ReplayTextResources.styles.<set-styles>|<set-styles>(dev.keliver.calls.composeui.ReplayTextStyles?){}[0]
+
+    final inline fun <#A1: kotlin/Any?> provide(dev.keliver.calls.composeui/ReplayTextStyles?, kotlin/Function0<#A1>): #A1 // dev.keliver.calls.composeui/ReplayTextResources.provide|provide(dev.keliver.calls.composeui.ReplayTextStyles?;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+}
+
 final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.calls.composeui/ScopeReplayMismatches|null[0]
     final const val REMEMBERED // dev.keliver.calls.composeui/ScopeReplayMismatches.REMEMBERED|{}REMEMBERED[0]
         final fun <get-REMEMBERED>(): kotlin/Int // dev.keliver.calls.composeui/ScopeReplayMismatches.REMEMBERED.<get-REMEMBERED>|<get-REMEMBERED>(){}[0]
@@ -56,6 +71,7 @@ final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.
 final val dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop // dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop|#static{}dev_keliver_calls_composeui_api_ComposeApi$stableprop[0]
 final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop|#static{}dev_keliver_calls_composeui_GeneratedReplay$stableprop[0]
 final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayContentColor$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayContentColor$stableprop|#static{}dev_keliver_calls_composeui_ReplayContentColor$stableprop[0]
+final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayTextResources$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayTextResources$stableprop|#static{}dev_keliver_calls_composeui_ReplayTextResources$stableprop[0]
 final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop|#static{}dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop[0]
 
 final fun (androidx.compose.ui.graphics.drawscope/ContentDrawScope).dev.keliver.calls.composeui/replayContentDrawScope(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayContentDrawScope|replayContentDrawScope@androidx.compose.ui.graphics.drawscope.ContentDrawScope(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
@@ -67,6 +83,7 @@ final fun (androidx.compose.ui.semantics/SemanticsPropertyReceiver).dev.keliver.
 final fun dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter|dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter(){}[0]
 final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter|dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter(){}[0]
 final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayContentColor$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayContentColor$stableprop_getter|dev_keliver_calls_composeui_ReplayContentColor$stableprop_getter(){}[0]
+final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayTextResources$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayTextResources$stableprop_getter|dev_keliver_calls_composeui_ReplayTextResources$stableprop_getter(){}[0]
 final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter|dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter(){}[0]
 final fun dev.keliver.calls.composeui/limitedLength(androidx.compose.ui.unit/Dp): androidx.compose.ui.unit/Dp // dev.keliver.calls.composeui/limitedLength|limitedLength(androidx.compose.ui.unit.Dp){}[0]
 final fun dev.keliver.calls.composeui/limitedTextUnit(kotlin/Float, kotlin/Boolean): androidx.compose.ui.unit/TextUnit // dev.keliver.calls.composeui/limitedTextUnit|limitedTextUnit(kotlin.Float;kotlin.Boolean){}[0]

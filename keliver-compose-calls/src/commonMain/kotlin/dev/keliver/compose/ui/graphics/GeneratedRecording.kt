@@ -11,7 +11,7 @@ public typealias Path = dev.keliver.calls.compose.ui.graphics.Path
 
 /** `androidx.compose.ui.graphics.Path#addSvg(pathData:String)`, recorded (lock tag 807) and replayed on the host's real scope. */
 public fun dev.keliver.calls.compose.ui.graphics.Path.addSvg(pathData: kotlin.String) {
-  recordConverted(807, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(807, "Path.addSvg", {kotlinx.serialization.json.buildJsonObject {
     put("pathData", kotlinx.serialization.json.JsonPrimitive(pathData))
   } }, null)
 }

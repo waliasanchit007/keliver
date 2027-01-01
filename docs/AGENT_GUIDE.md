@@ -278,7 +278,7 @@ There is no `createComposeRule` for a guest yet, so a test cannot click through 
 - **Check that the screens compile:** `./gradlew compileKotlinJs`.
 - **Look at a screen:** an emulator with the development host shows it as it is. The portal (`keliver-portal .`) draws what its editor reads and shows the rest of a plain screen as code; an editor of the app's own (`keliver-new-editor.sh`) can also compile your components into that preview.
 
-`keliver-new-device-target.sh` writes `device/Main.kt`, which calls the app's `HomeRoot()` (the one `*Root()` of `logic/`, whatever the screens are called; `--root` chooses among several; an app without one needs exactly one `*Screen` and one `*Presenter`). After it, in the app's `build.gradle`, add `nodejs()` beside `browser()` (the script refuses a file that already has it), and beside `jsMain`:
+`keliver-new-device-target.sh` writes `device/Main.kt`, which calls the app's `HomeRoot()` (the one `*Root()` of `logic/`, whatever the screens are called; `--root` chooses among several; an app without one needs exactly one `*Screen` and one `*Presenter`). After it, in the app's `build.gradle`, add `nodejs()` beside `browser()` if it is not there (tools 0.3.20's script also accepts a file that already has it; 0.3.19's refuses one), and beside `jsMain`:
 
 ```groovy
 jsTest {
