@@ -10,7 +10,7 @@ public typealias DrawTransform = dev.keliver.calls.compose.ui.graphics.drawscope
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.inset(horizontal: kotlin.Float? = null, vertical: kotlin.Float? = null) {
   val cur = this.stack.size
   this.stack.size = androidx.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))
-  recordConverted(815, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(815, "DrawTransform.inset", {kotlinx.serialization.json.buildJsonObject {
     if (horizontal != null) put("horizontal", dev.keliver.calls.runtime.floatWire(horizontal))
     if (vertical != null) put("vertical", dev.keliver.calls.runtime.floatWire(vertical))
   } }, null)
@@ -20,14 +20,14 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.inset(h
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.inset(inset: kotlin.Float) {
   val cur = this.stack.size
   this.stack.size = androidx.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)
-  recordConverted(816, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(816, "DrawTransform.inset", {kotlinx.serialization.json.buildJsonObject {
     put("inset", dev.keliver.calls.runtime.floatWire(inset))
   } }, null)
 }
 
 /** `androidx.compose.ui.graphics.drawscope.DrawTransform#rotateRad(radians:Float,pivot:Offset)`, recorded (lock tag 817) and replayed on the host's real scope. */
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.rotateRad(radians: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset? = null) {
-  recordConverted(817, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(817, "DrawTransform.rotateRad", {kotlinx.serialization.json.buildJsonObject {
     put("radians", dev.keliver.calls.runtime.floatWire(radians))
     if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
   } }, null)
@@ -35,7 +35,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.rotateR
 
 /** `androidx.compose.ui.graphics.drawscope.DrawTransform#scale(scale:Float,pivot:Offset)`, recorded (lock tag 818) and replayed on the host's real scope. */
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.scale(scale: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset? = null) {
-  recordConverted(818, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(818, "DrawTransform.scale", {kotlinx.serialization.json.buildJsonObject {
     put("scale", dev.keliver.calls.runtime.floatWire(scale))
     if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
   } }, null)
@@ -52,7 +52,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.inset(left:
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(835, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(835, "DrawScope.inset", {kotlinx.serialization.json.buildJsonObject {
     put("left", dev.keliver.calls.runtime.floatWire(left))
     put("top", dev.keliver.calls.runtime.floatWire(top))
     put("right", dev.keliver.calls.runtime.floatWire(right))
@@ -70,7 +70,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.inset(inset
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(836, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(836, "DrawScope.inset", {kotlinx.serialization.json.buildJsonObject {
     put("inset", dev.keliver.calls.runtime.floatWire(inset))
   } }, kotlinx.serialization.json.buildJsonObject {
     put("block", blk_block)
@@ -85,7 +85,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.inset(horiz
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(837, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(837, "DrawScope.inset", {kotlinx.serialization.json.buildJsonObject {
     if (horizontal != null) put("horizontal", dev.keliver.calls.runtime.floatWire(horizontal))
     if (vertical != null) put("vertical", dev.keliver.calls.runtime.floatWire(vertical))
   } }, kotlinx.serialization.json.buildJsonObject {
@@ -100,7 +100,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.translate(l
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(838, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(838, "DrawScope.translate", {kotlinx.serialization.json.buildJsonObject {
     if (left != null) put("left", dev.keliver.calls.runtime.floatWire(left))
     if (top != null) put("top", dev.keliver.calls.runtime.floatWire(top))
   } }, kotlinx.serialization.json.buildJsonObject {
@@ -115,7 +115,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.rotate(degr
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(839, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(839, "DrawScope.rotate", {kotlinx.serialization.json.buildJsonObject {
     put("degrees", dev.keliver.calls.runtime.floatWire(degrees))
     if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
   } }, kotlinx.serialization.json.buildJsonObject {
@@ -130,7 +130,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.rotateRad(r
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(840, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(840, "DrawScope.rotateRad", {kotlinx.serialization.json.buildJsonObject {
     put("radians", dev.keliver.calls.runtime.floatWire(radians))
     if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
   } }, kotlinx.serialization.json.buildJsonObject {
@@ -145,7 +145,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.scale(scale
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(841, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(841, "DrawScope.scale", {kotlinx.serialization.json.buildJsonObject {
     put("scaleX", dev.keliver.calls.runtime.floatWire(scaleX))
     put("scaleY", dev.keliver.calls.runtime.floatWire(scaleY))
     if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
@@ -161,7 +161,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.scale(scale
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(842, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(842, "DrawScope.scale", {kotlinx.serialization.json.buildJsonObject {
     put("scale", dev.keliver.calls.runtime.floatWire(scale))
     if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
   } }, kotlinx.serialization.json.buildJsonObject {
@@ -176,7 +176,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.clipRect(le
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(843, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(843, "DrawScope.clipRect", {kotlinx.serialization.json.buildJsonObject {
     if (left != null) put("left", dev.keliver.calls.runtime.floatWire(left))
     if (top != null) put("top", dev.keliver.calls.runtime.floatWire(top))
     if (right != null) put("right", dev.keliver.calls.runtime.floatWire(right))
@@ -194,7 +194,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.clipPath(pa
   block(this)
   val blk_block = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(844, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(844, "DrawScope.clipPath", {kotlinx.serialization.json.buildJsonObject {
     put("path", path.recorded)
     if (clipOp != null) put("clipOp", clipOp.call.toJson())
   } }, kotlinx.serialization.json.buildJsonObject {
@@ -212,7 +212,7 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.withTransfo
   drawBlock(this)
   val blk_drawBlock = this.stack.endBlock()
   this.stack.size = cur
-  recordConverted(845, { kotlinx.serialization.json.buildJsonObject {
+  recordConverted(845, "DrawScope.withTransform", {kotlinx.serialization.json.buildJsonObject {
   } }, kotlinx.serialization.json.buildJsonObject {
     put("transformBlock", blk_transformBlock)
     put("drawBlock", blk_drawBlock)

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,6 +90,7 @@ import dev.keliver.compose.ui.graphics.FilterQuality as K_FilterQuality
 import dev.keliver.compose.ui.graphics.Shape as K_Shape
 import dev.keliver.compose.ui.graphics.ShapeReference as K_ShapeReference
 import dev.keliver.compose.ui.graphics.TooltipCaretShape as K_TooltipCaretShape
+import dev.keliver.compose.ui.graphics.painter.BundledPicturePainter as K_BundledPicturePainter
 import dev.keliver.compose.ui.graphics.painter.ColorPainter as K_ColorPainter
 import dev.keliver.compose.ui.graphics.painter.HostPainter as K_HostPainter
 import dev.keliver.compose.ui.graphics.painter.Painter as K_Painter
@@ -296,6 +298,26 @@ public fun K_Shape.toCompose(): Shape = when (this) {
   else -> RectangleShape
 }
 
+/** The style a guest names (`labelSmall`), or null for a name this host does not have. */
+internal fun Typography.styleNamed(name: String): TextStyle? = when (name) {
+  "displayLarge" -> displayLarge
+  "displayMedium" -> displayMedium
+  "displaySmall" -> displaySmall
+  "headlineLarge" -> headlineLarge
+  "headlineMedium" -> headlineMedium
+  "headlineSmall" -> headlineSmall
+  "titleLarge" -> titleLarge
+  "titleMedium" -> titleMedium
+  "titleSmall" -> titleSmall
+  "bodyLarge" -> bodyLarge
+  "bodyMedium" -> bodyMedium
+  "bodySmall" -> bodySmall
+  "labelLarge" -> labelLarge
+  "labelMedium" -> labelMedium
+  "labelSmall" -> labelSmall
+  else -> null
+}
+
 @Composable
 @RedwoodCodegenApi
 public fun K_TextStyle.toCompose(): TextStyle {
@@ -303,26 +325,9 @@ public fun K_TextStyle.toCompose(): TextStyle {
     null -> TextStyle.Default
     "LocalTextStyle" -> textStyleAt(up)
     // `baselineTypography.` is Material 3's own style, a default of the guest's `Typography()`; `typography.` the host's.
-    else -> (if (r.startsWith("baselineTypography.")) BaselineTypography else hostTypography()).let { t ->
-      when (r.removePrefix("baselineTypography.").removePrefix("typography.")) {
-        "displayLarge" -> t.displayLarge
-        "displayMedium" -> t.displayMedium
-        "displaySmall" -> t.displaySmall
-        "headlineLarge" -> t.headlineLarge
-        "headlineMedium" -> t.headlineMedium
-        "headlineSmall" -> t.headlineSmall
-        "titleLarge" -> t.titleLarge
-        "titleMedium" -> t.titleMedium
-        "titleSmall" -> t.titleSmall
-        "bodyLarge" -> t.bodyLarge
-        "bodyMedium" -> t.bodyMedium
-        "bodySmall" -> t.bodySmall
-        "labelLarge" -> t.labelLarge
-        "labelMedium" -> t.labelMedium
-        "labelSmall" -> t.labelSmall
-        else -> unknownName("text style ${wireName(r)}", TextStyle.Default)
-      }
-    }
+    else -> (if (r.startsWith("baselineTypography.")) BaselineTypography else hostTypography())
+      .styleNamed(r.removePrefix("baselineTypography.").removePrefix("typography."))
+      ?: unknownName("text style ${wireName(r)}", TextStyle.Default)
   }
   // MS4-49b: every field a TextStyle has is its span part and its paragraph part, read as an annotated string reads them.
   // What a newer guest added inside a known key is reported; a value Compose throws on drops its part (never a throw here).
@@ -704,6 +709,7 @@ public fun K_Painter.toCompose(): Painter = when (this) {
   is K_VectorPainter -> rememberVectorPainter(image.toCompose())
   is K_ColorPainter -> ColorPainter(color.toCompose())
   is K_HostPainter -> HostResources.painter(name)
+  is K_BundledPicturePainter -> bundledPicture(this)
   else -> ColorPainter(Color.Unspecified)
 }
 

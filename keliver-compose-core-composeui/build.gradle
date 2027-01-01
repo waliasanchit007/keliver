@@ -94,6 +94,8 @@ kotlin {
         implementation libs.jetbrains.compose.material.icons.core
         // No Coil: AsyncImage is the coil group's (keliver-compose-coil-composeui, MS4-03).
         implementation libs.jetbrains.compose.ui
+        // The hash of a bundle's picture (§61). Every host has okio already (Zipline's, Coil's).
+        implementation libs.okio
       }
     }
     // Back inside a window (WindowBackHandler): the dispatcher Compose's own windows listen on, Android's and the others'.

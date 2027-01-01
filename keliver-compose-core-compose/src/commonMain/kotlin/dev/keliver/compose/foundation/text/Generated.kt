@@ -195,7 +195,7 @@ public fun BasicTextField(
   GenBasicTextField3(
     value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
     valueAnswered = valueAnswered.intValue,
-    onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
+    onValueChange = { w -> if (!dev.keliver.compose.wire.textIsAhead()) { valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) } },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
@@ -266,7 +266,7 @@ public fun BasicTextField(
   GenBasicTextField1(
     value = value,
     valueAnswered = valueAnswered.intValue,
-    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
+    onValueChange = { v -> if (!dev.keliver.compose.wire.textIsAhead()) { valueAnswered.intValue++; onValueChange(v) } },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(here),
