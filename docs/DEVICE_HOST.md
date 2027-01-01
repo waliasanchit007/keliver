@@ -2178,8 +2178,9 @@ iPhone 13 (2026-12-27, release build), with a line of text at the top and a `Tex
 | `Column(Modifier.fillMaxSize().safeDrawingPadding())` | the field sits directly on the keyboard, the top line stays where it was |
 | the same without room for the keyboard (`statusBarsPadding()` only) | the scene moves up: the field sits directly on the keyboard, the top line leaves the screen |
 
-On Android the second screen's field is covered. For the same on iOS, set `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }`
-in `MainViewController.kt`.
+On Android the second screen's field is covered. For the same on iOS, add `onFocusBehavior = OnFocusBehavior.DoNothing` to the `configure`
+block of `ComposeUIViewController`: in `KeliverSystemBars.kt` (`keliverScreenController`), where you keep the line `delegate = bars` (the
+status bar's icons need it), or in `MainViewController.kt` in a host without that file.
 
 ### The system bars' icons
 
@@ -2209,12 +2210,15 @@ fun Cover() {
 - It holds while the screen is on show, and stops when the screen goes or another covers it. Null, the default of each bar, leaves that
   bar to the rules above.
 - During a screen change from a screen that asks to one that does not, the first one's icons stay until it is no longer seen.
-- Colours that are written into a screen, without a `MaterialTheme`, are not seen: such a screen needs the call.
+- Colours that are written into a screen, without a `MaterialTheme`, are not seen: such a screen needs the call. So does one whose theme
+  has a see-through background.
 - On a host of 0.5.0 the call does nothing, and the guest's log says so once. It never makes a host skip a bundle.
 - iOS has no icons in a navigation bar of the system, so `darkNavigationBarIcons` does nothing there.
 
 **In an app that embeds Keliver.** Only a Keliver screen that lies under a bar has a say in its icons: one below your own toolbar has none. When
-the screen goes, the icons are as your app had them; what your app sets itself meanwhile stays. To set them yourself, turn it off:
+the screen goes, the icons are as your app had them before. On Android, Keliver cannot tell everything that happens meanwhile: if your app sets
+the value Keliver has just set, or handles a change of the dark setting without a new activity, the icons from before still come back. An app
+that sets the icons itself while a Keliver screen is on show turns Keliver's off:
 
 ```kotlin
 KeliverConfig.fromBuild(context, systemBarIcons = false)
@@ -2248,8 +2252,8 @@ first screen does not follow the phone's light or dark setting, say which one it
 | `light`, `dark` | that one, always |
 | `#RRGGBB` | that background, with text and icons that are readable on it. On Android the window before the first frame is the plain light or dark one |
 
-Another value fails the build. A guest's `isSystemInDarkTheme()` stays the phone's. When a guest's theme is known, its background is
-behind the screen too. Loading and unavailable screens of your own (`KeliverScreen`'s slots) get the look's colours from `MaterialTheme`.
+Another value fails the build. A guest's `isSystemInDarkTheme()` stays the phone's. When a guest's theme is known (with the
+libraries 0.5.1), its background is behind the screen, and plain text without a colour of its own is readable on it. Loading and unavailable screens of your own (`KeliverScreen`'s slots) get the look's colours from `MaterialTheme`.
 
 ### Hardening the connection to the bundle server
 

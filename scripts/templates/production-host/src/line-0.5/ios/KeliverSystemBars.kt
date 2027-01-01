@@ -6,11 +6,16 @@
 
 package @@PACKAGE@@
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.uikit.ComposeUIViewControllerDelegate
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -40,6 +45,9 @@ internal fun keliverScreenController(look: KeliverLook, barIcons: () -> Boolean,
       bars.onShow(true)
       onStopOrDispose { bars.onShow(false) }
     }
+    // A container of the app's can move the view under a bar or away from it, and Compose's own layout stays as it was.
+    val safeTop = WindowInsets.safeDrawing.getTop(LocalDensity.current)
+    LaunchedEffect(bars, safeTop) { bars.lookAgain() }
     CompositionLocalProvider(LocalPlatformBars provides bars) { KeliverPage(look, barIcons(), Modifier.fillMaxSize(), content) }
   }.also { bars.screen = WeakReference(it) }
 }
@@ -59,7 +67,20 @@ internal class ScreenBars : PlatformBars, ComposeUIViewControllerDelegate {
 
   override val preferredStatusBarStyle: UIStatusBarStyle get() = styleOf(dark)
 
-  override fun under(page: Rect): BarsUnder {
+  /** UIKit's own places are not snapshot state: [under] reads this, and is asked again after [lookAgain]. */
+  private val looks = mutableIntStateOf(0)
+
+  /** The view came into its window, or moved in it. */
+  fun lookAgain() {
+    looks.intValue++
+    update()
+  }
+
+  /** In its window for certain: at the first layout it may have none. */
+  override fun viewDidAppear(animated: Boolean) = lookAgain()
+
+  override fun under(page: Rect?): BarsUnder {
+    looks.intValue // read, see there
     val view = screen?.get()?.viewIfLoaded
     val window = view?.window ?: return BarsUnder(status = false, navigation = false)
     val place = view.convertRect(view.bounds, toView = window).useContents {
@@ -76,7 +97,7 @@ internal class ScreenBars : PlatformBars, ComposeUIViewControllerDelegate {
 
   fun onShow(shown: Boolean) {
     this.shown = shown
-    update()
+    lookAgain()
   }
 
   private fun update() {

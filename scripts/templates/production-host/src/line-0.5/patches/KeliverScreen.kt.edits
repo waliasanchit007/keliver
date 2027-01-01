@@ -35,7 +35,9 @@ private fun HostColors(content: @Composable () -> Unit) {
     surface = scheme.background,
     onSurface = scheme.onBackground,
   )
-  MaterialTheme(colors = colors) { Surface(content = content) }
+  // KeliverPage has drawn the background already.
+  val text = LocalPageColors.current?.text ?: scheme.onBackground
+  MaterialTheme(colors = colors) { Surface(color = androidx.compose.ui.graphics.Color.Transparent, contentColor = text, content = content) }
 }
 
 /** [KeliverScreen]'s default while the host looks up and loads. */

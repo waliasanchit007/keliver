@@ -17,8 +17,8 @@ import androidx.compose.ui.graphics.Color
 
 /** The system bars as one Keliver screen sees them. */
 internal interface PlatformBars {
-  /** Whether [page], in the window, lies under each bar. */
-  fun under(page: Rect): BarsUnder
+  /** Whether [page], in the window, lies under each bar; null: it is not laid out yet. */
+  fun under(page: Rect?): BarsUnder
 
   /** Null: this screen has no say. */
   fun icons(darkStatusIcons: Boolean?, darkNavigationIcons: Boolean?)
@@ -31,10 +31,10 @@ internal val LocalPlatformBars = staticCompositionLocalOf<PlatformBars?> { null 
 @Composable
 internal fun platformDynamicColorScheme(dark: Boolean): ColorScheme? = null
 
-private val NO_BARS: (Rect) -> BarsUnder = { BarsUnder(status = false, navigation = false) }
+private val NO_BARS: (Rect?) -> BarsUnder = { BarsUnder(status = false, navigation = false) }
 
 @Composable
-internal fun platformBarsUnder(): (Rect) -> BarsUnder {
+internal fun platformBarsUnder(): (Rect?) -> BarsUnder {
   val bars = LocalPlatformBars.current ?: return NO_BARS
   return bars::under
 }

@@ -30,6 +30,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.currentCompositeKeyHashCode
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -534,7 +535,7 @@ internal class KeliverLook private constructor(
       name.isEmpty() || name == "system" -> System
       name == "light" -> KeliverLook(dark = false, background = null)
       name == "dark" -> KeliverLook(dark = true, background = null)
-      COLOUR.matches(name) -> Color(0xFF000000 or name.drop(1).toLong(16)).let { KeliverLook(dark = it.luminance() <= 0.179f, background = it) }
+      COLOUR.matches(name) -> Color(0xFF000000 or name.drop(1).toLong(16)).let { KeliverLook(dark = it.luminance() <= LIGHT, background = it) }
       else -> throw IllegalArgumentException("the host's look must be system, light, dark or a colour as #RRGGBB (got '$name')")
     }
   }
@@ -588,8 +589,10 @@ internal fun KeliverPage(look: KeliverLook, barIcons: Boolean = true, modifier: 
   WithGuestBars { guest ->
     val whereItLies = platformBarsUnder()
     var place by remember { mutableStateOf<Rect?>(null) }
-    val under by remember(whereItLies) { derivedStateOf { place?.let(whereItLies) ?: BarsUnder(status = false, navigation = false) } }
-    val background = guest.background ?: look.colorScheme().background
+    val under by remember(whereItLies) { derivedStateOf { whereItLies(place) } }
+    val scheme = look.colorScheme()
+    val background = guest.background ?: scheme.background
+    val text = if (background == scheme.background) scheme.onBackground else readableOn(background)
     PlatformSystemBars(
       darkStatusIcons = (guest.darkStatusIcons ?: !look.isDark()).takeIf { barIcons && under.status },
       darkNavigationIcons = (guest.darkNavigationIcons ?: !look.isDark()).takeIf { barIcons && under.navigation },
@@ -599,17 +602,29 @@ internal fun KeliverPage(look: KeliverLook, barIcons: Boolean = true, modifier: 
       modifier.background(background).onGloballyPositioned { place = Rect(it.positionInWindow(), it.size.toSize()) },
       propagateMinConstraints = true,
     ) {
-      CompositionLocalProvider(LocalKeliverLook provides look, LocalInKeliverPage provides true, content = content)
+      CompositionLocalProvider(LocalKeliverLook provides look, LocalPageColors provides PageColors(background, text), content = content)
     }
   }
 }
 
-private val LocalInKeliverPage = staticCompositionLocalOf { false }
+/** What a [KeliverPage] shows behind everything, and the colour of plain text on it. */
+internal data class PageColors(val background: Color, val text: Color)
+
+/** Null: not in a [KeliverPage]. */
+internal val LocalPageColors = compositionLocalOf<PageColors?> { null }
+
+/** Where black and white text have the same contrast on a background (WCAG): a background above it is a light one. */
+private const val LIGHT = 0.179f
+
+private fun readableOn(background: Color): Color =
+  (if (background.luminance() > LIGHT) lightColorScheme() else darkColorScheme()).onBackground
 
 /**
  * Whose icons a window's system bar shows: the app's until a Keliver screen lies under the bar, then the newest such screen's, and the
- * app's again once the last one left. What the app set itself meanwhile stays. One object for each bar; main thread only. [W] is the
- * platform's window (a test has its own).
+ * app's again once the last one left. What the app itself sets meanwhile stays only when it differs from what Keliver set: the same value
+ * cannot be told apart, and then the value from before comes back. So does one from before a change of the phone's light or dark setting
+ * that did not make the activity anew. An app that sets the icons itself while a Keliver screen is on show turns Keliver's off
+ * (`systemBarIcons = false`). One object for each bar; main thread only. [W] is the platform's window (a test has its own).
  */
 internal class BarIconsLoan<W : Any>(private val isDark: (W) -> Boolean, private val setDark: (W, Boolean) -> Unit) {
   private class Loan(val before: Boolean, var set: Boolean) {
@@ -641,12 +656,12 @@ internal class BarIconsLoan<W : Any>(private val isDark: (W) -> Boolean, private
 @Composable
 internal fun KeliverTheme(content: @Composable () -> Unit) {
   // Content shown outside a KeliverPage (the development host's) is a page of its own.
-  if (!LocalInKeliverPage.current) return KeliverPage(LocalKeliverLook.current) { KeliverTheme(content) }
-  val colorScheme = LocalKeliverLook.current.colorScheme()
-  MaterialTheme(colorScheme = colorScheme) {
-    // The page: the scheme's background and its content colour, so a screen's plain text and background follow the switch
-    // too. It fills what the content is given.
-    Surface(modifier = Modifier.fillMaxSize(), color = colorScheme.background, contentColor = colorScheme.onBackground, content = content)
+  val page = LocalPageColors.current
+  if (page == null) return KeliverPage(LocalKeliverLook.current) { KeliverTheme(content) }
+  MaterialTheme(colorScheme = LocalKeliverLook.current.colorScheme()) {
+    // The page: the background of the guest's own theme, or this scheme's when the guest has none, and text that is readable on it. It
+    // fills what the content is given, and is opaque: during an update swap the new app is beneath it.
+    Surface(modifier = Modifier.fillMaxSize(), color = page.background, contentColor = page.text, content = content)
   }
 }
 

@@ -2,6 +2,7 @@
 
 package @@PACKAGE@@
 
+import androidx.compose.runtime.derivedStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -52,6 +53,28 @@ class SystemBarsIosTest {
     assertFalse(needsOwnWindow(dark = false, phoneIsDark = true) { false })
     assertFalse(needsOwnWindow(dark = true, phoneIsDark = true) { true })
     assertFalse(needsOwnWindow(dark = null, phoneIsDark = true) { false })
+  }
+
+  /** At the first layout the view may have no window yet, and a container may move it later: Compose's own layout does not change then. */
+  @Test fun whereTheScreenLiesIsAskedAgainWhenItComesOnShowAndWhenItMoves() {
+    val bars = ScreenBars()
+    var asked = 0
+    val under = derivedStateOf {
+      asked++
+      bars.under(null)
+    }
+    assertEquals(BarsUnder(status = false, navigation = false), under.value, "no window")
+    under.value
+    assertEquals(1, asked)
+    bars.onShow(true)
+    under.value
+    assertEquals(2, asked, "on show")
+    bars.viewDidAppear(false)
+    under.value
+    assertEquals(3, asked, "in its window")
+    bars.lookAgain()
+    under.value
+    assertEquals(4, asked, "moved")
   }
 
   @Test fun theScreensAnswerIsWhatItsPageAskedForAndTheSystemsWhenItHasNoSay() {

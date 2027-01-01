@@ -52,11 +52,12 @@ private val navigationBarIcons = BarIconsLoan<Window>(
 )
 
 /**
- * Whether a page lies under each bar. The standalone host's always does: the bars show its window. An embedded one is asked where it is:
- * it has a say in a bar's icons where it lies under most of that bar, and none in a window of its own (a dialog).
+ * Whether a page lies under each bar. The standalone host's always does, from its first frame: the bars show its window. An embedded one is
+ * asked where it is (null: not laid out yet, so nowhere): it has a say in a bar's icons where it lies under most of that bar, and none in
+ * a window of its own (a dialog).
  */
 @Composable
-internal fun platformBarsUnder(): (Rect) -> BarsUnder {
+internal fun platformBarsUnder(): (Rect?) -> BarsUnder {
   val view = LocalView.current
   // Read so that the answer is made again when the bars change (a rotation, another navigation mode) and the page does not move.
   val density = LocalDensity.current
@@ -69,7 +70,7 @@ internal fun platformBarsUnder(): (Rect) -> BarsUnder {
       } else {
         val root = view.rootView
         val insets = ViewCompat.getRootWindowInsets(view)
-        if (insets == null || root !== view.context.findActivity()?.window?.decorView) {
+        if (page == null || insets == null || root !== view.context.findActivity()?.window?.decorView) {
           BarsUnder(status = false, navigation = false)
         } else {
           barsUnder(
