@@ -32,6 +32,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 
 /**
@@ -85,6 +86,8 @@ private class RedwoodZiplineTreehouseUi(
 
   private val events = EventQueue(coroutineScope, appLifecycle.frameClock, guestAdapter)
 
+  private val backCallbacks = BackCallbacks(coroutineScope, beforeBack = events::flush)
+
   private lateinit var composition: RedwoodComposition
 
   private lateinit var saveableStateRegistry: SaveableStateRegistry
@@ -121,7 +124,7 @@ private class RedwoodZiplineTreehouseUi(
       scope = coroutineScope + appLifecycle.frameClock,
       guestAdapter = guestAdapter,
       widgetVersion = appLifecycle.widgetVersion,
-      onBackPressedDispatcher = host.asOnBackPressedDispatcher(beforeBack = events::flush),
+      onBackPressedDispatcher = backCallbacks.dispatcher(host),
       saveableStateRegistry = saveableStateRegistry,
       uiConfigurations = host.uiConfigurations,
     )
@@ -163,34 +166,74 @@ private class RedwoodZiplineTreehouseUi(
       }
       coroutineScope.cancel()
       composition.cancel()
+      backCallbacks.close()
       treehouseUi.close()
     }
   }
 }
 
-private fun ZiplineTreehouseUi.Host.asOnBackPressedDispatcher(beforeBack: () -> Unit) = object : OnBackPressedDispatcher {
-  override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
-    return this@asOnBackPressedDispatcher.addOnBackPressedCallback(
-      onBackPressedCallback.asService(beforeBack),
-    )
+/**
+ * The back callbacks that this screen has given its host. A host up to 0.5.0 never closes the service it gets for one, so the guest's end
+ * of it stays for as long as the app's code runs. What the service refers to must not stay with it: the app's `onBack` lambda, and through
+ * it the whole screen.
+ */
+private class BackCallbacks(
+  private val scope: CoroutineScope,
+  private val beforeBack: () -> Unit,
+) {
+  private val given = mutableSetOf<OnBackPressedCallbackService>()
+
+  fun dispatcher(host: ZiplineTreehouseUi.Host) = object : OnBackPressedDispatcher {
+    override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
+      val service = BackCallbackService(onBackPressedCallback, beforeBack)
+      given += service
+      val registration = host.addOnBackPressedCallback(service)
+      return object : Cancellable {
+        override fun cancel() {
+          registration.cancel()
+          // Behind the back presses that already wait for this thread: they were the callback's while it was there.
+          scope.launch { release(service) }
+        }
+      }
+    }
+  }
+
+  /** The screen ends: its host sends no more. */
+  fun close() {
+    given.toList().forEach(::release)
+  }
+
+  private fun release(service: OnBackPressedCallbackService) {
+    given -= service
+    service.close()
   }
 }
 
-private fun OnBackPressedCallback.asService(beforeBack: () -> Unit) = object : OnBackPressedCallbackService {
-  override val isEnabled = MutableStateFlow(this@asService.isEnabled)
+/** Refers to nothing of the screen once it is closed. */
+private class BackCallbackService(
+  callback: OnBackPressedCallback,
+  beforeBack: () -> Unit,
+) : OnBackPressedCallbackService {
+  private var callback: OnBackPressedCallback? = callback
+  private var beforeBack: (() -> Unit)? = beforeBack
+
+  override val isEnabled = MutableStateFlow(callback.isEnabled)
 
   init {
-    enabledChangedCallback = {
-      isEnabled.value = this@asService.isEnabled
+    callback.enabledChangedCallback = {
+      isEnabled.value = callback.isEnabled
     }
   }
 
   override fun handleOnBackPressed() {
-    beforeBack()
-    this@asService.handleOnBackPressed()
+    val callback = callback ?: return
+    beforeBack?.invoke()
+    callback.handleOnBackPressed()
   }
 
   override fun close() {
-    enabledChangedCallback = null
+    callback?.enabledChangedCallback = null
+    callback = null
+    beforeBack = null
   }
 }

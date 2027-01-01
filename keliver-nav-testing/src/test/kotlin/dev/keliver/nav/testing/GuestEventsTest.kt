@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -60,11 +61,13 @@ import dev.keliver.treehouse.TreehouseUi
 import dev.keliver.treehouse.ZiplineTreehouseUi
 import dev.keliver.treehouse.asZiplineTreehouseUi
 import dev.keliver.ui.UiConfiguration
+import java.lang.ref.WeakReference
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -351,6 +354,42 @@ class GuestEventsTest {
       },
     )
     assertEquals(40f, width)
+  }
+
+  /** A host up to 0.5.0 keeps the service of a back callback for as long as the app runs ([backs] here). The screen must not stay with it. */
+  @Test fun aClosedScreenIsNotKeptByItsBackCallback() {
+    fun open(): WeakReference<Any> {
+      val data = Any()
+      show { BackHandler { log += "back $data" } }
+      return WeakReference(data)
+    }
+    val data = open()
+    ui!!.close()
+    ui = null
+    run()
+    assertEquals(1, backs.size)
+    repeat(50) {
+      if (data.get() != null) {
+        System.gc()
+        Thread.sleep(20)
+      }
+    }
+    assertNull(data.get())
+  }
+
+  /** The same while the screen stays: a handler that left the composition. A press that already waited still reaches it, as before. */
+  @Test fun aBackHandlerThatLeftIsReleasedBehindThePressesThatWait() {
+    var shown by mutableStateOf(true)
+    show { if (shown) BackHandler { log += "back" } }
+    shown = false
+    Snapshot.sendApplyNotifications()
+    run()
+    thread.addLast { backs.single().handleOnBackPressed() }
+    frame()
+    run()
+    assertEquals(1, log.count { it == "back" })
+    backs.single().handleOnBackPressed()
+    assertEquals(1, log.count { it == "back" })
   }
 
   private inner class Screen : ZiplineTreehouseUi.Host {

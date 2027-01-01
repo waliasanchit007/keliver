@@ -4009,6 +4009,24 @@ The host refuses a tree whose stack would be too deep (`docs/DEVICE_HOST.md`, "A
 
 Not limited in 0.5.0, on purpose: a wrong count would refuse screens that work. A limit can still come later without breaking the rule that a host's limits never go down, if it refuses only what takes minutes to draw, or more than a gigabyte, today.
 
+### U96. A closed screen stayed in memory through its back callback — FIXED for 0.5.1 in the bundle (older than 0.5.0; found 2027-01-01 by the iPhone memory check)
+
+A `BackHandler` is a service that the guest hands to the host. The host never closes it (up to and including 0.5.0), so the guest's end
+stays for as long as the app's code runs, and with it the `onBack` lambda and all that it refers to: as a rule the navigation, the data and the
+state of the whole screen. Each screen opened and closed added its own. In a test app of ours with a page of real size it was part of
+0.9 to 1.6 MB of JavaScript heap per open and close.
+
+**The fix is in the guest** (`BackCallbacks`, `treehouseCompose.kt`): the service forgets the callback when the screen closes, or, for a handler
+that leaves a screen that stays, one task after that, behind the presses that already wait. So a bundle built with 0.5.1 is enough, on 0.5.0
+hosts too. What is left is the service's own few objects for each handler, because the host still does not close it. Tests:
+`GuestEventsTest.aClosedScreenIsNotKeptByItsBackCallback` and `aBackHandlerThatLeftIsReleasedBehindThePressesThatWait`.
+
+**How it came to light:** the event queue of U87 and U91 is reached from the same service, so it was kept as well, and the reference app's
+T4 check (at most 32 KB more from one close to the next) went from 14 to 69 KB. That check's page is small, which is why 14 KB had passed.
+
+**Still open:** the remembered forms of per-frame lambdas (`PerFrameCache`, 256 for the whole app) also refer to the screens whose
+lambdas they are, until newer ones push them out.
+
 ### U95. A text drawn with a font was left out of the drawing — FIXED for 0.5.1 in `fix/drawn-text-fonts` (found 2026-12-31 on a phone)
 
 `drawText(measurer, "Jul", style = …)` in a `Canvas` refused every style with a `fontFamily`, `lineHeightStyle`, `fontFeatureSettings`, `textIndent`, `textDirection` or one of nine more fields, and every `MaterialTheme.typography` style. A debug build threw; a release build left the whole text out, and its log line did not name the field. From 0.5.1 all but `localeList` cross. **What stays:**
