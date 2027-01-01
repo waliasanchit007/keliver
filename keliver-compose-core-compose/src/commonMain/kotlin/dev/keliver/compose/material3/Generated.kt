@@ -168,7 +168,7 @@ public fun Text(
     softWrap = softWrap,
     maxLines = maxLines,
     minLines = minLines,
-    style = dev.keliver.compose.internal.carryAutoSize(if (style.isLocalTextStyle(here)) null else style.atThisPlace(here), autoSize, dev.keliver.compose.ui.text.TextStyle.reference("LocalTextStyle"), here),
+    style = dev.keliver.compose.internal.carryAutoSize(if (style.isLocalTextStyle(here)) null else style.atThisPlace(here), autoSize, null, here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -260,7 +260,7 @@ public fun Text(
     maxLines = maxLines,
     minLines = minLines,
     inlineContent = { dev.keliver.compose.internal.ComposeInlineContent(text, inlineContent) },
-    style = dev.keliver.compose.internal.carryAutoSize(if (style.isLocalTextStyle(here)) null else style.atThisPlace(here), autoSize, dev.keliver.compose.ui.text.TextStyle.reference("LocalTextStyle"), here),
+    style = dev.keliver.compose.internal.carryAutoSize(if (style.isLocalTextStyle(here)) null else style.atThisPlace(here), autoSize, null, here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )

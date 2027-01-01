@@ -26,26 +26,23 @@ import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.foundation.text.TextAutoSize
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireMismatches
 
-/** Once for the whole guest: a list would say it for every row. */
-private var saidNoAutoSize = false
+private const val NO_AUTO_SIZE =
+  "`autoSize` needs the host feature ${KeliverHostFeatures.TEXT_AUTO_SIZE_1}, which this host has not declared; " +
+    "it is not sent, so the text keeps its style's size"
 
 /**
  * [style] with [autoSize] inside it (docs/COMPOSE_GENERATOR_DESIGN.md §61), and [style] itself without one, or when the host has not declared
- * [KeliverHostFeatures.TEXT_AUTO_SIZE_1]: it would not read it. [base] is what the widget draws with when [style] is null (not sent). Not a
- * composable, as `atThisPlace` is not: nearly every text has no [autoSize] and pays nothing. The generated stubs call this.
+ * [KeliverHostFeatures.TEXT_AUTO_SIZE_1]: it would not read it. [base] is what the widget draws with when [style] is null (not sent); a
+ * null one is `LocalTextStyle`'s, made here only. Not a composable, as `atThisPlace` is not: nearly every text has no [autoSize], and for it
+ * nothing is looked up or made. The generated stubs call this.
  */
-public fun carryAutoSize(style: TextStyle?, autoSize: TextAutoSize?, base: TextStyle, here: Composer): TextStyle? {
+public fun carryAutoSize(style: TextStyle?, autoSize: TextAutoSize?, base: TextStyle?, here: Composer): TextStyle? {
   if (autoSize == null) return style
   if (KeliverHostFeatures.TEXT_AUTO_SIZE_1 !in here.consume(LocalHostFeatures)) {
-    if (!saidNoAutoSize) {
-      saidNoAutoSize = true
-      println(
-        "keliver: `autoSize` needs the host feature ${KeliverHostFeatures.TEXT_AUTO_SIZE_1}, which this host has not declared; " +
-          "it is not sent, so the text keeps its style's size.",
-      )
-    }
+    WireMismatches.report(NO_AUTO_SIZE)
     return style
   }
-  return (style ?: base).carrying("autoSize", autoSize.call.toJson())
+  return (style ?: base ?: TextStyle.reference("LocalTextStyle")).carrying("autoSize", autoSize.call.toJson())
 }

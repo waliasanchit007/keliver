@@ -879,8 +879,9 @@ class Emitter(
           c.defaultCase == DefaultCase.EXPRESSION -> {
             val here = atThisPlace(c.param.type, n, c.param.type.nullable, d.mirrorPkg, imports)
             val sent = "if (${isDefault(c, d.mirrorPkg, imports)}) null else ${TypeMap.sendExpr(c.param.type, here)}"
-            // Design §61: what the style carries for the widget goes into it last; with no style of the guest's, into its default.
-            val base = if (isLocalTextStyle(c)) "${mirrorFq(c.param.type.fq)}.reference(\"LocalTextStyle\")" else "default_$n"
+            // Design §61: what the style carries for the widget goes into it last; with no style of the guest's, into its default. Null is
+            // `LocalTextStyle`'s, which has no local to name: making it here would cost every text, also the ones that carry nothing.
+            val base = if (isLocalTextStyle(c)) "null" else "default_$n"
             val all = p.carried.takeIf { n == CARRIER }.orEmpty().fold(sent) { style, x ->
               require(places && "here" in here) { "${d.spec}: ${x.name} needs a style with a place to travel in" }
               "dev.keliver.compose.internal.carry${x.name.replaceFirstChar { it.uppercase() }}($style, ${x.name}, $base, here)"
@@ -2739,6 +2740,8 @@ class Emitter(
             body.append("      val $n = ${canvasValue(c, d, imports, missing = "return a.missing(\"$n\")")}\n")
             args += "$n = $n"
           }
+          // §61: a call record, which the canvas has no codec for (as [canvasValue] says); drawn without it, and the editor says so.
+          ParamKind.CARRIED -> body.append("      a.notDrawn(\"$n\")\n")
           else -> {}
         }
       }
