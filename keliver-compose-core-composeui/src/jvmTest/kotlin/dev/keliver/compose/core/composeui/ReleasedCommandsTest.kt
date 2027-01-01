@@ -188,6 +188,38 @@ class ReleasedCommandsTest {
     assertEquals(listOf("open https://example.com", "copy copied", "clear clipboard=true", "show", "hide", "haptic confirm=true"), calls)
   }
 
+  /** `SetSystemBarIcons`, from 0.5.1: `true` is dark icons, `null` says nothing about that bar. */
+  @OptIn(dev.keliver.compose.KeliverExperimentalApi::class)
+  @Test fun systemBarIconsCommand() {
+    val bars = GuestSystemBars()
+    bars.carried("c")
+    val platform = HostPlatform(NoKeyboard, NoLinks, NoClipboard, NoHaptics, bars, "c")
+    PlatformCommandsRemote.run(platform, 6, """{"status":false,"navigation":null}""")
+    assertEquals(false to null, bars.darkStatusBarIcons to bars.darkNavigationBarIcons)
+    PlatformCommandsRemote.run(platform, 6, """{"status":null,"navigation":true}""")
+    assertEquals(null to true, bars.darkStatusBarIcons to bars.darkNavigationBarIcons)
+  }
+
+  private object NoKeyboard : SoftwareKeyboardController {
+    override fun show() = Unit
+
+    override fun hide() = Unit
+  }
+
+  private object NoLinks : UriHandler {
+    override fun openUri(uri: String) = Unit
+  }
+
+  private object NoClipboard : ClipboardManager {
+    override fun setText(annotatedString: AnnotatedString) = Unit
+
+    override fun getText(): AnnotatedString? = null
+  }
+
+  private object NoHaptics : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+  }
+
   @Test fun scrollCommands() {
     val state = ScrollState(0)
     ScrollStateRemote.run(state, 10, """{"value":40}""")
