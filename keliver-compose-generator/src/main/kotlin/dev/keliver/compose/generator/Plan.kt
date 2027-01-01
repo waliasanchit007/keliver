@@ -37,6 +37,9 @@ sealed interface Plan {
       get() = successor?.let { s -> params.filter { c -> s.params.any { it.name == c.param.name } } } ?: params
 
     val dropped: List<Classified> get() = params.filter { it.kind == ParamKind.DROP }
+
+    /** The parameters the function the renderer calls has that travel inside the `style` ([ParamKind.CARRIED]); a hidden overload's are its successor's. */
+    val carried: List<ParamInfo> get() = (successor ?: decl).let { d -> d.params.filter { "${d.spec}#${it.name}" in TypeMap.carriedParams } }
     val wire: List<Classified> get() = params.filter { it.kind == ParamKind.VALUE || it.kind == ParamKind.EVENT || it.kind == ParamKind.SLOT || it.kind == ParamKind.LAZY }
 
     /** The windowed content's scope (a lazy list's, a grid's or a pager's, TypeMap.lazyScopes); null when none. */
@@ -179,6 +182,12 @@ class Config(
    * (Compose's own signature) but never crosses: `interactionSource` (the host owns its press state) and `indication` (always null in the guest).
    */
   val hostConstants: Map<String, String> = emptyMap(),
+  /**
+   * Design §61: `<declaration spec>#<parameter>` of a widget with a `style`: a nullable parameter (default null) that travels inside that
+   * style (`TextStyle.carried`, by the parameter's name) instead of as a property, so nothing on the wire of a released widget changes. The
+   * stub calls `dev.keliver.compose.internal.carry<Parameter>`, the renderer `carried<Parameter>`; both are written by hand.
+   */
+  val carriedParams: List<String> = emptyList(),
   /**
    * MS4-18 remainder (design §32): `<declaration spec>#<parameter>` (a widget) or `<pkg>.<Owner>.<factory>#<parameter>` (a `*Defaults`
    * factory) whose default is a design token of the theme (`NavigationDrawerTokens.ActiveIndicatorShape.value`, internal to Compose).

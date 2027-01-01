@@ -878,7 +878,14 @@ class Emitter(
           }
           c.defaultCase == DefaultCase.EXPRESSION -> {
             val here = atThisPlace(c.param.type, n, c.param.type.nullable, d.mirrorPkg, imports)
-            append("    $n = if (${isDefault(c, d.mirrorPkg, imports)}) null else ${TypeMap.sendExpr(c.param.type, here)},\n")
+            val sent = "if (${isDefault(c, d.mirrorPkg, imports)}) null else ${TypeMap.sendExpr(c.param.type, here)}"
+            // Design §61: what the style carries for the widget goes into it last; with no style of the guest's, into its default.
+            val base = if (isLocalTextStyle(c)) "${mirrorFq(c.param.type.fq)}.reference(\"LocalTextStyle\")" else "default_$n"
+            val all = p.carried.takeIf { n == CARRIER }.orEmpty().fold(sent) { style, x ->
+              require(places && "here" in here) { "${d.spec}: ${x.name} needs a style with a place to travel in" }
+              "dev.keliver.compose.internal.carry${x.name.replaceFirstChar { it.uppercase() }}($style, ${x.name}, $base, here)"
+            }
+            append("    $n = $all,\n")
           }
           c.param.type.fq in TypeMap.wireValue -> {
             append("    $n = $n.wire,\n")
@@ -916,6 +923,20 @@ class Emitter(
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
     declareHere(widgetCall)
+    if (p.carried.isNotEmpty()) append(withoutCarried(p, imports, receiver))
+  }
+
+  /**
+   * The function a [ParamKind.CARRIED] parameter was added to, as a library built before it calls it: hidden, so no source sees it, as
+   * Compose keeps its own.
+   */
+  private fun withoutCarried(p: Plan.Generated, imports: MutableSet<String>, receiver: String): String = buildString {
+    val d = p.decl
+    val before = p.params.filter { it.kind != ParamKind.DROP && it.kind != ParamKind.CARRIED }
+    append("@Deprecated(\"Kept for libraries built before ${p.carried.joinToString { "'${it.name}'" }} was added.\", level = DeprecationLevel.HIDDEN)\n")
+    append("@androidx.compose.runtime.Composable\npublic fun $receiver${d.name}(\n")
+    before.forEach { append(paramDecl(it, imports, false)) }
+    append("): Unit = ${d.name}(${(before.map { it.param.name } + p.carried.map { it.name }).joinToString { n -> if (p.carried.any { it.name == n }) "$n = null" else "$n = $n" }})\n\n")
   }
 
   private fun modifierStub(p: Plan.Generated, imports: MutableSet<String>, member: Boolean): String = buildString {
@@ -1467,6 +1488,8 @@ class Emitter(
           else -> {}
         }
       }
+      // Design §61: also in a hidden overload's renderer, the one a stub of today still sends to.
+      for (x in w.carried) body.append("        ${x.name} = carried${x.name.replaceFirstChar { it.uppercase() }}(p_$CARRIER as ${TypeMap.wireType(w.params.first { it.param.name == CARRIER }.param.type, nullable = true)}),\n")
       if (lazyFling) body.append("        flingBehavior = lazyHost_${lazyParams.first().param.name}.fling,\n")
       if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) {
         // Compose's AnnotatedString `Text` takes a non-null callback (its default is `{}`): not listening passes that default.
@@ -2597,7 +2620,7 @@ class Emitter(
         }
         buildString {
           append("{\"name\": \"${c.param.name}\", \"kind\": \"$kind\"")
-          if (c.kind == ParamKind.VALUE) append(", \"type\": \"${if (t.fq.startsWith("kotlin.")) t.fq else mirrorFq(t.fq)}\"")
+          if (c.kind == ParamKind.VALUE || c.kind == ParamKind.CARRIED) append(", \"type\": \"${if (t.fq.startsWith("kotlin.")) t.fq else mirrorFq(t.fq)}\"")
           if (c.kind == ParamKind.SLOT) t.receiver?.let { append(", \"scope\": \"${mirrorFq(it.fq)}\"") }
           if (c.kind == ParamKind.SLOT && (c.param.hasDefault || t.nullable)) append(", \"optional\": true")
           if (c.slotArg != SlotArg.NONE) append(", \"slotArg\": \"${c.slotArg.name.lowercase()}\"")

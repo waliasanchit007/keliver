@@ -6,7 +6,7 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 
 **Depend on:** `dev.keliver:keliver-compose-calls`. Always present.
 
-30 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
+31 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
 
 ## Values
 
@@ -19,6 +19,12 @@ Keyboard options, semantics values, clip modes and the other Compose value types
 - `KeyboardOptions(capitalization: KeyboardCapitalization = …, autoCorrect: Boolean, keyboardType: KeyboardType = …, imeAction: ImeAction = …, showKeyboardOnFocus: Boolean? = …)`
 - `KeyboardOptions(capitalization: KeyboardCapitalization = …, autoCorrectEnabled: Boolean? = …, keyboardType: KeyboardType = …, imeAction: ImeAction = …, showKeyboardOnFocus: Boolean? = …)`
 - `KeyboardOptions.Default`
+
+### `TextAutoSize`
+
+`import dev.keliver.compose.foundation.text.TextAutoSize`
+
+- `TextAutoSize.StepBased(minFontSize: TextUnit = …, maxFontSize: TextUnit = …, stepSize: TextUnit = …)`
 
 ### `TextObfuscationMode`
 

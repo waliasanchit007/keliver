@@ -21,23 +21,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.ui.graphics.Color as GuestColor
+import dev.keliver.compose.ui.text.TextStyle as GuestTextStyle
 import dev.keliver.compose.ui.unit.Dp as GuestDp
 import dev.keliver.compose.ui.unit.dp as guestDp
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.widget.Widget
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 /** What the host's scope does with a value no guest of this version sends: one it cannot read, or one Compose cannot lay out. */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, KeliverGeneratedApi::class)
 class ThemeScopeWidgetTest {
   private val reported = mutableListOf<String>()
   private val sink = GeneratedMismatches.sink
@@ -72,6 +76,30 @@ class ThemeScopeWidgetTest {
   @Test fun anUnreadableContentColourProvidesNothing() {
     assertEquals(Color.Green, inScope({ contentColor(GuestColor.Green) }) { LocalContentColor.current })
     assertEquals(Color.Red, inScope({ contentColor(GuestColor.Unspecified) }) { LocalContentColor.current })
+  }
+
+  /** A density a layout cannot hold would end the app (Compose divides and multiplies by it): it is limited, or left out. */
+  @Test fun aDensityNoLayoutCanHoldIsLimitedOrLeftOut() {
+    fun densityOf(json: String): Pair<Float, Float> {
+      reported.clear()
+      GeneratedMismatches.reset()
+      val style = GuestTextStyle.Default.carrying("density", Json.parseToJsonElement(json))
+      return inScope({
+        textStyle(style)
+        textStyleMerges(true)
+      }) { LocalDensity.current.density to LocalDensity.current.fontScale }
+    }
+    val own = 1f to 1f
+    assertEquals(2f to 1.2f, densityOf("[2.0,1.2]"))
+    assertEquals(emptyList(), reported)
+    for ((json, limited) in listOf("[1000,1]" to (5f to 1f), "[1e-9,1]" to (0.5f to 1f), "[1,99]" to (1f to 5f), "[1,0.0001]" to (1f to 0.1f))) {
+      assertEquals(limited, densityOf(json), json)
+      assertEquals(1, reported.size, "$json: $reported")
+    }
+    for (json in listOf("[0,1]", "[-2,1]", "[1,0]", "[2]", "[]", "[1,1,1]", "3", "{}", "null", "[\"NaN\",1]", "[1e99,1]", "[null,1]", "[[2],1]")) {
+      assertEquals(own, densityOf(json), json)
+      assertEquals(1, reported.size, "$json: $reported")
+    }
   }
 
   @Test fun aTapTargetNoScreenCanHoldIsTheLargestOne() {

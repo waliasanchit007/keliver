@@ -117,7 +117,6 @@ public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi construc
 }
 
 /** Guest mirror of `androidx.compose.foundation.text.TextAutoSize`: a recorded call the host replays (MS4-42, call records). */
-@dev.keliver.compose.wire.KeliverGeneratedApi
 public interface TextAutoSize : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
     /** `androidx.compose.foundation.text.TextAutoSize.Companion#StepBased(minFontSize:TextUnit,maxFontSize:TextUnit,stepSize:TextUnit)`, recorded: the host makes the same call (lock tag 205). */

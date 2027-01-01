@@ -177,6 +177,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `BasicTextFieldDefaults` — object
 - `INLINE_CONTENT_TAG` — property
 - `InlineTextContent` — class. Make: `InlineTextContent(placeholder: Placeholder, children: @Composable (String) -> Unit)`
+- `TextAutoSizeDefaults` — object
 - `appendInlineContent` — extension function on `AnnotatedString.Builder`
 
 ### `import dev.keliver.compose.foundation.text.input.*`
@@ -446,7 +447,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.unit.*`
 
-- `Density` — interface. Members: `density: Float`; `Dp.toPx(): Float`; `Dp.roundToPx(): Int`; `Int.toDp(): Dp`; `Float.toDp(): Dp`; `fontScale: Float`. Not one to implement: the host's is `LocalDensity.current` (`dev.keliver.compose.ui.platform`), and the conversions are called inside `with(LocalDensity.current) { … }`.
+- `Density` — function; interface. Make: `Density(density: Float, fontScale: Float = 1f)`. Not one to implement: the host's is `LocalDensity.current` (`dev.keliver.compose.ui.platform`), and the conversions are called inside `with(LocalDensity.current) { … }`. `Density(density, fontScale)` makes one for a part of the screen: `CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.2f))) { … }` limits how large the user's text setting makes it (a host built with 0.5.1; on an older one that part keeps the user's setting).
 - `Dp` — class: Hairline, Infinity, Unspecified. Make: `Dp(value: Float)`
 - `DpOffset` — class: Zero, Unspecified. Make: `DpOffset(x: Dp, y: Dp)`
 - `DpSize` — class: Zero, Unspecified. Make: `DpSize(width: Dp, height: Dp)`

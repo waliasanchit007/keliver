@@ -199,7 +199,6 @@ class ErrorStubsTest {
       Snippet("ptr.detectVerticalDragGestures(onVerticalDrag = 1)", listOf("$g.gestures.detectVerticalDragGestures"), gestures),
       Snippet("ptr.detectTransformGestures(onGesture = 1)", listOf("$g.gestures.detectTransformGestures"), gestures),
       Snippet("ptr.awaitEachGesture(block = 1)", listOf("$g.gestures.awaitEachGesture"), gestures),
-      Snippet("Density(density = 1)", listOf("$ui.unit.Density"), "reads host measurements synchronously"),
       Snippet("val p: Placeable? = null", listOf("$ui.layout.Placeable"), "custom layouts measure and place per frame on the host"),
       Snippet("val p: ModifierNodeElement<*>? = null", listOf("$ui.node.ModifierNodeElement"), "a Modifier.Node runs inside the host's layout and draw passes"),
       Snippet("val p: PointerInputChange? = null", listOf("$ui.input.pointer.PointerInputChange"), "raw pointer input runs per event on the host"),
@@ -404,8 +403,9 @@ class ErrorStubsTest {
    * file is compiled with small fixtures for `Dp` and `TextUnit`.
    */
   @Test fun theGuestDensitysSpConversionsFailWithKelivers() {
-    val source = File(valuesRoot, "dev/keliver/compose/ui/unit/Density.kt").readText().lines().filter { !it.startsWith("package ") }.joinToString("\n")
-    val fakes = "\nclass Dp(val value: Float)\nclass TextUnit\n"
+    val source = File(valuesRoot, "dev/keliver/compose/ui/unit/Density.kt").readText().lines()
+      .filter { !it.startsWith("package ") && !it.startsWith("import androidx.compose.runtime.") }.joinToString("\n")
+    val fakes = "\nclass Dp(val value: Float)\nclass TextUnit\nannotation class Stable\nannotation class Immutable\n"
     // `fontScale` itself is the host's (UiConfiguration.fontScale, §46) and compiles; the `sp` conversions do not.
     val snippets = listOf("val a: Float = fontScale", "val b = TextUnit().toPx()", "val c = TextUnit().roundToPx()", "val d = Dp(1f).toSp()", "val e = TextUnit().toDp()")
     val text = "package snippets\nimport dev.keliver.compose.ui.unit.*\n" +

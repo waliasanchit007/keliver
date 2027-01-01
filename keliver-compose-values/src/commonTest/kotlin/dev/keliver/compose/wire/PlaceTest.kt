@@ -106,6 +106,28 @@ class PlaceTest {
     assertEquals(-1, Json.decodeFromString(ColorCodec, """{"ref":"LocalContentColor","up":70000}""").up)
   }
 
+  /** Design §61: what a widget takes with its style stands beside the style, and is no part of it. */
+  @Test fun aStyleCarriesAValueForItsWidget() {
+    val density = Json.parseToJsonElement("[2.0,1.2]")
+    for ((style, json) in listOf(
+      TextStyle.Default to """{"density":[2.0,1.2]}""",
+      TextStyle(fontSize = 20.sp) to """{"set":{"fontSize":"20sp"},"density":[2.0,1.2]}""",
+      TextStyle.reference("LocalTextStyle", 2) to """{"ref":"LocalTextStyle","up":2,"density":[2.0,1.2]}""",
+    )) {
+      val sent = style.carrying("density", density)
+      assertEquals(json, TextStyleCodec.toJson(sent).toString())
+      val read = Json.decodeFromString(TextStyleCodec, json)
+      assertEquals(sent, read)
+      assertEquals(density, read.carried!!["density"])
+      assertEquals(emptyList(), read.wireProblems)
+      // Two widgets with one style and two values are not the same property.
+      assertNotEquals(style, sent)
+      assertEquals(null, sent.copy(fontWeight = FontWeight.Bold).carried)
+      assertEquals(setOf("density", "autoSize"), sent.carrying("autoSize", density).carried!!.keys)
+    }
+    assertEquals(null, Json.decodeFromString(TextStyleCodec, """{"set":{"fontSize":"20sp"}}""").carried)
+  }
+
   /** Every other colour is the same in every place. */
   @Test fun aLiteralAndAThemeColorHaveNoPlace() {
     val button = SlotPlace(ScreenPlace, "Button.content")

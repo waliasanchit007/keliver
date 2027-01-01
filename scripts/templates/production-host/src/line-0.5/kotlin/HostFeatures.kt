@@ -98,7 +98,15 @@ internal object HostFeatures {
     "keliver.hostSql@1",
     // The back gesture's progress, for a guest that asks for it (none does yet): TreehouseContent forwards it on both platforms.
     "keliver.backGesture@1",
+  ) + sinceTheLibraryHasIt(
+    // 0.5.1: a density a guest provides for part of its page (LocalDensity): the host's library measures and draws that part with it.
+    "keliver.densityScope@1",
+    // 0.5.1: text that picks its own size (Text's and BasicText's autoSize): the host's library hands it to Compose.
+    "keliver.textAutoSize@1",
   )
+
+  /** Features a later 0.5.x library brought with nothing to do here: declared only when the library this host is built on has them. */
+  private fun sinceTheLibraryHasIt(vararg names: String): Set<String> = names.filterTo(LinkedHashSet()) { it in KeliverHostFeatures.all }
 
   /**
    * MS4-32 R1 and slice 2 (design 33.1): one entry per generated group this host SHIPS, from that group's generated

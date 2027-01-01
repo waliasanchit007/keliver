@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.LocalContentShown
@@ -112,12 +113,15 @@ internal expect fun WindowBackHandler(enabled: Boolean, onBack: () -> Unit)
 internal fun WindowSlot(content: @Composable () -> Unit) {
   val kept = LocalWindowSavedState.current
   val back = LocalWindowBack.current
-  if (kept == null || back == null) return content()
+  // A density the guest provided holds in a window too (§61).
+  val density = LocalGuestDensity.current ?: LocalDensity.current
+  if (kept == null || back == null) return CompositionLocalProvider(LocalDensity provides density, content = content)
   WindowBackHandler(enabled = back.value != null, onBack = remember(back) { { back.value?.invoke() } })
   CompositionLocalProvider(
     LocalSaveableStateRegistry provides kept,
     LocalHostBackDispatcher provides null,
     LocalRevealBackDispatcher provides null,
+    LocalDensity provides density,
     content = content,
   )
 }

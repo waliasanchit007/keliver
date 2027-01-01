@@ -14,10 +14,6 @@ public annotation class ExperimentalUnitApi
 @dev.keliver.compose.KeliverErrorStub
 public fun Constraints(minWidth: Any? = null, maxWidth: Any? = null, minHeight: Any? = null, maxHeight: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun Density(density: Any?, fontScale: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: nothing in the guest takes one. Use androidx.compose.ui.geometry.Rect for a rectangle in pixels, or four values of your own.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun IntRect(offset: Any?, size: Any?): Nothing = throw UnsupportedOperationException()

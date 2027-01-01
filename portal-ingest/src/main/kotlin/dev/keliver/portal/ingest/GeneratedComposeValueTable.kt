@@ -490,6 +490,7 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.unit.TextUnitType" to "androidx.compose.ui.unit.TextUnitType",
     "dev.keliver.calls.compose.ui.unit.Velocity" to "androidx.compose.ui.unit.Velocity",
     "dev.keliver.compose.foundation.text.KeyboardOptions" to "androidx.compose.foundation.text.KeyboardOptions",
+    "dev.keliver.compose.foundation.text.TextAutoSize" to "androidx.compose.foundation.text.TextAutoSize",
     "dev.keliver.compose.foundation.text.input.TextObfuscationMode" to "androidx.compose.foundation.text.input.TextObfuscationMode",
     "dev.keliver.compose.material3.ExposedDropdownMenuAnchorType" to "androidx.compose.material3.ExposedDropdownMenuAnchorType",
     "dev.keliver.compose.material3.FabPosition" to "androidx.compose.material3.FabPosition",
@@ -499,9 +500,9 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.ui.autofill.ContentType" to "androidx.compose.ui.autofill.ContentType",
     "dev.keliver.compose.ui.graphics.BlurEffect" to "androidx.compose.ui.graphics.BlurEffect",
     "dev.keliver.compose.ui.graphics.ClipOp" to "androidx.compose.ui.graphics.ClipOp",
-    "dev.keliver.compose.ui.graphics.CompositingStrategy" to "androidx.compose.ui.graphics.CompositingStrategy",
   )
   private fun aliases19(): Map<String, String> = mapOf(
+    "dev.keliver.compose.ui.graphics.CompositingStrategy" to "androidx.compose.ui.graphics.CompositingStrategy",
     "dev.keliver.compose.ui.graphics.LayerOutsets" to "androidx.compose.ui.graphics.LayerOutsets",
     "dev.keliver.compose.ui.graphics.Matrix" to "androidx.compose.ui.graphics.Matrix",
     "dev.keliver.compose.ui.graphics.OffsetEffect" to "androidx.compose.ui.graphics.OffsetEffect",
@@ -525,9 +526,9 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.ui.text.input.KeyboardType" to "androidx.compose.ui.text.input.KeyboardType",
     "dev.keliver.compose.ui.text.input.OffsetMapping" to "androidx.compose.ui.text.input.OffsetMapping",
     "dev.keliver.compose.ui.text.input.PasswordVisualTransformation" to "androidx.compose.ui.text.input.PasswordVisualTransformation",
-    "dev.keliver.compose.ui.text.input.TextFieldValue" to "androidx.compose.ui.text.input.TextFieldValue",
   )
   private fun aliases20(): Map<String, String> = mapOf(
+    "dev.keliver.compose.ui.text.input.TextFieldValue" to "androidx.compose.ui.text.input.TextFieldValue",
     "dev.keliver.compose.ui.text.input.TransformedText" to "androidx.compose.ui.text.input.TransformedText",
     "dev.keliver.compose.ui.text.input.VisualTransformation" to "androidx.compose.ui.text.input.VisualTransformation",
   )

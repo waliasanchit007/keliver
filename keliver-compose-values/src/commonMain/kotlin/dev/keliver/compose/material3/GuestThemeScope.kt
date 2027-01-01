@@ -21,10 +21,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.ProvidedValue
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.text.TextStyle
+import dev.keliver.compose.ui.unit.Density
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -41,6 +44,7 @@ public class HostProvidedValue internal constructor(
   @property:KeliverGeneratedApi public val contentColor: Color? = null,
   @property:KeliverGeneratedApi public val textStyle: TextStyle? = null,
   @property:KeliverGeneratedApi public val minimumInteractiveComponentSize: Dp? = null,
+  @property:KeliverGeneratedApi public val density: Density? = null,
 )
 
 // What a scope provides in the guest. As in Compose the theme's three are static (a change composes the whole scope again). The content
@@ -50,6 +54,9 @@ internal val LocalScopeTypography: ProvidableCompositionLocal<Typography> = stat
 internal val LocalScopeShapes: ProvidableCompositionLocal<Shapes> = staticCompositionLocalOf { Shapes.Host }
 internal val LocalScopeMinimumSize: ProvidableCompositionLocal<Dp> = staticCompositionLocalOf { 48.dp }
 
+/** Null outside every density scope: the host's own density then ([GuestThemeScope.density]). */
+private val LocalScopeDensity: ProvidableCompositionLocal<Density?> = staticCompositionLocalOf { null }
+
 /**
  * The guest half of a theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51): what `MaterialTheme.colorScheme`, `LocalContentColor.current`
  * and the others answer below it, with no message to the host. The widget that makes the host provide the same values is emitted by
@@ -58,6 +65,18 @@ internal val LocalScopeMinimumSize: ProvidableCompositionLocal<Dp> = staticCompo
  */
 @KeliverGeneratedApi
 public object GuestThemeScope {
+  /** The density the nearest `CompositionLocalProvider(LocalDensity provides …)` gave, or null: the host's own (§61). */
+  public val density: Density?
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalScopeDensity.current
+
+  /** What `LocalDensity provides [density]` makes. */
+  public fun provideDensity(density: Density): HostProvidedValue = HostProvidedValue(density = density)
+
+  /** The guest's half of [provideDensity]: what [GuestThemeScope.density] answers below. */
+  public fun densityScope(density: Density): ProvidedValue<*> = LocalScopeDensity provides density
+
   /**
    * Null is "not provided". [isTheme]: a `MaterialTheme(…)` call, so a `*Defaults` value read in [content] is this theme's.
    * [textStyleMerges]: [textStyle] is merged over the one around it (`ProvideTextStyle`), else replaces it.

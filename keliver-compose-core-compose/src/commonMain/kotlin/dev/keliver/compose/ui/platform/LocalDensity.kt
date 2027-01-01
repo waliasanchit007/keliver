@@ -13,41 +13,33 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.ui.platform
 
 import androidx.compose.runtime.Composable
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.hostDensity
 import dev.keliver.compose.hostFontScale
+import dev.keliver.compose.material3.GuestThemeScope
+import dev.keliver.compose.material3.HostProvidedValue
 import dev.keliver.compose.ui.unit.Density
+import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /**
- * `LocalDensity.current` (design §46): the host's density and font scale, as `UiConfiguration` carries them. `with(LocalDensity.current)
- * { 8.dp.toPx() }`, `.density` and `.fontScale` are the host's numbers (the guest composes again when the user changes the display size or
- * the text size); the `sp` conversions are compile errors with their reason (the host may scale text non-linearly).
+ * `LocalDensity.current` (design §46): the host's density and font scale, as `UiConfiguration` carries them, or what the nearest
+ * `LocalDensity provides …` around this call gave. `with(LocalDensity.current) { 8.dp.toPx() }`, `.density` and `.fontScale` are the
+ * numbers the host lays this part out with (the guest composes again when the user changes the display size or the text size); the `sp`
+ * conversions are compile errors with their reason (the host may scale text non-linearly).
  *
- * Not a `ProvidableCompositionLocal`: a guest that provided its own density would change only what the guest reads, never what the host
- * lays out, which Compose's `provides` does. `provides` is a compile error that says so.
+ * [provides] goes to `CompositionLocalProvider`, as in Compose, and the HOST provides the density too (§61): everything below is measured
+ * with it. It is not a `ProvidableCompositionLocal`: provided by the guest's own runtime alone it would change only what the guest reads.
  */
 @OptIn(RedwoodCodegenApi::class)
 public object LocalDensity {
   public val current: Density
-    @Composable get() = HostReadDensity(hostDensity, hostFontScale)
+    @Composable get() = GuestThemeScope.density ?: Density(hostDensity, hostFontScale)
 
-  @Deprecated(
-    "Keliver: a guest cannot provide a density: the host lays the screen out at its own, so a provided one would change only what the guest reads. " +
-      "Convert with the host's (`with(LocalDensity.current) { … }`) or use `dp`.",
-    level = DeprecationLevel.ERROR,
-  )
-  public infix fun provides(value: Any?): Nothing = throw UnsupportedOperationException()
+  /** `CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.2f))) { … }`. */
+  public infix fun provides(value: Density): HostProvidedValue = GuestThemeScope.provideDensity(value)
 }
-
-/**
- * The host's density and font scale as a VALUE, as Compose's `Density` is: a change of either gives a different instance (equality
- * on the two numbers), so `remember(density) { with(density) { 8.dp.toPx() } }` computes again. Built from the two snapshot reads in
- * [LocalDensity.current], so the composable that reads it composes again when they change.
- */
-private data class HostReadDensity(
-  override val density: Float,
-  override val fontScale: Float,
-) : Density
