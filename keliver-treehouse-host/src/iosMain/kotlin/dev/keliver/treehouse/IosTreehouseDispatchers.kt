@@ -34,7 +34,7 @@ internal class IosTreehouseDispatchers(applicationName: String) : TreehouseDispa
    */
   private val ziplineSingleThreadDispatcher = SingleThreadDispatcher(
     name = "Treehouse $applicationName",
-    stackSize = ZIPLINE_THREAD_STACK_SIZE,
+    stackSize = iosZiplineThreadStackSize,
   )
 
   internal val ziplineThread: NSThread?

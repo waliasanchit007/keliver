@@ -10,7 +10,7 @@
  * framework launches + measures + reports.
  *
  * Phase 2 of the Keliver performance workstream — Phase 1
- * (artifact sizes + build times) lives in `docs/PERFORMANCE.md`.
+ * (artifact sizes + build times) lives in `docs/PERFORMANCE.md` as of tag v0.5.0.
  * Methodology + target SLAs for the metrics measured here are
  * committed in the same doc.
  */

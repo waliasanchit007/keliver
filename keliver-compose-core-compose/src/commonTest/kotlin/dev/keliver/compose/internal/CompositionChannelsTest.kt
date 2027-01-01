@@ -21,6 +21,7 @@ import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.tooling.CompositionGroup
 import dev.keliver.compose.ui.hapticfeedback.HapticFeedbackType
 import dev.keliver.compose.ui.platform.PlatformApi
 import dev.keliver.compose.ui.platform.rememberPlatformApi
@@ -55,5 +56,28 @@ class CompositionChannelsTest {
     assertEquals(0, ChannelHolder.size, "no scope is kept")
     assertTrue(!remote.hasPending, "its commands go with it")
     recomposer.cancel()
+  }
+
+  /** A page of an app, 221 groups deep, ended with "InternalError: stack overflow" on a phone when its loading state was replaced (0.5.0). */
+  @Test fun aCompositionOfAnyDepthIsWalkedWithoutUsingTheStack() {
+    var tree = Group(0, emptyList())
+    for (key in 1..200_000) tree = Group(key, listOf(tree))
+    var seen = 0
+    forEachGroup(listOf(tree)) { seen++ }
+    assertEquals(200_001, seen)
+  }
+
+  @Test fun parentsAreVisitedBeforeTheirContentsAndSiblingsInOrder() {
+    val seen = mutableListOf<Any>()
+    val first = Group(1, listOf(Group(2, listOf(Group(3, emptyList()))), Group(4, emptyList())))
+    forEachGroup(listOf(first, Group(5, emptyList()))) { seen += it.key }
+    assertEquals(listOf<Any>(1, 2, 3, 4, 5), seen)
+  }
+
+  private class Group(override val key: Any, override val compositionGroups: Iterable<CompositionGroup>) : CompositionGroup {
+    override val sourceInfo: String? get() = null
+    override val node: Any? get() = null
+    override val data: Iterable<Any?> get() = emptyList()
+    override val isEmpty: Boolean get() = false
   }
 }
