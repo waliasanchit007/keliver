@@ -29,8 +29,10 @@ import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.perframe.MovingValue
 import dev.keliver.compose.perframe.PerFrameBudget
 import dev.keliver.compose.perframe.PerFrameProbes
+import dev.keliver.compose.perframe.hasArrived
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
@@ -437,6 +439,12 @@ internal abstract class ReadHandle<T>(val type: Int) {
   /** When the target last changed, on [PerFrameBudget]'s clock, or null: it never has. */
   var movedAt: Long? = null
 
+  /** The target it had before, where it stands until its animation sets off. */
+  var cameFrom: T? = null
+
+  /** Whether it is between [cameFrom] and its target: not when it was on another way when the target changed. */
+  var direct: Boolean = true
+
   /** How many times [reference] built a new [AnimatedRef] (tests). */
   internal var builds: Int = 0
     private set
@@ -496,6 +504,9 @@ internal abstract class ReadHandle<T>(val type: Int) {
   /** Whether this call site's unconsumed read was reported; once is enough. */
   var reported: Boolean = false
     private set
+
+  /** What the app reads the value from. */
+  var state: LoggedState<T>? = null
 
   /** What the call is named in a report. */
   abstract val kind: String
@@ -576,7 +587,11 @@ internal class ColorReadHandle : ReadHandle<Color>(COLOR_READ) {
  * probes are not reads a stub consumes).
  */
 internal class LoggedState<T>(initial: T, val handle: ReadHandle<T>) : State<T> {
-  private val inner = mutableStateOf(initial)
+  private val inner = mutableStateOf(initial, MovingValue(handle))
+
+  init {
+    handle.state = this
+  }
 
   /** The target last set, to tell a new one from a recomposition. */
   private var last: T = initial
@@ -589,10 +604,23 @@ internal class LoggedState<T>(initial: T, val handle: ReadHandle<T>) : State<T> 
   /** Sets the target; true when it is a new one. */
   fun set(value: T): Boolean {
     val changed = value != last
-    if (changed) handle.movedAt = PerFrameBudget.clock()
+    if (changed) {
+      // Turned round it is on the same way, and further along another it is on neither.
+      handle.direct = handle.hasArrived() || (handle.direct && value == handle.cameFrom)
+      handle.movedAt = PerFrameBudget.clock()
+      handle.cameFrom = last
+    }
     last = value
     inner.value = value
     return changed
+  }
+
+  /** The value as it is in this snapshot; nothing is logged. */
+  val now: T get() = inner.value
+
+  /** Puts [value] into a trial run's own snapshot ([dev.keliver.compose.perframe.DrawingJob]), where whatever derives from it follows. */
+  fun putForTrial(value: T) {
+    inner.value = value
   }
 
   override val value: T

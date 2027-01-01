@@ -18,10 +18,13 @@
 package dev.keliver.compose.perframe
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotMutableState
 import androidx.compose.runtime.structuralEqualityPolicy
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -164,6 +167,20 @@ internal class RemoteRead(val obj: RemoteObject, val member: Int, val field: Per
 }
 
 /**
+ * The policy of a state whose value the host moves, which says which value that is ([read], a [ReadHandle] or a [RemoteRead]). So whoever
+ * observes the reads of a block knows the moving values behind a derived value too, whether it is computed then or was before: Compose
+ * names a derived value's dependencies to the observer either way.
+ */
+internal class MovingValue<T>(val read: Any) : SnapshotMutationPolicy<T> {
+  override fun equivalent(a: T, b: T): Boolean = a == b
+}
+
+/** The value the host moves that [state] holds, or null. */
+internal fun movingRead(state: Any): Any? = ((state as? SnapshotMutableState<*>)?.policy as? MovingValue<*>)?.read
+
+internal fun isDerived(state: Any): Boolean = state is State<*> && state !is MutableState<*>
+
+/**
  * One call's probing state, read by the hooks: the animated reference's `State` getter ([read]) and
  * `RemoteObject.read` of a per-frame member ([readRemote]). An input is a [ReadHandle] or a [RemoteRead].
  */
@@ -195,6 +212,47 @@ internal class ProbeRun {
   /** The hooked reads at discovery, in order, with the value each returned. */
   val discovered = LinkedHashMap<Any, Any?>()
 
+  /**
+   * A gesture's field that a `derivedStateOf` reads, in a drawing's run ([observed]), or null. What Compose has computed from a field the
+   * guest is not told of would be kept for ever, so the field is read as anywhere else, and the drawing says that it cannot follow it.
+   */
+  var behind: RemoteRead? = null
+    private set
+
+  /** Since [begin]: whether a derived value was read, and which animated values, by way of one or not. */
+  private var derived = false
+  private val seen = LinkedHashSet<ReadHandle<*>>()
+
+  /** A drawing's run begins. */
+  fun begin() {
+    derived = false
+    seen.clear()
+  }
+
+  /** A drawing's run has read [state]: the read observer of its snapshot. */
+  fun observed(state: Any) {
+    if (isDerived(state)) {
+      derived = true
+      return
+    }
+    when (val read = movingRead(state)) {
+      is ReadHandle<*> -> if (values?.containsKey(read) != true) seen += read
+
+      // Perhaps read by the derived value, perhaps beside it: no observer can tell.
+      is RemoteRead -> if (derived && !remoteLive && behind == null) behind = read
+    }
+  }
+
+  /** After a drawing's run, outside its snapshot: the values that only a derived one has read are [discovered] too. */
+  fun end() {
+    for (handle in seen) {
+      if (handle in discovered) continue
+      val state = handle.state ?: continue
+      discovered[handle] = state.now
+      readers[handle] = { state.now }
+    }
+  }
+
   /** How to read each of [discovered] again, for a drawing that reads one only on the way. */
   val readers = HashMap<Any, () -> Any?>()
 
@@ -211,9 +269,9 @@ internal class ProbeRun {
   /** The hook: what a read of [handle]'s value returns while this run is active ([rest] reads the real value). */
   fun <T> read(handle: ReadHandle<T>, rest: () -> T): T {
     if (discovering) {
-      @Suppress("UNCHECKED_CAST")
-      values?.let { if (handle in it) return it[handle] as T }
+      // A trial run's snapshot has the run's value: read as a state, so that whatever derives from it knows.
       val v = rest()
+      if (values?.containsKey(handle) == true) return v
       if (handle !in discovered) {
         discovered[handle] = v
         readers[handle] = rest

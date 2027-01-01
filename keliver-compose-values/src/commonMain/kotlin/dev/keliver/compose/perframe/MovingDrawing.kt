@@ -20,6 +20,7 @@ package dev.keliver.compose.perframe
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.COLOR_READ
@@ -35,9 +36,12 @@ import dev.keliver.compose.wire.PerFrameRemoteInput
 import dev.keliver.compose.wire.RecordedDrawForm
 import dev.keliver.compose.wire.RecordedDrawInput
 import kotlin.math.PI
+import kotlin.math.cbrt
+import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.serialization.json.JsonArray
@@ -62,6 +66,9 @@ public interface DrawingRun {
   /** False: a run read the size, which is not known yet. What it recorded is not going to be drawn. */
   public val ready: Boolean get() = true
 
+  /** Whether the app is a debug build, which is told when a drawing jumps because it was not known in time how it follows. */
+  public val debug: Boolean get() = false
+
   /** An earlier run of this very block read the size on the way, which is not known yet: as if this one had. */
   public fun needsSize() {}
 }
@@ -81,9 +88,14 @@ public class MovingDrawing(private val place: String) {
   /** How often [frame] has asked for a new recording, by changing a state the recording read. */
   internal val askedAgain: Int get() = ended
   private var job: DrawingJob? = null
-  private var fit: Fit? = null
+  internal var fit: Fit? = null
+    private set
   private var failure: Failure? = null
   private var sent: JsonArray? = null
+
+  /** The values the host was told of with the last recording: it runs their animations. None after one that could not follow ([plainBefore]). */
+  private var told: Set<Any> = emptySet()
+  private var plainBefore = false
 
   /** Recordings in a row that found the job unfinished, and until when none is started after too many. */
   private var unfinished = 0
@@ -97,11 +109,19 @@ public class MovingDrawing(private val place: String) {
   private var behind = 0
   private var tooLate = false
 
-  /** The targets that the drawing jumped to, because how it gets there was not known in time. */
+  /**
+   * The targets the drawing jumped to, because how it gets there was not known in time, and when the host's animations are there too.
+   * Until then it goes back on its way for nothing, not for what is found nor for another target: the host would draw that from where its
+   * animation is.
+   */
   private var jumpedTo: List<Double>? = null
+  private var jumpedUntil: Long? = null
 
-  /** An animation that jumped does not go back on its way when it is known: that is for its next target. */
-  private var staysThere = false
+  /** It stays there, and reads a value that never comes to rest: recorded again afterwards, to follow that one. */
+  private var goesOn = false
+
+  /** The job that asks whether the fit that was sent at once for another target is right on the way there too. */
+  private var checks: DrawingJob? = null
 
   private var refused = 0
   private var references: List<Pair<ReadHandle<*>, AnimatedRef>> = emptyList()
@@ -147,62 +167,97 @@ public class MovingDrawing(private val place: String) {
     // It could not follow, several times over: not tried on every recording for ever. It has said so.
     if (refused >= GIVE_UP) return plain(run)
     val probe = ProbeRun()
-    val still = probing(probe) { run.still() }
+    val still = Snapshot.observe(readObserver = probe::observed) { probing(probe) { run.still() } }
+    probe.end()
     if (!run.ready) return still
-    if (probe.discovered.isEmpty()) {
+    goesOn = false
+    if (probe.behind == null && probe.discovered.isEmpty()) {
       job = null
+      told = emptySet()
       return send(still)
     }
     var inputs: Map<Any, Any?> = probe.discovered
     try {
       if (inputs.size > RecordedDrawForm.MAX_INPUTS) throw Unfollowable("it reads ${inputs.size} moving values (at most ${RecordedDrawForm.MAX_INPUTS})")
-      // One turn for a job that has just ended, one for a job of this recording, and the answer.
-      repeat(4) {
-        job?.takeIf { it.result != null }?.let(::finish)
-        inputs = inputs(key, probe)
-        val stands = stands(inputs, ::rangeOf)
-        references = inputs.keys.filterIsInstance<ReadHandle<*>>().map { it to it.ref }
-        // Nothing can move before the next target, which records again.
-        if (stands.all { it.settled } || stands.all { it.axes(0, inside = true).isEmpty() }) {
-          job = null
-          unfinished = 0
-          jumpedTo = null
-          tooLate = false
-          return send(atRest(still, stands))
-        }
-        val here = numbersOf(stands)
-        if (tooLate) jumpedTo = here
+      probe.behind?.let { throw behindDerived(it) }
+      job?.takeIf { it.result != null }?.let(::finish)
+      inputs = inputs(key, probe)
+      val stands = stands(inputs, ::rangeOf)
+      references = inputs.keys.filterIsInstance<ReadHandle<*>>().map { it to it.ref }
+      val moving = stands.filter { it.moves }
+      // One that has arrived on most phones is still on its way on one that is told to animate slowly.
+      val mover = if (moving.isEmpty()) stands.singleOrNull { !it.settled && it.axes(0, inside = true).isNotEmpty() } else moving.singleOrNull()
+      // Nothing can move before the next target, which records again.
+      if (mover == null && moving.isEmpty()) {
+        job = null
+        unfinished = 0
         tooLate = false
-        if (jumpedTo != here) jumpedTo = null
-        // A gesture has no target, and an infinite animation no other: those set off when it is known how.
-        staysThere = jumpedTo != null && stands.all { it.arrives }
-        if (staysThere) {
-          if (job != null) later()
-          return send(atRest(still, stands))
-        }
-        answer(key, still, stands, run)?.let { return it }
-        pausedUntil?.let { if (PerFrameBudget.clock() < it) return plain(run) }
-        pausedUntil = null
-
-        later()
-        val now = job?.takeIf { it.key == key && it.stamps.fresh() } ?: job(key, still, stands, inputs, run).also { job = it }
-        // A page's first frame does not wait: the drawing is right at rest, and nothing has moved yet.
-        if (sent == null || (jumpedTo != null && ++unfinished <= PATIENCE)) return send(atRest(still, stands))
-        DrawingBudget.recorded(still.size)
-        if (DrawingBudget.left > 0) now.go()
-        if (now.result == null || !DrawingBudget.takes(now.sending)) {
-          if (++unfinished <= PATIENCE) return sent!!.also { old = true }
-          unfinished = 0
-          pausedUntil = PerFrameBudget.clock() + pause
-          pause = min(2 * pause, LONGEST_PAUSE_MILLIS)
-          throw Unfollowable("it is recorded again before it is known how it follows them, $PATIENCE times in a row (does state it reads change on every frame?)", passing = true)
-        }
+        jumpedUntil = null
+        return send(still, stands, null)
       }
-      throw Unfollowable("state it reads has another value each time it is read")
+      val cause = if (mover == null) several(moving.size) else if (moving.isEmpty()) null else mover.strays
+      if (cause != null) {
+        if (moving.none { it.arrives }) throw Unfollowable(cause)
+        job = null
+        say(cause, inputs.keys)
+      }
+      if (staysAtTarget(stands, inputs.keys, run, cause != null)) {
+        // Looked for all the same: the next target is followed.
+        if (cause == null && job?.let { it.key == key && it.stamps.fresh() } != true) {
+          job = if (known(key, stands, mover!!)) null else job(key, still, stands, mover, inputs, run)
+        }
+        goesOn = stands.any { !it.arrives }
+        if (!idle) later()
+        return send(still, stands, null)
+      }
+      answer(key, still, stands, mover!!, inputs, run)?.let { all ->
+        if (job != null) later()
+        return all
+      }
+      pausedUntil?.let { if (PerFrameBudget.clock() < it) return plain(run) }
+      pausedUntil = null
+
+      later()
+      if (job?.let { it.key == key && it.moving == mover.read && it.stamps.fresh() } != true) job = job(key, still, stands, mover, inputs, run)
+      // A page's first frame does not wait: the drawing is right at rest, and nothing has moved yet.
+      if (sent == null) return send(still, stands, null)
+      DrawingBudget.recorded(still.size)
+      if (++unfinished <= PATIENCE) return sent!!.also { old = true }
+      unfinished = 0
+      pausedUntil = PerFrameBudget.clock() + pause
+      pause = min(2 * pause, LONGEST_PAUSE_MILLIS)
+      throw Unfollowable("it is recorded again before it is known how it follows them, $PATIENCE times in a row (does state it reads change on every frame?)", passing = true)
     } catch (e: Unfollowable) {
       job = null
       return refuse(e, inputs.keys, run)
     }
+  }
+
+  /** Whether the drawing shows its targets while the host's animations are still on their way ([jumpedUntil]). [jumps]: it has to. */
+  private fun staysAtTarget(stands: List<Stand>, inputs: Set<Any>, run: DrawingRun, jumps: Boolean): Boolean {
+    val now = PerFrameBudget.clock()
+    val here = numbersOf(stands)
+    val late = tooLate && !jumps
+    tooLate = false
+    if (jumpedUntil?.let { now >= it } == true) jumpedUntil = null
+    // What gets another target meanwhile jumps to it too.
+    if (late || (if (jumpedUntil == null) jumps else jumpedTo != here)) {
+      jumpedTo = here
+      jumpedUntil = stands.maxOf { it.until(now) }.takeIf { it > now }
+    }
+    if (jumps) {
+      unfinished = 0
+      return true
+    }
+    if (!late) return jumpedUntil != null
+    unfinished = 0
+    if (run.debug) {
+      AnimationMismatches.report(
+        "`$place` reads ${inputs.joinToString(" and ") { named(it) }}. How it follows that was not known within $LATE guest frames, so it jumped to " +
+          "the target; the next one may move. Fewer commands, or fewer drawings that get a new target at once, are found sooner. (Debug builds only.)",
+      )
+    }
+    return true
   }
 
   /**
@@ -211,7 +266,15 @@ public class MovingDrawing(private val place: String) {
    */
   public fun frame(nanos: Long): Boolean {
     DrawingBudget.begin(nanos)
-    val now = job ?: return false
+    if (goesOn && jumpedUntil?.let { PerFrameBudget.clock() < it } != true) {
+      goesOn = false
+      jumpedUntil = null
+      if (job == null) {
+        ended++
+        return false
+      }
+    }
+    val now = job ?: return goesOn
     if (old) behind++
     if (now.result == null) {
       if (!now.stamps.fresh()) {
@@ -223,9 +286,10 @@ public class MovingDrawing(private val place: String) {
       if (DrawingBudget.left > 0) now.go()
     }
     val result = now.result
-    if (result != null && staysThere && result.isSuccess) {
+    // Nothing else is drawn for it: the drawing stays at its target, or moves already as was found again.
+    if (result != null && result.isSuccess && (jumpedUntil != null || (checks === now && result.getOrNull()?.model === fit?.model))) {
       finish(now)
-      return false
+      return goesOn
     }
     if (result != null && DrawingBudget.takes(now.sending)) {
       ended++
@@ -239,16 +303,13 @@ public class MovingDrawing(private val place: String) {
   }
 
   /** Whether [frame] has nothing to do. */
-  public val idle: Boolean get() = job == null
+  public val idle: Boolean get() = job == null && !goesOn
 
   private fun rangeOf(read: Any) = ranges.getOrPut(read) { SeenRange() }
 
-  /** The drawing with the values it reads, so that the host starts its animations, and nothing that moves. */
-  private fun atRest(still: JsonArray, stands: List<Stand>) = JsonArray(still + RecordedDrawForm.command(RecordedDrawForm.json(stands.map { it.input() }, null)))
-
-  private fun job(key: Any?, still: JsonArray, stands: List<Stand>, inputs: Map<Any, Any?>, run: DrawingRun): DrawingJob {
-    val prior = fit?.takeIf { f -> f.reads == stands.map { it.read } && covers(f, stands) }
-    return DrawingJob(key, LinkedHashMap(inputs), still, run, prior, numbersOf(stands), ::rangeOf)
+  private fun job(key: Any?, still: JsonArray, stands: List<Stand>, mover: Stand, inputs: Map<Any, Any?>, run: DrawingRun): DrawingJob {
+    val prior = fit?.takeIf { f -> f.moving == mover.read && f.reads == stands.map { it.read } && covers(f, stands, mover) }
+    return DrawingJob(key, LinkedHashMap(inputs), mover.read, still, run, prior, numbersOf(stands), ::rangeOf)
   }
 
   private fun numbersOf(stands: List<Stand>) = stands.flatMap { it.numbers.toList() }
@@ -268,31 +329,68 @@ public class MovingDrawing(private val place: String) {
     return inputs
   }
 
-  private fun covers(fit: Fit, stands: List<Stand>) = stands.withIndex().all { (n, s) ->
-    s.axes(n, fit.model.inside, sampled = false).all { a -> fit.model.axes.any { it.slot == a.slot && it.low <= a.low && it.high >= a.high } }
-  }
+  private fun covers(fit: Fit, stands: List<Stand>, mover: Stand) =
+    mover.axes(stands.indexOf(mover), inside = false, sampled = false).all { a -> fit.seen.any { it.slot == a.slot && it.low <= a.low && it.high >= a.high } }
+
+  /** Whether it is known how this very drawing follows [mover], wherever that goes now, while the others stand where they do. */
+  private fun known(key: Any?, stands: List<Stand>, mover: Stand): Boolean = fit?.let { f ->
+    f.key == key && f.moving == mover.read && f.stamps.fresh() && f.reads == stands.map { it.read } && f.others == othersOf(stands, mover.read) &&
+      covers(f, stands, mover) && mover.ends.let { it == null || it[0] == it[1] || it in f.ways }
+  } == true
 
   /** What is known about this very drawing at these values, or null. */
-  private fun answer(key: Any?, still: JsonArray, stands: List<Stand>, run: DrawingRun): JsonArray? {
+  private fun answer(key: Any?, still: JsonArray, stands: List<Stand>, mover: Stand, inputs: Map<Any, Any?>, run: DrawingRun): JsonArray? {
     failure?.takeIf { it.key == key && it.stamps.fresh() && it.stood == numbersOf(stands) }?.let {
       if (!it.waits) return plain(run)
       run.needsSize()
       return still
     }
-    val f = fit?.takeIf { it.key == key && it.stamps.fresh() && it.reads == stands.map { s -> s.read } && covers(it, stands) } ?: return null
+    if (!known(key, stands, mover)) return null
+    var f = fit!!
     val rest = restOf(f.model.axes, stands)
-    if (!rest.contentEquals(f.rest)) return null
+    if (!rest.contentEquals(f.rest)) {
+      // Another target: it follows as before, if that is what it draws there. A few trial runs then ask whether it does on the way too.
+      val drawn = f.model.parts.firstOrNull { it.holds(rest) }?.takeIf { it.isStill(rest, still) } ?: return null
+      checkHostReads(still, f.model, drawn)
+      // Else in a later frame, as one that is looked for.
+      if (!DrawingBudget.takes(sending(still, f.model))) return null
+      f = f.at(rest, drawn)
+      fit = f
+      job = job(key, still, stands, mover, inputs, run).also { checks = it }
+    }
     unfinished = 0
     refused = 0
     pause = PAUSE_MILLIS
-    jumpedTo = null
-    val form = RecordedDrawForm.json(stands.map { it.input() }, f.model.json(f.drawn))
-    return send(JsonArray(still + RecordedDrawForm.command(form)))
+    return send(still, stands, f.model.json(f.drawn))
+  }
+
+  /**
+   * [still] with the values it reads, so that the host starts its animations, and how it follows them ([parts]; null: nothing moves). The
+   * host animates a value from the first target it is told for this drawing: one on its way already is at its target there, which is said.
+   */
+  private fun send(still: JsonArray, stands: List<Stand>, parts: List<JsonElement>?): JsonArray {
+    val all = JsonArray(still + RecordedDrawForm.command(RecordedDrawForm.json(stands.map { it.input() }, parts)))
+    for (s in stands) {
+      if (s.read !in told && s.arrives && !s.arrived) {
+        AnimationMismatches.report(
+          if (plainBefore) {
+            "`$place` follows ${named(s.read)} again only from its next target on: here it is at its target at once, where Compose moves."
+          } else {
+            "`$place` begins to read ${named(s.read)} while it is on its way: here it is at its target at once, where Compose moves. Read it " +
+              "every time the drawing is recorded, also where it is not drawn."
+          },
+        )
+      }
+    }
+    told = stands.mapTo(HashSet()) { it.read }
+    plainBefore = false
+    return send(all)
   }
 
   /** Takes a job's result over. Throws what it found against following. */
   private fun finish(done: DrawingJob) {
     job = null
+    checks = null
     done.result!!.fold({ fit = it }) { e ->
       fit = null
       if (e !is Unfollowable && e !is NeedsSize) throw e
@@ -303,12 +401,20 @@ public class MovingDrawing(private val place: String) {
 
   private fun refuse(e: Unfollowable, inputs: Set<Any>, run: DrawingRun): JsonArray {
     if (!e.passing) refused++
-    val reads = inputs.joinToString(" and ") { named(it) }
-    AnimationMismatches.report("`$place` reads $reads, but cannot follow it: ${e.message}. It jumps to the target, where Compose moves. $INSTEAD")
+    say(e.message!!, inputs)
     return plain(run)
   }
 
-  private fun plain(run: DrawingRun): JsonArray = send(still(debug = false) { run.still() })
+  private fun say(cause: String, inputs: Set<Any>) {
+    val reads = inputs.joinToString(" and ") { named(it) }
+    AnimationMismatches.report("`$place` reads $reads, but cannot follow it: $cause. It jumps to the target, where Compose moves. $INSTEAD")
+  }
+
+  private fun plain(run: DrawingRun): JsonArray {
+    told = emptySet()
+    plainBefore = true
+    return send(still(debug = false) { run.still() })
+  }
 
   private fun send(recording: JsonArray): JsonArray = recording.also {
     sent = it
@@ -327,6 +433,13 @@ private const val LONGEST_PAUSE_MILLIS = 64_000L
 
 /** Frames for which the drawing may stay as it was. A chart of 30 bars, alone on its page, is found in as many. */
 private const val LATE = 10
+
+/**
+ * With one value on its way, runs a sixteenth of its range apart see every condition that holds as long. What two that move at once decide
+ * together (`if (p > 0.8f && q < 0.1f)`) may hold between any number of runs, and no run says that there is such a condition.
+ */
+internal fun several(moving: Int) =
+  "$moving of its values are on their way at once (it follows one at a time); draw what each of them moves in a `Canvas` of its own, or compute all of it from one animated value"
 
 /** The values read, each where it stands. Throws [Unfollowable]. */
 internal fun stands(inputs: Map<Any, Any?>, range: (Any) -> SeenRange): List<Stand> = inputs.map { (read, value) -> Stand(read, value, range(read)) }
@@ -375,6 +488,52 @@ internal class Stand(val read: Any, private val value: Any?, private val range: 
   /** [value] as numbers: a colour's channels, or one. */
   val numbers: DoubleArray = if (isColor) channels(argbOf(value as Color)) else doubleArrayOf(finite(if (read is RemoteRead) value as Float else targetOf(value)))
 
+  /** Where it stands until its animation sets off, or null: nowhere else, or nobody knows. */
+  val start: DoubleArray?
+    get() {
+      val from = (read as? ReadHandle<*>)?.cameFrom
+      if (from == null || !arrives || arrived) return null
+      if (from !is Color) return doubleArrayOf(targetOf(from).toDouble()).takeIf { it[0].isFinite() }
+      return try {
+        channels(argbOf(from))
+      } catch (e: Unfollowable) {
+        null
+      }
+    }
+
+  /** Whether it moves now, as far as the guest knows. */
+  val moves: Boolean get() = !arrived && axes(0, inside = true).isNotEmpty()
+
+  /** The ends of a colour's way, which is a straight line in the space it is mixed in. Null for a number, or if it is on no such line. */
+  val ends: List<List<Double>>?
+    get() {
+      if (!isColor) return null
+      val ref = (read as ReadHandle<*>).ref
+      if (ref.decoded()?.let(::leavesTheLine) == true) return null
+      val other = if (ref.infiniteTo != null) {
+        (ref.infiniteTo as? JsonPrimitive)?.content?.toULongOrNull()?.let { channels(argbOf(Color(it))) }
+      } else if (read.direct) {
+        // Nobody asks where it came from once it has arrived.
+        if (arrived) numbers else start
+      } else {
+        null
+      }
+      return other?.let { listOf(it.toList(), numbers.toList()) }
+    }
+
+  /** Places on the way between [ends], with what a spring goes past them, a sixteenth of it apart at most. */
+  fun way(): List<DoubleArray> {
+    val (a, b) = ends ?: return emptyList()
+    if (a == b) return emptyList()
+    val past = overshoot((read as ReadHandle<*>).ref)
+    val steps = ceil(16 * (1 + 2 * past)).toInt()
+    return List(steps + 1) { mixed(a.toDoubleArray(), b.toDoubleArray(), -past + (1 + 2 * past) * it / steps) }
+  }
+
+  /** Why it cannot be followed where it moves now, though it is the only one that does; or null. */
+  val strays: String?
+    get() = if (isColor && ends == null) "${named(read)} goes to a third colour before it has arrived, or through keyframes" else null
+
   init {
     range.add(numbers)
     if (read is ReadHandle<*> && read.ref != range.ref) {
@@ -391,6 +550,15 @@ internal class Stand(val read: Any, private val value: Any?, private val range: 
       val since = read.movedAt ?: return true
       return PerFrameBudget.clock() - since > 10 * millis(read.ref) + 1000
     }
+
+  /** Whether it stands at [value] by now on a phone that animates at the usual speed. */
+  val arrived: Boolean
+    get() {
+      return arrives && (read as ReadHandle<*>).hasArrived()
+    }
+
+  /** When the host's animation is over, if the recording that names its target is sent [now]. */
+  fun until(now: Long): Long = if (!arrives || arrived) now else now + usualMillis((read as ReadHandle<*>).ref)
 
   /** Whether it comes to a stop at [value]. */
   val arrives: Boolean get() = read is ReadHandle<*> && read.ref.infiniteTo == null
@@ -496,6 +664,48 @@ private fun AnimatedRef.decoded(): DecodedSpec? = spec?.takeUnless { it.isExplic
   } catch (e: IllegalArgumentException) {
     null
   }
+}
+
+/** Whether the host's animation has arrived at the target by now, on a phone that animates at the usual speed. */
+internal fun ReadHandle<*>.hasArrived(): Boolean = movedAt?.let { PerFrameBudget.clock() - it > usualMillis(ref) } ?: true
+
+private fun usualMillis(ref: AnimatedRef): Long = (1.5 * millis(ref)).toLong() + 200
+
+/** Keyframes may lead a colour through others. */
+private fun leavesTheLine(spec: DecodedSpec): Boolean = when (spec) {
+  is DecodedSpec.Keyframes -> true
+  is DecodedSpec.Repeatable -> leavesTheLine(spec.animation)
+  is DecodedSpec.Infinite -> leavesTheLine(spec.animation)
+  else -> false
+}
+
+/** The colour the host draws at the share [u] of the way from [a] to [b], channel by channel: Compose mixes them in Oklab. */
+internal fun mixed(a: DoubleArray, b: DoubleArray, u: Double): DoubleArray {
+  val from = oklab(a)
+  val to = oklab(b)
+  val x = DoubleArray(3) { from[it] + (to[it] - from[it]) * u }
+  val l = (x[0] + 0.3963377774 * x[1] + 0.2158037573 * x[2]).pow(3)
+  val m = (x[0] - 0.1055613458 * x[1] - 0.0638541728 * x[2]).pow(3)
+  val s = (x[0] - 0.0894841775 * x[1] - 1.2914855480 * x[2]).pow(3)
+  fun channel(light: Double) = (if (light <= 0.0031308) 12.92 * light else 1.055 * light.pow(1 / 2.4) - 0.055).coerceIn(0.0, 1.0)
+  return doubleArrayOf(
+    (a[0] + (b[0] - a[0]) * u).coerceIn(0.0, 1.0),
+    channel(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    channel(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    channel(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
+  )
+}
+
+private fun oklab(c: DoubleArray): DoubleArray {
+  val (r, g, b) = List(3) { c[it + 1].let { x -> if (x <= 0.04045) x / 12.92 else ((x + 0.055) / 1.055).pow(2.4) } }
+  val l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  val m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  val s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return doubleArrayOf(
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+  )
 }
 
 /** How long the host's animation runs, in milliseconds. */

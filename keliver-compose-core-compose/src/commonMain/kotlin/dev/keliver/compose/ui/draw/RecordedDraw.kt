@@ -92,7 +92,7 @@ private fun hostFollowsAnimations(): Boolean = KeliverHostFeatures.RECORDED_DRAW
 /** The block [block] at [size]: [json] runs it on the stack it is given and returns the commands, [flat] writes them down as numbers. */
 private class BlockRun(
   private val size: Size,
-  private val debug: Boolean,
+  override val debug: Boolean,
   private val json: (CommandStack) -> JsonArray,
   private val flat: (CommandStack, FlatRecording) -> Unit,
 ) : DrawingRun {
@@ -100,7 +100,9 @@ private class BlockRun(
     private set
 
   private inline fun <R> once(trial: Boolean, run: (CommandStack) -> R): R {
-    val stack = CommandStack(size).leaveOutFailedCommands(debug || trial)
+    // What this build leaves out of the drawing it leaves out of a trial run too, but for a whole command: then the drawing does not follow.
+    val stack = CommandStack(size).leaveOutFailedCommands(debug)
+    if (trial) stack.conversionFailure = { throw it }
     try {
       return run(stack)
     } finally {
