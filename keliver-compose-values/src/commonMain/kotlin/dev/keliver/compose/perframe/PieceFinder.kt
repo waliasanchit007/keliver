@@ -423,6 +423,12 @@ internal class PieceFinder(private val points: SortedPoints, pass: Array<FloatAr
     } else {
       return false
     }
+    // The lines have to meet here, which is what the two runs below rest on. [endOfFlat] moves a cut by a few floats only where they do;
+    // where the lambda jumps beside the place they meet, it moves it to the jump, and a jump is [recogniseFloat]'s to judge.
+    val onLeft = slope[i - 1].toDouble() * c
+    val onRight = slope[i].toDouble() * c
+    val term = maxOf(maxOf(abs(onLeft), abs(intercept[i - 1].toDouble())), maxOf(abs(onRight), abs(intercept[i].toDouble())))
+    if (abs(onLeft + intercept[i - 1] - (onRight + intercept[i])) > 2 * TOLERANCE_ULPS * ulpOf(term)) return false
     // Under the smallest step the steps between values no longer shrink with the value, and a corner at zero moves by many of them.
     val d = maxOf(reach(i, c.toDouble()), SMALLEST_STEP)
     val r = after(c, d)

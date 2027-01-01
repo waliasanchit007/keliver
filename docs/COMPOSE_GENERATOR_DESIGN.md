@@ -3450,7 +3450,7 @@ form or its refusal as before. What the checks are, and why nothing is lost:
 | the tolerance of rule (4) at the ladder, in the gaps and over the usual range | the same points, the same tolerance | |
 | halving to two neighbouring floats at a corner, and no jump there larger than the tolerance | one run on each side of the corner, where the two lines are the tolerance apart | the lambda is on the left line at one and on the right line at the other, so it changes over between them, where the lines differ by no more than the tolerance |
 | two points in the gap on each side of a corner | the same | |
-| a clamp's bound is exact | the cut is moved into the flat side until the lambda has the bound there | |
+| a clamp's bound is exact | the cut is moved into the flat side until the lambda has the bound there; if the lines then are more than twice the tolerance apart at the cut, the lambda jumps, and `recogniseFloat` decides it | |
 | the closest coefficients, by every point | by 24 points, those of the usual range first | a preference among forms that all pass; the check uses every point |
 | a second setter with the same values: recognised again | takes the first one's form, when all values asked are equal, those at the corners too | |
 

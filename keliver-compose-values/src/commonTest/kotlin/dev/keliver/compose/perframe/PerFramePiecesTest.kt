@@ -156,17 +156,22 @@ class PerFramePiecesTest {
       "a jump" to { x -> if (x < 0.37f) 0f else 1f },
       "a jump on a line" to { x -> if (x < 0.37f) x else x + 0.001f },
       "a jump of a few ULPs where two lines nearly meet" to { x -> if (x < 0.3333f) 1f else 1f + (x - 0.3333233f) * 3f },
+      "a jump back from a clamp" to { x -> if (x < 0.3711f) 1f else 1f + (x - 0.37112f) * 3f },
+      "a jump to a clamp" to { x -> if (x < 0.6297f) 1f + (x - 0.62968f) * 3f else 1f },
+      "a small jump back from a clamp" to { x -> if (x < 0.7123f) 2f else 2f + (x - 0.712301f) * 40f },
       "a jump back at a corner" to { x -> if (x < 0.5f) x else 1.0001f - x },
       "a jump at zero" to { x -> if (x < 0f) -x + 0.001f else x },
       "five corners" to { x -> abs(abs(abs(x - 0.5f) - 0.2f) - 0.1f) },
       "steps" to { x -> kotlin.math.floor(x * 10f) },
       "not finite" to { x -> 1f / (x - 0.5f) },
     )
+    val given = ArrayList<String>()
     for ((name, f) in wrong) {
       val form = find(r, 1) { x -> floatArrayOf(f(x)) }.forms[0]
       if (form != null) assertTrue(worst(form, r, f) <= TOLERANCE_ULPS, "$name got $form")
-      if (name != "five corners") assertNull(form, name)
+      if (form != null && name != "five corners") given += "$name: $form"
     }
+    assertEquals(emptyList(), given)
   }
 
   @Test fun anEqualSetterIsNotSoughtTwice() {
