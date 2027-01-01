@@ -811,6 +811,21 @@ if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
 elif $RELEASE_TRUSTS_DEV; then
   echo "note: --release-trusts-development-key is for the 0.5 line; this app's line has no such check, so it changes nothing." >&2
 fi
+# The 0.5 line's benchmark build type may measure against a loopback server over http (src/line-0.5/gradle/loopback-*.gradle).
+# 0.4 has no such files, and its output is unchanged.
+LINE_LOOPBACK=""; LINE_LOOPBACK_CHECK=""; LINE_URL_CHECK=checkReleaseUrls; LINE_BENCHMARK=""
+if [ -f "$LINE_SRC/../gradle/loopback-check.gradle" ]; then
+  LINE_LOOPBACK="$(cat "$LINE_SRC/../gradle/loopback-settings.gradle")"
+  LINE_LOOPBACK_CHECK="$(cat "$LINE_SRC/../gradle/loopback-check.gradle")"
+  LINE_URL_CHECK='urlCheckFor(variant.buildType)'
+  if $EMBED; then
+    LOOPBACK_NOTE="This library sets no cleartext rule: your app's benchmark network security config must allow those two names."
+  else
+    LOOPBACK_NOTE="Every other host still needs https (src/benchmark/res/xml)."
+    LINE_BENCHMARK=$'\n      // http, and to the device itself only (src/benchmark/res/xml/keliver_network_true.xml), when every configured server is loopback.\n      if (loopbackHttp) {\n        manifestPlaceholders[\'usesCleartextTraffic\'] = \'true\'\n      }'
+  fi
+  LINE_LOOPBACK_CHECK="${LINE_LOOPBACK_CHECK//@@LOOPBACK_NOTE@@/$LOOPBACK_NOTE}"
+fi
 # The app's own name (the 0.5 line): the host refuses a bundle signed for another app (keliver.app; docs/DEVICE_HOST.md, "The signed app").
 APP_NAME=""; LINE_APP_CONFIG=""; LINE_APP_PROPERTY=""
 if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
@@ -830,13 +845,15 @@ subst() { # <src> <dst>
     "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" \
     "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" \
     "$MIN_SEQUENCE" "$LINE_ANY_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" \
-    "$LINE_APP_CONFIG" "$LINE_APP_PROPERTY" "$APPLICATION_ATTRS" "$LINE_RELEASE_KEY" "$LINE_VARIANT_CHECK" <<'PY'
+    "$LINE_APP_CONFIG" "$LINE_APP_PROPERTY" "$APPLICATION_ATTRS" "$LINE_RELEASE_KEY" "$LINE_VARIANT_CHECK" \
+    "$LINE_LOOPBACK" "$LINE_LOOPBACK_CHECK" "$LINE_URL_CHECK" "$LINE_BENCHMARK" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
     csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed, \
     activity_attrs, build_config, line_props, screen_import, screen_pad, \
     min_sequence, any_sequence, sequence_check, sequence_note, \
-    app_config, app_property, application_attrs, release_key, variant_check = sys.argv[1:41]
+    app_config, app_property, application_attrs, release_key, variant_check, \
+    loopback, loopback_check, url_check, benchmark = sys.argv[1:45]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -857,7 +874,9 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
              'LINE_APP_CONFIG': app_config, 'LINE_APP_PROPERTY': app_property,
              'APPLICATION_ATTRS': application_attrs,
-             'LINE_RELEASE_KEY': release_key, 'LINE_VARIANT_CHECK': variant_check}.items():
+             'LINE_RELEASE_KEY': release_key, 'LINE_VARIANT_CHECK': variant_check,
+             'LINE_LOOPBACK': loopback, 'LINE_LOOPBACK_CHECK': loopback_check, 'LINE_URL_CHECK': url_check,
+             'LINE_BENCHMARK': benchmark}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
 open(dst, 'w', encoding='utf-8').write(s)
@@ -946,6 +965,11 @@ fi
 if ! $EMBED && [ -d "$LINE_SRC/../android-res-host" ]; then
   mkdir -p "$STAGE/src/main/res"
   cp -R "$LINE_SRC/../android-res-host/." "$STAGE/src/main/res/"
+fi
+# The benchmark build type's own network file, used only when its servers are loopback (build.gradle: loopbackHttp).
+if ! $EMBED && [ -d "$LINE_SRC/../android-res-benchmark" ]; then
+  mkdir -p "$STAGE/src/benchmark/res"
+  cp -R "$LINE_SRC/../android-res-benchmark/." "$STAGE/src/benchmark/res/"
 fi
 # NF5 B4f: the reveal counts' timing mark, in the timing set (debug, benchmark) or the notiming set (everything else), so a release
 # build builds no mark text. The 0.4 line has no android-timing/ or android-notiming/, and its output is unchanged.

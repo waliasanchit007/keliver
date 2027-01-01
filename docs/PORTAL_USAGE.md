@@ -300,6 +300,12 @@ host-capability gated) and verify the signature:
 adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity --es mode prod
 ```
 
+Publish needs no particular screen. It first refuses a contract member still
+marked `TODO(portal)` in the **active screen's** file (the one the editor shows).
+If that file is gone (renamed or deleted, such as the starter's `home.kt`), it
+reads every `.kt` file under the screens directory instead, and names each
+member with its file. An app with no `@Composable` screen at all is refused.
+
 The response shows the last 30 lines of the build. The whole Gradle output of
 every publish, failed or not, is saved under the store in
 `publish-logs/publish-v<N>-<millis>.log` (owner-readable, never served; the

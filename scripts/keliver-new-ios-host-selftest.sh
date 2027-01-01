@@ -1131,7 +1131,73 @@ asks="$(grep -n 'return@runCatching legacyLatest(' <<< "$latest" | cut -d: -f1)"
   && grep -A3 'status == 404' "$K/MainViewController.kt" | grepq -q 'return@runCatching legacyLatest(' \
   && ok "no index: the iOS host of an app on 0.5.0 asks bundles/latest in a debug binary only; the 0.4 host is as it was" \
   || bad "no index: the generated iOS host of an app on 0.5.0: $latest"
+# Measuring against a portal on this Mac: Xcode's Benchmark configuration, and no other, takes http when every configured
+# server is the device's own loopback.
+grep -q "def measuring = System.getenv('CONFIGURATION') == 'Benchmark'" "$HF" && ! grep -q 'measuring' "$APP/host-ios/build.gradle" \
+  && ok "loopback http: the 0.5 iOS host's release check knows Xcode's Benchmark configuration; the 0.4 host is as it was" \
+  || bad "loopback http: the iOS host's release check"
 if [ "$BUILD" = 1 ]; then
+  # By Gradle: the host's own release check, in a build with nothing else in it.
+  LB="$DISP/loopback"; mkdir -p "$LB/iosApp"; : > "$LB/settings.gradle"
+  { echo "def hostConfig = file('HostConfig.kt')"
+    sed -n "/^def configValue = /,/^}/p" "$HF"
+    sed -n "/^def infoPlistFile = /,/^}/p" "$HF"
+    # releaseHttpDomains, the Info.plist reader and checkReleaseUrls itself.
+    sed -n "/^def releaseHttpDomains = /,/^def sayMinSequence = /{/^def sayMinSequence = /!p;}" "$HF"; } > "$LB/build.gradle"
+  lurl() { # <bundle server> <API base> <report URL> [<line put first>]
+    { printf '%s\n' "${4:-}"; sed -e "s|\\(const val BUNDLE_SERVER: String = \\)\"[^\"]*\"|\\1\"$1\"|" \
+      -e "s|\\(const val API_BASE_URL: String = \\)\"[^\"]*\"|\\1\"$2\"|" -e "s|\\(const val REPORT_URL: String = \\)\"[^\"]*\"|\\1\"$3\"|" "$IH/HostConfig.kt"; } > "$LB/HostConfig.kt"
+  }
+  plist() { # <entry of NSAppTransportSecurity>...: none, no ATS key at all
+    { echo '<plist version="1.0"><dict>'
+      if [ $# -gt 0 ]; then echo '<key>NSAppTransportSecurity</key><dict>'; printf '%s\n' "$@"; echo '</dict>'; fi
+      echo '</dict></plist>'; } > "$LB/iosApp/Info.plist"
+  }
+  domain() { printf '<key>%s</key>\n<dict>\n\t<key>NSExceptionAllowsInsecureHTTPLoads</key>\n\t<true/>\n</dict>' "$1"; }
+  domains() { printf '<key>NSExceptionDomains</key><dict>'; for d; do domain "$d"; done; printf '</dict>'; }
+  check() { # <configuration>
+    ( cd "$APP" && env SRCROOT="$LB" INFOPLIST_FILE=iosApp/Info.plist CONFIGURATION="$1" ./gradlew --console=plain -p "$LB" checkReleaseUrls ) > "$DISP/loopback.log" 2>&1
+  }
+  lurl http://localhost:8077 http://127.0.0.1:9000/v1 ''; plist "$(domains localhost 127.0.0.1)"
+  check Benchmark && grep -q 'keliver: warning: this Benchmark build is for measuring on this device only' "$DISP/loopback.log" \
+    && ok "loopback http, run: Benchmark builds with loopback servers and their two ATS exceptions, and says so" \
+    || bad "loopback http, run: Benchmark with loopback servers: $(grep -A2 'What went wrong' "$DISP/loopback.log" | tr '\n' ' ')"
+  refused=0
+  for configuration in Release Debug BenchmarkRelease benchmark ''; do
+    check "$configuration" || { grep -q 'A release build needs https:// servers' "$DISP/loopback.log" && refused=$((refused+1)); }
+  done
+  [ "$refused" = 5 ] && ok "loopback http, run: Release and every other configuration name (5 cases) refuse them as before" \
+    || bad "loopback http, run: $refused of 5 other configurations refused"
+  refused=0; total=0
+  for server in http://10.0.2.2:8077 http://127.0.0.1.example.com http://localhost.example.com 'http://user@localhost' \
+      'http://127.0.0.1@example.com' 'http://localhost:80@example.com' 'http://[::1]:8077'; do
+    total=$((total+1)); lurl "$server" '' ''; plist
+    check Benchmark || { grep -q 'A release build needs https:// servers' "$DISP/loopback.log" && refused=$((refused+1)); }
+  done
+  for case in "http://localhost:1|https://api.example.com|" "http://localhost:1||http://reports.example.com" "https://bundles.example.com|http://localhost|"; do
+    IFS='|' read -r server api report <<< "$case"; total=$((total+1)); lurl "$server" "$api" "$report"; plist
+    check Benchmark || { grep -q 'A release build needs https:// servers' "$DISP/loopback.log" && refused=$((refused+1)); }
+  done
+  # A commented-out loopback declaration does not stand for the real one.
+  total=$((total+1)); lurl http://example.com '' '' '/*
+const val BUNDLE_SERVER: String = "http://localhost"
+*/'; plist
+  check Benchmark || { grep -q 'A release build needs https:// servers' "$DISP/loopback.log" && refused=$((refused+1)); }
+  [ "$refused" = "$total" ] && ok "loopback http, run: Benchmark refuses unless EVERY configured server is loopback ($total cases)" \
+    || bad "loopback http, run: $refused of $total mixed, remote or look-alike Benchmark cases refused"
+  lurl http://localhost:8077 '' ''; refused=0
+  for entry in "$(domains localhost example.com)" "$(domains 127.0.0.1.example.com)" '<key>NSAllowsArbitraryLoads</key><true/>' \
+      '<key>NSAllowsLocalNetworking</key><true/>' '<key>NSExceptionDomains</key><dict><key>localhost</key><dict><key>NSIncludesSubdomains</key><true/><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict></dict>' \
+      '<key>NSExceptionDomains</key><dict><key>localhost</key><dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/><key>NSExceptionMinimumTLSVersion</key><string>TLSv1.0</string></dict></dict>'; do
+    plist "$entry"
+    check Benchmark || { grep -q 'must not ship App Transport Security exceptions' "$DISP/loopback.log" && refused=$((refused+1)); }
+  done
+  [ "$refused" = 6 ] && ok "loopback http, run: Benchmark still refuses every other ATS exception (6 cases)" \
+    || bad "loopback http, run: $refused of 6 other ATS exceptions refused in Benchmark"
+  lurl https://bundles.example.com '' ''; plist "$(domains localhost)"
+  check Benchmark; kept=$?; plist; check Benchmark; clean=$?
+  [ "$kept $clean" = "1 0" ] && ok "loopback http, run: with https servers Benchmark is as Release: a leftover exception fails, none builds" \
+    || bad "loopback http, run: https servers in Benchmark: leftover $kept, clean $clean"
   # By Gradle: the host's own check block, in a build with nothing else in it.
   SEQ="$DISP/min-sequence"; mkdir -p "$SEQ"; : > "$SEQ/settings.gradle"
   { echo "def hostConfig = file('HostConfig.kt')"; echo "def checkHostConfig = tasks.register('checkHostConfig')"

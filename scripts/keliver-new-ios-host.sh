@@ -426,6 +426,14 @@ fi
 # The line's own settings of the framework (the 0.5 line: a smaller release build). The 0.4 line has none, and its output is unchanged.
 LINE_FRAMEWORK=""; [ ! -f "$LINE_SRC/../ios-framework" ] || LINE_FRAMEWORK="$(cat "$LINE_SRC/../ios-framework")"
 [ "$KELIVER_LINE" = 0.4 ] || [ -n "$LINE_FRAMEWORK" ] || fail "the $KELIVER_LINE line's framework settings are missing ($LINE_SRC/../ios-framework)."
+# The 0.5 line's Benchmark configuration may measure against a loopback server over http (checkReleaseUrls). 0.4 has no such file.
+LINE_LOOPBACK=""; LINE_LOOPBACK_PLIST=""
+if [ -f "$LINE_SRC/../ios-gradle/loopback.gradle" ]; then
+  LINE_LOOPBACK="$(cat "$LINE_SRC/../ios-gradle/loopback.gradle")"
+  # A line of its own after the Info.plist is read: the two loopback names' plain http exceptions are then not counted.
+  # One that takes in subdomains or lowers TLS still is, and so is every NSAllows switch.
+  LINE_LOOPBACK_PLIST=$'\n'"    if (measuring) ats.domains.removeAll { it.name in ['127.0.0.1', 'localhost'] && it.http && !it.subdomains && !it.tls }"
+fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
@@ -433,11 +441,12 @@ subst() { # <src> <dst>
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" \
     "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" "$EMBED" \
-    "$MIN_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" "$LINE_CONFIG_CHECKS" "$LINE_FRAMEWORK" <<'PY'
+    "$MIN_SEQUENCE" "$LINE_SEQUENCE_CHECK" "$LINE_SEQUENCE_NOTE" "$LINE_CONFIG_CHECKS" "$LINE_FRAMEWORK" \
+    "$LINE_LOOPBACK" "$LINE_LOOPBACK_PLIST" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
     coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen, embed, \
-    min_sequence, sequence_check, sequence_note, config_checks, framework = sys.argv[1:35]
+    min_sequence, sequence_check, sequence_note, config_checks, framework, loopback, loopback_plist = sys.argv[1:37]
 s = open(src, encoding='utf-8').read()
 # The line's shared-source-set libraries (the 0.5 line's generated API constants), at the placeholder's indent;
 # a line without any (0.4) loses the placeholder's whole line.
@@ -462,6 +471,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'LINE_HOST_CONFIG': host_config, 'ROOT_SAFE_AREA': root_safe_area, 'HOST_SCREEN_ALWAYS': host_screen,
              'MIN_SEQUENCE': min_sequence, 'LINE_SEQUENCE_CHECK': sequence_check, 'LINE_SEQUENCE_NOTE': sequence_note,
              'LINE_CONFIG_CHECKS': config_checks,
+             'LINE_LOOPBACK': loopback, 'LINE_LOOPBACK_PLIST': loopback_plist,
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
     s = s.replace('@@' + k + '@@', v)

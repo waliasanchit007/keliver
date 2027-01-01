@@ -1954,6 +1954,16 @@ public abstract interface class dev/keliver/compose/internal/ModifierNeedsFeatur
 	public abstract fun getWhat ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/internal/ModifierPerFrameElement : dev/keliver/Modifier$UnscopedElement {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLambda ()Ljava/lang/Object;
+	public final fun getMake ()Lkotlin/jvm/functions/Function2;
+	public final fun getWhat ()Ljava/lang/String;
+	public fun hashCode ()I
+}
+
 public final class dev/keliver/compose/internal/ModifierPlacedElement : dev/keliver/Modifier$UnscopedElement {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/Modifier$Element;Lkotlin/jvm/functions/Function1;)V

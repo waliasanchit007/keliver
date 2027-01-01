@@ -13,7 +13,8 @@
 #
 #   1. the Zipline plugin, in settings.gradle pluginManagement
 #   2. the plugin applied + `binaries.executable()` (needed for
-#      serveDevelopmentZipline)
+#      serveDevelopmentZipline). Without it, the js block may hold browser() and
+#      nodejs() and comments, and nothing else; its lines stay.
 #   3. the published deps a Treehouse guest needs
 #   4. src/jsMain/kotlin/device/Main.kt — binds a PortalPresenter that renders
 #      your screen with your presenter
@@ -399,9 +400,42 @@ if not names(settings, zid):
 if not names(build, zid):
     if not re.search(r"\nplugins \{.*?\n\}", build, re.S):
         fail("build.gradle has no `plugins { ... }` block")
-if 'binaries.executable' not in build:
-    if not re.search(r"\n(\s*)js \{ browser\(\) \}", build):
-        fail("build.gradle has no `js { browser() }` line to convert (unsupported build-file structure)")
+
+def masked(text):
+    """The same text with comments as spaces and strings as zeros: same length, same lines."""
+    token = r'\x22\x22\x22.*?\x22\x22\x22|\x27\x27\x27.*?\x27\x27\x27|\x22(?:\\.|[^\x22\\\n])*\x22|\x27(?:\\.|[^\x27\\\n])*\x27|//[^\n]*|/\*.*?\*/'
+    def blank(m):
+        return re.sub(r'[^\n]', ' ' if m.group(0).startswith('/') else '0', m.group(0))
+    return re.sub(token, blank, text, flags=re.S)
+
+def js_block(code):
+    """Where binaries.executable() can go: the one js block, holding browser() and maybe nodejs() and no more."""
+    opens = list(re.finditer(r'(?m)^([ \t]*)js[ \t]*\{', code))
+    if len(opens) != 1:
+        return None
+    start, depth, i = opens[0].end(), 1, opens[0].end()
+    while i < len(code):
+        depth += {'{': 1, '}': -1}.get(code[i], 0)
+        if depth == 0:
+            break
+        i += 1
+    if depth:
+        return None
+    body = code[start:i]
+    call = r'\b(browser|nodejs)\(\)'
+    calls = re.findall(call, body)
+    if re.sub(call + r'|[\s;]', '', body) or calls.count('browser') != 1 or calls.count('nodejs') > 1:
+        return None
+    return {'open': start, 'close': i, 'indent': opens[0].group(1)}
+
+code = masked(build)
+js = None
+if 'binaries.executable' not in code:
+    js = js_block(code)
+    if js is None:
+        fail("build.gradle has no js block that can be edited (unsupported build-file structure): it needs one "
+             "js { } starting its own line, holding browser() and optionally nodejs() and nothing else. "
+             "Or add binaries.executable() to it yourself and run this again")
 if 'keliver-treehouse-guest' not in build:
     if not re.search(r"\n\s*implementation 'org\.jetbrains\.compose\.runtime:runtime:[^']+'\n", build):
         fail("build.gradle has no compose runtime dependency line to anchor the guest deps")
@@ -412,6 +446,7 @@ print(json.dumps({
     "presenter": presenter_name, "presenter_file": presenter_file,
     "root": root_fn, "root_file": roots[root_fn][1] if root_fn else "",
     "taken": taken,
+    "js": js,
 }))
 PY
 )" || { echo "$PLAN" | sed 's/^ERROR /error: /' >&2; exit 3; }
@@ -448,9 +483,10 @@ import ${PKG}.screens.${SCREEN}"
 fi
 
 # ---- apply: build files first (validated above), then the entry point ------
-python3 - "$APP" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" "$KELIVER_ZIPLINE_FORK" "$IS05" "$ROOT_DEP" "$ROOT_DEP_NOTE" <<'PY'
-import re, sys, os
+python3 - "$APP" "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" "$KELIVER_ZIPLINE_FORK" "$IS05" "$ROOT_DEP" "$ROOT_DEP_NOTE" "$PLAN" <<'PY'
+import json, re, sys, os
 app, kv, zv, zg, zid, fork, is05, root_dep, root_dep_note = sys.argv[1:10]
+js = json.loads(sys.argv[10])['js']
 fork = fork == 'true'
 is05 = is05 == '1'
 
@@ -469,19 +505,29 @@ else:
         print(f"warning: settings.gradle pins {zid} at {pinned.group(1)}, and the libraries this adds build on {zv}: the two must match (the scaffolder leaves your plugin line as it is; update it).", file=sys.stderr)
 
 bp = os.path.join(app, 'build.gradle'); b = open(bp, encoding='utf-8').read()
+# NF2, Keliver's Zipline fork only: Kotlin's Long as a JavaScript BigInt, which QuickJS 2021 cannot run.
+bigint = ("// Long as a JavaScript BigInt: only Keliver's Zipline fork (QuickJS 2026) runs it\n",
+          "compilerOptions.freeCompilerArgs.add('-Xes-long-as-bigint')\n") if fork else None
+# The js block first: its offsets are those of the file as it was read. Its own lines stay.
+if js:
+    start, end, indent = js['open'], js['close'], js['indent']
+    added = ''.join(indent + '  ' + line for line in
+                    ("// required for the Zipline bundle + serveDevelopmentZipline\n", "binaries.executable()\n") + (bigint or ()))
+    body = b[start:end]
+    if '\n' not in body:
+        b = b[:start] + '\n' + indent + '  ' + body.strip() + '\n' + added + indent + b[end:]
+    else:
+        last = b.rfind('\n', 0, end) + 1
+        if b[last:end].strip() == '':
+            b = b[:last] + added + b[last:]
+        else:
+            b = b[:end].rstrip(' \t') + '\n' + added + indent + b[end:]
 if not names(b, zid):
     # anchor on the block's closing brace, not on any particular plugin id
     m = re.search(r"\nplugins \{.*?\n\}", b, re.S)
     block = m.group(0)
     b = b.replace(block, block[:-1] + "  id '" + zid + "'\n}", 1)
-# NF2, Keliver's Zipline fork only: Kotlin's Long as a JavaScript BigInt, which QuickJS 2021 cannot run.
-bigint = ("// Long as a JavaScript BigInt: only Keliver's Zipline fork (QuickJS 2026) runs it\n",
-          "compilerOptions.freeCompilerArgs.add('-Xes-long-as-bigint')\n") if fork else None
-if 'binaries.executable' not in b:
-    extra = ''.join("\\1  " + line for line in bigint) if bigint else ''
-    b = re.sub(r"\n(\s*)js \{ browser\(\) \}",
-               "\n\\1js {\n\\1  browser()\n\\1  // required for the Zipline bundle + serveDevelopmentZipline\n\\1  binaries.executable()\n" + extra + "\\1}", b, count=1)
-elif bigint and '-Xes-long-as-bigint' not in b:
+if js is None and bigint and '-Xes-long-as-bigint' not in b:
     b = re.sub(r"(\n(\s*)binaries\.executable\(\)[^\n]*\n)", lambda m: m.group(1) + ''.join(m.group(2) + line for line in bigint), b, count=1)
 if 'keliver-treehouse-guest' not in b:
     dep = ("        // device path: render this app's screens on the generic keliver host\n"

@@ -381,6 +381,80 @@ before="$(fingerprint "$F")"
 chk "unsupported build-file structure rejected" 3 "$rc"
 [ "$(fingerprint "$F")" = "$before" ] && ok "unsupported structure: app unchanged" || bad "unsupported structure: app modified"
 
+# --- 5b. the js block of an app with tests: browser() and nodejs() -------------
+# jsNodeTest needs nodejs(). The block's lines stay as they are, and binaries.executable() goes inside it.
+set_js() { # app dir, the text that replaces the starter line `js { browser() }` (\n escapes read)
+  python3 -c 'import sys
+p, new = sys.argv[1], sys.argv[2].replace("\\n", "\n")
+s = open(p).read()
+assert s.count("  js { browser() }") == 1
+open(p, "w").write(s.replace("  js { browser() }", new, 1))' "$1/build.gradle" "$2"
+}
+# The kept lines are all there, in order, and binaries.executable() (and on 0.5 the BigInt flag) is inside the one js block.
+js_edited() { # build.gradle, original build.gradle, expect bigint (yes/no)
+  python3 - "$1" "$2" "$3" <<'PY'
+import re, sys
+new, old, bigint = open(sys.argv[1]).read(), open(sys.argv[2]).read(), sys.argv[3] == "yes"
+def blocks(text):
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    out = []
+    for m in re.finditer(r"(?m)^[ \t]*js[ \t]*\{", code):
+        depth, i = 1, m.end()
+        while depth:
+            depth += {"{": 1, "}": -1}.get(code[i], 0)
+            i += 1
+        out.append(code[m.start():i])
+    return out
+found = blocks(new)
+ok = len(found) == 1
+if ok:
+    block = found[0]
+    ok = block.count("binaries.executable()") == 1 and "browser()" in block and ("-Xes-long-as-bigint" in block) == bigint
+    ok = ok and block.count("nodejs()") == len(re.findall(r"nodejs\(\)", blocks(old)[0]))
+def words(text):
+    return re.sub(r"\s", "", text)
+# Every line the app had is still there. A block's last brace may move to a line of its own, with what follows it.
+for line in old.split("\n"):
+    for piece in re.split(r"\}(?=\s*(?://.*)?$)", re.sub(r"^\s*js\s*\{", "", line)):
+        ok = ok and words(piece) in words(new)
+sys.exit(0 if ok else 1)
+PY
+}
+js_case() { # label, name, js text, Keliver version
+  local app rc big=no
+  app="$(KELIVER_VERSION="$4" scaffold "$2")"; set_js "$app" "$3"; cp "$app/build.gradle" "$WORK/$2.orig"
+  [ "$4" = 0.5.0 ] && big=yes
+  ( cd "$app" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
+  if [ "$rc" = 0 ] && js_edited "$app/build.gradle" "$WORK/$2.orig" "$big"; then
+    ok "js block: $1 ($4) is accepted and keeps its lines"
+  else
+    bad "js block: $1 ($4) (exit $rc): $(sed -n '/^ *js/,/^ *}/p' "$app/build.gradle" | tr '\n' '|')"
+  fi
+}
+for v in 0.4.1 0.5.0; do
+  s="${v//./}"
+  js_case "browser(); nodejs() on one line" "Jsone$s" '  js { browser(); nodejs() }' "$v"
+  js_case "nodejs(); browser() on one line" "Jsrev$s" '  js { nodejs(); browser() }' "$v"
+  js_case "browser() then nodejs(), comments" "Jsmulti$s" '  js { // the guest\n    browser() // for the bundle\n    // nodejs() is for jsNodeTest\n    nodejs()\n  }' "$v"
+  js_case "nodejs() then browser(), a block comment" "Jsmultirev$s" '  js {\n    /* tests:\n       binaries.executable() is not here yet } */\n    nodejs()\n    browser()\n  }' "$v"
+  js_case "the closing brace after the last call" "Jsbrace$s" '  js {\n    browser()\n    nodejs() }' "$v"
+done
+js_case "a commented-out js block above it" Jscommented '  // js { nodejs() }\n  js { browser(); nodejs() } // targets' 0.4.1
+js_refused() { # label, name, js text
+  local app rc before
+  app="$(scaffold "$2")"; set_js "$app" "$3"; before="$(fingerprint "$app")"
+  ( cd "$app" && "$DEV" >/dev/null 2>&1 ); rc=$?
+  [ "$rc" = 3 ] && [ "$(fingerprint "$app")" = "$before" ] && ok "js block: $1 is refused, app unchanged" || bad "js block: $1 (exit $rc)"
+}
+js_refused "a configured browser { }" Jsconfig '  js { browser { testTask { enabled = false } }; nodejs() }'
+js_refused "another statement in the block" Jsother '  js {\n    browser()\n    nodejs()\n    useCommonJs()\n  }'
+js_refused "a string in the block" Jsstring '  js {\n    browser()\n    "x"\n  }'
+js_refused "two js blocks" Jstwo '  js { browser() }\n  js { nodejs() }'
+js_refused "browser() twice" Jstwice '  js { browser(); browser() }'
+js_refused "only a commented-out browser()" Jsnobrowser '  js {\n    // browser()\n    nodejs()\n  }'
+js_refused "a block that is never closed" Jsopen '  js {\n    browser()\n    /* }'
+js_refused "no js block of its own line" Jsinline '  targets.js { browser(); nodejs() }'
+
 # --- 6. named screen that does not exist -------------------------------------
 G="$(scaffold Named)"
 ( cd "$G" && "$DEV" --screen NoSuchScreen >/dev/null 2>&1 ); rc=$?

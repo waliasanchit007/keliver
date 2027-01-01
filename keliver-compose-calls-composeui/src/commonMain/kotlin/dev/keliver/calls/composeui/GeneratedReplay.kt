@@ -2724,7 +2724,7 @@ public object GeneratedReplay {
       end = a.getValue("end").let { it.jsonPrimitive.int }
     )
   private fun c532(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.TextRange.Zero
-  private fun c533(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.TextStyle(
+  private fun textStyle533(a: JsonObject): androidx.compose.ui.text.TextStyle = androidx.compose.ui.text.TextStyle(
       brush = a.getValue("brush").let { (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush)) },
       alpha = a["alpha"]?.let { decodeFloat(it) } ?: (Float.NaN),
       fontSize = a["fontSize"]?.let { decodeTextUnit(it) } ?: (androidx.compose.ui.unit.TextUnit.Unspecified),
@@ -2749,7 +2749,8 @@ public object GeneratedReplay {
       hyphens = a["hyphens"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.style.Hyphens) } ?: (androidx.compose.ui.text.style.Hyphens.Unspecified),
       textMotion = a["textMotion"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.text.style.TextMotion)) }
     )
-  private fun c534(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.TextStyle(
+  private fun c533(a: JsonObject, on: Any?): Any = overHostStyle(a, ::textStyle533)
+  private fun textStyle534(a: JsonObject): androidx.compose.ui.text.TextStyle = androidx.compose.ui.text.TextStyle(
       color = a["color"]?.let { decodeColor(it) } ?: (androidx.compose.ui.graphics.Color.Unspecified),
       fontSize = a["fontSize"]?.let { decodeTextUnit(it) } ?: (androidx.compose.ui.unit.TextUnit.Unspecified),
       fontWeight = a["fontWeight"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.text.font.FontWeight)) },
@@ -2773,6 +2774,7 @@ public object GeneratedReplay {
       hyphens = a["hyphens"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.style.Hyphens) } ?: (androidx.compose.ui.text.style.Hyphens.Unspecified),
       textMotion = a["textMotion"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.text.style.TextMotion)) }
     )
+  private fun c534(a: JsonObject, on: Any?): Any = overHostStyle(a, ::textStyle534)
   private fun c535(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.text.TextStyle).copy(
       brush = a.getValue("brush").let { (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush)) },
       alpha = a["alpha"]?.let { decodeFloat(it) } ?: (on as androidx.compose.ui.text.TextStyle).alpha,
@@ -2890,7 +2892,7 @@ public object GeneratedReplay {
       fonts = a.getValue("fonts").let { it.jsonArray.map { (GeneratedReplay.replay(it) as androidx.compose.ui.text.font.Font) } }
     )
   private fun c552(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.font.FontFamily.Cursive
-  private fun c553(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.font.FontFamily.Default
+  private fun c553(a: JsonObject, on: Any?): Any = namedFontFamily(a, androidx.compose.ui.text.font.FontFamily.Default)
   private fun c554(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.font.FontFamily.Monospace
   private fun c555(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.font.FontFamily.SansSerif
   private fun c556(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.font.FontFamily.Serif
@@ -3109,7 +3111,7 @@ public object GeneratedReplay {
   private fun c670(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.text.style.LineHeightStyle).copy(
 
     )
-  private fun c671(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.style.LineHeightStyle.Default
+  private fun c671(a: JsonObject, on: Any?): Any = sentLineHeightStyle(a, androidx.compose.ui.text.style.LineHeightStyle.Default)
   private fun c672(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.style.ResolvedTextDirection.Ltr
   private fun c673(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.style.ResolvedTextDirection.Rtl
   private fun c674(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.style.TextAlign.Center

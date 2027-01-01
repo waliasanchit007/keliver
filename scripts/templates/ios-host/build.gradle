@@ -195,7 +195,7 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
   inputs.file(hostConfig)
   doLast {
     def infoPlist = infoPlistFile()
-    def plain = ['BUNDLE_SERVER', 'API_BASE_URL', 'REPORT_URL'].findAll { configValue(it)?.startsWith('http://') }
+    def plain = ['BUNDLE_SERVER', 'API_BASE_URL', 'REPORT_URL'].findAll { configValue(it)?.startsWith('http://') }@@LINE_LOOPBACK@@
     if (plain) {
       throw new GradleException("A release build needs https:// servers; HostConfig.kt has http:// in ${plain.join(', ')}.")
     }
@@ -214,7 +214,7 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
       throw new GradleException("checkReleaseUrls: ${infoPlist} cannot be checked for App Transport Security exceptions: " +
         "INFOPLIST_PREPROCESS is on, so Xcode ships another text than this file's. Set it to NO for this configuration.")
     }
-    def ats = httpExceptions(infoPlist)
+    def ats = httpExceptions(infoPlist)@@LINE_LOOPBACK_PLIST@@
     if (ats.global) {
       throw new GradleException("A release build must not ship App Transport Security exceptions; ${infoPlist} has ${ats.global.unique().join(', ')}. " +
         "Remove it, or set it to <false/>.")
