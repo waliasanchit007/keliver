@@ -268,6 +268,13 @@ public class RemoteObject(
   private val seeds = HashMap<Int, JsonElement>()
   private val settled = HashMap<Int, JsonElement>()
   private var bound = 0
+
+  /**
+   * Whether a composition that binds this object was ever applied. Until then the host has no object for it, and will make it with
+   * the values the guest knows now; from then on the host's may have moved on without the guest being told.
+   */
+  internal var shown: Boolean = false
+    private set
   private val whenGone = LinkedHashMap<Int, (JsonElement) -> JsonElement>()
 
   /**
@@ -364,6 +371,7 @@ public class RemoteObject(
   @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
   public fun probedFloat(member: Int): Float? {
     val probe = PerFrameProbes.current ?: return null
+    probe.remoteValue(this, member)?.let { return it }
     val field = perFrameFields[member] ?: return null
     return (probe.readRemote(this, member, field) { peek(member) } as JsonPrimitive).floatOrNull
   }
@@ -576,6 +584,7 @@ public class RemoteObject(
    * read is recorded by [bind]'s effect only, so an object bound this way alone has no observed fields.
    */
   public fun attach(): () -> Unit {
+    shown = true
     bound++
     var released = false
     return {
@@ -602,6 +611,7 @@ public class RemoteObject(
 
     // The bindings the same recomposition ended are released by now, so a widget that replaces another is not a second one.
     override fun onRemembered() {
+      shown = true
       if (bound > 1) secondWidget?.invoke()
     }
 

@@ -1612,6 +1612,106 @@ each round (both rounds' medians given):
 
 An open of the prepared simple screen and a back to a prepared list did not change (within 5 ms).
 
+## Opening an ordinary page (2026-12-31)
+
+**The question.** On an A12, with released 0.5.0 libraries and the app already running, one ordinary page took 4.0 s from the tap to its data,
+and a web page with the same content 1.1 s. The host's log put most of it in the bundle: 570 ms for the first composition and 970 ms
+or more for the one with the data, against 16 to 39 ms of encoding and 22 to 53 ms of applying in the host. Without any animation the page still
+took 2.3 s.
+
+**The page** (`WeatherPage` in `keliver-compose-bench`): a screen in a `KeliverNavHost` with a scrolling column, and a bottom bar of five vector
+icons. First a skeleton of five blocks that pulse (one infinite animation, read in each block's `graphicsLayer {}`). Then the data: a card
+with a `Canvas` line chart, about twelve labels and six clickable columns, a heading and four cards. Each of the six comes in with an
+`animateFloatAsState` that its `graphicsLayer {}` reads twice. `page=anim` is this page; `page=still` is the same with no animation.
+
+**How it is measured.** Zipline's QuickJS on the Mac, a new engine for each run, two builds run alternately in one process, medians. "Open" is the
+work until the first picture with its skeleton, "data" the composition with the data, "later" all the frames after it. The
+come-ins are probed there, and all six in one frame: §37.6 spreads the lambdas of a screen at rest over the frames after the first, but here
+each target changes at once, which ends its wait. The phone's 570 ms are 54 ms here, about ten times.
+
+**Is anything composed twice? No.** With the data, 65 modifier chains, 27 texts, 16 boxes, 11 columns and 6 rows are composed, each once. The
+frame after it composes one `Canvas` again, for its size.
+
+**Where the time went before the changes** (CPU profile in Node without its compilers, share of the busy time; a function counts with
+what it calls, so rows overlap):
+
+| Mechanism | `anim` | `still` |
+|---|---|---|
+| The per-frame probe, in all | 54% | none |
+| – of it, checking a remembered form | 48% | none |
+| – of it, recording the layer's block again for each input | 21% | none |
+| – of it, making the list of check points | 7% | none |
+| Compose's runtime, its own code (slot table, recomposer, changes) | 19% | 42% |
+| – of it, 64-bit arithmetic for keys | not taken apart | 5–7% |
+| Values to JSON (`encodeToDynamic`) | 6% | 19% |
+| – of it, text styles | not taken apart | 10–11% |
+| Building and comparing modifier chains (`rememberModifierEvents`) | not taken apart | 10% |
+| Sending modifiers (`SetModifiers`) | not taken apart | 9% |
+| `Text`, with its 27 calls | not taken apart | 9% |
+| The bottom bar with its five icons | not taken apart | 6% |
+| The chart's recorded drawing | not taken apart | 2% |
+
+So with animations it was the probe; without them no single thing is above a fifth.
+
+**What was changed**, each measured against the build before it (first opening, open + data + later, ms):
+
+| Change | `anim` | `still` |
+|---|---|---|
+| Before | 188–193 | 44–45 |
+| A layer's block is recorded once, its other runs keep the numbers only | 127.0 (−33%) | no change |
+| The check points are made once; the tolerance is tested without a `Float`'s bits | 96.7 (−24%) | no change |
+| Plain values are written directly, and one text style once (`ValueEncoder`) | 88.4 (−9%) | 38.3 (−13%) |
+| A constant setter costs one comparison in the check of a remembered form | 81.8 (−3%) | not measured |
+| A first recognition finds the constant setters in one pass | 74.3 (−11%) | not measured |
+| It reads the block's values in order, without a lookup by a `Float`'s bits | 73.6 (−4%) | not measured |
+
+(Each percentage is against the build before it in the same run. The same build varies by 2 to 3 ms from one run to another, so the
+milliseconds of different rows do not subtract exactly. The last three touch only the probe, which `still` never runs.)
+
+**All together, in one run** (before and after alternately, 15 times each; "before" already has the first-opening work of §37.6, "after" also
+has two fixes merged from main since: a drawing at size zero and the closer look at a refused lambda):
+
+| | Open | Data | Later | In all | |
+|---|---|---|---|---|---|
+| `anim`, first opening, before | 53.6 | 30.0 | 105.5 | 189.2 | |
+| `anim`, first opening, after | 21.5 | 28.7 | 23.4 | 73.6 | 2.6 times less (−61%) |
+| `anim`, second opening | 42.6 → 16.8 | 29.7 → 25.3 | 98.1 → 19.4 | 170.4 → 61.5 | 2.8 times less (−64%) |
+| `still`, first opening | 15.3 → 13.5 | 27.0 → 22.7 | 2.4 → 2.3 | 44.7 → 38.4 | −14% |
+| `still`, second opening | 12.9 → 10.7 | 23.9 → 19.4 | 2.4 → 2.3 | 39.2 → 32.4 | −17% |
+
+The goal was four times less, and this is not it. Going back got 13 to 15% faster. Every change batch of both pages was compared as text: the same,
+except for the scroll state's identity.
+
+What changed in the probe is `docs/COMPOSE_GENERATOR_DESIGN.md` §37.7. For the values, `ValueEncoder` writes text, numbers
+and flags to the change directly, where `encodeToDynamic` builds an encoder for each value. A `TextStyle` keeps what it was written
+as, and its JavaScript object is kept while the style lives: a page has a label for each word and a handful of styles. What is sent is the same,
+except for the scroll state's identity, which is random in every run. The bench runs the shipped file, not a copy.
+
+**Tried and left out:** a new widget sets its properties in one queued operation instead of one for each. It gave −2.6% in `still` and −0.6% in
+`anim`, under the 3% that this work kept.
+
+**What is left**, largest first. The numbers are of the first opening after the changes; those marked "estimate" were not built.
+
+1. **The probe still runs the block** at about 240 inputs, for each block of its own: about half of `anim`'s time is still what `still` does
+   not have. Reading the form from the code when the bundle is compiled would remove it (estimate: −35 to −40% of `anim`, nothing in `still`). It
+   needs a compiler plugin that reads the lambda, and a decision.
+2. **A property at its default is still sent.** Leaving it out was measured on another screen as 2 to 4% of the time and 45% of the bytes
+   (`docs/nf5-b1/SPEED.md`). It needs to know, for each property, that a released host's default is the same, and that a host does not wait for
+   it before it draws: a decision (`docs/COMPATIBILITY_RULES.md`, "A default that a guest leaves out is final").
+3. **One queued operation for a new widget:** −2.6% of `still`, measured, above.
+4. **A `Canvas` is recorded at size zero and again at its size:** at most 2% (estimate).
+5. **Compose's own work** (its slot table, its keys in 64-bit arithmetic) is the largest part of `still`. It is Compose's code and not Keliver's to
+   change.
+
+**What an author can do today**, in ordinary Compose, where the page allows it:
+
+- **Give a pulsing skeleton one `graphicsLayer {}`**, on the column around the blocks, not one on each. It is probed once, not five times.
+- **Let the data come in as one block,** or as two or three. Each block with its own animation is probed.
+- **Prepare the page on the press** (`Modifier.prepareOnPress`, or `controller.prepare(route)`): it is composed before the tap ends, and its probes run
+  there.
+
+**Not measured on a phone.** The A12's numbers above are of 0.5.0.
+
 ## How to rerun it
 
 ```

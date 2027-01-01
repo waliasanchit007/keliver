@@ -57,8 +57,52 @@ internal object FormMemo {
 
   val size: Int get() = entries.size
 
+  /**
+   * The points asked for inputs of the same ranges (design §37.7): they depend on the ranges, on [rounded] and on the form's cuts
+   * only, and a page's blocks animate over the same range, so making them again for each block was a tenth of its probe. The arrays
+   * are never written after they are made.
+   */
+  private class RangePoints(val fingerprint: List<FloatArray>) {
+    val verification = HashMap<String, List<FloatArray>>()
+  }
+
+  private val points = HashMap<String, RangePoints>()
+
+  private fun pointsOf(rangesKey: String, ranges: List<ProbeRange>): RangePoints {
+    points[rangesKey]?.let { return it }
+    if (points.size >= POINTS) points.clear()
+    return RangePoints(fingerprintPoints(ranges)).also { points[rangesKey] = it }
+  }
+
+  /** [verificationPoints], kept for the next form with the same ranges and cuts. */
+  private fun verificationPointsOf(kept: RangePoints, ranges: List<ProbeRange>, rounded: Boolean, held: List<PerFrameComponent>): List<FloatArray> {
+    val key = StringBuilder(if (rounded) "r" else "f")
+    // Only one input's points follow the cuts.
+    if (ranges.size == 1) {
+      for (c in held) if (c is PerFrameComponent.Lines) for (cut in c.cuts) key.append(',').append(cut.toRawBits())
+    }
+    val k = key.toString()
+    kept.verification[k]?.let { return it }
+    if (kept.verification.size >= POINTS) kept.verification.clear()
+    checksMade++
+    return verificationPoints(ranges, rounded, held).also { kept.verification[k] = it }
+  }
+
+  /** The points whose values make a lambda's key. */
+  fun fingerprintOf(ranges: List<ProbeRange>): List<FloatArray> = pointsOf(keyOf(ranges), ranges).fingerprint
+
+  /** The points a lambda is checked at before [held] is taken for its form. */
+  fun checksOf(ranges: List<ProbeRange>, rounded: Boolean, held: List<PerFrameComponent>): List<FloatArray> =
+    verificationPointsOf(pointsOf(keyOf(ranges), ranges), ranges, rounded, held)
+
+  /** How many lists of check points were made since [clear] (a test reads it). */
+  var checksMade = 0
+    private set
+
   fun clear() {
     entries.clear()
+    points.clear()
+    checksMade = 0
     hits = 0
     misses = 0
     PerFrameProbeStats.memoHits = 0
@@ -66,6 +110,13 @@ internal object FormMemo {
   }
 
   private const val ROUNDED_LIMIT = 4194304f // 2^22
+  private const val TWO_TO_MINUS_24 = 5.9604644775390625e-8
+
+  /** Below it a number and its ULP are finite. */
+  private const val NEAR_LIMIT = 1e38f
+
+  /** The most ranges, and the most sets of cuts of one range, whose points are kept (then forgotten together). */
+  private const val POINTS = 32
 
   private val FINGERPRINT = doubleArrayOf(0.1234567, 0.4142136, 0.7071068, 1.2718282, -0.1618034, 0.9)
 
@@ -87,14 +138,8 @@ internal object FormMemo {
    */
   private fun verificationPoints(ranges: List<ProbeRange>, rounded: Boolean, held: List<PerFrameComponent>): List<FloatArray> {
     if (ranges.size == 1) {
-      val r = ranges[0]
       val cuts = held.flatMap { c -> (c as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty() }
-      val xs = (r.ladderPoints + cuts).distinct().sorted()
-      val out = ArrayList<Float>(r.ladderPoints)
-      for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) out += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
-      out += usualValidation(r)
-      out += r.middle
-      return out.distinctBy { it.toRawBits() }.map { floatArrayOf(it) }
+      return recognitionPoints(ranges[0], cuts).map { floatArrayOf(it) }
     }
     // Each input's ladder with the others in the middle of theirs (the ladder reaches 2^24 along every axis, and a branch or a
     // clamp out there is what the grid does not see).
@@ -142,8 +187,10 @@ internal object FormMemo {
     full: () -> List<PerFrameComponent>,
   ): List<PerFrameComponent> {
     if (!enabled || PerFrameProbes.bypassMemo) return full()
+    val rangesKey = keyOf(ranges)
+    val points = pointsOf(rangesKey, ranges)
     val key = try {
-      keyOf(site, rounded, size, ranges, value)
+      ProbePhases.phase("key") { keyOf(site, rounded, size, rangesKey, points.fingerprint, value) }
     } catch (e: NotBindable) {
       // A lambda that gave two values for one input is refused now (the full recognition's own repeat check, which these calls would
       // otherwise move past); any other refusal is the full recognition's to make, with its own message.
@@ -154,7 +201,7 @@ internal object FormMemo {
     PerFrameProbeStats.memoLastMiss = if (held == null) "no entry for the key" else ""
     if (held != null) {
       val ok = try {
-        verify(held, ranges, rounded, value, host)
+        verify(held, verificationPointsOf(points, ranges, rounded, held), rounded, value, host)
       } catch (e: NotBindable) {
         PerFrameProbeStats.memoLastMiss = "the lambda was refused during the check: ${e.detail}"
         false
@@ -174,18 +221,16 @@ internal object FormMemo {
     return out
   }
 
-  private fun keyOf(site: String, rounded: Boolean, size: Int, ranges: List<ProbeRange>, value: (FloatArray, Boolean) -> FloatArray): String {
+  private fun keyOf(ranges: List<ProbeRange>): String = if (ranges.size == 1) ranges[0].text else ranges.joinToString("") { it.text }
+
+  private fun keyOf(site: String, rounded: Boolean, size: Int, rangesKey: String, points: List<FloatArray>, value: (FloatArray, Boolean) -> FloatArray): String {
     val sb = StringBuilder()
-    sb.append(site).append('|').append(if (rounded) 'r' else 'f').append(size)
-    for (r in ranges) {
-      sb.append('|').append(r.usualStart.toRawBits()).append(',').append(r.usualEnd.toRawBits()).append(',').append(r.lo.toRawBits()).append(',').append(r.hi.toRawBits())
-    }
-    sb.append('|')
-    val points = fingerprintPoints(ranges)
+    sb.append(site).append('|').append(if (rounded) 'r' else 'f').append(size).append(rangesKey).append('|')
     var first = FloatArray(0)
     for ((j, p) in points.withIndex()) {
       val v = value(p, false)
-      if (j == 0) first = v
+      // Copied: a layer block's next run may write its values into the same array.
+      if (j == 0) first = v.copyOf()
       for (k in 0 until size) sb.append(v[k].toRawBits()).append(',')
     }
     // The first point again, asked of the lambda afresh: a read the guest cannot observe (a plain `var`) that changed during these
@@ -201,37 +246,57 @@ internal object FormMemo {
 
   private fun verify(
     held: List<PerFrameComponent>,
-    ranges: List<ProbeRange>,
+    points: List<FloatArray>,
     rounded: Boolean,
     value: (FloatArray, Boolean) -> FloatArray,
     host: (PerFrameComponent, FloatArray) -> Float,
   ): Boolean {
+    val form = HeldForm(held)
+    return points.all { p -> agrees(form, p, value(p, false), rounded, host) }
+  }
+
+  /** Whether [form] gives the lambda's [values] at [p], as the host computes it ([host]). */
+  fun agrees(form: HeldForm, p: FloatArray, values: FloatArray, rounded: Boolean, host: (PerFrameComponent, FloatArray) -> Float): Boolean {
     // The recognisers' tolerance for the number of inputs (4, 8 and 12 ULPs of the largest term; here of the larger value, at least 1).
-    val ulps = when (ranges.size) {
+    val ulps = when (p.size) {
       1 -> 4.0
       2 -> 8.0
       else -> 12.0
     }
-    for (p in verificationPoints(ranges, rounded, held)) {
-      val values = value(p, false)
-      for (k in held.indices) {
-        val v = values[k]
-        val h = host(held[k], p)
-        if (h.toRawBits() == v.toRawBits()) continue
-        // A rounded value beyond what a Float still separates (2^22) is not a whole number there: the recognition does not use it (§37).
-        if (rounded && (abs(v) > ROUNDED_LIMIT || abs(h) > ROUNDED_LIMIT)) continue
-        // The ladder has points where a rounded line sits on a half (`x * 120` at 2^-4): one Int off is the recogniser's own rule
-        // there (its `nearHalf`), whichever side the lambda's Float arithmetic took.
-        if (rounded && abs(h - v) == 1f) {
-          val exact = exactOf(held[k], p)
-          if (exact != null && abs(abs(exact - kotlin.math.floor(exact)) - 0.5) <= 64.0 * ulpOf(maxOf(abs(exact), 1.0))) continue
-        }
-        if (rounded || !v.isFinite() || !h.isFinite() || abs(h.toDouble() - v) > ulps * ulpOf(maxOf(abs(h.toDouble()), abs(v.toDouble()), 1.0))) {
-          PerFrameProbeStats.memoLastMiss = "component $k at ${p.joinToString(prefix = "(", postfix = ")")}: the lambda gives $v, the remembered form $h"
-          return false
-        }
+    val held = form.components
+    val fixed = form.fixed
+    val numbers = form.numbers
+    for (k in numbers.indices) {
+      val v = values[k]
+      if (fixed[k] && numbers[k] == v) continue
+      val h = if (fixed[k]) numbers[k] else host(held[k], p)
+      if (!rounded) {
+        // The tolerance below without the bits of a Float, which are two conversions each on Kotlin/JS: an ULP of a number is never
+        // less than the number times 2^-24, so what is this near is within it. What is not is measured below.
+        val term = maxOf(abs(h), abs(v), 1f)
+        if (h == v || (term < NEAR_LIMIT && abs(h.toDouble() - v) <= ulps * term * TWO_TO_MINUS_24)) continue
+      }
+      if (h.toRawBits() == v.toRawBits()) continue
+      // A rounded value beyond what a Float still separates (2^22) is not a whole number there: the recognition does not use it (§37).
+      if (rounded && (abs(v) > ROUNDED_LIMIT || abs(h) > ROUNDED_LIMIT)) continue
+      // The ladder has points where a rounded line sits on a half (`x * 120` at 2^-4): one Int off is the recogniser's own rule
+      // there (its `nearHalf`), whichever side the lambda's Float arithmetic took.
+      if (rounded && abs(h - v) == 1f) {
+        val exact = exactOf(held[k], p)
+        if (exact != null && abs(abs(exact - kotlin.math.floor(exact)) - 0.5) <= 64.0 * ulpOf(maxOf(abs(exact), 1.0))) continue
+      }
+      if (rounded || !v.isFinite() || !h.isFinite() || abs(h.toDouble() - v) > ulps * ulpOf(maxOf(abs(h.toDouble()), abs(v.toDouble()), 1.0))) {
+        PerFrameProbeStats.memoLastMiss = "component $k at ${p.joinToString(prefix = "(", postfix = ")")}: the lambda gives $v, the remembered form $h"
+        return false
       }
     }
     return true
   }
+}
+
+/** A form that lambdas are checked against. */
+internal class HeldForm(val components: List<PerFrameComponent>) {
+  /** A component that follows no input is one number at every point: most of a layer block's eight are, so theirs is read once. */
+  val fixed = BooleanArray(components.size) { components[it] is PerFrameComponent.Constant }
+  val numbers = FloatArray(components.size) { (components[it] as? PerFrameComponent.Constant)?.value ?: 0f }
 }

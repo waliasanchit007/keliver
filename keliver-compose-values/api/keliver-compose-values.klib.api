@@ -819,6 +819,9 @@ final class <#A: kotlin/Any?> dev.keliver.compose.perframe/RememberedLayer { // 
         final fun <get-form>(): dev.keliver.compose.wire/PerFrameForm? // dev.keliver.compose.perframe/RememberedLayer.form.<get-form>|<get-form>(){}[0]
     final val value // dev.keliver.compose.perframe/RememberedLayer.value|{}value[0]
         final fun <get-value>(): #A // dev.keliver.compose.perframe/RememberedLayer.value.<get-value>|<get-value>(){}[0]
+
+    final var readsSize // dev.keliver.compose.perframe/RememberedLayer.readsSize|{}readsSize[0]
+        final fun <get-readsSize>(): kotlin/Boolean // dev.keliver.compose.perframe/RememberedLayer.readsSize.<get-readsSize>|<get-readsSize>(){}[0]
 }
 
 final class <#A: kotlin/Enum<#A>> dev.keliver.compose.remote/AskedAhead { // dev.keliver.compose.remote/AskedAhead|null[0]
@@ -2010,9 +2013,17 @@ final class dev.keliver.compose.perframe/PerFrameLayerSampler { // dev.keliver.c
 }
 
 final class dev.keliver.compose.perframe/PerFrameTurn : androidx.compose.runtime/RememberObserver { // dev.keliver.compose.perframe/PerFrameTurn|null[0]
+    final fun keyFor(kotlin/Any): kotlin/Any // dev.keliver.compose.perframe/PerFrameTurn.keyFor|keyFor(kotlin.Any){}[0]
     final fun onAbandoned() // dev.keliver.compose.perframe/PerFrameTurn.onAbandoned|onAbandoned(){}[0]
     final fun onForgotten() // dev.keliver.compose.perframe/PerFrameTurn.onForgotten|onForgotten(){}[0]
     final fun onRemembered() // dev.keliver.compose.perframe/PerFrameTurn.onRemembered|onRemembered(){}[0]
+}
+
+final class dev.keliver.compose.perframe/PlaceLambda { // dev.keliver.compose.perframe/PlaceLambda|null[0]
+    final var lambda // dev.keliver.compose.perframe/PlaceLambda.lambda|{}lambda[0]
+        final fun <get-lambda>(): kotlin/Any // dev.keliver.compose.perframe/PlaceLambda.lambda.<get-lambda>|<get-lambda>(){}[0]
+
+    final fun atRest(kotlin/Any, kotlin/Function0<kotlin/Any>) // dev.keliver.compose.perframe/PlaceLambda.atRest|atRest(kotlin.Any;kotlin.Function0<kotlin.Any>){}[0]
 }
 
 final class dev.keliver.compose.remote/PerFrameField { // dev.keliver.compose.remote/PerFrameField|null[0]
@@ -6870,6 +6881,7 @@ final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLamb
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop|#static{}dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop|#static{}dev_keliver_compose_perframe_PerFrameProbeStats$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameTurn$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameTurn$stableprop|#static{}dev_keliver_compose_perframe_PerFrameTurn$stableprop[0]
+final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_PlaceLambda$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PlaceLambda$stableprop|#static{}dev_keliver_compose_perframe_PlaceLambda$stableprop[0]
 final val dev.keliver.compose.perframe/dev_keliver_compose_perframe_RememberedLayer$stableprop // dev.keliver.compose.perframe/dev_keliver_compose_perframe_RememberedLayer$stableprop|#static{}dev_keliver_compose_perframe_RememberedLayer$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_AskedAhead$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_AskedAhead$stableprop|#static{}dev_keliver_compose_remote_AskedAhead$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop|#static{}dev_keliver_compose_remote_CommandLedger$stableprop[0]
@@ -7534,6 +7546,7 @@ final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLamb
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop_getter|dev_keliver_compose_perframe_PerFrameLayerSampler$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter|dev_keliver_compose_perframe_PerFrameProbeStats$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameTurn$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PerFrameTurn$stableprop_getter|dev_keliver_compose_perframe_PerFrameTurn$stableprop_getter(){}[0]
+final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_PlaceLambda$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_PlaceLambda$stableprop_getter|dev_keliver_compose_perframe_PlaceLambda$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/dev_keliver_compose_perframe_RememberedLayer$stableprop_getter(): kotlin/Int // dev.keliver.compose.perframe/dev_keliver_compose_perframe_RememberedLayer$stableprop_getter|dev_keliver_compose_perframe_RememberedLayer$stableprop_getter(){}[0]
 final fun dev.keliver.compose.perframe/perFrameDebugHost(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Boolean // dev.keliver.compose.perframe/perFrameDebugHost|perFrameDebugHost(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.perframe/perFrameFloat(kotlin/String, kotlin/Function0<kotlin/Float>): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.perframe/perFrameFloat|perFrameFloat(kotlin.String;kotlin.Function0<kotlin.Float>){}[0]
@@ -7544,6 +7557,7 @@ final fun dev.keliver.compose.perframe/perFrameIntOffset(kotlin/String, kotlin/F
 final fun dev.keliver.compose.perframe/perFrameIntOffset(kotlin/String, kotlin/Function1<dev.keliver.compose.ui.unit/Density, dev.keliver.compose.ui.unit/IntOffset>, kotlin/Boolean?, dev.keliver.compose.perframe/PerFrameTurn?): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.perframe/perFrameIntOffset|perFrameIntOffset(kotlin.String;kotlin.Function1<dev.keliver.compose.ui.unit.Density,dev.keliver.compose.ui.unit.IntOffset>;kotlin.Boolean?;dev.keliver.compose.perframe.PerFrameTurn?){}[0]
 final fun dev.keliver.compose.perframe/perFrameLayer(kotlin/String, kotlin/Boolean?, kotlin/Function1<kotlin/FloatArray, kotlin/Unit>): dev.keliver.compose.wire/PerFrameForm? // dev.keliver.compose.perframe/perFrameLayer|perFrameLayer(kotlin.String;kotlin.Boolean?;kotlin.Function1<kotlin.FloatArray,kotlin.Unit>){}[0]
 final fun dev.keliver.compose.perframe/perFrameRefusalsPending(): kotlin/Boolean // dev.keliver.compose.perframe/perFrameRefusalsPending|perFrameRefusalsPending(){}[0]
+final fun dev.keliver.compose.perframe/perFrameSizeRead() // dev.keliver.compose.perframe/perFrameSizeRead|perFrameSizeRead(){}[0]
 final fun dev.keliver.compose.perframe/rememberPerFrameTurn(kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.perframe/PerFrameTurn? // dev.keliver.compose.perframe/rememberPerFrameTurn|rememberPerFrameTurn(kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.perframe/settlePerFrameRefusals(kotlin/Boolean) // dev.keliver.compose.perframe/settlePerFrameRefusals|settlePerFrameRefusals(kotlin.Boolean){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_AskedAhead$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_AskedAhead$stableprop_getter|dev_keliver_compose_remote_AskedAhead$stableprop_getter(){}[0]

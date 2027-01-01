@@ -18,6 +18,18 @@ with a 0.5.0 host get it.
   frame (docs/COMPOSE_GENERATOR_DESIGN.md §37.6). Measured on a Mac, in the
   app's own JavaScript engine: the guest's part of the first frame of a screen with nine tilting cards goes from 277 ms to 11 ms, or from
   135 ms to 11 ms when the nine lambdas are alike. Not measured on a phone yet.
+- **A page whose parts come in with animated `graphicsLayer {}` lambdas opens with less work in the bundle.** Keliver runs such a lambda
+  about 240 times to find or check a form the app can follow. It still does, but each run now costs much less, and plain values and
+  text styles are written to the change batch directly (docs/COMPOSE_GENERATOR_DESIGN.md §37.7). Measured on a Mac in the app's own
+  JavaScript engine, on a page with a pulsing skeleton and six parts that come in: 189 ms of bundle work became 74 ms, and without any
+  animation 45 ms became 38 ms. What the app receives is the same. Not measured on a phone yet (docs/GUEST_PROFILE.md, "Opening an
+  ordinary page").
+- **A page with many animated or dragged `graphicsLayer {}` cards no longer holds the bundle up** (KNOWN_BUGS U94;
+  docs/COMPOSE_GENERATOR_DESIGN.md §37.8). Keliver runs such a lambda a fraction as often to find its form, no longer works one out again
+  that only was made anew, and lets lambdas that follow a drag wait for a frame of their own. Measured on a Mac with the phone's JavaScript
+  engine, together with the change above: nine cards on one drag took 665 ms of bundle work in one frame, and now take 44 ms over ten
+  frames. What the app receives is the same. Not measured on a phone yet.
+- **Fixed: a `graphicsLayer {}` block that reads `size` only while it moves was drawn for the size zero.** Also in the bundle.
 - **A slow handler no longer leaves a slider behind the finger** (KNOWN_BUGS U91). When the app is behind, `Slider` and `RangeSlider` call
   `onValueChange` with the newest value only. `onValueChangeFinished`, clicks and all other events still arrive, each once and in order.
 - **A text cleared on Send stays cleared when the next letters were typed before the app had drawn the clear** (KNOWN_BUGS U87;
@@ -63,6 +75,8 @@ with a 0.5.0 host get it.
 - **Fixed: a closed screen stayed in memory if it had a `BackHandler`** (KNOWN_BUGS U96). Its `onBack` lambda, and everything that refers to,
   was kept for as long as the app ran, once for each time the screen was opened. Screens with `KeliverNavHost` or a `BackHandler` of their
   own were affected. In the bundle: publish again with 0.5.1, no store update is needed.
+- **Fixed: a closed screen with animated `graphicsLayer {}`, `offset {}` or `progress = { }` lambdas stayed in memory** until about 250 newer
+  such lambdas had been shown (KNOWN_BUGS U96). Also in the bundle.
 - **Fixed: in a debug build of an iPhone app, a deeply nested screen ended with "stack overflow".** Kotlin/Native does not optimize
   the engine's C code in a debug build, so one JavaScript call took about 25 KiB of stack and a guest could go only about 250 calls
   deep. A debug host now gives its guests a stack of 64 MiB, about 2,500 calls. Release builds had room for thousands of calls and

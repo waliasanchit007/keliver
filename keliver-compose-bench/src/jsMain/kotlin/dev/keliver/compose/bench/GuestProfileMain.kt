@@ -797,6 +797,8 @@ internal class Nf3(val prepared: Int = -1, val press: Boolean = false, val viewp
 /** The QuickJS harness's per-step entry: `init:<args>`, `first`, `open:<row>`, `back`, `close`. */
 private var current: ProfileRun? = null
 private var cards: TiltCardsRun? = null
+private var weather: WeatherPageRun? = null
+private var perPage: PerFramePagesRun? = null
 
 private fun command(c: String): String {
   val name = c.substringBefore(':')
@@ -857,6 +859,23 @@ private fun command(c: String): String {
     // The first opening of a screen with nine tilting cards (TiltCards.kt): `cards:<kind>`, then `cardsFrame` until -1.
     "cards" -> TiltCardsRun(arg).also { cards = it }.first().toString()
     "cardsFrame" -> cards!!.frame().toString()
+    // The per-frame lambdas of a page (PerFramePages.kt): `perpage:<kind>[+ask]`, then `perpageFrame`, `perpageFlip`, `perpageResize`.
+    "perpage" -> PerFramePagesRun(arg).also { perPage = it }.first()
+    "perpagePhased" -> PerFramePagesRun(arg).also { perPage = it }.first(phases = true)
+    "perpagePhases" -> perPage!!.phases()
+    "perpageFrame" -> perPage!!.frame()
+    "perpageFlip" -> perPage!!.flip()
+    "perpageResize" -> perPage!!.resize()
+    "perpageWire" -> perPage!!.wire()
+    // An ordinary page opened from another (WeatherPageRun.kt): `page:<kind>[+count]` (the first screen), then
+    // `pageOpen`, `pageData`, `pageBack`, and `pageFrame` after each until `{}`; `pageCounts` after a `+count` run.
+    "page" -> WeatherPageRun(arg.substringBefore('+'), isCounted = arg.endsWith("+count")).also { weather = it }.home()
+    "pageOpen" -> weather!!.open()
+    "pageData" -> weather!!.data()
+    "pageBack" -> weather!!.back()
+    "pageFrame" -> weather!!.frame()
+    "pageWire" -> weather!!.wire()
+    "pageCounts" -> weather!!.takeCounts()
     "first" -> current!!.first().toJson()
     "loading" -> current!!.loading().toJson()
     // MS4-20b: `rowsFirst:200,animated` or `rowsFirst:200,plain`, then `rowsFlip` per iteration.
@@ -904,6 +923,54 @@ fun main() {
       println("LOADING_NODE run=${i + 1} ${command("loading")}")
     }
     command("close")
+    return
+  }
+  a["page"]?.let { kind ->
+    // An ordinary page (WeatherPageRun.kt): `page=anim|still|pulse|comein[,part=open|data]` opens it `warmup + iterations` times
+    // for a Node CPU profile. `part` other than both leaves the other part's composition in the profile too: compare two runs.
+    command("page:$kind")
+    fun settle() {
+      while (command("pageFrame") != "{}") Unit
+    }
+    val withData = a["part"] != "open"
+    var openMs = 0.0
+    var dataMs = 0.0
+    repeat(warmup + iterations) { i ->
+      val start = now()
+      command("pageOpen")
+      settle()
+      val opened = now()
+      if (withData) {
+        command("pageData")
+        settle()
+      }
+      val end = now()
+      if (i >= warmup) {
+        openMs += opened - start
+        dataMs += end - opened
+      }
+      command("pageBack")
+      settle()
+    }
+    println("PAGE_NODE page=$kind n=$iterations openMeanMs=${(openMs / iterations * 1000).toLong() / 1000.0} dataMeanMs=${(dataMs / iterations * 1000).toLong() / 1000.0}")
+    return
+  }
+  a["perpage"]?.let { kind ->
+    // The per-frame lambdas of a page (PerFramePages.kt), for a Node CPU profile: `perpage=<kind>+ask` runs `iterations` frames of it,
+    // any other kind opens it that many times.
+    val asks = kind.endsWith("+ask")
+    if (asks) command("perpage:$kind")
+    repeat(if (asks) 60 else 0) { command("perpageFrame") }
+    val start = now()
+    repeat(iterations) {
+      if (!asks) {
+        command("perpage:$kind")
+        repeat(20) { command("perpageFrame") }
+      } else {
+        command("perpageFrame")
+      }
+    }
+    println("PERPAGE_NODE $kind n=$iterations meanMs=${((now() - start) / iterations * 1000).toLong() / 1000.0}")
     return
   }
   a["b1shell"]?.let { shell ->

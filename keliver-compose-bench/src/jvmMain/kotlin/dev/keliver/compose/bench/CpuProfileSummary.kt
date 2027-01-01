@@ -166,6 +166,20 @@ fun main(args: Array<String>) {
   inclusive.forEach { (g, v) -> println("${pct(v)}  $g") }
   println("\n== top $top functions by self time")
   selfByFn.entries.sortedByDescending { it.value }.take(top).forEach { println("${pct(it.value)}  ${it.key}") }
+
+  // Each function with everything it calls: a function on a stack twice counts once.
+  val withCallees = HashMap<String, Long>()
+  for (i in samples.indices) {
+    var n: Node? = nodes[samples[i]]
+    val seen = HashSet<String>()
+    while (n != null) {
+      val key = "${n.fn} @ ${module(n)}:${n.line + 1}"
+      if (seen.add(key)) withCallees.merge(key, weight[i], Long::plus)
+      n = n.parent
+    }
+  }
+  println("\n== top ${top * 3} functions by time with what they call")
+  withCallees.entries.sortedByDescending { it.value }.take(top * 3).forEach { println("${pct(it.value)}  ${it.key}") }
 }
 
 @Suppress("unused")

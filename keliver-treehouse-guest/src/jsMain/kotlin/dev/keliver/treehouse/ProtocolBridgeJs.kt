@@ -42,7 +42,6 @@ import dev.keliver.widget.WidgetSystem
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToDynamic
 
 internal actual fun GuestProtocolAdapter(
   json: Json,
@@ -83,6 +82,7 @@ internal class FastGuestProtocolAdapter(
   private val widgets = JsMap<Int, ProtocolWidget>()
   private val removed = JsSet<Int>()
   private val changes = JsArray<Change>()
+  private val encoder = ValueEncoder(json)
   private lateinit var changesSinkService: ChangesSinkService
   private lateinit var sendChanges: (service: ChangesSinkService, args: Array<*>) -> Any?
 
@@ -146,7 +146,7 @@ internal class FastGuestProtocolAdapter(
     val id = id
     val widget = widgetTag
     val tag = propertyTag
-    val encodedValue = value?.let { json.encodeToDynamic(serializer, it) }
+    val encodedValue = value?.let { encoder.encode(serializer, it) }
     changes.push(js("""["property",{"id":id,"widget":widget,"tag":tag,"value":encodedValue}]"""))
   }
 
@@ -190,7 +190,7 @@ internal class FastGuestProtocolAdapter(
       val (tag, serializer) = widgetSystemFactory.modifierTagAndSerializationStrategy(element)
       when {
         serializer != null -> {
-          val value = json.encodeToDynamic(serializer, element)
+          val value = encoder.encode(serializer, element)
           elements.push(js("""[tag,value]"""))
         }
         else -> {

@@ -32,9 +32,11 @@ import dev.keliver.compose.internal.ModifierRecordedElement
 import dev.keliver.compose.internal.rememberRecordedBlock
 import dev.keliver.compose.perframe.LayerSlots
 import dev.keliver.compose.perframe.PerFrameLayerSampler
+import dev.keliver.compose.perframe.PlaceLambda
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.perframe.perFrameLayer
 import dev.keliver.compose.perframe.perFrameLayerRemembered
+import dev.keliver.compose.perframe.perFrameSizeRead
 import dev.keliver.compose.perframe.rememberPerFrameTurn
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.hostDrawsRecordings
@@ -42,6 +44,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 
 /**
  * MS4-22 (G3): Compose's `Modifier.graphicsLayer { … }`, written against the guest's recorded
@@ -66,27 +69,41 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
   fun probeLayer(
     w: Float,
     h: Float,
-    block: GraphicsLayerScope.() -> Unit,
+    key: Any,
     probe: (((FloatArray) -> Unit) -> PerFrameForm?) = { run -> perFrameLayer(LAYER_SITE, debug, run) },
   ): Pair<RecordingGraphicsLayerScope, PerFrameForm?> {
     var atRest: RecordingGraphicsLayerScope? = null
+    var numbers: LayerNumbersScope? = null
     val form = probe { values ->
-      val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
-      if (atRest == null) atRest = scope
-      ProbingLayerScope(scope, values).block()
+      val first = atRest
+      if (first == null || debug) {
+        val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
+        if (first == null) atRest = scope
+        ProbingLayerScope(scope, values).run(blockOf(key))
+        if (scope.stack.sizeRead) perFrameSizeRead()
+      } else {
+        // Only the run at rest is sent: a release host's other runs (a few hundred) need the numbers alone (design §37.7).
+        val scope = numbers ?: LayerNumbersScope(Size(w, h)).also { numbers = it }
+        scope.values = values
+        scope.run(blockOf(key))
+      }
     }
     return atRest!! to form
   }
   // The probe is remembered per block instance and size, and counted by the per-site budget (design §37.4): a block whose
   // captures did not change is not run again for a recomposition, one whose guest state changed every frame reports.
+  // A release build keeps the recording when the caller comes with a new block that gives the same (design §37.8).
+  val key = turn?.keyFor(block) ?: block
   val recorded = rememberRecordedBlock(recordAtZero = true) { w, h ->
-    val remembered = perFrameLayerRemembered(block, LAYER_SITE, debug, w, h, turn) { probe ->
-      val (first, form) = probeLayer(w, h, block, probe)
+    val remembered = perFrameLayerRemembered(key, LAYER_SITE, debug, w, h, turn) { probe ->
+      val (first, form) = probeLayer(w, h, key, probe)
+      if (key is PlaceLambda) key.atRest(AtRest(first.recorded, first.stack.sizeRead)) { recordedAtRest(blockOf(key), w, h) }
       val commands = if (form == null) first.recorded else JsonArray(first.recorded + PerFrameLayerForm.command(form))
-      commands.toString() to first.stack.sizeRead
+      commands.toString()
     }
     sampler.held(remembered.form, w, h)
-    BlockRecording(remembered.value.first, remembered.value.second)
+    // Read at rest or at a probe value only (`translationX = p * size.width`, with p = 0 at rest): the form follows the size as well.
+    BlockRecording(remembered.value, remembered.readsSize)
   }
   if (debug) {
     // The debug build's sampled check (design §37.3): the recording is refreshed first, without subscribing this
@@ -154,7 +171,115 @@ public fun Modifier.graphicsLayer(
   return graphicsLayer(block)
 }
 
+@Suppress("UNCHECKED_CAST")
+private fun blockOf(key: Any) = (if (key is PlaceLambda) key.lambda else key) as GraphicsLayerScope.() -> Unit
+
+/** What a block records at rest: the commands, and whether it read `size`. */
+private data class AtRest(val commands: List<JsonElement>, val readSize: Boolean)
+
+private fun recordedAtRest(block: GraphicsLayerScope.() -> Unit, w: Float, h: Float): AtRest {
+  val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(false))
+  scope.block()
+  return AtRest(scope.recorded, scope.stack.sizeRead)
+}
+
 private const val LAYER_SITE = "Modifier.graphicsLayer { … }"
+
+/**
+ * What a release host's probe runs a `graphicsLayer` block against after the run at rest (design §37.7): the layer-phase setters
+ * leave their number in [values], and every other setter does nothing, because only the recording at rest is sent. One scope serves
+ * every run of a probe. A read gives what the recording gives: [size] is the same, and a setter cannot be read.
+ */
+@Suppress("OVERRIDE_DEPRECATION")
+private class LayerNumbersScope(size: Size) : GraphicsLayerScope {
+  var values: FloatArray = FloatArray(0)
+
+  override val size: Size = size
+    get() {
+      perFrameSizeRead()
+      return field
+    }
+
+  /** Empty: nothing is recorded here. */
+  override val stack: CommandStack = CommandStack(size)
+
+  override var alpha: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ALPHA] = value
+    }
+  override var translationX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.TRANSLATION_X] = value
+    }
+  override var translationY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.TRANSLATION_Y] = value
+    }
+  override var scaleX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.SCALE_X] = value
+    }
+  override var scaleY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.SCALE_Y] = value
+    }
+  override var rotationX: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_X] = value
+    }
+  override var rotationY: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_Y] = value
+    }
+  override var rotationZ: Float
+    get() = error("not readable")
+    set(value) {
+      values[LayerSlots.ROTATION_Z] = value
+    }
+  override var shadowElevation: Float
+    get() = error("not readable")
+    set(_) {}
+  override var ambientShadowColor: Color
+    get() = error("not readable")
+    set(_) {}
+  override var spotShadowColor: Color
+    get() = error("not readable")
+    set(_) {}
+  override var cameraDistance: Float
+    get() = error("not readable")
+    set(_) {}
+  override var transformOrigin: dev.keliver.calls.compose.ui.graphics.TransformOrigin
+    get() = error("not readable")
+    set(_) {}
+  override var shape: Shape
+    get() = error("not readable")
+    set(_) {}
+  override var clip: Boolean
+    get() = error("not readable")
+    set(_) {}
+  override var renderEffect: dev.keliver.calls.compose.ui.graphics.RenderEffect?
+    get() = error("not readable")
+    set(_) {}
+  override var blendMode: BlendMode
+    get() = error("not readable")
+    set(_) {}
+  override var colorFilter: ColorFilter?
+    get() = error("not readable")
+    set(_) {}
+  override var compositingStrategy: dev.keliver.calls.compose.ui.graphics.CompositingStrategy
+    get() = error("not readable")
+    set(_) {}
+  override var outsets: dev.keliver.calls.compose.ui.graphics.LayerOutsets
+    get() = error("not readable")
+    set(_) {}
+}
 
 /**
  * The recording scope the probe runs a `graphicsLayer` block against (design §37.2): every call is recorded as usual, and the

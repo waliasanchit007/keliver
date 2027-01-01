@@ -29,6 +29,7 @@ import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -44,6 +45,16 @@ class ThemeReadsTest {
     assertEquals(TextUnit.Unspecified, style.fontSize)
     assertEquals(null, style.fontWeight)
     assertEquals("""{"ref":"typography.titleMedium"}""", TextStyleCodec.toJson(style).toString())
+  }
+
+  // docs/GUEST_PROFILE.md, "Opening an ordinary page": a page's labels share a few styles.
+  @Test fun aStyleIsWrittenOnceAndACopyIsWrittenAnew() {
+    val style = TextStyle(fontSize = 20.sp, color = Color.Red)
+    val first = TextStyleCodec.toJson(style)
+    assertSame(first, TextStyleCodec.toJson(style))
+    assertEquals(first, TextStyleCodec.toJson(TextStyle(fontSize = 20.sp, color = Color.Red)))
+    assertEquals(TextStyleCodec.toJson(TextStyle(fontSize = 22.sp, color = Color.Red)), TextStyleCodec.toJson(style.copy(fontSize = 22.sp)))
+    assertEquals(TextStyle(fontSize = 20.sp, color = Color.Red), style)
   }
 
   @Test fun copyOfAReferenceKeepsOnlyWhatTheGuestSet() {

@@ -82,8 +82,42 @@ internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit:
   val hi: Float = minOf(hi, TWO_24)
   val middle: Float get() = fr((usualStart + usualEnd) / 2f)
 
+  /** Whether [o] has the same points. */
+  fun sameAs(o: ProbeRange): Boolean = usualStart == o.usualStart && usualEnd == o.usualEnd && lo == o.lo && hi == o.hi
+
+  /** The range as [FormMemo]'s keys have it, made once. */
+  val text: String by lazy(LazyThreadSafetyMode.NONE) { "|${usualStart.toRawBits()},${usualEnd.toRawBits()},${lo.toRawBits()},${hi.toRawBits()}" }
+
   /** The ladder of this range, made once (a probe recognises a range's input once per component and per slice: design §37.5). */
   val ladderPoints: List<Float> by lazy(LazyThreadSafetyMode.NONE) { ladder(this) }
+
+  /** The checks between the ladder's points, for a form without corners (made once, as the ladder is). */
+  val gapPoints: List<Float> by lazy(LazyThreadSafetyMode.NONE) { gapPoints(ladderPoints) }
+
+  /** What [componentsOf] asks, in its order. */
+  val passPoints: List<Float> by lazy(LazyThreadSafetyMode.NONE) {
+    val xs = ArrayList<Float>()
+    xs += middle
+    xs += ladderPoints
+    // The recognition's repeat of its first input.
+    xs += middle
+    xs += gapPoints
+    xs += usualValidation(this)
+    xs
+  }
+
+  /** [passPoints] as an array: a list's element costs a call and a check of its bounds on Kotlin/JS. */
+  val passXs: FloatArray by lazy(LazyThreadSafetyMode.NONE) { passPoints.toFloatArray() }
+
+  /** [passPoints] in ascending order. */
+  val sortedPoints: SortedPoints by lazy(LazyThreadSafetyMode.NONE) { SortedPoints(passPoints, this) }
+}
+
+/** Two points in every gap of [xs], which are in order. */
+private fun gapPoints(xs: List<Float>): List<Float> {
+  val out = ArrayList<Float>(2 * xs.size)
+  for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) out += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
+  return out
 }
 
 internal val TWO_24: Float = 2f.pow(24)
@@ -142,7 +176,7 @@ private fun ulps(form: PerFrameComponent, x: Float, y: Float): Double {
   return abs(host.toDouble() - y.toDouble()) / ulpOf(maxOf(largestTerm(form, x), abs(y.toDouble())))
 }
 
-private fun within(form: PerFrameComponent, x: Float, y: Float): Boolean = ulps(form, x, y) <= TOLERANCE_ULPS
+internal fun within(form: PerFrameComponent, x: Float, y: Float): Boolean = ulps(form, x, y) <= TOLERANCE_ULPS
 
 /**
  * Whether [q] continues [run]'s line. A constant run continues only with the same float (a clamp's bound is exact).
@@ -416,9 +450,7 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange, closer: Boolea
     else -> PerFrameComponent.Constant(fr(pts[0].y))
   }
   val cuts = (unsnapped as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty()
-  val xs = (pts.map { it.x } + cuts).distinct().sorted()
-  val checkXs = ArrayList<Float>()
-  for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) checkXs += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
+  val checkXs = ArrayList<Float>(if (cuts.isEmpty()) r.gapPoints else gapPoints((r.ladderPoints + cuts).distinct().sorted()))
   checkXs += usualValidation(r)
   // The check points' values are computed once: the snap breaks its ties on them (the maintainer's ruling, 2026-12-09),
   // and the fitted form is then validated against the same values.
@@ -467,6 +499,83 @@ private fun lookCloser(at: (Float) -> Float, r: ProbeRange, known: List<Pt>, mis
     pts = (pts + checks).distinctBy { it.x }.sortedBy { it.x }
   }
   return null
+}
+
+/**
+ * The points [recogniseFloat] asks a constant at: the ladder, the checks in every gap, the usual points and the middle. A form with
+ * corners is asked around its [cuts] as well.
+ */
+internal fun recognitionPoints(r: ProbeRange, cuts: List<Float> = emptyList()): List<Float> {
+  val out = ArrayList<Float>(r.ladderPoints)
+  out += if (cuts.isEmpty()) r.gapPoints else gapPoints((r.ladderPoints + cuts).distinct().sorted())
+  out += usualValidation(r)
+  out += r.middle
+  return out.distinctBy { it.toRawBits() }
+}
+
+/**
+ * Of [size] components that come together ([at], a layer block's setters at an input), those with one value at every point
+ * [recogniseFloat] would ask them at: it answers `Constant` for exactly these, so it need not be run for them (design §37.7). Null
+ * where it has to be run for all: a refused input is its to report.
+ */
+internal fun componentsOf(size: Int, r: ProbeRange, at: (Float) -> FloatArray): OnePass? {
+  val xs = r.passXs
+  val repeat = r.ladderPoints.size + 1
+  val constants = arrayOfNulls<PerFrameComponent.Constant>(size)
+  // The components with one value so far are the first [same] of these: the loop below runs at each of a few hundred points.
+  val candidates = IntArray(size) { it }
+  var same = size
+  try {
+    val first = at(xs[0])
+    val rows = Array(xs.size) { first }
+    for (i in xs.indices) {
+      val values = if (i == 0) first else at(xs[i])
+      rows[i] = values
+      // The repeat of the first input: what differs there is the recognition's to refuse.
+      if (i == repeat) {
+        for (k in 0 until size) if (values[k].toRawBits() != first[k].toRawBits()) return null
+      }
+      var j = 0
+      while (j < same) {
+        val k = candidates[j]
+        val v = values[k]
+        // 0 and -0 are two values to the recognition, and equal to `==`: it decides a zero with a sign.
+        if (v == first[k] && (v != 0f || 1f / v > 0f)) j++ else candidates[j] = candidates[--same]
+      }
+    }
+    for (j in 0 until same) {
+      val k = candidates[j]
+      if (first[k].isFinite()) constants[k] = PerFrameComponent.Constant(fr(first[k]))
+    }
+    return OnePass(xs, rows, constants)
+  } catch (e: NotBindable) {
+    return null
+  }
+}
+
+/** What one run of a block at each of the recognition's points gave: the [constants], and the values for the components that are none. */
+internal class OnePass(private val xs: FloatArray, val rows: Array<FloatArray>, val constants: Array<PerFrameComponent.Constant?>) {
+  private var next = 0
+
+  /** Another component is recognised: it asks from the first point again. */
+  fun start() {
+    next = 0
+  }
+
+  /**
+   * The values at [x], or null for an input that is not one of the points (a corner's bisection). [recogniseFloat] asks in this order,
+   * so most are the next one: no hash of a `Float`'s bits, which is what a lookup costs on Kotlin/JS.
+   */
+  fun at(x: Float): FloatArray? {
+    if (x == 0f && 1f / x < 0f) return null
+    for (i in next until xs.size) {
+      if (xs[i] == x) {
+        next = i + 1
+        return rows[i]
+      }
+    }
+    return null
+  }
 }
 
 /**

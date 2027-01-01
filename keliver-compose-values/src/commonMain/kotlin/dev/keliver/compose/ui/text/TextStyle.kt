@@ -207,6 +207,9 @@ public class TextStyle private constructor(
   public var up: Int = 0
     private set
 
+  /** This style's wire, written once: an app has a handful of styles and a page has a label for each word. As `ImageVector.description`. */
+  internal var written: JsonObject? = null
+
   /** Whether this style means something else in another place ([TextStyle.at]). */
   internal val placed: Boolean get() = place != null || spanStyle.placed
 
@@ -486,7 +489,9 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
     "drawStyle", "textDirection", "textIndent", "platformStyle", "lineHeightStyle", "lineBreak", "hyphens", "textMotion",
   )
 
-  override fun toJson(value: TextStyle): JsonElement = buildJsonObject {
+  override fun toJson(value: TextStyle): JsonElement = value.written ?: write(value).also { value.written = it }
+
+  private fun write(value: TextStyle): JsonObject = buildJsonObject {
     value.reference?.let { put("ref", JsonPrimitive(it)) }
     if (value.up != 0) put("up", JsonPrimitive(value.up))
     val set = buildJsonObject {

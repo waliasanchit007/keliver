@@ -32,6 +32,8 @@ def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1KitSections.kt'))
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1AnimRows.kt'))
   from(new File(threeway, 'commonMain/kotlin/dev/keliver/sample/threeway/data/ThreewayData.kt'))
+  // The guest's encoder of property values and modifiers, which is internal: ProfileAdapter copies the recorder around it, not it.
+  from(rootProject.file('keliver-treehouse-guest/src/jsMain/kotlin/dev/keliver/treehouse/ValueEncoder.kt'))
   into(layout.buildDirectory.dir('threeway/kotlin'))
 }
 
