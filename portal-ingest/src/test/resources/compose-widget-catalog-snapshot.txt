@@ -28,10 +28,12 @@ W dev.keliver.compose.foundation.text.BasicText#29 [core]
   softWrap: Bool (Boolean)
   maxLines: Int (Int)
   minLines: Int (Int)
+  autoSize: Code (TextAutoSize)
   sample {text=Text}
 W dev.keliver.compose.material3.Text#7 [core]
   text: Text (String)
   color: Color (Color)
+  autoSize: Code (TextAutoSize)
   fontSize: TextUnit (TextUnit)
   fontStyle: Code (FontStyle)
   fontWeight: Code (FontWeight)

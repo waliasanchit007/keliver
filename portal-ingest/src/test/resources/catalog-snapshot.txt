@@ -487,7 +487,7 @@ core dev.keliver.compose.foundation.text.BasicText#29
   maxLines: int = Int.MAX_VALUE (doc)
   minLines: int = 1 (doc)
   color: unsupported = null (doc)
-  autoSize: unsupported = null (doc)
+  autoSize: textAutoSize = null (doc)
 core dev.keliver.compose.foundation.text.BasicTextField#34
   value: string (doc)
   onValueChange: event (doc)
@@ -1437,7 +1437,7 @@ core dev.keliver.compose.material3.Text#7
   text: string (doc)
   modifier: modifier (doc)
   color: color = Color.Unspecified (doc)
-  autoSize: unsupported = null (doc)
+  autoSize: textAutoSize = null (doc)
   fontSize: textUnit = TextUnit.Unspecified (doc)
   fontStyle: fontStyle = null (doc)
   fontWeight: fontWeight = null (doc)
