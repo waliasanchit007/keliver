@@ -39,10 +39,11 @@ internal class PlaceForm(
   /** The points of [looksLike], and the bits of the lambda's values there. */
   private val telling: List<FloatArray>,
   private val tellingBits: List<IntArray>,
-  /** Every point a remembered form is checked at ([FormMemo.checksOf]). */
-  val points: List<FloatArray>,
 ) {
-  private val held = HeldForm(components)
+  /** Every point a remembered form is checked at ([FormMemo.checksOf]); made for the first lambda that comes after, and most have none. */
+  val points: List<FloatArray> by lazy(LazyThreadSafetyMode.NONE) { FormMemo.checksOf(ranges, rounded, components) }
+
+  private val held by lazy(LazyThreadSafetyMode.NONE) { HeldForm(components) }
 
   /** Where the next lambda's checks begin: each looks at other points, so a place whose lambda changes in every frame checks them all. */
   var next = 0
@@ -87,8 +88,7 @@ internal class PlaceForm(
       } catch (e: NotBindable) {
         return null
       }
-      val points = FormMemo.checksOf(probed.ranges, probed.rounded, components)
-      return PlaceForm(probed.reads, probed.ranges, probed.rounded, components, telling, bits, points)
+      return PlaceForm(probed.reads, probed.ranges, probed.rounded, components, telling, bits)
     }
 
     /**
@@ -197,6 +197,21 @@ internal class Recognition(private val probed: ProbedLambda<*>, guess: PlaceForm
 
   val found: Found get() = state.value
 
+  /** Whether a run of the lambda read its layer's size: [find] has seen it, or a later check has, which makes [find] run again. */
+  val readsSize: Boolean get() = probed.run.sizeRead
+
+  /** [probing] for a form that is known already: whether the lambda has it and followed nothing that [find] had not seen it follow. */
+  private fun holds(check: () -> Boolean): Boolean {
+    val sized = readsSize
+    var uncovered = false
+    val same = try {
+      probed.probing({ if (it !in covered) uncovered = true }, check)
+    } catch (e: NotBindable) {
+      false
+    }
+    return same && !uncovered && readsSize == sized
+  }
+
   private fun find(): Found {
     left = 0
     form = null
@@ -222,7 +237,7 @@ internal class Recognition(private val probed: ProbedLambda<*>, guess: PlaceForm
     return try {
       probed.probing {
         Found(probed.recognise(), null)
-      }.also { found -> if (probed.run.turn != null) form = probed.probing({ covered += it }) { PlaceForm.of(probed, found.components!!) } }
+      }.also { found -> if (probed.run.turn != null) form = probed.probing({ covered += it }) { ProbePhases.phase("place") { PlaceForm.of(probed, found.components!!) } } }
     } catch (e: NotBindable) {
       Found(null, e)
     }
@@ -253,13 +268,7 @@ internal class Recognition(private val probed: ProbedLambda<*>, guess: PlaceForm
   fun takes(): Boolean {
     val form = form ?: return false
     val share = minOf(SHARE, form.points.size)
-    var uncovered = false
-    val same = try {
-      probed.probing({ if (it !in covered) uncovered = true }) { form.looksLike(probed) && form.holds(probed, form.next, share) }
-    } catch (e: NotBindable) {
-      false
-    }
-    if (!same || uncovered) return false
+    if (!holds { form.looksLike(probed) && form.holds(probed, form.next, share) }) return false
     next = (form.next + share) % form.points.size
     form.next = next
     left = form.points.size - share
@@ -272,13 +281,7 @@ internal class Recognition(private val probed: ProbedLambda<*>, guess: PlaceForm
   fun look(most: Int): Int {
     val form = checkNotNull(form)
     val count = minOf(most, left)
-    var uncovered = false
-    val same = try {
-      probed.probing({ if (it !in covered) uncovered = true }) { form.holds(probed, next, count) && (count < left || form.repeats(probed)) }
-    } catch (e: NotBindable) {
-      false
-    }
-    if (same && !uncovered) {
+    if (holds { form.holds(probed, next, count) && (count < left || form.repeats(probed)) }) {
       next = (next + count) % form.points.size
       left -= count
     } else {

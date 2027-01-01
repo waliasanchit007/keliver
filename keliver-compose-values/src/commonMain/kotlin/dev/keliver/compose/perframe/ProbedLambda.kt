@@ -172,7 +172,7 @@ internal class ProbedLambda<R>(
     val pass = if (!rounded) {
       run.keptInOrder = true
       try {
-        componentsOf(size, range, all)
+        ProbePhases.phase("pass") { componentsOf(size, range, all) }
       } finally {
         run.keptInOrder = false
       }

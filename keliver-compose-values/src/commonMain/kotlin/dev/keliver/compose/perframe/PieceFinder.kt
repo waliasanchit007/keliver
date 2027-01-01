@@ -98,11 +98,13 @@ internal class PieceFinder(private val points: SortedPoints, pass: List<FloatArr
     for ((j, form) in found) if (sameAs(j, k)) return form
     for (look in 1..LOOKS) {
       thinTo = 0
-      val form = if (split()) fitted() else null
+      val form = if (ProbePhases.phase("pieces:split") { split() }) ProbePhases.phase("pieces:fit") { fitted() } else null
       if (form != null) {
-        for (c in 1 until pieces) {
-          if (flat[c - 1] || flat[c]) form.cuts[c - 1] = endOfFlat(c, k)
-          if (!corner(form, c, k)) return null
+        ProbePhases.phase("pieces:corners") {
+          for (c in 1 until pieces) {
+            if (flat[c - 1] || flat[c]) form.cuts[c - 1] = endOfFlat(c, k)
+            if (!corner(form, c, k)) return null
+          }
         }
         found += k to form
         return form

@@ -190,7 +190,7 @@ internal object FormMemo {
     val rangesKey = keyOf(ranges)
     val points = pointsOf(rangesKey, ranges)
     val key = try {
-      keyOf(site, rounded, size, rangesKey, points.fingerprint, value)
+      ProbePhases.phase("key") { keyOf(site, rounded, size, rangesKey, points.fingerprint, value) }
     } catch (e: NotBindable) {
       // A lambda that gave two values for one input is refused now (the full recognition's own repeat check, which these calls would
       // otherwise move past); any other refusal is the full recognition's to make, with its own message.
@@ -221,13 +221,7 @@ internal object FormMemo {
     return out
   }
 
-  private fun keyOf(ranges: List<ProbeRange>): String {
-    val sb = StringBuilder()
-    for (r in ranges) {
-      sb.append('|').append(r.usualStart.toRawBits()).append(',').append(r.usualEnd.toRawBits()).append(',').append(r.lo.toRawBits()).append(',').append(r.hi.toRawBits())
-    }
-    return sb.toString()
-  }
+  private fun keyOf(ranges: List<ProbeRange>): String = if (ranges.size == 1) ranges[0].text else ranges.joinToString("") { it.text }
 
   private fun keyOf(site: String, rounded: Boolean, size: Int, rangesKey: String, points: List<FloatArray>, value: (FloatArray, Boolean) -> FloatArray): String {
     val sb = StringBuilder()

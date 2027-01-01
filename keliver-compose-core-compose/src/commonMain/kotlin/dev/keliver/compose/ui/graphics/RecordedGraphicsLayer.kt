@@ -36,6 +36,7 @@ import dev.keliver.compose.perframe.PlaceLambda
 import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.perframe.perFrameLayer
 import dev.keliver.compose.perframe.perFrameLayerRemembered
+import dev.keliver.compose.perframe.perFrameSizeRead
 import dev.keliver.compose.perframe.rememberPerFrameTurn
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.hostDrawsRecordings
@@ -79,6 +80,7 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
         val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
         if (first == null) atRest = scope
         ProbingLayerScope(scope, values).run(blockOf(key))
+        if (scope.stack.sizeRead) perFrameSizeRead()
       } else {
         // Only the run at rest is sent: a release host's other runs (a few hundred) need the numbers alone (design §37.7).
         val scope = numbers ?: LayerNumbersScope(Size(w, h)).also { numbers = it }
@@ -97,10 +99,11 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
       val (first, form) = probeLayer(w, h, key, probe)
       if (key is PlaceLambda) key.atRest(AtRest(first.recorded, first.stack.sizeRead)) { recordedAtRest(blockOf(key), w, h) }
       val commands = if (form == null) first.recorded else JsonArray(first.recorded + PerFrameLayerForm.command(form))
-      commands.toString() to first.stack.sizeRead
+      commands.toString()
     }
     sampler.held(remembered.form, w, h)
-    BlockRecording(remembered.value.first, remembered.value.second)
+    // Read at rest or at a probe value only (`translationX = p * size.width`, with p = 0 at rest): the form follows the size as well.
+    BlockRecording(remembered.value, remembered.readsSize)
   }
   if (debug) {
     // The debug build's sampled check (design §37.3): the recording is refreshed first, without subscribing this
@@ -188,8 +191,14 @@ private const val LAYER_SITE = "Modifier.graphicsLayer { … }"
  * every run of a probe. A read gives what the recording gives: [size] is the same, and a setter cannot be read.
  */
 @Suppress("OVERRIDE_DEPRECATION")
-private class LayerNumbersScope(override val size: Size) : GraphicsLayerScope {
+private class LayerNumbersScope(size: Size) : GraphicsLayerScope {
   var values: FloatArray = FloatArray(0)
+
+  override val size: Size = size
+    get() {
+      perFrameSizeRead()
+      return field
+    }
 
   /** Empty: nothing is recorded here. */
   override val stack: CommandStack = CommandStack(size)

@@ -58,7 +58,17 @@ public fun perFrameLayer(site: String, debug: Boolean?, run: (FloatArray) -> Uni
 
 /** A layer block's recording and its form, as [perFrameLayerRemembered] keeps them. */
 @KeliverGeneratedApi
-public class RememberedLayer<T>(public val form: PerFrameForm?, public val value: T)
+public class RememberedLayer<T>(public val form: PerFrameForm?, public val value: T) {
+  /** Whether a run of the block read its layer's size, at rest or at any probe value: the layer holds for that size only. */
+  public var readsSize: Boolean = true
+    internal set
+}
+
+/** A `graphicsLayer` block's scope says that the block read the layer's size. */
+@KeliverGeneratedApi
+public fun perFrameSizeRead() {
+  PerFrameProbes.current?.sizeRead = true
+}
 
 /**
  * MS4-51b remainder (design §37.4): [perFrameLayer] in [PerFrameCache], keyed by the block instance (Compose's strong skipping
@@ -78,9 +88,20 @@ public fun <T : Any> perFrameLayerRemembered(
   widthPx: Float,
   heightPx: Float,
   record: (probe: ((FloatArray) -> Unit) -> PerFrameForm?) -> T,
-): RememberedLayer<T> = perFrameLayerRemembered(block, site, debug, widthPx, heightPx, null, record)
+): RememberedLayer<T> = perFrameLayerRemembered(block, site, debug, widthPx, heightPx, null) { probe ->
+  record { run ->
+    probe { values ->
+      // A caller of 0.5.0 does not say whether the block read the size.
+      perFrameSizeRead()
+      run(values)
+    }
+  }
+}
 
-/** [perFrameLayerRemembered] from a place that may send the layer at rest first ([rememberPerFrameTurn]). */
+/**
+ * [perFrameLayerRemembered] from a place that may send the layer at rest first ([rememberPerFrameTurn]). The caller's scope says with
+ * [perFrameSizeRead] when the block reads the size: a block that never does is not probed again at another one (design §37.8).
+ */
 @KeliverGeneratedApi
 public fun <T : Any> perFrameLayerRemembered(
   block: Any,
@@ -97,7 +118,7 @@ public fun <T : Any> perFrameLayerRemembered(
     ProbeOutcome(form, value)
   }
   @Suppress("UNCHECKED_CAST")
-  return RememberedLayer(p.form, p.extra as T)
+  return RememberedLayer(p.form, p.extra as T).also { it.readsSize = p.readsVariant }
 }
 
 internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, run: (FloatArray) -> Unit): PerFrameForm? {

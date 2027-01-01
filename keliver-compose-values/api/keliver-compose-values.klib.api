@@ -819,6 +819,9 @@ final class <#A: kotlin/Any?> dev.keliver.compose.perframe/RememberedLayer { // 
         final fun <get-form>(): dev.keliver.compose.wire/PerFrameForm? // dev.keliver.compose.perframe/RememberedLayer.form.<get-form>|<get-form>(){}[0]
     final val value // dev.keliver.compose.perframe/RememberedLayer.value|{}value[0]
         final fun <get-value>(): #A // dev.keliver.compose.perframe/RememberedLayer.value.<get-value>|<get-value>(){}[0]
+
+    final var readsSize // dev.keliver.compose.perframe/RememberedLayer.readsSize|{}readsSize[0]
+        final fun <get-readsSize>(): kotlin/Boolean // dev.keliver.compose.perframe/RememberedLayer.readsSize.<get-readsSize>|<get-readsSize>(){}[0]
 }
 
 final class <#A: kotlin/Enum<#A>> dev.keliver.compose.remote/AskedAhead { // dev.keliver.compose.remote/AskedAhead|null[0]
@@ -7554,6 +7557,7 @@ final fun dev.keliver.compose.perframe/perFrameIntOffset(kotlin/String, kotlin/F
 final fun dev.keliver.compose.perframe/perFrameIntOffset(kotlin/String, kotlin/Function1<dev.keliver.compose.ui.unit/Density, dev.keliver.compose.ui.unit/IntOffset>, kotlin/Boolean?, dev.keliver.compose.perframe/PerFrameTurn?): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.perframe/perFrameIntOffset|perFrameIntOffset(kotlin.String;kotlin.Function1<dev.keliver.compose.ui.unit.Density,dev.keliver.compose.ui.unit.IntOffset>;kotlin.Boolean?;dev.keliver.compose.perframe.PerFrameTurn?){}[0]
 final fun dev.keliver.compose.perframe/perFrameLayer(kotlin/String, kotlin/Boolean?, kotlin/Function1<kotlin/FloatArray, kotlin/Unit>): dev.keliver.compose.wire/PerFrameForm? // dev.keliver.compose.perframe/perFrameLayer|perFrameLayer(kotlin.String;kotlin.Boolean?;kotlin.Function1<kotlin.FloatArray,kotlin.Unit>){}[0]
 final fun dev.keliver.compose.perframe/perFrameRefusalsPending(): kotlin/Boolean // dev.keliver.compose.perframe/perFrameRefusalsPending|perFrameRefusalsPending(){}[0]
+final fun dev.keliver.compose.perframe/perFrameSizeRead() // dev.keliver.compose.perframe/perFrameSizeRead|perFrameSizeRead(){}[0]
 final fun dev.keliver.compose.perframe/perFrameTouched() // dev.keliver.compose.perframe/perFrameTouched|perFrameTouched(){}[0]
 final fun dev.keliver.compose.perframe/rememberPerFrameTurn(kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.perframe/PerFrameTurn? // dev.keliver.compose.perframe/rememberPerFrameTurn|rememberPerFrameTurn(kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.perframe/settlePerFrameRefusals(kotlin/Boolean) // dev.keliver.compose.perframe/settlePerFrameRefusals|settlePerFrameRefusals(kotlin.Boolean){}[0]

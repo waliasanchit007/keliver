@@ -85,6 +85,9 @@ internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit:
   /** Whether [o] has the same points. */
   fun sameAs(o: ProbeRange): Boolean = usualStart == o.usualStart && usualEnd == o.usualEnd && lo == o.lo && hi == o.hi
 
+  /** The range as [FormMemo]'s keys have it, made once. */
+  val text: String by lazy(LazyThreadSafetyMode.NONE) { "|${usualStart.toRawBits()},${usualEnd.toRawBits()},${lo.toRawBits()},${hi.toRawBits()}" }
+
   /** The ladder of this range, made once (a probe recognises a range's input once per component and per slice: design §37.5). */
   val ladderPoints: List<Float> by lazy(LazyThreadSafetyMode.NONE) { ladder(this) }
 
