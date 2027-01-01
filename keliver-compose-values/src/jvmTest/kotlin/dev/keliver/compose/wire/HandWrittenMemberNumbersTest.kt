@@ -116,6 +116,7 @@ class HandWrittenMemberNumbersTest {
       "ShowKeyboard" to 3,
       "HideKeyboard" to 4,
       "PerformHapticFeedback" to 5,
+      "SetSystemBarIcons" to 6,
     ),
     constants(PlatformRemoteMembers),
   )

@@ -17,6 +17,7 @@
   dev.keliver.compose.wire.KeliverGeneratedApi::class,
   androidx.compose.ui.test.ExperimentalTestApi::class,
   androidx.compose.material3.ExperimentalMaterial3Api::class,
+  dev.keliver.compose.KeliverExperimentalApi::class,
 )
 
 package dev.keliver.compose.core.composeui

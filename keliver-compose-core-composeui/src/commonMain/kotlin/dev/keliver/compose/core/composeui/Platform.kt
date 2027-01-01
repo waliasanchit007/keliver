@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.KeliverExperimentalApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -37,6 +37,7 @@ import dev.keliver.compose.ui.platform.PlatformRemoteMembers
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -54,6 +55,9 @@ internal class HostPlatform(
   val uriHandler: UriHandler,
   val clipboard: ClipboardManager,
   val haptics: HapticFeedback,
+  /** What this host asks its guests about the system bars, and the channel that answers; null: it does not follow them. */
+  val bars: GuestSystemBars? = null,
+  val channel: String = "",
 )
 
 // Waits for shown content as focus does: `keyboard.show()` run under a saved frame would run before the focus command it follows.
@@ -90,6 +94,10 @@ internal object PlatformCommandsRemote : RemoteDispatcher<HostPlatform>, OncePer
         JsonNull
       }
     }
+    PlatformRemoteMembers.SetSystemBarIcons -> {
+      state.bars?.ask(state.channel, args["status"]?.jsonPrimitive?.booleanOrNull, args["navigation"]?.jsonPrimitive?.booleanOrNull)
+      JsonNull
+    }
     else -> null
   }
 }
@@ -119,7 +127,10 @@ internal fun Modifier.applyExtraPlatformCommands(e: ExtraPlatformCommands, owner
   @Suppress("DEPRECATION")
   val clipboard = LocalClipboardManager.current
   val haptics = LocalHapticFeedback.current
-  val state = remember(keyboard, uriHandler, clipboard, haptics) { HostPlatform(keyboard, uriHandler, clipboard, haptics) }
+  val bars = LocalGuestSystemBars.current
+  val channel = e.commands.id
+  val state = remember(keyboard, uriHandler, clipboard, haptics, bars, channel) { HostPlatform(keyboard, uriHandler, clipboard, haptics, bars, channel) }
+  if (bars != null) CarrySystemBars(bars, channel)
   key(e.commands.id) { RemoteHost(e.commands, state, PlatformCommandsRemote, acknowledge(e.onReport, owner)) }
   return this
 }
