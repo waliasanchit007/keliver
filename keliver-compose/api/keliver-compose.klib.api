@@ -119,6 +119,8 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
         final fun <get-CACHED_FRAME_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.CACHED_FRAME_1.<get-CACHED_FRAME_1>|<get-CACHED_FRAME_1>(){}[0]
     final const val DENSITY_SCOPE_1 // dev.keliver.compose/KeliverHostFeatures.DENSITY_SCOPE_1|{}DENSITY_SCOPE_1[0]
         final fun <get-DENSITY_SCOPE_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.DENSITY_SCOPE_1.<get-DENSITY_SCOPE_1>|<get-DENSITY_SCOPE_1>(){}[0]
+    final const val DRAWN_TEXT_1 // dev.keliver.compose/KeliverHostFeatures.DRAWN_TEXT_1|{}DRAWN_TEXT_1[0]
+        final fun <get-DRAWN_TEXT_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.DRAWN_TEXT_1.<get-DRAWN_TEXT_1>|<get-DRAWN_TEXT_1>(){}[0]
     final const val FOCUS_1 // dev.keliver.compose/KeliverHostFeatures.FOCUS_1|{}FOCUS_1[0]
         final fun <get-FOCUS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.FOCUS_1.<get-FOCUS_1>|<get-FOCUS_1>(){}[0]
     final const val FRAME_SCOPE_1 // dev.keliver.compose/KeliverHostFeatures.FRAME_SCOPE_1|{}FRAME_SCOPE_1[0]

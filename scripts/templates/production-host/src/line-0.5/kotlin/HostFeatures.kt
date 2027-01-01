@@ -103,6 +103,8 @@ internal object HostFeatures {
     "keliver.densityScope@1",
     // 0.5.1: text that picks its own size (Text's and BasicText's autoSize): the host's library hands it to Compose.
     "keliver.textAutoSize@1",
+    // 0.5.1: a drawn text's font, line height style and host style are read (requires recordedDraw@1). A guest asks only to warn in a debug build.
+    "keliver.drawnText@1",
   )
 
   /** Features a later 0.5.x library brought with nothing to do here: declared only when the library this host is built on has them. */

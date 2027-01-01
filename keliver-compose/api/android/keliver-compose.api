@@ -121,6 +121,7 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field BACK_GESTURE_1 Ljava/lang/String;
 	public static final field CACHED_FRAME_1 Ljava/lang/String;
 	public static final field DENSITY_SCOPE_1 Ljava/lang/String;
+	public static final field DRAWN_TEXT_1 Ljava/lang/String;
 	public static final field FOCUS_1 Ljava/lang/String;
 	public static final field FRAME_SCOPE_1 Ljava/lang/String;
 	public static final field HOST_HTTP_2 Ljava/lang/String;

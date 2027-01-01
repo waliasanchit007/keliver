@@ -468,6 +468,14 @@ object TypeMap {
 
   /** The event that carries a reconciled [param]'s change: `onValueChange`. */
   fun changeEvent(param: String): String = "on${param.replaceFirstChar { it.uppercase() }}Change"
+
+  /**
+   * §57.1: the controls whose `onValueChange` carries the whole value while a finger moves, so that a guest that is behind needs the newest
+   * only. Named one by one, on purpose: what a handler makes of each value in between (a stepper counts them) is the control's to say.
+   */
+  private val slidingControls = setOf("androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider")
+
+  fun newestIsEnough(spec: String, event: String): Boolean = event == "onValueChange" && spec.substringBefore('(') in slidingControls
   const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 

@@ -508,14 +508,14 @@ public fun dev.keliver.compose.ui.Modifier.offset(
 public fun dev.keliver.compose.ui.Modifier.offset(
   offset: dev.keliver.compose.ui.unit.Density.() -> dev.keliver.compose.ui.unit.IntOffset,
 ): dev.keliver.compose.ui.Modifier {
-  return then(GenOffset2Impl(offset = dev.keliver.compose.perframe.perFrameIntOffset("Modifier.offset { … }", offset)))
+  return then(dev.keliver.compose.internal.ModifierPerFrameElement("Modifier.offset", offset) { debug, turn -> GenOffset2Impl(offset = dev.keliver.compose.perframe.perFrameIntOffset("Modifier.offset { … }", offset, debug, turn)) })
 }
 /** Offset the content by [offset] px. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.absoluteOffset(
   offset: dev.keliver.compose.ui.unit.Density.() -> dev.keliver.compose.ui.unit.IntOffset,
 ): dev.keliver.compose.ui.Modifier {
-  return then(GenAbsoluteOffset1Impl(offset = dev.keliver.compose.perframe.perFrameIntOffset("Modifier.absoluteOffset { … }", offset)))
+  return then(dev.keliver.compose.internal.ModifierPerFrameElement("Modifier.absoluteOffset", offset) { debug, turn -> GenAbsoluteOffset1Impl(offset = dev.keliver.compose.perframe.perFrameIntOffset("Modifier.absoluteOffset { … }", offset, debug, turn)) })
 }
 /** Adds padding so that the content doesn't enter [insets] space. */
 @androidx.compose.runtime.Stable

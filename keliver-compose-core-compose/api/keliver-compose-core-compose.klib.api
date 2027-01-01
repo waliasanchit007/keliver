@@ -1023,6 +1023,20 @@ final class dev.keliver.compose.internal/ModifierInteractionElement : dev.kelive
     final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierInteractionElement.hashCode|hashCode(){}[0]
 }
 
+final class dev.keliver.compose.internal/ModifierPerFrameElement : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierPerFrameElement|null[0]
+    constructor <init>(kotlin/String, kotlin/Any, kotlin/Function2<kotlin/Boolean?, dev.keliver.compose.perframe/PerFrameTurn?, dev.keliver/Modifier.Element>) // dev.keliver.compose.internal/ModifierPerFrameElement.<init>|<init>(kotlin.String;kotlin.Any;kotlin.Function2<kotlin.Boolean?,dev.keliver.compose.perframe.PerFrameTurn?,dev.keliver.Modifier.Element>){}[0]
+
+    final val lambda // dev.keliver.compose.internal/ModifierPerFrameElement.lambda|{}lambda[0]
+        final fun <get-lambda>(): kotlin/Any // dev.keliver.compose.internal/ModifierPerFrameElement.lambda.<get-lambda>|<get-lambda>(){}[0]
+    final val make // dev.keliver.compose.internal/ModifierPerFrameElement.make|{}make[0]
+        final fun <get-make>(): kotlin/Function2<kotlin/Boolean?, dev.keliver.compose.perframe/PerFrameTurn?, dev.keliver/Modifier.Element> // dev.keliver.compose.internal/ModifierPerFrameElement.make.<get-make>|<get-make>(){}[0]
+    final val what // dev.keliver.compose.internal/ModifierPerFrameElement.what|{}what[0]
+        final fun <get-what>(): kotlin/String // dev.keliver.compose.internal/ModifierPerFrameElement.what.<get-what>|<get-what>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.internal/ModifierPerFrameElement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierPerFrameElement.hashCode|hashCode(){}[0]
+}
+
 final class dev.keliver.compose.internal/ModifierPlacedElement : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierPlacedElement|null[0]
     constructor <init>(dev.keliver/Modifier.Element, kotlin/Function1<dev.keliver.compose.wire/Place, dev.keliver/Modifier.Element>) // dev.keliver.compose.internal/ModifierPlacedElement.<init>|<init>(dev.keliver.Modifier.Element;kotlin.Function1<dev.keliver.compose.wire.Place,dev.keliver.Modifier.Element>){}[0]
 
@@ -2029,6 +2043,7 @@ final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEven
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeatureElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeatureElement$stableprop|#static{}dev_keliver_compose_internal_ModifierFeatureElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop|#static{}dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierInteractionElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierInteractionElement$stableprop|#static{}dev_keliver_compose_internal_ModifierInteractionElement$stableprop[0]
+final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierPerFrameElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierPerFrameElement$stableprop|#static{}dev_keliver_compose_internal_ModifierPerFrameElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierPlacedElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierPlacedElement$stableprop|#static{}dev_keliver_compose_internal_ModifierPlacedElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop|#static{}dev_keliver_compose_internal_ModifierRecordedElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop|#static{}dev_keliver_compose_internal_ModifierRemoteElement$stableprop[0]
@@ -2901,6 +2916,7 @@ final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEven
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeatureElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeatureElement$stableprop_getter|dev_keliver_compose_internal_ModifierFeatureElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop_getter|dev_keliver_compose_internal_ModifierGuestConnectionElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierInteractionElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierInteractionElement$stableprop_getter|dev_keliver_compose_internal_ModifierInteractionElement$stableprop_getter(){}[0]
+final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierPerFrameElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierPerFrameElement$stableprop_getter|dev_keliver_compose_internal_ModifierPerFrameElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierPlacedElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierPlacedElement$stableprop_getter|dev_keliver_compose_internal_ModifierPlacedElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter|dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter|dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter(){}[0]

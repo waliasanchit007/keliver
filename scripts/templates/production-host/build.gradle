@@ -78,7 +78,7 @@ if (startPolicyOverride && !(startPolicyOverride in ['any', 'none'])) {
 // live is for development: a debug build listens for publishes while a screen
 // shows. Every other build type takes it as on-resume (the host checks again).
 def updatesOutsideDebug = updates == 'live' ? 'on-resume' : updates
-def cleartext = bundleServer.startsWith('http:') || apiBaseUrl.startsWith('http:') || reportUrl.startsWith('http:')
+def cleartext = bundleServer.startsWith('http:') || apiBaseUrl.startsWith('http:') || reportUrl.startsWith('http:')@@LINE_LOOPBACK@@
 // The host library's baseline profile (docs/DEVICE_HOST.md, "Baseline profiles"): on unless
 // this is false. Off, the app's profile leaves out the host's rules (below).
 def hostBaselineProfile = providers.gradleProperty('keliver.hostBaselineProfile').getOrElse('').trim()
@@ -163,7 +163,7 @@ android {
       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
       debuggable false
       profileable true
-      signingConfig signingConfigs.debug
+      signingConfig signingConfigs.debug@@LINE_BENCHMARK@@
     }
   }
   buildFeatures { compose true; buildConfig true }
@@ -227,7 +227,7 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
         "'$bundleServer', keliver.apiBaseUrl is '$apiBaseUrl' and keliver.reportUrl is '$reportUrl'. Use an http:// server only for debug builds.")
     }
   }
-}
+}@@LINE_LOOPBACK_CHECK@@
 // Every such build says which bundles it runs: a minimum of 0 is never silent, nor what one too high does.
 def sayMinSequence = tasks.register('sayMinSequence') {
   def lowest = (minSequence ?: '0').toLong()@@LINE_ANY_SEQUENCE@@
@@ -245,7 +245,7 @@ androidComponents {
   onVariants(selector().all()) { variant ->
     if (variant.buildType != 'debug') {
       def pre = "pre${variant.name.capitalize()}Build"
-      tasks.configureEach { t -> if (t.name == pre) t.dependsOn checkReleaseUrls, sayMinSequence }@@LINE_VARIANT_CHECK@@
+      tasks.configureEach { t -> if (t.name == pre) t.dependsOn @@LINE_URL_CHECK@@, sayMinSequence }@@LINE_VARIANT_CHECK@@
     }
   }
 }

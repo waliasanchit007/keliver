@@ -219,6 +219,14 @@ public object KeliverHostFeatures {
   public const val TEXT_AUTO_SIZE_1: String = "keliver.textAutoSize@1"
 
   /**
+   * A drawn text's whole style (0.5.1, KNOWN_BUGS U95): the host reads the font, the line height style and the name of the host's own
+   * style that a guest writes beside a recorded text style. **For a message only:** a guest sends every host the same, and a host without it
+   * draws the text all the same, in the default font. The message is said on a host that declares [ANIMATION_AUDIT_1] and not this one; the
+   * scaffolded hosts do not declare that audit. **Requires [RECORDED_DRAW_1].**
+   */
+  public const val DRAWN_TEXT_1: String = "keliver.drawnText@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -246,6 +254,7 @@ public object KeliverHostFeatures {
     BACK_GESTURE_1 to emptySet(),
     DENSITY_SCOPE_1 to emptySet(),
     TEXT_AUTO_SIZE_1 to emptySet(),
+    DRAWN_TEXT_1 to setOf(RECORDED_DRAW_1),
   )
 
   /** Every name Keliver defines. */

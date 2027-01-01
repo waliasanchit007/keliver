@@ -1318,6 +1318,105 @@ if [ "$BUILD" = 1 ]; then
 fi
 grep -q 'note: without a requestPolicy (KeliverConfig)' "$APPF/host-android/build.gradle" && ! grep -q 'without a requestPolicy' "$APP/host-android/build.gradle" \
   && ok "request policy: the 0.5 host says it in a release build; the 0.4 host is as it was" || bad "request policy: the hosts' release builds"
+# Measuring against a portal on this computer: the 0.5 host's benchmark build type, and no other, takes http when every
+# configured server is the device's own loopback. Its network file then allows those two names only.
+B5="$DISP/fork-0-5-0"
+python3 -I - "$B5/host-android/src/benchmark/res/xml/keliver_network_true.xml" > "$DISP/loopback-network.log" 2>&1 <<'PY' \
+  && [ ! -e "$APP/host-android/src/benchmark" ] && ! grep -qi 'loopback' "$APP/host-android/build.gradle" \
+  && ok "loopback http: a 0.5 host's benchmark network file allows cleartext to 127.0.0.1 and localhost only; the 0.4 host is as it was" \
+  || bad "loopback http: the benchmark network file: $(tail -1 "$DISP/loopback-network.log")"
+import sys, xml.etree.ElementTree as E
+root = E.parse(sys.argv[1]).getroot()
+assert [e.tag for e in root] == ['base-config', 'domain-config'], [e.tag for e in root]
+base, own = root
+assert base.get('cleartextTrafficPermitted') == 'false', base.attrib
+assert [[(c.tag, c.attrib) for c in t] for t in base] == [[('certificates', {'src': 'system'})]]
+assert own.get('cleartextTrafficPermitted') == 'true', own.attrib
+assert [(d.tag, d.get('includeSubdomains'), d.text) for d in own] == [('domain', 'false', '127.0.0.1'), ('domain', 'false', 'localhost')], list(own)
+PY
+if [ "$BUILD" = 1 ]; then
+  # By Gradle: the host's own lines, in a build with a task per build type standing for its preBuild.
+  LB="$DISP/loopback"; mkdir -p "$LB"; : > "$LB/settings.gradle"
+  { G="$B5/host-android/build.gradle"
+    grep '^def bundleServer = \|^def apiBaseUrl = \|^def reportUrl = \|^def cleartext = ' "$G"
+    grep '^def loopbackUrl = \|^def loopbackHttp = ' "$G"
+    sed -n "/^def checkReleaseUrls = /,/^}/p" "$G"
+    sed -n "/^def sayLoopbackHttp = /,/^def urlCheckFor = /p" "$G"
+    cat <<'GRADLE'
+['debug', 'release', 'benchmark', 'staging', 'benchmarkRelease', 'Benchmark'].each { type ->
+  tasks.register("pre_$type") { if (type != 'debug') dependsOn urlCheckFor(type) }
+}
+tasks.register('cases') {
+  doLast {
+    def yes = ['http://127.0.0.1', 'http://localhost', 'http://127.0.0.1:8077', 'http://localhost:1', 'http://localhost:8077/',
+      'http://127.0.0.1:8077/v1/x', 'https://localhost:8443', 'http://localhost/a@b']
+    def no = ['http://127.0.0.1.example.com', 'http://localhost.example.com', 'http://localhost.', 'http://xlocalhost',
+      'http://user@127.0.0.1', 'http://127.0.0.1@example.com', 'http://localhost:80@example.com', 'http://user:pw@localhost',
+      'http://localhost:@example.com', 'http://localhost:123456', 'http://localhost-x', 'http://127.0.0.2', 'http://127.1',
+      'http://10.0.2.2:8077', 'http://192.0.2.1','http://0.0.0.0', 'http://[::1]:8077', 'http://LOCALHOST',
+      'http://example.com/localhost', 'http://example.com?u=http://localhost', 'http://example.com#@localhost']
+    def wrong = yes.findAll { !(it ==~ loopbackUrl) } + no.findAll { it ==~ loopbackUrl }
+    if (wrong) throw new GradleException("wrong: $wrong")
+  }
+}
+GRADLE
+  } > "$LB/build.gradle"
+  loop() { ( cd "$APP" && ./gradlew --console=plain -p "$LB" "$@" ) > "$DISP/loopback.log" 2>&1; }
+  loop cases && ok "loopback http, run: 8 loopback URLs match; 21 others (look-alikes, user@ forms, other addresses) do not" \
+    || bad "loopback http, run: the URL cases: $(grep -m1 -E 'wrong:|What went wrong' -A1 "$DISP/loopback.log" | tr '\n' ' ')"
+  NEEDS='A release build needs https:// servers'
+  loop pre_benchmark pre_debug -Pkeliver.bundleServer=http://127.0.0.1:8077 -Pkeliver.apiBaseUrl=http://localhost:9000/v1 -Pkeliver.reportUrl=http://localhost/r \
+    && grep -q 'keliver: warning: this benchmark build is for measuring on this device only' "$DISP/loopback.log" \
+    && ok "loopback http, run: benchmark builds with all three servers loopback, and says so" || bad "loopback http, run: benchmark with loopback servers"
+  refused=0
+  for type in release staging benchmarkRelease Benchmark; do
+    loop "pre_$type" -Pkeliver.bundleServer=http://127.0.0.1:8077 || { grep -q "$NEEDS" "$DISP/loopback.log" && refused=$((refused+1)); }
+  done
+  [ "$refused" = 4 ] && ok "loopback http, run: release, staging, benchmarkRelease and Benchmark refuse a loopback server as before" \
+    || bad "loopback http, run: $refused of 4 other build types refused a loopback server"
+  refused=0
+  for args in "-Pkeliver.bundleServer=http://10.0.2.2:8077" "-Pkeliver.bundleServer=http://127.0.0.1.example.com" \
+      "-Pkeliver.bundleServer=http://127.0.0.1:8077 -Pkeliver.apiBaseUrl=http://user@localhost" \
+      "-Pkeliver.bundleServer=http://127.0.0.1:8077 -Pkeliver.apiBaseUrl=https://api.example.com" \
+      "-Pkeliver.bundleServer=http://127.0.0.1:8077 -Pkeliver.reportUrl=http://reports.example.com" \
+      "-Pkeliver.bundleServer=https://bundles.example.com -Pkeliver.apiBaseUrl=http://localhost"; do
+    # Unquoted on purpose: each case is its -P arguments, and no URL holds a space.
+    loop pre_benchmark $args || { grep -q "$NEEDS" "$DISP/loopback.log" && refused=$((refused+1)); }
+  done
+  [ "$refused" = 6 ] && ok "loopback http, run: benchmark refuses unless EVERY configured server is loopback (6 cases)" \
+    || bad "loopback http, run: $refused of 6 mixed or remote benchmark cases refused"
+  loop pre_benchmark pre_release -Pkeliver.bundleServer=https://bundles.example.com && ! grep -q 'warning:' "$DISP/loopback.log" \
+    && ok "loopback http, run: https servers build as before, with no warning" || bad "loopback http, run: https servers"
+  # The real host: what the benchmark APK holds, and that a release build of the same settings is refused.
+  SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+  if [ -d "$SDK/platforms" ]; then
+    bash "$ROOT/scripts/keliver-app-wrapper.sh" "$B5" 0.5.0
+    printf 'sdk.dir=%s\n' "$SDK" > "$B5/host-android/local.properties"
+    bench() { ( cd "$B5" && ./gradlew --console=plain -p host-android -Pkeliver.releaseTrustsDevelopmentKey=true "$@" ) > "$DISP/bench.log" 2>&1; }
+    aapt2="$(ls -d "$SDK"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
+    network() { # of the benchmark APK: its manifest, and its resources with the network file's content
+      apk="$(find "$B5/host-android/build/outputs/apk/benchmark" -name '*.apk' | head -1)"
+      "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$DISP/bench-manifest.txt" 2>&1
+      file="$("$aapt2" dump resources "$apk" | grep -A1 'xml/keliver_network_true$' | grep -o 'res/[^ ]*\.xml' | head -1)"
+      : > "$DISP/bench-network.txt"
+      [ -z "$file" ] || "$aapt2" dump xmltree --file "$file" "$apk" > "$DISP/bench-network.txt" 2>&1
+    }
+    bench assembleBenchmark -Pkeliver.bundleServer=http://127.0.0.1:8077; rc=$?
+    [ "$rc" = 0 ] && network
+    [ "$rc" = 0 ] && grep -q 'usesCleartextTraffic.*=true' "$DISP/bench-manifest.txt" \
+      && grep -q "'127.0.0.1'" "$DISP/bench-network.txt" && grep -q "'localhost'" "$DISP/bench-network.txt" && grep -q 'domain-config' "$DISP/bench-network.txt" \
+      && ok "loopback http, build: the benchmark APK of a loopback server allows cleartext to 127.0.0.1 and localhost only" \
+      || bad "loopback http, build: the benchmark APK (rc=$rc): $(grep -E 'What went wrong' -A2 "$DISP/bench.log" | tr '\n' ' ')"
+    bench assembleRelease -Pkeliver.bundleServer=http://127.0.0.1:8077; rc=$?
+    [ "$rc" != 0 ] && grep -q "$NEEDS" "$DISP/bench.log" && ok "loopback http, build: assembleRelease of the same host is refused" \
+      || bad "loopback http, build: assembleRelease with a loopback server: rc=$rc"
+    bench assembleBenchmark -Pkeliver.bundleServer=https://bundles.example.com; rc=$?
+    [ "$rc" = 0 ] && network
+    [ "$rc" = 0 ] && grep -q 'usesCleartextTraffic.*=false' "$DISP/bench-manifest.txt" \
+      && ok "loopback http, build: a benchmark APK of an https server allows no cleartext" || bad "loopback http, build: the https benchmark APK: rc=$rc"
+    ( cd "$B5" && ./gradlew -p host-android --stop > /dev/null 2>&1 )
+  fi
+fi
 # MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
 APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
 cp "$DISP/fork-0-5-0/keliver.portal.json" "$APP/settings.gradle" "$APPG/"; cp "$APP/src/jsMain/kotlin/screens/home.kt" "$APPG/src/jsMain/kotlin/screens/"

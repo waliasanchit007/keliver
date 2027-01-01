@@ -1003,17 +1003,16 @@ differs from Compose, each a compile error or a documented difference, not a sil
   gives a false "changes every frame" report. And a gap: a caller that recomposes every frame with a lambda capturing a
   changing guest value makes a new instance each frame; each is a first probe, never counted, so the costliest pattern
   escapes the budget. Both are accepted for 0.5.0: the report is a release-build signal, not an attribution.)
-  **Still first-frame:** the probe runs in the composition, before the first frame (a release build that probed
-  after it, drawing the value at rest first, is the remainder's, about 0.5 day, after the A12 timing: the maintainer,
-  2026-12-15). **Its time (design §37.5, 2026-12-22): on QuickJS on this Mac a first probe is 1 ms (a pass-through) to 64 ms (a
+  **No longer before the first frame (0.5.1, design §37.6):** a release build sends the value at rest first and probes one lambda per
+  frame after it. Still before the frame: a lambda over a scroll, a drag or an infinite animation, and a screen that is being prepared. Still
+  open: one lambda's probe is one piece, so a tap in that frame waits for it. **Its time (design §37.5, 2026-12-22): on QuickJS on this Mac a first probe is 1 ms (a pass-through) to 64 ms (a
   three-setter layer block over three values) and 44 to 57 ms for a rounded offset over two values (before the work of §37.5:
   20, 121, 57 and 142 ms for the four that cost most; the A12 is about 12 times slower, so 0.7 s and 0.5 to 0.7 s now), measured
   against 8 ms on the Mac for the 100 ms per call of the A12 bar; the first probe of a FRESH engine measured the same, 1.4 to 61 ms.**
   Since §37.5 a form the guest has recognised is remembered by what the lambda is and VERIFIED against it, on the full recognition's
   own points (one input: its ladder, gap checks and usual points; two and three: the grid and each input's ladder), on the next open
   (1.3 to 6.6 ms on the Mac, 16 to 79 ms estimated on the A12), so only the FIRST open of a launch pays; for 0.5.0 NF5's preparation
-  fills the memo before the tap (no new code), and the cost of an open nothing prepared is the open item (deferral; the owner decides,
-  §37.5). The memo's key holds the stub's site text, which is the SAME for every call of one API in the app (it does not tell two call
+  fills the memo before the tap (no new code), and an open nothing prepared pays after its first frame since 0.5.1 (§37.6). The memo's key holds the stub's site text, which is the SAME for every call of one API in the app (it does not tell two call
   sites apart); the verification does. What a remembered form still cannot see that a full recognition would: for one input, nothing
   (the same points); for two and three inputs, a lambda that matches the form on the grid and on each input's axis but differs off
   them between grid points gets the remembered form (a debug build's sampled check probes in full and reports it). The k search of a
@@ -4010,6 +4009,40 @@ The host refuses a tree whose stack would be too deep (`docs/DEVICE_HOST.md`, "A
 
 Not limited in 0.5.0, on purpose: a wrong count would refuse screens that work. A limit can still come later without breaking the rule that a host's limits never go down, if it refuses only what takes minutes to draw, or more than a gigabyte, today.
 
+### U96. A closed screen stayed in memory through its back callback — FIXED for 0.5.1 in the bundle (older than 0.5.0; found 2027-01-01 by the iPhone memory check)
+
+A `BackHandler` is a service that the guest hands to the host. The host never closes it (up to and including 0.5.0), so the guest's end
+stays for as long as the app's code runs, and with it the `onBack` lambda and all that it refers to: as a rule the navigation, the data and the
+state of the whole screen. Each screen opened and closed added its own. In a test app of ours with a page of real size it was part of
+0.9 to 1.6 MB of JavaScript heap per open and close.
+
+**The fix is in the guest** (`BackCallbacks`, `treehouseCompose.kt`): the service forgets the callback when the screen closes, or, for a handler
+that leaves a screen that stays, a moment after that, behind the presses that already wait. So a bundle built with 0.5.1 is enough, on 0.5.0
+hosts too. What is left is the service's own few objects for each handler, because the host still does not close it. Tests:
+`GuestEventsTest.aClosedScreenIsNotKeptByItsBackCallback` and `aBackHandlerThatLeftIsReleasedBehindThePressesThatWait`, and two for a callback given twice and for a screen whose effects throw at the end.
+
+**How it came to light:** the event queue of U87 and U91 is reached from the same service, so it was kept as well, and the reference app's
+T4 check (at most 32 KB more from one close to the next) went from 14 to 69 KB. That check's page is small, which is why 14 KB had passed.
+
+**Still open:** the remembered forms of per-frame lambdas (`PerFrameCache`, 256 for the whole app) also refer to the screens whose
+lambdas they are, until newer ones push them out.
+
+### U95. A text drawn with a font was left out of the drawing — FIXED for 0.5.1 in `fix/drawn-text-fonts` (found 2026-12-31 on a phone)
+
+`drawText(measurer, "Jul", style = …)` in a `Canvas` refused every style with a `fontFamily`, `lineHeightStyle`, `fontFeatureSettings`, `textIndent`, `textDirection` or one of nine more fields, and every `MaterialTheme.typography` style. A debug build threw; a release build left the whole text out, and its log line did not name the field. From 0.5.1 all but `localeList` cross. **What stays:**
+
+- **On a 0.5.0 host** the text is drawn, but not all of its style:
+  - a registered font is the default font, so the characters of an icon font are empty boxes or other signs;
+  - a `LineHeightStyle` of your own is Compose's default one;
+  - a theme style has the size, weight, line height and letter spacing of the theme the host sent the guest last (`keliver.themeSnapshot@1`), without its font, its line height style and its other fields, so the text can sit a little higher or lower. With two themes in one guest these can be the other theme's;
+  - `LocalTextStyle.current` is without its font. Its size, weight, line height and letter spacing are drawn where the screen sets them (`LocalTextStyle.current.copy(fontSize = 11.sp)` has the size) and where the guest knows them: inside a widget that gives its text a style (a `Button`) and inside a `ProvideTextStyle`. Elsewhere they are Compose's defaults.
+
+  A newer host reads none of these numbers as the screen's: the guest names those it only knows (`known`), and the host takes its own.
+
+  The guest says each difference once on a host that declares `keliver.animationAudit@1` and not `keliver.drawnText@1`. The audit is a debug build's choice: the hosts the tools write do not declare it, so on them, and in a release build, nothing is said. They do not declare it for this message either, because it also makes other refused values throw. The guest writes these beside the arguments of calls 0.5.0 knows, where it does not look (`docs/COMPATIBILITY_RULES.md`, "JSON inside values"); `DrawnTextOn050Test` runs them in the published 0.5.0 classes.
+- **`localeList`** does not cross. The text is drawn without it and that is reported once; a host that declares `keliver.animationAudit@1` has it thrown.
+- **An `AnnotatedString` with spans** in `drawText` is refused as before 0.5.1: the whole text is left out and that is reported once; a host that declares `keliver.animationAudit@1` has it thrown. Draw its parts one by one, or show it in a `Text` over the drawing.
+
 ### U92. How deep a value may nest is bounded after the protocol library has read the message — OPEN, A LIMIT (recorded 2026-12-27)
 A host leaves out a value nested deeper than 100 arrays and objects (`WireDepth.MAX`) and reports it once. The check sits in the values' codecs, so the JSON library has read the whole message by then.
 That reading has the library's own bound: kotlinx.serialization 1.13.0, which the 0.5 line pins, reads 400 levels (`maxNestingDepth`) and refuses a deeper message as a whole, with an exception, so nothing of that message is drawn; a value of
@@ -4017,14 +4050,19 @@ That reading has the library's own bound: kotlinx.serialization 1.13.0, which th
 A command's plain JSON arguments and a remote object's first value have no depth check. No screen written with Compose comes near the bound: nested composables do not nest values, only nested blocks of a drawing do, 3 levels each.
 **Not done, on purpose:** looking through the message's text before it is read would cost time for every message, so in every frame that changes something.
 
-### U91. A `Slider` or `draggable` whose handler is slower than the finger falls further and further behind — OPEN (seen 2026-12-25 on an emulator with an artificial 300 ms per event; not measured at normal speed)
+### U91. A `Slider` or `draggable` whose handler is slower than the finger falls further and further behind — FIXED for 0.5.1 in the bundle (design §57.1; seen 2026-12-25 on an emulator with an artificial 300 ms per event; not measured at normal speed)
+**Fixed:** a guest that is behind handles only the newest waiting value of a `Slider` or `RangeSlider`; every other event keeps its place (`EventQueueTest`: 200 values and a slow handler). `draggable` needed nothing here: the 0.5.0 host already sums
+the deltas that wait (design §57). A bundle must be built with 0.5.1; the host need not change. An app's own component with a value event still gets every one. Not run on a phone yet. What follows is the finding as made.
 Every move of the finger that changes the value is an event to the app, and the app handles every one of them, in order (design §26: "nothing is coalesced"). While the handler is quicker than the moves arrive, nothing shows. When it is
 slower, the events queue without limit: with 300 ms added to each, the thumb had not moved 14 s after a 1.5 s drag. Compose merges the moves of a frame, so a native app with the same slow handler is jerky but never far behind.
 **Not measured:** whether a real app meets it. Still to do: drag a slider with no added delay on a slow phone (the A12) and see whether the thumb falls behind.
 **The fix, not built:** it is in the runtime inside the app's bundle only, so a later bundle brings it with no new host. The app's side queues incoming events and handles them in a task posted behind the calls already waiting; of consecutive events of the
 same widget and the same value event it keeps the last (for `draggable` it adds up the deltas), never across another event and never for a text field. It is the same place as U87's fix (`FastGuestProtocolAdapter.sendEvent`): build both together.
 
-### U87. A text an app clears and then handles queued keystrokes before it draws comes back, for good — OPEN (older than U76: `main` has it too; found 2026-12-24, review of PR #585)
+### U87. A text an app clears and then handles queued keystrokes before it draws comes back, for good — FIXED for 0.5.1 in the bundle (design §57.1; older than U76; found 2026-12-24, review of PR #585)
+**Fixed:** a text that arrives after the app's state changed waits until a frame with that change is sent; the host then merges it into the cleared field (a real guest holds the keystroke: `GuestEventsTest.aTextWaitsUntilTheClearIsSent`, `EventQueueTest`; the host merges it: `ReconciledMergeTest.aClearDrawnBeforeTheKeystrokesBehindItIsMergedWithThem`).
+A field that empties its own `String` state in its handler (a chat that sends on Enter) is covered too. A bundle must be built with 0.5.1; the host need not change. **Not covered:** an app whose clear lands much later than the event (a delay, a request); a field whose
+own handler clears a `TextFieldValue`, a text inside the app's own class or a flow; a back press or a save that comes before the clear was drawn (they deliver the waiting text at once, as 0.5.0 did). Not run on a phone yet. What follows is the finding as made, and still true of a bundle built with 0.5.0.
 A chat clears its text on Send, and a keystroke typed right after Send reaches the app's thread **after the Send and before the app's next frame**. A text event carries the whole text the field had
 (`helloy`), so that keystroke's handler writes the sent text back over the clear. The app then draws `helloy`, which is exactly what the host sent: an echo. The clear was never drawn, so **no correction ever
 comes**: `helloyou` stays in the field until the user deletes it, and the next Send sends it. A second Send pressed in that gap sends the earlier text again. `String` and `TextFieldValue` fields alike
@@ -4039,7 +4077,7 @@ An argument on the event naming the text it was made on (a wire change) would no
 
 ### U77. A recorded draw or layer block takes the call-record types, not the classes a screen imports; the scope's extension functions are in `dev.keliver.calls.…` — FIXED in `feat/drawing-compose-types` (design §45.6; found 2026-12-23, the sweep of design §45.5)
 **Fixed (§45.6):** `DrawScope` is one type, the scope's extension functions resolve from Compose's imports, and the draw, layer and semantics members take the screen's `Brush`, `ColorFilter`, `BlendMode`, `Shape`, `StrokeCap`, `StrokeJoin`, `Stroke`/`Fill`, `TextStyle` and `TextOverflow`
-(a value no call can carry is refused with an exception that says why). Review of #573 (design §45.6): `drawRoundRect` takes Compose's `CornerRadius`; `PathEffect` is one values class with Compose's API (`Stroke(pathEffect = …)`; corner and chain cross, and since §46b a dash does, `stampedPathEffect` is an error stub); the measurer-less `drawText` is `@KeliverExperimentalApi` (Compose has no such function); a theme shape is built from the theme snapshot (a theme text style stays refused); a conversion that throws in a draw or layer block throws in a debug build and, in a release build, is reported once and leaves out that command only. Still a record type, by decision, because no values class exists and the later alias of the ERROR stub does not change the type: `renderEffect`. What follows is the finding as made.
+(a value no call can carry is refused with an exception that says why). Review of #573 (design §45.6): `drawRoundRect` takes Compose's `CornerRadius`; `PathEffect` is one values class with Compose's API (`Stroke(pathEffect = …)`; corner and chain cross, and since §46b a dash does, `stampedPathEffect` is an error stub); the measurer-less `drawText` is `@KeliverExperimentalApi` (Compose has no such function); a theme shape is built from the theme snapshot (a theme text style crosses since U95); a conversion that throws in a draw or layer block throws in a debug build and, in a release build, is reported once and leaves out that command only. Still a record type, by decision, because no values class exists and the later alias of the ERROR stub does not change the type: `renderEffect`. What follows is the finding as made.
 **Follow-up (§45.7, `feat/brush-modifiers`):** `Modifier.background(brush)`, `border(width, brush)`, `BorderStroke(width, brush)`, `Modifier.scale(x, y)` and `Path()` with Compose's import now compile and match Compose (0 pixels; core level 32); the remaining ERROR-stub overloads of the everyday modifiers (`clickable` with `role`/`onClickLabel`/`indication`, `combinedClickable`) are tabled there (built since: design §46b).
 `Canvas {}`, `drawBehind {}`, `graphicsLayer {}` and `semantics { shape }` hand the screen a recorded scope whose members take `dev.keliver.calls.…` classes (`Brush`, `ColorFilter`, `BlendMode`, `DrawStyle`,
 `StrokeCap`, `Shape`, `TextStyle`, `TextOverflow`), where a screen written with Compose's imports has the keliver-compose-values classes: `drawRect(brush = Brush.verticalGradient(…))`,
