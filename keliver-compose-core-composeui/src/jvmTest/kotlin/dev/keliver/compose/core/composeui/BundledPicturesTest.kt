@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class)
+@file:OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -38,6 +38,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import dev.keliver.compose.ui.graphics.painter.Painter as K_Painter
+import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.BundledFiles
 import dev.keliver.widget.compose.LocalBundledFiles
 import dev.keliver.widget.compose.LocalFrameReplay

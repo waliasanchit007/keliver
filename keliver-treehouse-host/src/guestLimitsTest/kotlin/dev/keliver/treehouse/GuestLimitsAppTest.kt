@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class, EngineApi::class)
+@file:OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class, EngineApi::class, RedwoodCodegenApi::class)
 
 package dev.keliver.treehouse
 
@@ -24,6 +24,7 @@ import app.cash.zipline.loader.LoaderEventListener
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineCache
 import app.cash.zipline.loader.ZiplineHttpClient
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.bridge.fixture.RoundTripDriver
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
