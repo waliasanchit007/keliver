@@ -66,12 +66,16 @@ import kotlin.test.assertTrue
 class MovingDrawingGateTest {
   private val guests = mutableListOf<GuestOnHost>()
   private val reports = mutableListOf<String>()
-  private val sink = AnimationMismatches.sink
+  private val guestSink = AnimationMismatches.sink
+  private val sink = GeneratedMismatches.sink
 
   @BeforeTest fun listen() {
     AnimationMismatches.reset()
+    GeneratedMismatches.reset()
+    // Once the host has composed it says the guest's reports itself (Animation.kt): a test that listens to the guest alone hears nothing.
     // The panel has more animated values than an opening screen should: that report is not about drawings.
-    AnimationMismatches.sink = { if ("were first composed in one composition pass" !in it) reports += it }
+    GeneratedMismatches.sink = { if ("were first composed in one composition pass" !in it) reports += it }
+    AnimationMismatches.sink = { GeneratedMismatches.report(it) }
     // Frame by frame with native: the drawing must know how it follows in the frame of the change. The shipped budget has its own test.
     DrawingBudget.perFrame = Int.MAX_VALUE
   }
@@ -80,8 +84,10 @@ class MovingDrawingGateTest {
     DrawingBudget.perFrame = DrawingBudget.PER_FRAME
     guests.forEach { it.close() }
     guests.clear()
-    AnimationMismatches.sink = sink
+    AnimationMismatches.sink = guestSink
+    GeneratedMismatches.sink = sink
     AnimationMismatches.reset()
+    GeneratedMismatches.reset()
   }
 
   private val follows = setOf(KeliverHostFeatures.RECORDED_DRAW_1, KeliverHostFeatures.RECORDED_DRAW_2, KeliverHostFeatures.ANIMATION_AUDIT_1)
@@ -298,7 +304,8 @@ class MovingDrawingGateTest {
     assertTrue(crossedAt.isNotEmpty() && crossedAt.last() <= 12, "recordings crossed at frames $crossedAt")
     assertTrue(difference(native[0], guest[0]) <= ROUNDING, "the last recording stays on screen")
     assertTrue(difference(native.last(), guest.last()) <= ROUNDING, "it ends where native does")
-    assertTrue(late == reports.size && late < 8, "$reports")
+    // Eight drawings that change together are more than the first ten frames hold; the ones that jump say so.
+    assertTrue(late == reports.size && late in 1..6, "$reports")
   }
 
   /** What [native] and [guest] show after each step of [drive], which advances the clock with `frame` and captures with `shot`. */

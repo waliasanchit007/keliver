@@ -46,11 +46,11 @@ part has its own commands. At most 8 parts.
 
 **Refused:** a loop whose count follows the value, text made from the value, several values on their way at once, a block that throws
 in the animation's range, more than 112 trial runs for one recording (restarts included), a form that with the drawing is more than a
-host reads (100,000 arrays and objects, 10,000 commands), state read in the block that changes on every frame. The drawing then stays at the target, as in
-0.5.0, and **says so once, in every build**, naming the place, the value, the reason and what to do. It never throws: 0.5.0 screens
-with such drawings run today. After three refusals in a row it is not tried again; a cause that passes (`Color.Unspecified` before a
-picture has given its colour) does not count. For state that changes on every frame it is tried again after a second, and each time
-after a pause twice as long, up to a minute.
+host reads (100,000 arrays and objects, 10,000 commands), state read in the block that changes on every frame. The drawing then stays
+at the target, as in 0.5.0, and **says so once, in every build**, naming the place, the value, the reason and what to do. It never
+throws: 0.5.0 screens with such drawings run today. After three refusals in a row it is not tried again; a cause that passes
+(`Color.Unspecified` before a picture has given its colour) does not count. For state that changes on every frame it is tried again
+after a second, and each time after a pause twice as long, up to a minute.
 
 ## The wire
 
@@ -121,7 +121,8 @@ sampled to ±4096 pixels, a progress over its domain.
 
 Without `@2`, a debug build reports each moving value read in a recorded drawing once, with the place and what to do. It is guest
 code, so it also works on a 0.5.0 host. With `@2` every build says once why a drawing does not follow, and when a value is at its
-target at once because the host was told of it on its way. A debug build also says once when a drawing jumped because it was not known in time how it follows.
+target at once because the host was told of it on its way. A debug build also says once when a drawing jumped because it was not known
+in time how it follows.
 
 ## Cost
 
@@ -129,14 +130,15 @@ target at once because the host was told of it on its way. A debug build also sa
   animation read has arrived. A gesture's field and an infinite animation never count as arrived: a drawing that reads one is sampled
   in the frames after the page has opened (each swipe row of a list, too), and again when what it captured changes.
 - **A new target:** the block is sampled over the guest's next frames. All drawings of the page share one budget for each frame
-  (`DrawingBudget`, 1 to 2.6 ms on a laptop); what was sent before stays on screen meanwhile. So a drawing sets off a few
-  frames late, and more of them set off later still. The budget is counted in work, not in time, so a drawing arrives after the same
-  number of guest frames on every run.
+  (`DrawingBudget`, 1 to 2.6 ms on a laptop); what was sent before stays on screen meanwhile. So to a new target a drawing sets off at
+  least one frame late, a big one a few, and several together later still. The budget is counted in work, not in time, so a drawing
+  arrives after the same number of guest frames on every run.
 - **Never more than ten guest frames late.** If it is not known by then, the drawing is sent at its target, as on 0.5.0, and what is
   found after that is for the next target. It then stays at its target, also when that changes once more, until the host's animation
-  is over: it does not go back on its way. A debug build reports such a jump once. Alone on a page all drawings of the table below are found in time. Ten charts of 12 bars
-  that change together all jump the first time, and some of them the next times. A gesture or an infinite animation follows as
-  soon as it is known.
+  is over: it does not go back on its way. A debug build reports such a jump once. Alone on a page all drawings of the table below
+  are found in time. **A crowded page is not:** of eight small, different drawings that change together five jump the first time. Ten
+  charts of 12 bars all jump the first time, and some of them the next times. A gesture or an infinite animation follows as soon as it
+  is known.
 - **The next targets inside the range seen so far:** the form is checked at a few points and used again.
 
   Guest time in Zipline's QuickJS on a Mac, median of 30 (a slow phone takes several times as long); in brackets how often the
@@ -152,10 +154,10 @@ target at once because the host was told of it on its way. A debug build also sa
   | a colour | 0.1 ms (1) | 6.6 ms (43) | 2.6 ms of 4 | 4.3 ms (25) |
   | two values, one of them moving | 0.1 ms (1) | 2.9 ms (23) | 2.6 ms of 2 | 1.3 ms (6) |
 
-  A frame that only samples takes 1 to 2.6 ms. The first and the
-  last also record the drawing, and the last writes its form as JSON, in one piece (2.3 ms for 30 bars, against 1.0 ms for the same
-  drawing still). **The floor** for a ring is about 1.5 ms, what "next ones" costs: the recording, a few runs that check, and the form's JSON. The 17 runs that see a band of 1/16 come on top;
-  fewer would be cheaper and would miss wider bands.
+  A frame that only samples takes 1 to 2.6 ms. The first and the last also record the drawing, and the last writes its form as JSON, in
+  one piece (2.3 ms for 30 bars, against 1.0 ms for the same drawing still). **The floor** for a ring is about 1.5 ms, what "next ones"
+  costs: the recording, a few runs that check, and the form's JSON. The 17 runs that see a band of 1/16 come on top; fewer would be
+  cheaper and would miss wider bands.
 - **A frame:** no guest work. The host makes one JSON literal for each changed number, and one new object for each command around
   one. Its replay then decodes **every** command of the drawing, as it does for each draw of any recorded drawing: 2 for the ring
   above, 30 for the 30 bars, and 41 for a chart with one moving line over 40 still ones. Keeping the decoded form of the still
